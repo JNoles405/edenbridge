@@ -1,4 +1,4 @@
-// Pre-rendered building sprites (baked from the KayKit Medieval Hexagon Pack,
+// Pre-rendered building, tree and rock sprites (baked from the KayKit Medieval Hexagon Pack,
 // CC0, by Kay Lousberg; see scripts/bake). Loaded once in the background; until
 // an image has arrived the code-drawn art in buildings.ts is used instead, so
 // the game never waits on them and still works if they fail to load.
@@ -46,13 +46,18 @@ export const hasSprite = (key: string) => images.has(key);
 /** Height of a sprite's model in screen pixels (for cast shadows and labels). */
 export const spriteHeight = (key: string) => (metas[key]?.height ?? 1) * Z_PER_TILE;
 
-/** Draw a sprite with its footprint centre at tile point (x, y). */
-export function drawSprite(ctx: Ctx, key: string, x: number, y: number, scale = 1) {
+/** Draw a sprite with its footprint centre at world pixel (px, py). */
+export function drawSpriteAt(ctx: Ctx, key: string, px: number, py: number, scale = 1) {
   const img = images.get(key);
   const m = metas[key];
   if (!img || !m) return false;
-  const [px, py] = P(x, y);
   const k = scale / spr;
   ctx.drawImage(img, px - m.ax * k, py - m.ay * k, m.w * k, m.h * k);
   return true;
+}
+
+/** Draw a sprite with its footprint centre at tile point (x, y). */
+export function drawSprite(ctx: Ctx, key: string, x: number, y: number, scale = 1) {
+  const [px, py] = P(x, y);
+  return drawSpriteAt(ctx, key, px, py, scale);
 }

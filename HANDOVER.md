@@ -66,7 +66,7 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
   - `buildings.ts` one function per building type; returns night light sources. Most types now draw a **baked sprite** instead (`spriteKey()` says which); the code-drawn art is the fallback until the sprite has loaded, and stays the art for farm, garden and roads.
   - `sprites.ts` loads `public/sprites/manifest.json` and the PNGs in the background on the first frame. The manifest gives each sprite's size, the pixel where its footprint centre sits, and the model's height (used for its cast shadow). New buildings show the pack's three construction-stage models in turn.
   - Sprites are rendered by `scripts/bake/` with Three.js from an orthographic camera at 45° azimuth and **30° elevation**: that is the angle that gives the game's 2:1 tiles (64×32). At 2× resolution one tile unit is 90.5 px. Game tile x maps to three's +X, tile y to +Z; light comes from −X (the screen's upper left), matching the code-drawn shading.
-  - `effects.ts` trees and rocks as **cached sprites** (16 tree variants, 8 rocks; sway is a shear transform), cloud shadows and bodies, birds, fireflies, particles (dust, sparkles, completion ring), floating "+N" output, walkers, the golden dot-matrix intro.
+  - `effects.ts` trees and rocks: the baked KayKit sprites (`tree_a0..3`, `tree_b0..3`, `rock_a0..e1`, picked per tile from its seed) once loaded, else the code-drawn **cached sprites** (16 tree variants, 8 rocks; sway is a shear transform), cloud shadows and bodies, birds, fireflies, particles (dust, sparkles, completion ring), floating "+N" output, walkers, the golden dot-matrix intro.
   - `daylight.ts` a 24-minute day cycle (visual only): multiply tint over the frame, then additive warm light from windows, braziers and lamps.
   - `renderer.ts` layer order: sky → ground → water → roads/highlights → depth-sorted objects → particles → cloud shadows (clipped to the island) → night tint + lights → fireflies → cloud bodies → birds → popups → vignette → intro. Off-screen objects are culled. Sort key for a building is `x + y + 2·size − 1`.
   - The render loop reads React state through a ref updated in an effect (React 19's lint forbids writing refs during render).
@@ -81,6 +81,8 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 - **2026-12-20 — deployed.** Vercel project `edenbridge` created from the GitHub repo through the Vercel connector (the Vercel CLI is not installed on this machine). Production: https://edenbridge-xi.vercel.app; the first build (commit 4599cf7) was ready in ~19 s, returns 200 and logs no console errors.
 
 - **2026-12-20 — real building models.** The owner pointed to Kay Lousberg's itch.io page. Its KayKit packs are 3D (glTF/FBX/OBJ), and the Medieval Hexagon Pack (free tier, CC0) fits a medieval city builder. Rather than move the game to a live 3D engine, the models are pre-rendered once into isometric sprites at the game's exact camera angle, so the renderer, rules and frame cost (still ~4 ms) are unchanged. Mapping: Town Hall → church on the stone plaza; cottage → two house designs chosen per building; woodcutter → small house, log pile and stumps; quarry → mine with cut stone; bakery → windmill with sacks; sawmill → lumber mill; warehouse → barrel tavern with crates; fountain → well; construction → the pack's three build stages. The farm (the pack's field is a hexagon) and garden stay code-drawn. Red roofs throughout, which also means level no longer changes roof colour on these buildings.
+
+- **2026-12-20 — KayKit trees and rocks.** Forests and rock fields now use the pack's two conifers (each baked at four sizes) and five rocks (each at two sizes), so nature matches the buildings. Sway is kept as a shear on the sprite. Zoomed fully out the frame costs 8.1 ms (was 7.7 ms).
 
 ## 7. Traps already paid for
 
@@ -116,7 +118,8 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 - Sound.
 - Sprites seen in the running game: Town Hall, both cottages, woodcutter, construction stages, night lighting. **Quarry, bakery, sawmill, warehouse and fountain were only checked in the baker**, because they unlock at Town Hall 2 and higher; look at them in play.
 - Levels: sprite buildings look the same at every level. Options: the pack's other roof colours (blue/green/yellow) per level band, or the paid EXTRA tier's alternative textures (owner's call, $9.99).
-- The farm and garden are still code-drawn; trees and rocks are still the code-drawn sprites (the pack's trees could replace them through the same baker).
+- The farm and garden are still code-drawn.
+- Forests are conifers only (the Medieval Hexagon pack has no broadleaf trees). The free KayKit Forest Nature Pack (6.1 MB, CC0) has broadleaf trees, bushes and grass. Other CC0 KayKit packs the owner listed, with the fit: Resource Bits (resource piles for production buildings), Adventurers + Character Animations (3D walkers; baking walk cycles is a bigger job), Holiday and Halloween Bits (seasonal events, not built yet). Skeletons, Dungeon, Fantasy Weapons, Block Bits, RPG Tools and the Mixed Bags don't fit a peaceful city builder for now. None of these is downloaded yet.
 - The completion sparkle and construction dust were confirmed only in a throttled preview; worth a look in a normal browser tab.
 - No tests for the renderer or UI yet.
 

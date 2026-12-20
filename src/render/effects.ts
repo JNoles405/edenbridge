@@ -2,6 +2,7 @@
 
 import { MAP_SIZE, RESOURCE_META, type Analysis, type GameState, type Resource } from "@/game";
 import { P, hash, line, type Ctx } from "./draw";
+import { drawSpriteAt } from "./sprites";
 
 // ---------------------------------------------------------------- trees, rocks
 // Trees and rocks are drawn once per variant into offscreen sprites and then
@@ -74,16 +75,20 @@ export function treeShadow(ctx: Ctx, x: number, y: number, seed: number) {
 }
 
 export function tree(ctx: Ctx, x: number, y: number, seed: number, t: number) {
-  // 16 shape variants; 8% of broadleaf trees (about 3% of all) turn autumn-coloured.
-  const v = Math.min(15, Math.floor(seed * 16));
-  const autumn = (seed * 997) % 1 < 0.08 && seed > 0.62;
-  const spr = sprite(autumn ? `tree${v}a` : `tree${v}`, 40, 54, 20, 50, (c) => treeShape(c, (v + 0.5) / 16, autumn));
   const [cx, cy] = P(x, y);
   const sway = Math.sin(t / 1100 + seed * 10) * 0.035;
   ctx.save();
   ctx.translate(cx, cy);
   ctx.transform(1, 0, sway, 1, 0, 0);
-  ctx.drawImage(spr.c, -spr.ax, -spr.ay, spr.w, spr.h);
+  // KayKit trees: two species at four sizes. Code-drawn fallback until loaded.
+  const kay = `tree_${(seed * 997) % 1 < 0.5 ? "a" : "b"}${Math.min(3, Math.floor(seed * 4))}`;
+  if (!drawSpriteAt(ctx, kay, 0, 0)) {
+    // 16 shape variants; 8% of broadleaf trees (about 3% of all) turn autumn-coloured.
+    const v = Math.min(15, Math.floor(seed * 16));
+    const autumn = (seed * 997) % 1 < 0.08 && seed > 0.62;
+    const spr = sprite(autumn ? `tree${v}a` : `tree${v}`, 40, 54, 20, 50, (c) => treeShape(c, (v + 0.5) / 16, autumn));
+    ctx.drawImage(spr.c, -spr.ax, -spr.ay, spr.w, spr.h);
+  }
   ctx.restore();
 }
 
@@ -120,6 +125,9 @@ export function rock(ctx: Ctx, x: number, y: number, seed: number) {
   const v = Math.min(7, Math.floor(seed * 8));
   const spr = sprite(`rock${v}`, 44, 30, 22, 22, (c) => rockShape(c, (v + 0.5) / 8));
   const [cx, cy] = P(x + 0.5, y + 0.55);
+  // KayKit rocks: five shapes at two sizes. Code-drawn fallback until loaded.
+  const kay = `rock_${"abcde"[Math.min(4, Math.floor(seed * 5))]}${(seed * 997) % 1 < 0.45 ? 0 : 1}`;
+  if (drawSpriteAt(ctx, kay, cx, cy)) return;
   ctx.drawImage(spr.c, cx - spr.ax, cy - spr.ay, spr.w, spr.h);
 }
 
