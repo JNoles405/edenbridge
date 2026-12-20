@@ -1,0 +1,274 @@
+import {
+  ADJACENCY_BONUS, ADJACENCY_CAP, BASE_STORAGE, BUILDINGS, MAP_SIZE, RESOURCES, START_RESOURCES,
+  UNFED_HOUSE_FACTOR, levelScale, type BuildingType, type Resource,
+} from "./config";
+import { CENTER, generateTerrain, terrainAt, type TerrainMap } from "./terrain";
+
+export interface Construction {
+  toLevel: number;
+  startedAt: number; // ms
+  endsAt: number; // ms
+}
+
+export interface Building {
+  id: number;
+  type: BuildingType;
+  /** 0 while the first construction is running. */
+  level: number;
+  x: number;
+  y: number;
+  construction?: Construction;
+}
+
+export interface GameState {
+  version: 1;
+  seed: number;
+  /** Simulation clock, ms since epoch. Everything before it is settled. */
+  time: number;
+  resources: Record<Resource, number>;
+  buildings: Building[];
+  nextId: number;
+}
+
+export const MAX_BUILDERS = 2;
+
+export function newGame(seed: number, now: number): GameState {
+  const buildings: Building[] = [{ id: 1, type: "townhall", level: 1, x: CENTER, y: CENTER }];
+  let id = 2;
+  // A starter road ring around the town hall.
+  for (let i = -1; i <= 3; i++) {
+    for (const [x, y] of [[CENTER + i, CENTER - 1], [CENTER + i, CENTER + 3], [CENTER - 1, CENTER + i], [CENTER + 3, CENTER + i]]) {
+      if (!buildings.some((b) => b.x === x && b.y === y)) buildings.push({ id: id++, type: "road", level: 1, x, y });
+    }
+  }
+  return { version: 1, seed, time: now, resources: { ...START_RESOURCES }, buildings, nextId: id };
+}
+
+// ---------------------------------------------------------------------------
+// Analysis: everything derived from the layout. Recomputed only when the layout
+// or a level changes, never per tick.
+// ---------------------------------------------------------------------------
+
+export interface BuildingReport {
+  id: number;
+  active: boolean;
+  connected: boolean;
+  /** Terrain adjacency multiplier (1 = no bonus). */
+  terrainMult: number;
+  /** Harmony at the building's footprint (houses use it). */
+  harmony: number;
+  /** Per-hour flows at full input supply, after workforce and bonuses. */
+  produces: Partial<Record<Resource, number>>;
+  consumes: Partial<Record<Resource, number>>;
+}
+
+export interface Analysis {
+  occupancy: Int32Array; // building id per tile, 0 = empty
+  reports: Map<number, BuildingReport>;
+  residents: number;
+  workersNeeded: number;
+  workforce: number; // 0..1 efficiency
+  storage: number;
+  townhallLevel: number;
+  buildersBusy: number;
+}
+
+export const harmonyMult = (h: number) => 1 + Math.min(h, 100) / 100;
+
+export function footprint(b: { type: BuildingType; x: number; y: number }) {
+  const s = BUILDINGS[b.type].size;
+  const tiles: [number, number][] = [];
+  for (let dy = 0; dy < s; dy++) for (let dx = 0; dx < s; dx++) tiles.push([b.x + dx, b.y + dy]);
+  return tiles;
+}
+
+export function analyze(state: GameState, terrain: TerrainMap = generateTerrain(state.seed)): Analysis {
+  const n = MAP_SIZE;
+  const occupancy = new Int32Array(n * n);
+  const byId = new Map<number, Building>();
+  for (const b of state.buildings) {
+    byId.set(b.id, b);
+    for (const [x, y] of footprint(b)) occupancy[y * n + x] = b.id;
+  }
+  const th = state.buildings.find((b) => b.type === "townhall");
+  const townhallLevel = th?.level ?? 0;
+
+  // Road network reachable from the town hall (flood fill over finished roads).
+  const connectedRoad = new Uint8Array(n * n);
+  if (th) {
+    const queue: number[] = [];
+    const s = BUILDINGS.townhall.size;
+    for (let i = -1; i <= s; i++)
+      for (const [x, y] of [[th.x + i, th.y - 1], [th.x + i, th.y + s], [th.x - 1, th.y + i], [th.x + s, th.y + i]]) {
+        if (x < 0 || y < 0 || x >= n || y >= n) continue;
+        const ob = byId.get(occupancy[y * n + x]);
+        if (ob?.type === "road" && ob.level > 0 && !connectedRoad[y * n + x]) {
+          connectedRoad[y * n + x] = 1;
+          queue.push(y * n + x);
+        }
+      }
+    while (queue.length) {
+      const i = queue.pop()!;
+      const x = i % n, y = (i / n) | 0;
+      for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+        if (nx < 0 || ny < 0 || nx >= n || ny >= n) continue;
+        const j = ny * n + nx;
+        if (connectedRoad[j]) continue;
+        const ob = byId.get(occupancy[j]);
+        if (ob?.type === "road" && ob.level > 0) {
+          connectedRoad[j] = 1;
+          queue.push(j);
+        }
+      }
+    }
+  }
+
+  const touchesRoad = (b: Building) => {
+    const s = BUILDINGS[b.type].size;
+    for (let i = 0; i < s; i++)
+      for (const [x, y] of [[b.x + i, b.y - 1], [b.x + i, b.y + s], [b.x - 1, b.y + i], [b.x + s, b.y + i]]) {
+        if (x >= 0 && y >= 0 && x < n && y < n && connectedRoad[y * n + x]) return true;
+      }
+    return false;
+  };
+
+  // Harmony field.
+  const harmonyField = new Float32Array(n * n);
+  for (const b of state.buildings) {
+    const def = BUILDINGS[b.type];
+    if (!def.harmony || b.level < 1) continue;
+    const s = def.size, r = def.harmonyRadius ?? 0, amount = def.harmony * levelScale(b.level);
+    for (let y = b.y - r; y < b.y + s + r; y++)
+      for (let x = b.x - r; x < b.x + s + r; x++) {
+        if (x >= 0 && y >= 0 && x < n && y < n) harmonyField[y * n + x] += amount;
+      }
+  }
+
+  let residents = 0, workersNeeded = 0, storage = BASE_STORAGE, buildersBusy = 0;
+  const pre: { b: Building; connected: boolean; active: boolean }[] = [];
+  for (const b of state.buildings) {
+    const def = BUILDINGS[b.type];
+    if (b.construction && b.type !== "road") buildersBusy++;
+    const connected = !def.needsRoad || touchesRoad(b);
+    const active = b.level >= 1 && connected;
+    pre.push({ b, connected, active });
+    if (!active) continue;
+    const ls = levelScale(b.level);
+    residents += Math.round((def.residents ?? 0) * ls);
+    workersNeeded += Math.round((def.workers ?? 0) * ls);
+    storage += Math.round((def.storage ?? 0) * ls);
+  }
+  const workforce = workersNeeded === 0 ? 1 : Math.min(1, residents / workersNeeded);
+
+  const reports = new Map<number, BuildingReport>();
+  for (const { b, connected, active } of pre) {
+    const def = BUILDINGS[b.type];
+    let terrainMult = 1;
+    if (def.likes) {
+      let count = 0;
+      const s = def.size;
+      for (let y = b.y - 2; y < b.y + s + 2; y++)
+        for (let x = b.x - 2; x < b.x + s + 2; x++) if (terrainAt(terrain, x, y) === def.likes) count++;
+      terrainMult = 1 + Math.min(ADJACENCY_CAP, count * ADJACENCY_BONUS);
+    }
+    let harmony = 0;
+    for (const [x, y] of footprint(b)) harmony = Math.max(harmony, harmonyField[y * n + x]);
+    const produces: BuildingReport["produces"] = {};
+    const consumes: BuildingReport["consumes"] = {};
+    if (active) {
+      const ls = levelScale(b.level);
+      const work = def.workers ? workforce : 1;
+      const out = ls * work * terrainMult * (b.type === "house" ? harmonyMult(harmony) : 1);
+      for (const [r, v] of Object.entries(def.produces ?? {}) as [Resource, number][]) produces[r] = v * out;
+      for (const [r, v] of Object.entries(def.consumes ?? {}) as [Resource, number][]) consumes[r] = v * ls * work;
+    }
+    reports.set(b.id, { id: b.id, active, connected, terrainMult, harmony, produces, consumes });
+  }
+
+  return { occupancy, reports, residents, workersNeeded, workforce, storage, townhallLevel, buildersBusy };
+}
+
+// ---------------------------------------------------------------------------
+// Simulation
+// ---------------------------------------------------------------------------
+
+const HOUR = 3_600_000;
+/** Coins are a currency, not a good: not limited by storage. */
+const UNCAPPED: Resource[] = ["coins"];
+
+function capAdd(res: Record<Resource, number>, r: Resource, amount: number, cap: number) {
+  if (UNCAPPED.includes(r)) res[r] += amount;
+  else if (res[r] < cap) res[r] = Math.min(cap, res[r] + amount);
+}
+
+/** Simulate `dtMs` of production with a fixed layout. Mutates `res`. */
+function step(state: GameState, a: Analysis, res: Record<Resource, number>, dtMs: number) {
+  const h = dtMs / HOUR;
+  const primaries: BuildingReport[] = [], converters: BuildingReport[] = [], houses: BuildingReport[] = [];
+  for (const b of state.buildings) {
+    const r = a.reports.get(b.id)!;
+    if (!r.active) continue;
+    if (b.type === "house") houses.push(r);
+    else if (Object.keys(r.consumes).length) converters.push(r);
+    else primaries.push(r);
+  }
+  for (const r of primaries)
+    for (const [k, v] of Object.entries(r.produces) as [Resource, number][]) capAdd(res, k, v * h, a.storage);
+  for (const r of converters) {
+    let f = 1;
+    for (const [k, v] of Object.entries(r.consumes) as [Resource, number][]) if (v > 0) f = Math.min(f, res[k] / (v * h));
+    f = Math.max(0, f);
+    for (const [k, v] of Object.entries(r.consumes) as [Resource, number][]) res[k] = Math.max(0, res[k] - v * h * f);
+    for (const [k, v] of Object.entries(r.produces) as [Resource, number][]) capAdd(res, k, v * h * f, a.storage);
+  }
+  // Houses share the bread pool evenly.
+  const breadNeed = houses.reduce((s, r) => s + (r.consumes.bread ?? 0) * h, 0);
+  const fed = breadNeed > 0 ? Math.min(1, res.bread / breadNeed) : 1;
+  res.bread = Math.max(0, res.bread - breadNeed * fed);
+  const factor = fed + (1 - fed) * UNFED_HOUSE_FACTOR;
+  for (const r of houses) capAdd(res, "coins", (r.produces.coins ?? 0) * h * factor, a.storage);
+}
+
+/** Longest real time we catch up on after an absence. */
+export const MAX_OFFLINE_MS = 7 * 24 * HOUR;
+
+/**
+ * Bring the state forward to `now`, applying production and finishing any
+ * construction whose time has come, in order. Pure: returns a new state.
+ */
+export function advance(state: GameState, now: number): GameState {
+  if (now <= state.time) return state;
+  const s: GameState = structuredClone(state);
+  let t = Math.max(s.time, now - MAX_OFFLINE_MS);
+  while (t < now) {
+    const a = analyze(s);
+    let nextEvent = now;
+    for (const b of s.buildings) if (b.construction && b.construction.endsAt > t) nextEvent = Math.min(nextEvent, b.construction.endsAt);
+    const span = nextEvent - t;
+    const stepMs = Math.max(60_000, span / 500);
+    for (let done = 0; done < span; ) {
+      const dt = Math.min(stepMs, span - done);
+      step(s, a, s.resources, dt);
+      done += dt;
+    }
+    t = nextEvent;
+    for (const b of s.buildings) {
+      if (b.construction && b.construction.endsAt <= t) {
+        b.level = b.construction.toLevel;
+        delete b.construction;
+      }
+    }
+  }
+  s.time = now;
+  return s;
+}
+
+/** Net per-hour rates at full supply, for the HUD. */
+export function netRates(state: GameState, a: Analysis = analyze(state)) {
+  const net = Object.fromEntries(RESOURCES.map((r) => [r, 0])) as Record<Resource, number>;
+  for (const r of a.reports.values()) {
+    for (const [k, v] of Object.entries(r.produces) as [Resource, number][]) net[k] += v;
+    for (const [k, v] of Object.entries(r.consumes) as [Resource, number][]) net[k] -= v;
+  }
+  return net;
+}

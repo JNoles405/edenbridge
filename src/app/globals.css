@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-display: var(--font-cinzel);
+}
+
+html,
+body {
+  background: #0d1d29;
+  color: #e7e5e4;
+  overscroll-behavior: none;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}

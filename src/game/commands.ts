@@ -1,0 +1,101 @@
+import { BUILDINGS, MAP_SIZE, buildSeconds, upgradeCost, type BuildingType, type Resource, type ResourceBag } from "./config";
+import { MAX_BUILDERS, advance, analyze, footprint, type GameState } from "./sim";
+import { generateTerrain, terrainAt } from "./terrain";
+
+/**
+ * Every player action is a command: (state, args, now) -> result.
+ * Commands advance the clock first, validate, and never mutate their input.
+ * The same functions will run on the server to validate client actions.
+ */
+export type Result = { ok: true; state: GameState } | { ok: false; error: string };
+
+export function canAfford(res: Record<Resource, number>, cost: ResourceBag) {
+  return (Object.entries(cost) as [Resource, number][]).every(([r, v]) => res[r] >= v);
+}
+
+function pay(state: GameState, cost: ResourceBag) {
+  for (const [r, v] of Object.entries(cost) as [Resource, number][]) state.resources[r] -= v;
+}
+
+export function checkPlacement(state: GameState, type: BuildingType, x: number, y: number): string | null {
+  const def = BUILDINGS[type];
+  const terrain = generateTerrain(state.seed);
+  const a = analyze(state, terrain);
+  if (a.townhallLevel < def.unlockAt) return `Needs Town Hall level ${def.unlockAt}`;
+  if (def.limit && state.buildings.filter((b) => b.type === type).length >= def.limit) return "Limit reached";
+  for (const [tx, ty] of footprint({ type, x, y })) {
+    if (tx < 0 || ty < 0 || tx >= MAP_SIZE || ty >= MAP_SIZE) return "Out of bounds";
+    const t = terrainAt(terrain, tx, ty);
+    if (t !== "grass") return `Blocked by ${t}`;
+    if (a.occupancy[ty * MAP_SIZE + tx]) return "Tile occupied";
+  }
+  return null;
+}
+
+export function place(state: GameState, type: BuildingType, x: number, y: number, now: number): Result {
+  const s = advance(state, now);
+  const err = checkPlacement(s, type, x, y);
+  if (err) return { ok: false, error: err };
+  const cost = upgradeCost(type, 1);
+  if (!canAfford(s.resources, cost)) return { ok: false, error: "Not enough resources" };
+  const secs = buildSeconds(type, 1);
+  if (secs > 0 && analyze(s).buildersBusy >= MAX_BUILDERS) return { ok: false, error: "All builders are busy" };
+  const next = structuredClone(s);
+  pay(next, cost);
+  const id = next.nextId++;
+  next.buildings.push(
+    secs > 0
+      ? { id, type, level: 0, x, y, construction: { toLevel: 1, startedAt: now, endsAt: now + secs * 1000 } }
+      : { id, type, level: 1, x, y },
+  );
+  return { ok: true, state: next };
+}
+
+export function upgradeBlocker(state: GameState, id: number): string | null {
+  const b = state.buildings.find((x) => x.id === id);
+  if (!b) return "No such building";
+  const def = BUILDINGS[b.type];
+  if (b.construction) return "Already under construction";
+  if (b.level >= def.maxLevel) return "Max level";
+  const th = state.buildings.find((x) => x.type === "townhall")!;
+  if (b.type !== "townhall" && b.level >= th.level) return `Town Hall must reach level ${b.level + 1}`;
+  if (!canAfford(state.resources, upgradeCost(b.type, b.level + 1))) return "Not enough resources";
+  if (analyze(state).buildersBusy >= MAX_BUILDERS) return "All builders are busy";
+  return null;
+}
+
+export function upgrade(state: GameState, id: number, now: number): Result {
+  const s = advance(state, now);
+  const err = upgradeBlocker(s, id);
+  if (err) return { ok: false, error: err };
+  const next = structuredClone(s);
+  const b = next.buildings.find((x) => x.id === id)!;
+  pay(next, upgradeCost(b.type, b.level + 1));
+  b.construction = { toLevel: b.level + 1, startedAt: now, endsAt: now + buildSeconds(b.type, b.level + 1) * 1000 };
+  return { ok: true, state: next };
+}
+
+export function demolish(state: GameState, id: number, now: number): Result {
+  const s = advance(state, now);
+  const b = s.buildings.find((x) => x.id === id);
+  if (!b) return { ok: false, error: "No such building" };
+  if (b.type === "townhall") return { ok: false, error: "The Town Hall cannot be demolished" };
+  const next = structuredClone(s);
+  next.buildings = next.buildings.filter((x) => x.id !== id);
+  return { ok: true, state: next };
+}
+
+/** Move an existing building (free) — rearranging should never be a chore. */
+export function move(state: GameState, id: number, x: number, y: number, now: number): Result {
+  const s = advance(state, now);
+  const b = s.buildings.find((v) => v.id === id);
+  if (!b) return { ok: false, error: "No such building" };
+  const without = { ...s, buildings: s.buildings.filter((v) => v.id !== id) };
+  const err = checkPlacement(without, b.type, x, y);
+  if (err) return { ok: false, error: err };
+  const next = structuredClone(s);
+  const nb = next.buildings.find((v) => v.id === id)!;
+  nb.x = x;
+  nb.y = y;
+  return { ok: true, state: next };
+}

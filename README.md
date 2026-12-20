@@ -1,0 +1,28 @@
+# Edenbridge
+
+A persistent, browser-based city builder. Found a settlement in a river valley
+and grow it in real time: place and upgrade buildings on an isometric map,
+connect them with roads, feed your residents through production chains, and
+use the terrain — forests, rocks, water — to your advantage. Your city keeps
+working while you are away.
+
+## Run it
+
+```
+npm install
+npm run dev
+```
+
+Open http://localhost:3000.
+
+## Controls
+
+- Drag to pan, scroll to zoom.
+- Pick a building from the bar at the bottom, then click the map to place it. Roads: drag to paint.
+- Click a building to see its output and to upgrade, move or demolish it.
+- Esc or right-click leaves build mode.
+
+## More
+
+- Game design: [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md)
+- How the project is run, decisions and known traps: [HANDOVER.md](HANDOVER.md)

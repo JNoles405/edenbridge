@@ -1,0 +1,220 @@
+"use client";
+
+import {
+  BUILDINGS, BUILD_ORDER, MAX_BUILDERS, RESOURCES, RESOURCE_META, buildSeconds, canAfford, harmonyMult,
+  upgradeBlocker, upgradeCost, type Analysis, type Building, type BuildingType, type GameState, type Resource,
+  type ResourceBag,
+} from "@/game";
+
+export function fmt(n: number) {
+  const a = Math.abs(n);
+  if (a >= 1e6) return (n / 1e6).toFixed(1) + "M";
+  if (a >= 1e4) return (n / 1e3).toFixed(1) + "k";
+  return Math.floor(n).toLocaleString();
+}
+
+export function fmtTime(sec: number) {
+  sec = Math.max(0, Math.ceil(sec));
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  if (h) return `${h}h ${m}m`;
+  if (m) return `${m}m ${s.toString().padStart(2, "0")}s`;
+  return `${s}s`;
+}
+
+function ResIcon({ r }: { r: Resource }) {
+  return (
+    <span className="inline-grid h-5 w-5 place-items-center rounded-full text-[11px] font-bold text-black/70 shadow-inner"
+      style={{ background: RESOURCE_META[r].color }}>{RESOURCE_META[r].icon}</span>
+  );
+}
+
+export function Cost({ cost, have }: { cost: ResourceBag; have: Record<Resource, number> }) {
+  return (
+    <div className="flex flex-wrap gap-x-2 gap-y-1">
+      {(Object.entries(cost) as [Resource, number][]).map(([r, v]) => (
+        <span key={r} className={`flex items-center gap-1 text-xs tabular-nums ${have[r] >= v ? "text-stone-200" : "text-rose-400"}`}>
+          <ResIcon r={r} />{fmt(v)}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+export function TopBar({ state, analysis, rates, onMenu }: {
+  state: GameState; analysis: Analysis; rates: Record<Resource, number>; onMenu: () => void;
+}) {
+  const shortage = analysis.workforce < 1;
+  return (
+    <header className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-slate-950/70 px-3 py-2 shadow-2xl backdrop-blur-md">
+      <button onClick={onMenu} className="mr-2 font-display text-xl tracking-wide text-amber-200 hover:text-amber-100">Edenbridge</button>
+      {RESOURCES.map((r) => {
+        const v = state.resources[r];
+        const capped = r !== "coins" && v >= analysis.storage - 0.5;
+        const rate = rates[r];
+        return (
+          <div key={r} title={`${RESOURCE_META[r].label}${r !== "coins" ? ` — storage ${fmt(analysis.storage)}` : ""}`}
+            className="flex items-center gap-1.5 rounded-xl bg-white/5 px-2 py-1">
+            <ResIcon r={r} />
+            <span className={`text-sm font-semibold tabular-nums ${capped ? "text-amber-300" : "text-stone-100"}`}>{fmt(v)}</span>
+            <span className={`text-[11px] tabular-nums ${rate > 0 ? "text-emerald-400" : rate < 0 ? "text-rose-400" : "text-stone-500"}`}>
+              {rate > 0 ? "+" : ""}{fmt(rate)}/h
+            </span>
+          </div>
+        );
+      })}
+      <div className="ml-auto flex items-center gap-2">
+        <div title="Residents / workers needed" className={`rounded-xl px-2 py-1 text-sm tabular-nums ${shortage ? "bg-rose-500/20 text-rose-200" : "bg-white/5 text-stone-200"}`}>
+          👥 {analysis.residents} / {analysis.workersNeeded}
+          {shortage && <span className="ml-1 text-xs">({Math.round(analysis.workforce * 100)}% output)</span>}
+        </div>
+        <div title="Builders busy" className="rounded-xl bg-white/5 px-2 py-1 text-sm text-stone-200">
+          🔨 {analysis.buildersBusy}/{MAX_BUILDERS}
+        </div>
+      </div>
+    </header>
+  );
+}
+
+export function BuildMenu({ state, analysis, active, onPick }: {
+  state: GameState; analysis: Analysis; active: BuildingType | null; onPick: (t: BuildingType | null) => void;
+}) {
+  return (
+    <nav className="pointer-events-auto no-scrollbar flex max-w-full gap-2 overflow-x-auto rounded-2xl border border-white/10 bg-slate-950/70 p-2 shadow-2xl backdrop-blur-md">
+      {BUILD_ORDER.map((t) => {
+        const def = BUILDINGS[t];
+        const locked = analysis.townhallLevel < def.unlockAt;
+        const cost = upgradeCost(t, 1);
+        const afford = canAfford(state.resources, cost);
+        const sel = active === t;
+        return (
+          <button key={t} disabled={locked} onClick={() => onPick(sel ? null : t)}
+            title={def.blurb}
+            className={`group flex w-32 shrink-0 flex-col gap-1 rounded-xl border px-2.5 py-2 text-left transition
+              ${sel ? "border-amber-300 bg-amber-300/15" : "border-white/5 bg-white/5 hover:border-white/20 hover:bg-white/10"}
+              ${locked ? "cursor-not-allowed opacity-40" : ""}`}>
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-semibold text-stone-100">{def.name}</span>
+              <span className="text-[10px] text-stone-400">{def.size}×{def.size}</span>
+            </div>
+            {locked ? <span className="text-[11px] text-stone-400">Town Hall {def.unlockAt}</span> : (
+              <div className={afford ? "" : "opacity-80"}><Cost cost={cost} have={state.resources} /></div>
+            )}
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+
+export function Inspector({ state, analysis, building, now, onUpgrade, onMove, onDemolish, onClose }: {
+  state: GameState; analysis: Analysis; building: Building; now: number;
+  onUpgrade: () => void; onMove: () => void; onDemolish: () => void; onClose: () => void;
+}) {
+  const def = BUILDINGS[building.type];
+  const rep = analysis.reports.get(building.id)!;
+  const c = building.construction;
+  const blocker = upgradeBlocker(state, building.id);
+  const nextCost = building.level < def.maxLevel ? upgradeCost(building.type, building.level + 1) : null;
+  const flows = [
+    ...Object.entries(rep.produces).map(([r, v]) => ({ r: r as Resource, v })),
+    ...Object.entries(rep.consumes).map(([r, v]) => ({ r: r as Resource, v: -v })),
+  ];
+  return (
+    <aside className="pointer-events-auto w-80 rounded-2xl border border-white/10 bg-slate-950/80 p-4 text-stone-200 shadow-2xl backdrop-blur-md">
+      <div className="flex items-start justify-between">
+        <div>
+          <h2 className="font-display text-2xl text-amber-100">{def.name}</h2>
+          <p className="text-xs text-stone-400">Level {building.level} / {def.maxLevel}</p>
+        </div>
+        <button onClick={onClose} className="rounded-lg px-2 text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
+      </div>
+      <p className="mt-2 text-sm text-stone-300">{def.blurb}</p>
+
+      {c && (
+        <div className="mt-3 rounded-xl bg-amber-400/10 p-3">
+          <div className="flex justify-between text-sm">
+            <span>{building.level === 0 ? "Constructing" : `Upgrading to ${c.toLevel}`}</span>
+            <span className="tabular-nums text-amber-200">{fmtTime((c.endsAt - now) / 1000)}</span>
+          </div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-black/40">
+            <div className="h-full rounded-full bg-gradient-to-r from-amber-500 to-amber-200 transition-[width] duration-500"
+              style={{ width: `${Math.min(100, ((now - c.startedAt) / (c.endsAt - c.startedAt)) * 100)}%` }} />
+          </div>
+        </div>
+      )}
+
+      {!rep.connected && (
+        <div className="mt-3 rounded-xl bg-rose-500/15 p-3 text-sm text-rose-200">
+          Not connected to the Town Hall by road — this building is idle.
+        </div>
+      )}
+
+      {(flows.length > 0 || def.likes || building.type === "house") && (
+        <div className="mt-3 space-y-1.5 rounded-xl bg-white/5 p-3 text-sm">
+          {flows.map(({ r, v }) => (
+            <div key={r + v} className="flex justify-between">
+              <span>{RESOURCE_META[r].label}</span>
+              <span className={`tabular-nums ${v >= 0 ? "text-emerald-300" : "text-rose-300"}`}>{v >= 0 ? "+" : ""}{fmt(v)}/h</span>
+            </div>
+          ))}
+          {def.likes && (
+            <div className="flex justify-between text-stone-400">
+              <span>Nearby {def.likes}</span><span className="tabular-nums">+{Math.round((rep.terrainMult - 1) * 100)}%</span>
+            </div>
+          )}
+          {building.type === "house" && (
+            <div className="flex justify-between text-stone-400">
+              <span>Harmony {Math.round(rep.harmony)}</span><span className="tabular-nums">×{harmonyMult(rep.harmony).toFixed(2)} taxes</span>
+            </div>
+          )}
+          {def.workers && analysis.workforce < 1 && (
+            <div className="text-xs text-rose-300">Worker shortage: running at {Math.round(analysis.workforce * 100)}%</div>
+          )}
+        </div>
+      )}
+
+      {nextCost && !c && def.maxLevel > 1 && (
+        <div className="mt-3 rounded-xl bg-white/5 p-3">
+          <div className="mb-2 flex justify-between text-sm">
+            <span>Upgrade to {building.level + 1}</span>
+            <span className="text-stone-400">⏱ {fmtTime(buildSeconds(building.type, building.level + 1))}</span>
+          </div>
+          <Cost cost={nextCost} have={state.resources} />
+          <button onClick={onUpgrade} disabled={!!blocker}
+            className="mt-3 w-full rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 py-2 font-semibold text-slate-900 shadow transition hover:brightness-110 disabled:cursor-not-allowed disabled:from-stone-600 disabled:to-stone-700 disabled:text-stone-400">
+            {blocker ?? "Upgrade"}
+          </button>
+        </div>
+      )}
+
+      <div className="mt-3 flex gap-2">
+        <button onClick={onMove} className="flex-1 rounded-xl bg-white/5 py-2 text-sm hover:bg-white/10">Move</button>
+        {building.type !== "townhall" && (
+          <button onClick={onDemolish} className="flex-1 rounded-xl bg-white/5 py-2 text-sm text-rose-300 hover:bg-rose-500/20">Demolish</button>
+        )}
+      </div>
+    </aside>
+  );
+}
+
+export function AwayModal({ seconds, gains, onClose }: { seconds: number; gains: ResourceBag; onClose: () => void }) {
+  const items = (Object.entries(gains) as [Resource, number][]).filter(([, v]) => Math.abs(v) >= 1);
+  return (
+    <div className="pointer-events-auto fixed inset-0 z-20 grid place-items-center bg-black/50 backdrop-blur-sm">
+      <div className="w-96 rounded-3xl border border-white/10 bg-slate-900/95 p-6 text-stone-200 shadow-2xl">
+        <h2 className="font-display text-3xl text-amber-100">Welcome back</h2>
+        <p className="mt-1 text-sm text-stone-400">Edenbridge kept working for {fmtTime(seconds)} while you were away.</p>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          {items.length === 0 && <p className="col-span-2 text-sm text-stone-400">Nothing changed.</p>}
+          {items.map(([r, v]) => (
+            <div key={r} className="flex items-center gap-2 rounded-xl bg-white/5 px-3 py-2">
+              <ResIcon r={r} />
+              <span className={`tabular-nums ${v >= 0 ? "text-emerald-300" : "text-rose-300"}`}>{v >= 0 ? "+" : ""}{fmt(v)}</span>
+            </div>
+          ))}
+        </div>
+        <button onClick={onClose} className="mt-5 w-full rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 py-2.5 font-semibold text-slate-900">Continue</button>
+      </div>
+    </div>
+  );
+}

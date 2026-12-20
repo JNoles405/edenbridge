@@ -1,0 +1,151 @@
+// Static game data. Pure data, no logic: the client and (later) the server
+// both read it, so balance changes happen in one place.
+
+export const RESOURCES = ["coins", "wood", "stone", "grain", "planks", "bread"] as const;
+export type Resource = (typeof RESOURCES)[number];
+export type ResourceBag = Partial<Record<Resource, number>>;
+
+export const RESOURCE_META: Record<Resource, { label: string; color: string; icon: string }> = {
+  coins: { label: "Coins", color: "#f5c542", icon: "●" },
+  wood: { label: "Wood", color: "#a7703f", icon: "▮" },
+  stone: { label: "Stone", color: "#9aa3ad", icon: "◆" },
+  grain: { label: "Grain", color: "#e6c86e", icon: "✱" },
+  planks: { label: "Planks", color: "#d49a5c", icon: "▤" },
+  bread: { label: "Bread", color: "#d9893b", icon: "◗" },
+};
+
+export const MAP_SIZE = 48;
+
+export type Terrain = "grass" | "forest" | "rock" | "water";
+
+export type BuildingType =
+  | "townhall"
+  | "house"
+  | "road"
+  | "woodcutter"
+  | "quarry"
+  | "farm"
+  | "sawmill"
+  | "bakery"
+  | "warehouse"
+  | "garden"
+  | "fountain";
+
+/** Per-hour rates at level 1; scaled by `levelScale(level)`. */
+export interface BuildingDef {
+  type: BuildingType;
+  name: string;
+  blurb: string;
+  size: number; // square footprint
+  maxLevel: number;
+  /** Town Hall level needed to build level 1. */
+  unlockAt: number;
+  cost: ResourceBag; // level 1 cost; upgrade to L costs cost * costScale(L)
+  buildSeconds: number; // level 1; scaled by timeScale(L)
+  produces?: ResourceBag;
+  consumes?: ResourceBag;
+  workers?: number;
+  residents?: number;
+  storage?: number;
+  /** Harmony radiated to tiles within `harmonyRadius` (Chebyshev distance). */
+  harmony?: number;
+  harmonyRadius?: number;
+  /** Terrain that boosts output when within radius 2 of the footprint. */
+  likes?: Terrain;
+  needsRoad: boolean;
+  /** Free to place limit (e.g. one town hall). */
+  limit?: number;
+}
+
+export const BUILDINGS: Record<BuildingType, BuildingDef> = {
+  townhall: {
+    type: "townhall", name: "Town Hall", blurb: "Heart of Edenbridge. Its level unlocks new buildings and raises storage.",
+    size: 3, maxLevel: 10, unlockAt: 0, cost: { coins: 400, wood: 300, stone: 300 }, buildSeconds: 120,
+    produces: { coins: 20 }, storage: 1000, residents: 4, needsRoad: false, limit: 1,
+  },
+  house: {
+    type: "house", name: "Cottage", blurb: "Homes residents who work your buildings and pay taxes. Eats bread; harmony nearby raises taxes.",
+    size: 2, maxLevel: 10, unlockAt: 1, cost: { coins: 60, wood: 40 }, buildSeconds: 20,
+    produces: { coins: 30 }, consumes: { bread: 6 }, residents: 6, needsRoad: true,
+  },
+  road: {
+    type: "road", name: "Road", blurb: "Connects buildings to the Town Hall. Unconnected buildings stand idle.",
+    size: 1, maxLevel: 1, unlockAt: 1, cost: { coins: 5 }, buildSeconds: 0, needsRoad: false,
+  },
+  woodcutter: {
+    type: "woodcutter", name: "Woodcutter", blurb: "Fells timber. +15% per forest tile within 2 tiles.",
+    size: 2, maxLevel: 10, unlockAt: 1, cost: { coins: 80 }, buildSeconds: 30,
+    produces: { wood: 60 }, workers: 4, likes: "forest", needsRoad: true,
+  },
+  quarry: {
+    type: "quarry", name: "Quarry", blurb: "Cuts stone. +15% per rock tile within 2 tiles.",
+    size: 2, maxLevel: 10, unlockAt: 1, cost: { coins: 100, wood: 40 }, buildSeconds: 40,
+    produces: { stone: 45 }, workers: 5, likes: "rock", needsRoad: true,
+  },
+  farm: {
+    type: "farm", name: "Farm", blurb: "Grows grain. +15% per water tile within 2 tiles.",
+    size: 3, maxLevel: 10, unlockAt: 1, cost: { coins: 90, wood: 50 }, buildSeconds: 40,
+    produces: { grain: 70 }, workers: 4, likes: "water", needsRoad: true,
+  },
+  bakery: {
+    type: "bakery", name: "Bakery", blurb: "Bakes grain into bread to feed cottages.",
+    size: 2, maxLevel: 10, unlockAt: 2, cost: { coins: 150, wood: 80, stone: 40 }, buildSeconds: 60,
+    produces: { bread: 40 }, consumes: { grain: 50 }, workers: 3, needsRoad: true,
+  },
+  sawmill: {
+    type: "sawmill", name: "Sawmill", blurb: "Saws wood into planks for advanced construction.",
+    size: 2, maxLevel: 10, unlockAt: 2, cost: { coins: 160, wood: 60, stone: 60 }, buildSeconds: 60,
+    produces: { planks: 25 }, consumes: { wood: 50 }, workers: 4, needsRoad: true,
+  },
+  warehouse: {
+    type: "warehouse", name: "Warehouse", blurb: "Raises the storage cap of every resource.",
+    size: 2, maxLevel: 10, unlockAt: 2, cost: { coins: 120, wood: 100, stone: 60 }, buildSeconds: 50,
+    storage: 800, workers: 1, needsRoad: true,
+  },
+  garden: {
+    type: "garden", name: "Garden", blurb: "Radiates +10 harmony within 2 tiles.",
+    size: 1, maxLevel: 5, unlockAt: 1, cost: { coins: 40, wood: 10 }, buildSeconds: 10,
+    harmony: 10, harmonyRadius: 2, needsRoad: false,
+  },
+  fountain: {
+    type: "fountain", name: "Fountain", blurb: "Radiates +25 harmony within 3 tiles.",
+    size: 2, maxLevel: 5, unlockAt: 3, cost: { coins: 200, stone: 120, planks: 30 }, buildSeconds: 90,
+    harmony: 25, harmonyRadius: 3, needsRoad: false,
+  },
+};
+
+export const BUILD_ORDER: BuildingType[] = [
+  "road", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain",
+];
+
+/** Output/consumption/residents/storage multiplier at a level. */
+export const levelScale = (level: number) => 1 + (level - 1) * 0.6;
+/** Cost multiplier to reach `level`. */
+export const costScale = (level: number) => Math.pow(1.75, level - 1);
+/** Build time multiplier to reach `level`. */
+export const timeScale = (level: number) => Math.pow(1.6, level - 1);
+
+/** Upgrades from level 3 upward also need planks (sawmill chain). */
+export function upgradeCost(type: BuildingType, toLevel: number): ResourceBag {
+  const def = BUILDINGS[type];
+  const out: ResourceBag = {};
+  for (const [r, v] of Object.entries(def.cost) as [Resource, number][]) {
+    out[r] = Math.round(v * costScale(toLevel));
+  }
+  if (toLevel >= 3 && type !== "road") {
+    out.planks = (out.planks ?? 0) + Math.round(15 * costScale(toLevel - 2));
+  }
+  return out;
+}
+
+export function buildSeconds(type: BuildingType, toLevel: number): number {
+  return Math.round(BUILDINGS[type].buildSeconds * timeScale(toLevel));
+}
+
+export const BASE_STORAGE = 500;
+export const START_RESOURCES: Record<Resource, number> = {
+  coins: 600, wood: 300, stone: 150, grain: 50, planks: 0, bread: 60,
+};
+export const ADJACENCY_BONUS = 0.15;
+export const ADJACENCY_CAP = 1.5; // at most +150%
+export const UNFED_HOUSE_FACTOR = 0.5;
