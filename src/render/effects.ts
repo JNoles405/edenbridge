@@ -80,8 +80,14 @@ export function tree(ctx: Ctx, x: number, y: number, seed: number, t: number) {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.transform(1, 0, sway, 1, 0, 0);
-  // KayKit trees: two species at four sizes. Code-drawn fallback until loaded.
-  const kay = `tree_${(seed * 997) % 1 < 0.5 ? "a" : "b"}${Math.min(3, Math.floor(seed * 4))}`;
+  // KayKit trees: conifers (two species, four sizes) and broadleaf (four
+  // species, two sizes). Broadleaf trees cluster in groves of about 6x6
+  // tiles, so forests are patchy rather than evenly mixed.
+  const grove = hash(Math.floor(x / 6), Math.floor(y / 6) + 31) > 0.5 ? 0.8 : 0.15;
+  const roll = (seed * 997) % 1;
+  const kay = roll < grove
+    ? `broad_${Math.min(7, Math.floor(seed * 8))}`
+    : `tree_${roll < (1 + grove) / 2 ? "a" : "b"}${Math.min(3, Math.floor(seed * 4))}`;
   if (!drawSpriteAt(ctx, kay, 0, 0)) {
     // 16 shape variants; 8% of broadleaf trees (about 3% of all) turn autumn-coloured.
     const v = Math.min(15, Math.floor(seed * 16));
@@ -90,6 +96,12 @@ export function tree(ctx: Ctx, x: number, y: number, seed: number, t: number) {
     ctx.drawImage(spr.c, -spr.ax, -spr.ay, spr.w, spr.h);
   }
   ctx.restore();
+}
+
+/** A low bush (KayKit) as forest undergrowth; nothing until its sprite loads. */
+export function bush(ctx: Ctx, x: number, y: number, seed: number) {
+  const [cx, cy] = P(x, y);
+  drawSpriteAt(ctx, `bush_${Math.min(3, Math.floor(seed * 4))}`, cx, cy);
 }
 
 function rockShape(ctx: Ctx, seed: number) {

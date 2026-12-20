@@ -49,12 +49,13 @@ async function load(url) {
 }
 
 /**
- * Place one model, centred on its ground footprint. Sized either by `tiles`
+ * Place one model, centred on its ground footprint. Sized by `height` (tiles
+ * tall), or by `tiles`
  * (its widest ground extent fills tiles × fill game tiles) or by `k` (game
  * tiles per model unit, to keep several parts at one consistent scale).
  * `x`/`z` offset it in game tiles from the footprint centre.
  */
-async function place(url, { tiles = 1, fill = 0.9, k, rotate = 0, lift = 0, x = 0, z = 0 } = {}) {
+async function place(url, { tiles = 1, fill = 0.9, k, height, rotate = 0, lift = 0, x = 0, z = 0 } = {}) {
   const model = await load(url);
   model.rotation.y = (rotate * Math.PI) / 180;
   model.traverse((o) => {
@@ -66,7 +67,8 @@ async function place(url, { tiles = 1, fill = 0.9, k, rotate = 0, lift = 0, x = 
   });
   const box = new THREE.Box3().setFromObject(model);
   const size = box.getSize(new THREE.Vector3());
-  const scale = k ?? (tiles * fill) / Math.max(size.x, size.z);
+  // Sized by scale k, by model height in tiles, or by ground footprint.
+  const scale = k ?? (height ? height / size.y : (tiles * fill) / Math.max(size.x, size.z));
   model.position.set(-(box.min.x + box.max.x) / 2, -box.min.y + lift, -(box.min.z + box.max.z) / 2);
   const holder = new THREE.Group();
   holder.add(model);

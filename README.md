@@ -26,7 +26,7 @@ Play the live build at https://edenbridge-xi.vercel.app (deployed from `main`).
 
 ## Credits
 
-Building models: [KayKit Medieval Hexagon Pack](https://kaylousberg.itch.io/kaykit-medieval-hexagon) by Kay Lousberg (CC0), rendered into sprites by `scripts/bake`.
+Models by Kay Lousberg (CC0), rendered into sprites by `scripts/bake`: [KayKit Medieval Hexagon Pack](https://kaylousberg.itch.io/kaykit-medieval-hexagon) (buildings, conifers, rocks), [KayKit Forest Nature Pack](https://kaylousberg.itch.io/kaykit-forest) (broadleaf trees, bushes) and [KayKit Resource Bits](https://kaylousberg.itch.io/resource-bits) (resource piles).
 
 ## More
 

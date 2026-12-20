@@ -10,7 +10,7 @@ import { daylight, multiplyColor } from "./daylight";
 import { P, TH, TW, hash, poly, tileDiamond, type Ctx } from "./draw";
 import {
   completionBurst, drawBirds, drawCloudBodies, drawCloudShadows, drawFireflies, drawIntro, drawParticles, drawPopups,
-  drawWalker, dustBurst, rock, spawnPopups, tree, treeShadow, updateWalkers, walkerPos, walkers,
+  bush, drawWalker, dustBurst, rock, spawnPopups, tree, treeShadow, updateWalkers, walkerPos, walkers,
 } from "./effects";
 import { ORIGIN_X, PAD_TOP, drawWater, groundCanvas } from "./terrainArt";
 
@@ -182,6 +182,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
           draw: () => {
             tree(ctx, x + 0.3, y + 0.35, hh, t);
             if (hh > 0.35) tree(ctx, x + 0.75, y + 0.72, hash(y, x), t);
+            else bush(ctx, x + 0.72, y + 0.7, hash(y, x));
           },
         });
       } else objs.push({ depth: x + y + 1, draw: () => rock(ctx, x, y, hh) });
