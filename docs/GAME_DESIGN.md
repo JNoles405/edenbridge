@@ -7,7 +7,7 @@ genre of Elvenar and Imperia Online but is meant to beat them on three fronts:
 | Front | What the genre usually does | What Edenbridge does instead |
 | --- | --- | --- |
 | **UI** | Dense menus, popups on popups, click-to-collect chores | One isometric city view; a single side panel; production flows into storage on its own (no collection clicks) |
-| **Graphics** | Static sprites, flat tiles | Lit isometric scene, animated water, construction scaffolding, live progress; art is code-drawn now and can be swapped for sprites later without touching the rules |
+| **Graphics** | Static sprites, flat tiles | A living island: day/night cycle with lit windows and lamps, cloud shadows, birds, fireflies, foam and waterfalls, residents on the roads, pop-in and sparkles when work finishes, floating output numbers. Art is code-drawn now and can be swapped for sprites later without touching the rules |
 | **Gameplay** | Placement is cosmetic; growth is "wait for timer" | **Placement is the puzzle**: terrain, roads and neighbours change output. Production chains mean shortages ripple through the city. |
 
 ## Core loop

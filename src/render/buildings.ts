@@ -1,0 +1,396 @@
+// Code-drawn building art. One function per building type, all in tile space,
+// so any of them can later be swapped for a sprite without touching the rest.
+
+import { BUILDINGS, type Building } from "@/game";
+import {
+  P, box, castShadow, doorL, gable, hash, line, poly, pyramid, tileDiamond, windowL, windowR, type Ctx, type Pt,
+} from "./draw";
+
+const ROOF_BY_LEVEL = ["#b5523b", "#b5523b", "#a8473a", "#9a3f45", "#3f5f8f", "#2f4f7f", "#5a3f8f", "#7a2f5a", "#2f6f5f", "#c08a2a", "#c08a2a"];
+
+export interface Look {
+  t: number; // animation clock, ms
+  glow: number; // 0..1 window light (night)
+  sun: number; // 0..1 cast-shadow strength
+  active: boolean; // producing right now
+}
+
+/** Light sources a building contributes at night: [x, y, z, radius]. */
+export type Light = [number, number, number, number];
+
+export function drawRoad(ctx: Ctx, b: Building) {
+  const { x, y } = b;
+  const g = ctx.createLinearGradient(...P(x, y), ...P(x + 1, y + 1));
+  g.addColorStop(0, "#d6c296");
+  g.addColorStop(1, "#c4ae82");
+  poly(ctx, tileDiamond(x, y), g);
+  // Cobbles.
+  for (let i = 0; i < 6; i++) {
+    const [cx, cy] = P(x + 0.15 + hash(x + i, y) * 0.7, y + 0.15 + hash(x, y + i) * 0.7);
+    ctx.fillStyle = i % 2 ? "rgba(120,100,70,0.35)" : "rgba(255,245,220,0.35)";
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 2.6, 1.3, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/** Lamp posts stand on some road tiles. Deterministic per tile. */
+export const hasLamp = (x: number, y: number) => hash(x * 3 + 1, y * 5 + 2) > 0.82;
+
+export function drawLamp(ctx: Ctx, x: number, y: number, glow: number) {
+  const base = P(x + 0.2, y + 0.2), top = P(x + 0.2, y + 0.2, 22);
+  line(ctx, base, top, "#3a3a40", 1.6);
+  ctx.fillStyle = glow > 0.05 ? `rgba(255,220,140,${0.5 + glow * 0.5})` : "#d9d2b0";
+  ctx.beginPath();
+  ctx.arc(top[0], top[1] - 2, 2.6, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function smoke(ctx: Ctx, [x, y]: Pt, t: number, dark = false) {
+  for (let k = 0; k < 5; k++) {
+    const p = (t / 1800 + k / 5) % 1;
+    ctx.fillStyle = dark ? `rgba(90,90,90,${0.35 * (1 - p)})` : `rgba(240,240,240,${0.5 * (1 - p)})`;
+    ctx.beginPath();
+    ctx.arc(x + Math.sin(p * 6 + k) * 3 + p * 10, y - p * 34, 2.5 + p * 7, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/**
+ * Draw a building. Returns the night lights it emits (empty by day).
+ * `b.level` 0 draws the finished look (used for ghosts and construction previews).
+ */
+export function drawBuilding(ctx: Ctx, b: Building, L: Look): Light[] {
+  const s = BUILDINGS[b.type].size;
+  const x0 = b.x, y0 = b.y, x1 = b.x + s, y1 = b.y + s;
+  const lvl = Math.max(1, b.level);
+  const roof = ROOF_BY_LEVEL[Math.min(lvl, 10)];
+  const { t, glow, sun, active } = L;
+  const lights: Light[] = [];
+  const i = 0.18;
+  switch (b.type) {
+    case "townhall": {
+      // Stone plaza with a border.
+      poly(ctx, tileDiamond(x0, y0, s), "#b8b2a4");
+      poly(ctx, tileDiamond(x0, y0, s, 0.12), "#c9c3b4");
+      for (let k = 0; k < 9; k++) line(ctx, P(x0 + 0.12, y0 + 0.12 + k * 0.31), P(x1 - 0.12, y0 + 0.12 + k * 0.31), "rgba(0,0,0,0.06)");
+      castShadow(ctx, x0 + 0.3, y0 + 0.3, x1 - 0.3, y1 - 0.3, 70, sun);
+      box(ctx, x0 + 0.3, y0 + 0.3, x1 - 0.3, y1 - 0.3, 28, "#ece2c8");
+      // Stone plinth band.
+      box(ctx, x0 + 0.28, y0 + 0.28, x1 - 0.28, y1 - 0.28, 5, "#b7ad96");
+      for (let k = 0; k < 4; k++) windowL(ctx, x0 + 0.5 + k * 0.55, y1 - 0.3, 11, glow, 0.18, 9);
+      for (let k = 0; k < 4; k++) windowR(ctx, x1 - 0.3, y0 + 0.5 + k * 0.55, 11, glow, 0.18, 9);
+      doorL(ctx, x0 + 1.3, y1 - 0.3, 0.4, 15, "#5a3a22");
+      gable(ctx, x0 + 0.3, y0 + 0.3, x1 - 0.3, y1 - 0.3, 28, 22, roof);
+      // Clock tower.
+      box(ctx, x0 + 1.15, y0 + 1.15, x0 + 1.85, y0 + 1.85, 66, "#f2e9d4");
+      const [cx, cy] = P(x0 + 1.5, y0 + 1.85, 56);
+      ctx.fillStyle = "#fffaf0";
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 5, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const hAng = (t / 60000) * Math.PI * 2;
+      line(ctx, [cx, cy], [cx + Math.sin(hAng) * 3.5, cy - Math.cos(hAng) * 3], "#333", 1);
+      pyramid(ctx, x0 + 1.12, y0 + 1.12, x0 + 1.88, y0 + 1.88, 66, 20, roof);
+      // Flag.
+      const [fx, fy] = P(x0 + 1.5, y0 + 1.5, 86);
+      line(ctx, [fx, fy], [fx, fy - 16], "#3a2a1a", 1.5);
+      const w1 = Math.sin(t / 250) * 2, w2 = Math.sin(t / 250 + 1.5) * 2;
+      ctx.fillStyle = "#e0b23a";
+      ctx.beginPath();
+      ctx.moveTo(fx, fy - 16);
+      ctx.quadraticCurveTo(fx + 7, fy - 17 + w1, fx + 14, fy - 14 + w2);
+      ctx.lineTo(fx + 13, fy - 8 + w2);
+      ctx.quadraticCurveTo(fx + 7, fy - 11 + w1, fx, fy - 9);
+      ctx.fill();
+      // Braziers either side of the door.
+      for (const dx of [1.05, 1.95]) {
+        const [bx, by] = P(x0 + dx, y1 - 0.15, 0);
+        ctx.fillStyle = "#4a3a2a";
+        ctx.fillRect(bx - 1.5, by - 9, 3, 9);
+        const fl = 3 + Math.sin(t / 90 + dx * 10) * 1.2;
+        ctx.fillStyle = "#ffb347";
+        ctx.beginPath();
+        ctx.ellipse(bx, by - 11, 2.4, fl, 0, 0, Math.PI * 2);
+        ctx.fill();
+        lights.push([x0 + dx, y1 - 0.15, 12, 46]);
+      }
+      if (glow > 0) lights.push([x0 + 1.5, y1 - 0.2, 14, 70], [x1 - 0.2, y0 + 1.5, 14, 60]);
+      break;
+    }
+    case "house": {
+      const h = 15 + Math.min(lvl, 6) * 2;
+      const wall = lvl >= 5 ? "#efe7d8" : lvl >= 3 ? "#f2e2bf" : "#e9d3a8";
+      castShadow(ctx, x0 + i, y0 + i, x1 - i, y1 - i, h + 16, sun);
+      // Little garden plot in front.
+      poly(ctx, [P(x0 + 0.1, y1 - 0.12), P(x1 - 0.1, y1 - 0.12), P(x1 - 0.1, y1 - 0.02), P(x0 + 0.1, y1 - 0.02)], "#6aa34a");
+      box(ctx, x0 + i, y0 + i + 0.1, x1 - i, y1 - i, h, wall);
+      if (lvl >= 3) {
+        // Timber framing.
+        for (const f of [0.35, 1.0, 1.65]) line(ctx, P(x0 + f, y1 - i, 0), P(x0 + f, y1 - i, h), "rgba(90,60,35,0.6)", 1.2);
+        line(ctx, P(x0 + i, y1 - i, h * 0.55), P(x1 - i, y1 - i, h * 0.55), "rgba(90,60,35,0.6)", 1.2);
+      }
+      windowL(ctx, x0 + 0.5, y1 - i, h * 0.32, glow);
+      windowL(ctx, x0 + 1.25, y1 - i, h * 0.32, glow);
+      windowR(ctx, x1 - i, y0 + 0.75, h * 0.32, glow);
+      doorL(ctx, x0 + 0.85, y1 - i, 0.22, 11);
+      // Flower box.
+      poly(ctx, [P(x0 + 1.2, y1 - i + 0.04, h * 0.32 - 2), P(x0 + 1.46, y1 - i + 0.04, h * 0.32 - 2), P(x0 + 1.46, y1 - i + 0.04, h * 0.32), P(x0 + 1.2, y1 - i + 0.04, h * 0.32)], "#8a5a34");
+      for (let k = 0; k < 3; k++) {
+        const [fx, fy] = P(x0 + 1.24 + k * 0.08, y1 - i + 0.05, h * 0.32 + 1);
+        ctx.fillStyle = ["#f26b8a", "#ffd34a", "#ffffff"][k];
+        ctx.fillRect(fx - 1, fy - 1, 2, 2);
+      }
+      gable(ctx, x0 + i, y0 + i + 0.1, x1 - i, y1 - i, h, 14, roof);
+      box(ctx, x1 - 0.66, y0 + 0.45, x1 - 0.44, y0 + 0.67, 11, "#8a6a55", h + 6);
+      smoke(ctx, P(x1 - 0.55, y0 + 0.56, h + 20), t + b.id * 700);
+      if (glow > 0) lights.push([x0 + 1, y1 - i, h * 0.4, 40]);
+      break;
+    }
+    case "woodcutter": {
+      castShadow(ctx, x0 + 0.3, y0 + 0.2, x1 - 0.6, y1 - 0.6, 26, sun);
+      box(ctx, x0 + 0.3, y0 + 0.2, x1 - 0.6, y1 - 0.6, 15, "#94643c");
+      for (let k = 1; k < 4; k++) line(ctx, P(x0 + 0.3, y1 - 0.6, k * 3.8), P(x1 - 0.6, y1 - 0.6, k * 3.8), "rgba(60,35,15,0.45)");
+      windowL(ctx, x0 + 0.6, y1 - 0.6, 5, glow);
+      gable(ctx, x0 + 0.3, y0 + 0.2, x1 - 0.6, y1 - 0.6, 15, 11, "#5f7a3a");
+      // Log pile: cylinders seen end-on.
+      for (let row = 0; row < 3; row++)
+        for (let k = 0; k < 4 - row; k++) {
+          const [lx, ly] = P(x0 + 0.35 + k * 0.28 + row * 0.14, y1 - 0.3, 4 + row * 6);
+          ctx.fillStyle = "#8a5a2e";
+          ctx.beginPath();
+          ctx.ellipse(lx, ly, 4, 3.4, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#e2bb82";
+          ctx.beginPath();
+          ctx.ellipse(lx + 0.6, ly - 0.3, 2.8, 2.3, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      box(ctx, x1 - 0.5, y0 + 0.3, x1 - 0.25, y0 + 0.55, 6, "#7a4f2a", 0, "#d4a76a");
+      if (active) {
+        const a = Math.sin(t / 180) * 0.7;
+        const [sx, sy] = P(x1 - 0.37, y0 + 0.42, 14);
+        line(ctx, [sx, sy], [sx + Math.cos(a - 1.2) * 10, sy + Math.sin(a - 1.2) * 10], "#6b4a2a", 2);
+        ctx.fillStyle = "#c9ccd0";
+        ctx.fillRect(sx + Math.cos(a - 1.2) * 10 - 2, sy + Math.sin(a - 1.2) * 10 - 2, 4, 3);
+      }
+      break;
+    }
+    case "quarry": {
+      poly(ctx, tileDiamond(x0, y0, s, 0.05), "#a8a08c");
+      // Terraced pit.
+      poly(ctx, tileDiamond(x0, y0, s, 0.3), "#948b78");
+      poly(ctx, tileDiamond(x0, y0, s, 0.55), "#7d7564");
+      line(ctx, P(x0 + 0.3, y1 - 0.3), P(x1 - 0.3, y1 - 0.3), "rgba(255,255,255,0.25)");
+      box(ctx, x0 + 0.15, y1 - 0.6, x0 + 0.55, y1 - 0.2, 9, "#bcc1c7");
+      box(ctx, x0 + 0.62, y1 - 0.55, x0 + 0.98, y1 - 0.2, 7, "#adb3ba");
+      box(ctx, x0 + 0.25, y1 - 0.5, x0 + 0.5, y1 - 0.25, 6, "#c9ced3", 9);
+      const [bx, by] = P(x1 - 0.4, y0 + 0.4);
+      const [tx, ty] = P(x1 - 0.4, y0 + 0.4, 36);
+      line(ctx, [bx, by], [tx, ty], "#6b4a2a", 3);
+      const swing = active ? Math.sin(t / 1200) * 10 : 0;
+      line(ctx, [tx, ty], [tx - 22 + swing, ty + 6], "#6b4a2a", 2.5);
+      line(ctx, [tx - 22 + swing, ty + 6], [tx - 22 + swing, ty + 22], "#333", 1);
+      ctx.fillStyle = "#b7bcc2";
+      ctx.fillRect(tx - 26 + swing, ty + 22, 8, 5);
+      break;
+    }
+    case "farm": {
+      poly(ctx, tileDiamond(x0, y0, s, 0.04), "#8a6a3a");
+      for (let r = 0; r < 8; r++) {
+        const yy = y0 + 0.15 + r * 0.22;
+        for (let k = 0; k < 8; k++) {
+          const xx = x0 + 0.2 + k * 0.23;
+          const sway = active ? Math.sin(t / 650 + r * 0.7 + k * 0.4) * 1.5 : 0;
+          const [sx, sy] = P(xx, yy + 0.06);
+          const col = (r + k) % 3 ? "#e6c75a" : "#d8b44a";
+          line(ctx, [sx, sy], [sx + sway, sy - 7], col, 2.2);
+          ctx.fillStyle = "#f2d877";
+          ctx.fillRect(sx + sway - 1, sy - 9, 2, 3);
+        }
+      }
+      // Barn sits in the back corner.
+      castShadow(ctx, x1 - 1, y0 + 0.15, x1 - 0.1, y0 + 1.15, 28, sun);
+      box(ctx, x1 - 1, y0 + 0.15, x1 - 0.1, y0 + 1.15, 17, "#b0432f");
+      doorL(ctx, x1 - 0.7, y0 + 1.15, 0.3, 11, "#f2e6d0");
+      line(ctx, P(x1 - 0.7, y0 + 1.15, 0), P(x1 - 0.4, y0 + 1.15, 11), "#b0432f", 1);
+      gable(ctx, x1 - 1, y0 + 0.15, x1 - 0.1, y0 + 1.15, 17, 10, "#6b3a2a");
+      box(ctx, x1 - 0.6, y1 - 0.75, x1 - 0.3, y1 - 0.45, 8, "#e6cf7a", 0, "#f0dc8a");
+      break;
+    }
+    case "bakery": {
+      castShadow(ctx, x0 + i, y0 + i, x1 - i, y1 - i, 32, sun);
+      box(ctx, x0 + i, y0 + i, x1 - i, y1 - i, 19, "#c4785a");
+      // Brick courses.
+      for (let k = 1; k < 5; k++) line(ctx, P(x0 + i, y1 - i, k * 3.8), P(x1 - i, y1 - i, k * 3.8), "rgba(90,40,25,0.3)");
+      windowL(ctx, x0 + 0.5, y1 - i, 6, Math.max(glow, 0.7));
+      windowR(ctx, x1 - i, y0 + 0.6, 6, glow);
+      doorL(ctx, x0 + 1.1, y1 - i, 0.24, 11);
+      // Awning.
+      poly(ctx, [P(x0 + 0.4, y1 - i, 15), P(x0 + 1.5, y1 - i, 15), P(x0 + 1.5, y1 - i + 0.25, 11), P(x0 + 0.4, y1 - i + 0.25, 11)], "#e8e2d0");
+      for (let k = 0; k < 5; k += 2) poly(ctx, [P(x0 + 0.4 + k * 0.22, y1 - i, 15), P(x0 + 0.62 + k * 0.22, y1 - i, 15), P(x0 + 0.62 + k * 0.22, y1 - i + 0.25, 11), P(x0 + 0.4 + k * 0.22, y1 - i + 0.25, 11)], "#d0503a");
+      gable(ctx, x0 + i, y0 + i, x1 - i, y1 - i, 19, 12, "#d08a3a");
+      box(ctx, x0 + 0.35, y0 + 0.4, x0 + 0.6, y0 + 0.65, 16, "#7a5040", 23);
+      if (active) smoke(ctx, P(x0 + 0.48, y0 + 0.52, 42), t);
+      lights.push([x0 + 0.6, y1 - i, 8, 34]);
+      break;
+    }
+    case "sawmill": {
+      castShadow(ctx, x0 + i, y0 + i, x1 - 0.5, y1 - i, 28, sun);
+      box(ctx, x0 + i, y0 + i, x1 - 0.5, y1 - i, 17, "#9a6a40");
+      for (let k = 1; k < 5; k++) line(ctx, P(x0 + i, y1 - i, k * 3.5), P(x1 - 0.5, y1 - i, k * 3.5), "rgba(60,35,15,0.4)");
+      windowL(ctx, x0 + 0.5, y1 - i, 6, glow);
+      gable(ctx, x0 + i, y0 + i, x1 - 0.5, y1 - i, 17, 10, "#6a5a4a");
+      const [cx, cy] = P(x1 - 0.5, y0 + 1, 10);
+      ctx.save();
+      ctx.translate(cx + 4, cy);
+      ctx.rotate(active ? t / 120 : 0);
+      ctx.fillStyle = "#c9ccd0";
+      ctx.beginPath();
+      for (let k = 0; k < 16; k++) {
+        const ang = (k / 16) * Math.PI * 2, r = k % 2 ? 6.5 : 9.5;
+        ctx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r);
+      }
+      ctx.fill();
+      ctx.fillStyle = "#777";
+      ctx.beginPath();
+      ctx.arc(0, 0, 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      for (let k = 0; k < 4; k++) box(ctx, x1 - 0.45, y0 + 0.3, x1 - 0.15, y1 - 0.3, 3, "#e0b884", k * 3, "#f0cc99");
+      break;
+    }
+    case "warehouse": {
+      castShadow(ctx, x0 + 0.12, y0 + 0.12, x1 - 0.12, y1 - 0.12, 32, sun);
+      box(ctx, x0 + 0.12, y0 + 0.12, x1 - 0.12, y1 - 0.12, 21, "#8d7a62");
+      for (let k = 1; k < 6; k++) line(ctx, P(x0 + 0.12 + k * 0.29, y1 - 0.12, 0), P(x0 + 0.12 + k * 0.29, y1 - 0.12, 21), "rgba(40,25,10,0.3)");
+      poly(ctx, [P(x0 + 0.7, y1 - 0.12), P(x1 - 0.7, y1 - 0.12), P(x1 - 0.7, y1 - 0.12, 14), P(x0 + 0.7, y1 - 0.12, 14)], "#5a4532");
+      line(ctx, P(x0 + 0.7, y1 - 0.12), P(x1 - 0.7, y1 - 0.12, 14), "rgba(255,230,190,0.3)", 1.2);
+      line(ctx, P(x1 - 0.7, y1 - 0.12), P(x0 + 0.7, y1 - 0.12, 14), "rgba(255,230,190,0.3)", 1.2);
+      gable(ctx, x0 + 0.12, y0 + 0.12, x1 - 0.12, y1 - 0.12, 21, 10, "#55606b");
+      // Crates.
+      box(ctx, x1 - 0.42, y1 - 0.1, x1 - 0.12, y1 + 0.15, 7, "#b8925c");
+      break;
+    }
+    case "garden": {
+      poly(ctx, tileDiamond(x0, y0, s, 0.04), "#5fa84a");
+      poly(ctx, tileDiamond(x0, y0, s, 0.04), "rgba(0,0,0,0)", "#8a6a44", 1.5);
+      const flowers = ["#f26b8a", "#f5d04a", "#ffffff", "#b07af2", "#ff8f4a"];
+      for (let k = 0; k < 6 + lvl * 3; k++) {
+        const [fx, fy] = P(x0 + 0.12 + hash(b.id, k) * 0.76, y0 + 0.12 + hash(k, b.id) * 0.76);
+        line(ctx, [fx, fy], [fx, fy - 3], "#3f7f34", 1);
+        ctx.fillStyle = flowers[k % flowers.length];
+        ctx.beginPath();
+        ctx.arc(fx, fy - 4, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const [bx, by] = P(x0 + 0.5, y0 + 0.45);
+      const g = ctx.createRadialGradient(bx - 2, by - 9, 1, bx, by - 6, 7);
+      g.addColorStop(0, "#6fb85a");
+      g.addColorStop(1, "#2f6f2a");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(bx, by - 6, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+    case "fountain": {
+      poly(ctx, tileDiamond(x0, y0, s, 0.04), "#d8d0c0");
+      poly(ctx, tileDiamond(x0, y0, s, 0.2), "#cfc6b4");
+      box(ctx, x0 + 0.3, y0 + 0.3, x1 - 0.3, y1 - 0.3, 7, "#bdb5a5", 0, "#4f9fd4");
+      // Ripples in the basin.
+      const [cx0, cy0] = P(x0 + 1, y0 + 1, 7);
+      for (let k = 0; k < 2; k++) {
+        const p = (t / 1500 + k / 2) % 1;
+        ctx.strokeStyle = `rgba(230,245,255,${0.6 * (1 - p)})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.ellipse(cx0, cy0, 6 + p * 22, 3 + p * 11, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      box(ctx, x0 + 0.85, y0 + 0.85, x1 - 0.85, y1 - 0.85, 22, "#d9d1c1");
+      const [cx, cy] = P(x0 + 1, y0 + 1, 22);
+      ctx.strokeStyle = "rgba(210,236,255,0.9)";
+      ctx.lineWidth = 1.5;
+      for (let k = 0; k < 8; k++) {
+        const ang = (k / 8) * Math.PI * 2 + t / 2400;
+        const dx = Math.cos(ang) * 20, dy = Math.sin(ang) * 10;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.quadraticCurveTo(cx + dx * 0.5, cy - 15, cx + dx, cy + dy + 15);
+        ctx.stroke();
+      }
+      if (glow > 0) lights.push([x0 + 1, y0 + 1, 10, 50]);
+      break;
+    }
+    case "road":
+      break;
+  }
+  return lights;
+}
+
+/** Scaffolding drawn over a building under construction; returns progress 0..1. */
+export function scaffolding(ctx: Ctx, b: Building, now: number) {
+  const s = BUILDINGS[b.type].size;
+  const c = b.construction!;
+  const p = Math.min(1, Math.max(0, (now - c.startedAt) / (c.endsAt - c.startedAt)));
+  const h = 18 + s * 6;
+  const corners: [number, number][] = [[b.x + 0.12, b.y + 0.12], [b.x + s - 0.12, b.y + 0.12], [b.x + s - 0.12, b.y + s - 0.12], [b.x + 0.12, b.y + s - 0.12]];
+  ctx.strokeStyle = "#8a5a2a";
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  for (const [x, y] of corners) {
+    const a = P(x, y), top = P(x, y, h);
+    ctx.moveTo(a[0], a[1]);
+    ctx.lineTo(top[0], top[1]);
+  }
+  for (const z of [h * 0.33, h * 0.66, h]) {
+    corners.forEach(([x, y], k) => {
+      const [nx, ny] = corners[(k + 1) % 4];
+      const a = P(x, y, z), bb = P(nx, ny, z);
+      ctx.moveTo(a[0], a[1]);
+      ctx.lineTo(bb[0], bb[1]);
+    });
+  }
+  ctx.stroke();
+  // Diagonal braces on the two visible faces.
+  line(ctx, P(corners[3][0], corners[3][1], 0), P(corners[2][0], corners[2][1], h * 0.66), "rgba(138,90,42,0.8)", 1.2);
+  line(ctx, P(corners[2][0], corners[2][1], 0), P(corners[1][0], corners[1][1], h * 0.66), "rgba(138,90,42,0.8)", 1.2);
+  return p;
+}
+
+export function progressBar(ctx: Ctx, [x, y]: Pt, p: number) {
+  const w = 46;
+  ctx.fillStyle = "rgba(15,20,30,0.8)";
+  ctx.beginPath();
+  ctx.roundRect(x - w / 2 - 3, y - 3, w + 6, 10, 5);
+  ctx.fill();
+  const g = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
+  g.addColorStop(0, "#f2b84b");
+  g.addColorStop(1, "#ffe08a");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.roundRect(x - w / 2, y, Math.max(4, w * p), 4, 2);
+  ctx.fill();
+}
+
+export function warnBadge(ctx: Ctx, [x, y]: Pt, t: number) {
+  const yy = y + Math.sin(t / 300) * 2.5;
+  ctx.fillStyle = "rgba(0,0,0,0.25)";
+  ctx.beginPath();
+  ctx.ellipse(x, y + 14, 6, 2.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#e5484d";
+  ctx.beginPath();
+  ctx.arc(x, yy, 8.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "white";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = "white";
+  ctx.font = "bold 11px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("!", x, yy + 0.5);
+}
+

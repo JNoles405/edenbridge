@@ -38,6 +38,8 @@ npx next build
 - `.claude/launch.json` has a `dev` entry for the desktop app's browser pane.
 - **Saves** are in the browser's localStorage under `edenbridge.save.v1`. "Start a new city" is in the menu behind the Edenbridge logo.
 - To test offline progress, rewind the save in the browser console (shift `time` and every `construction.startedAt/endsAt` back by the same amount), then reload.
+- To preview a time of day, type `window.edenPhase = 0.84` in the console (0 dawn, 0.35 day, 0.69 dusk, 0.84 night); `delete window.edenPhase` returns to the real clock. Visual only; the simulation is untouched.
+- To measure rendering cost, time each `requestAnimationFrame` callback (wrap `window.requestAnimationFrame` in the console). Do **not** judge by frames per second in the desktop app's browser pane: it caps at ~30 fps when shown and throttles to a few fps when hidden.
 
 ## 5. Architecture worth knowing
 
@@ -54,13 +56,28 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 - A building works only if it is finished, touches a road connected to the Town Hall (unless `needsRoad: false`), and gets workers. A worker shortage scales every workplace by `residents / workersNeeded`.
 - Builders: at most 2 constructions at once (`MAX_BUILDERS`); roads are instant and need no builder. A building cannot exceed the Town Hall's level. Upgrades to level 3+ also cost planks.
 - Buildings keep producing while they upgrade (a deliberate choice: less punishing than the genre norm).
-- **Renderer**: terrain is drawn once to an offscreen canvas per seed; each frame draws water shimmer, roads, then a depth-sorted object list (trees, rocks, buildings, walkers, ghost). Sort key for a building is `x + y + 2·size − 1`. The render loop reads React state through a ref updated in an effect (React 19's lint forbids writing refs during render).
+- **Renderer** (`src/render/`), Canvas 2D, all art drawn in code:
+  - `draw.ts` primitives (iso projection `P`, lit boxes, gabled roofs with tile courses, windows that glow, cast shadows). Light comes from the upper left.
+  - `terrainArt.ts` ground cached once per seed to an offscreen canvas (1.5× on high-DPI screens): textured grass, beaches and water depth *derived for looks only* from the terrain map, cliff strata. Animated each frame: water glints, shoreline foam, waterfalls off the island edge.
+  - `buildings.ts` one function per building type; returns night light sources.
+  - `effects.ts` trees and rocks as **cached sprites** (16 tree variants, 8 rocks; sway is a shear transform), cloud shadows and bodies, birds, fireflies, particles (dust, sparkles, completion ring), floating "+N" output, walkers, the golden dot-matrix intro.
+  - `daylight.ts` a 24-minute day cycle (visual only): multiply tint over the frame, then additive warm light from windows, braziers and lamps.
+  - `renderer.ts` layer order: sky → ground → water → roads/highlights → depth-sorted objects → particles → cloud shadows (clipped to the island) → night tint + lights → fireflies → cloud bodies → birds → popups → vignette → intro. Off-screen objects are culled. Sort key for a building is `x + y + 2·size − 1`.
+  - The render loop reads React state through a ref updated in an effect (React 19's lint forbids writing refs during render).
+- Floating "+N" popups are paced to real output (a 60/h woodcutter shows +1 a minute), so they never contradict the resource bar.
 
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
 
+- **2026-12-20 — graphics pass.** The owner asked for better graphics and pointed to two vosu.ai guides ("open-source repos for game developers" and "six animated Claude reels"). Assessment: the repos guide is about Godot 4 and 3D C++ libraries (Jolt, Terrain3D, voxel tools, Recast, meshoptimizer…), none of which run in a 2D browser canvas, so none were added; FastNoise was not needed because changing map generation would move water under existing buildings in saved cities. From the reels guide we took techniques, not code: directional sunlight shading, animated water with bobbing foam, drifting clouds, ambient particles, and its dot-matrix intro (recoloured gold). Built: day/night cycle with lit windows, lamps and fireflies; textured terrain with beaches, water depth, waterfalls; tree variety; cloud shadows; birds; dust, completion sparkles and pop-in; floating output numbers; vignette. WebGL/PixiJS was not needed: frame cost is 4–8 ms in Canvas 2D.
+
 ## 7. Traps already paid for
+
+- **Drawing ~600 trees as vector shapes every frame** cost ~4,700 fills and ~670 gradients per frame. Trees and rocks are now pre-rendered sprites, and all tree shadows and shoreline foam are batched into a few paths (319 fills per frame).
+- **`shade()` and friends must accept `rgb()` strings**, because `mix()` returns them. Before that fix, forest, rock and beach ground rendered black.
+- **Screenshots of a hidden browser pane can show a stale frame** (the intro looked stuck). Force two `requestAnimationFrame`s before a screenshot.
+- The vosu.ai guide pages return HTTP 403 to automated fetchers; they open fine in Chrome.
 
 - **`create-next-app` refuses a folder named `Edenbridge`** (capital letters break npm naming). Scaffold into a lowercase subfolder and move the files up.
 - **Vitest 5 and the scaffold's `@types/node@20` conflict** (peer dependency). Install `@types/node@^24` alongside it.
@@ -75,6 +92,7 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 - `npm test`: 11 engine tests — terrain determinism, construction timing to the millisecond, validation errors, builder limit, level cap, road connectivity, accrual matches the reported rate over an hour, storage cap, **offline catch-up equals minute-by-minute online play to 6 decimal places**, converter stall and the unfed-house half rate, worker shortage at exactly 4/12.
 - In the browser (2026-12-20): placed a woodcutter and a cottage, painted roads, rewound the save 3 hours. The welcome-back screen showed +150 coins, +180 wood, −19 bread against rates of +50, +60 and −6 per hour — matching to the unit.
 - Type check, lint and production build all clean.
+- Rendering cost (graphics pass, 1024×768, DPR 1, timed per rAF callback): 4.2 ms median / 5.4 ms p95 at default zoom; 7.7 ms median fully zoomed out with the whole map visible. Budget for 60 fps is 16.7 ms. Fills per frame 319 (was ~4,700 before sprite caching).
 
 ## 9. Outstanding
 
@@ -83,7 +101,8 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 - Quests / guided first session; the early game needs a nudge ("build cottages first — you only have 4 workers").
 - Mobile: pinch-zoom is not implemented; the inspector panel covers much of a phone screen.
 - The "Bridges" multiplayer layer (trade routes between neighbouring cities), events, research — designed in outline only.
-- Sprite art pipeline and sound.
+- Sound. A hand-made or commissioned sprite art set could replace the code-drawn art later; each building is one function in `src/render/buildings.ts`.
+- The completion sparkle and construction dust were confirmed only in a throttled preview; worth a look in a normal browser tab.
 - No tests for the renderer or UI yet.
 
 ## 10. Code conventions
