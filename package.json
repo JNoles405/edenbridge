@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "bake": "node scripts/bake/server.mjs",
     "lint": "eslint",
     "test": "vitest run"
   },
@@ -19,9 +20,11 @@
     "@types/node": "^24.19.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "^0.187.0",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "4.3.3",
+    "three": "^0.187.0",
     "typescript": "^5",
     "vitest": "^5.1.2"
   }

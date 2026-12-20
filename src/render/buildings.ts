@@ -5,6 +5,7 @@ import { BUILDINGS, type Building } from "@/game";
 import {
   P, box, castShadow, doorL, gable, hash, line, poly, pyramid, tileDiamond, windowL, windowR, type Ctx, type Pt,
 } from "./draw";
+import { drawSprite, hasSprite, spriteHeight } from "./sprites";
 
 const ROOF_BY_LEVEL = ["#b5523b", "#b5523b", "#a8473a", "#9a3f45", "#3f5f8f", "#2f4f7f", "#5a3f8f", "#7a2f5a", "#2f6f5f", "#c08a2a", "#c08a2a"];
 
@@ -60,7 +61,59 @@ function smoke(ctx: Ctx, [x, y]: Pt, t: number, dark = false) {
  * Draw a building. Returns the night lights it emits (empty by day).
  * `b.level` 0 draws the finished look (used for ghosts and construction previews).
  */
+/** Stone plaza with a border, under the Town Hall. */
+function plaza(ctx: Ctx, x0: number, y0: number, s: number) {
+  poly(ctx, tileDiamond(x0, y0, s), "#b8b2a4");
+  poly(ctx, tileDiamond(x0, y0, s, 0.12), "#c9c3b4");
+  for (let k = 0; k < 9; k++) line(ctx, P(x0 + 0.12, y0 + 0.12 + k * 0.31), P(x0 + s - 0.12, y0 + 0.12 + k * 0.31), "rgba(0,0,0,0.06)");
+}
+
+/** Two braziers in front of the Town Hall door; they light the plaza at night. */
+function braziers(ctx: Ctx, x0: number, y1: number, t: number, lights: Light[]) {
+  for (const dx of [0.55, 2.45]) {
+    const [bx, by] = P(x0 + dx, y1 - 0.15, 0);
+    ctx.fillStyle = "#4a3a2a";
+    ctx.fillRect(bx - 1.5, by - 9, 3, 9);
+    const fl = 3 + Math.sin(t / 90 + dx * 10) * 1.2;
+    ctx.fillStyle = "#ffb347";
+    ctx.beginPath();
+    ctx.ellipse(bx, by - 11, 2.4, fl, 0, 0, Math.PI * 2);
+    ctx.fill();
+    lights.push([x0 + dx, y1 - 0.15, 12, 46]);
+  }
+}
+
+/** Which baked sprite stands for a building, if any (farm and garden stay code-drawn). */
+export function spriteKey(b: Pick<Building, "id" | "type">): string | null {
+  switch (b.type) {
+    case "house": return hash(b.id, 17) > 0.5 ? "house_b" : "house_a";
+    case "townhall": case "woodcutter": case "quarry": case "bakery":
+    case "sawmill": case "warehouse": case "fountain": return b.type;
+    default: return null;
+  }
+}
+
+/** Sprite version of a building. Returns null if its sprite has not loaded yet. */
+function drawSpriteBuilding(ctx: Ctx, b: Building, L: Look): Light[] | null {
+  const key = spriteKey(b);
+  if (!key || !hasSprite(key)) return null;
+  const s = BUILDINGS[b.type].size;
+  const x0 = b.x, y0 = b.y, x1 = b.x + s, y1 = b.y + s;
+  const lights: Light[] = [];
+  const inset = b.type === "townhall" ? 0.55 : 0.3;
+  if (b.type === "townhall") plaza(ctx, x0, y0, s);
+  castShadow(ctx, x0 + inset, y0 + inset, x1 - inset, y1 - inset, spriteHeight(key) * 0.75, L.sun);
+  drawSprite(ctx, key, x0 + s / 2, y0 + s / 2);
+  if (b.type === "townhall") braziers(ctx, x0, y1, L.t, lights);
+  if (b.type === "house" && L.active) smoke(ctx, P(x0 + 1.15, y0 + 0.7, 70), L.t + b.id * 700);
+  // Warm window light spilling out the front at night.
+  if (L.glow > 0) lights.push([x0 + s / 2, y1 - 0.25, 10, 26 + s * 12]);
+  return lights;
+}
+
 export function drawBuilding(ctx: Ctx, b: Building, L: Look): Light[] {
+  const sprited = drawSpriteBuilding(ctx, b, L);
+  if (sprited) return sprited;
   const s = BUILDINGS[b.type].size;
   const x0 = b.x, y0 = b.y, x1 = b.x + s, y1 = b.y + s;
   const lvl = Math.max(1, b.level);
@@ -70,10 +123,7 @@ export function drawBuilding(ctx: Ctx, b: Building, L: Look): Light[] {
   const i = 0.18;
   switch (b.type) {
     case "townhall": {
-      // Stone plaza with a border.
-      poly(ctx, tileDiamond(x0, y0, s), "#b8b2a4");
-      poly(ctx, tileDiamond(x0, y0, s, 0.12), "#c9c3b4");
-      for (let k = 0; k < 9; k++) line(ctx, P(x0 + 0.12, y0 + 0.12 + k * 0.31), P(x1 - 0.12, y0 + 0.12 + k * 0.31), "rgba(0,0,0,0.06)");
+      plaza(ctx, x0, y0, s);
       castShadow(ctx, x0 + 0.3, y0 + 0.3, x1 - 0.3, y1 - 0.3, 70, sun);
       box(ctx, x0 + 0.3, y0 + 0.3, x1 - 0.3, y1 - 0.3, 28, "#ece2c8");
       // Stone plinth band.
@@ -103,18 +153,7 @@ export function drawBuilding(ctx: Ctx, b: Building, L: Look): Light[] {
       ctx.lineTo(fx + 13, fy - 8 + w2);
       ctx.quadraticCurveTo(fx + 7, fy - 11 + w1, fx, fy - 9);
       ctx.fill();
-      // Braziers either side of the door.
-      for (const dx of [1.05, 1.95]) {
-        const [bx, by] = P(x0 + dx, y1 - 0.15, 0);
-        ctx.fillStyle = "#4a3a2a";
-        ctx.fillRect(bx - 1.5, by - 9, 3, 9);
-        const fl = 3 + Math.sin(t / 90 + dx * 10) * 1.2;
-        ctx.fillStyle = "#ffb347";
-        ctx.beginPath();
-        ctx.ellipse(bx, by - 11, 2.4, fl, 0, 0, Math.PI * 2);
-        ctx.fill();
-        lights.push([x0 + dx, y1 - 0.15, 12, 46]);
-      }
+      braziers(ctx, x0, y1, t, lights);
       if (glow > 0) lights.push([x0 + 1.5, y1 - 0.2, 14, 70], [x1 - 0.2, y0 + 1.5, 14, 60]);
       break;
     }

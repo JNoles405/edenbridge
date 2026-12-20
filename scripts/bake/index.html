@@ -1,0 +1,22 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Edenbridge sprite baker</title>
+  <style>
+    body { background: #1d2530; color: #dde; font: 13px system-ui, sans-serif; margin: 16px; }
+    #sheet { display: flex; flex-wrap: wrap; gap: 8px; }
+    figure { margin: 0; background: #2c3a2a; border-radius: 6px; padding: 6px; text-align: center; }
+    figcaption { font-size: 11px; opacity: 0.8; max-width: 180px; overflow-wrap: anywhere; }
+    img { display: block; margin: auto; image-rendering: auto; }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }
+  </script>
+</head>
+<body>
+  <p id="status">Loading…</p>
+  <div id="sheet"></div>
+  <script type="module" src="/bake.js"></script>
+</body>
+</html>

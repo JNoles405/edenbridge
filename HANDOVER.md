@@ -16,6 +16,7 @@ already been paid for. The README says what the game is; the design is in
 ## 2. Standing constraints
 
 - **It is an original game.** Same genre as Elvenar / Imperia Online, but no names, art, characters or layouts copied from them.
+- **Third-party art must be CC0 or similarly free for commercial use**, and is credited in the README even when credit is optional. Raw downloaded packs live in `.assets/` (git-ignored); only the baked sprites in `public/sprites/` are committed, with the pack's licence beside them.
 - **The rules live in `src/game/` and are pure TypeScript** — no React, no DOM, no `Date.now()` inside. Time is always passed in as `now`. This is what lets the same code run on a server later to validate every player action (server-authoritative design). Do not break it.
 - Every player action is a **command**: `(state, args, now) -> { ok, state } | { ok: false, error }`. Commands never mutate their input.
 - Do not provision AWS resources without the owner's go-ahead (cost). Pushing to `main` publishes to the live site, so push only what is verified.
@@ -41,6 +42,7 @@ npx next build
 - Deploys happen on push to `main` (Vercel Git integration). The Vercel CLI is not installed; use the Vercel connector (MCP) or install the CLI with `npm i -g vercel`.
 - To test offline progress, rewind the save in the browser console (shift `time` and every `construction.startedAt/endsAt` back by the same amount), then reload.
 - To preview a time of day, type `window.edenPhase = 0.84` in the console (0 dawn, 0.35 day, 0.69 dusk, 0.84 night); `delete window.edenPhase` returns to the real clock. Visual only; the simulation is untouched.
+- **Rebaking building sprites:** `npm run bake` (or the `bake` entry in `.claude/launch.json`), then open http://localhost:4510 and wait for "Done". It needs the KayKit Medieval Hexagon Pack unpacked in `.assets/kaykit-medieval-hexagon/` (free from kaylousberg.itch.io). Which model becomes which sprite, its size and any extra props are in `scripts/bake/models.json`. `http://localhost:4510/?sheet=<folder under .assets>` shows a contact sheet of every model in a folder from the game's camera (the folder needs a `scripts/bake/sheet-*.json` list).
 - To measure rendering cost, time each `requestAnimationFrame` callback (wrap `window.requestAnimationFrame` in the console). Do **not** judge by frames per second in the desktop app's browser pane: it caps at ~30 fps when shown and throttles to a few fps when hidden.
 
 ## 5. Architecture worth knowing
@@ -61,7 +63,9 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 - **Renderer** (`src/render/`), Canvas 2D, all art drawn in code:
   - `draw.ts` primitives (iso projection `P`, lit boxes, gabled roofs with tile courses, windows that glow, cast shadows). Light comes from the upper left.
   - `terrainArt.ts` ground cached once per seed to an offscreen canvas (1.5× on high-DPI screens): textured grass, beaches and water depth *derived for looks only* from the terrain map, cliff strata. Animated each frame: water glints, shoreline foam, waterfalls off the island edge.
-  - `buildings.ts` one function per building type; returns night light sources.
+  - `buildings.ts` one function per building type; returns night light sources. Most types now draw a **baked sprite** instead (`spriteKey()` says which); the code-drawn art is the fallback until the sprite has loaded, and stays the art for farm, garden and roads.
+  - `sprites.ts` loads `public/sprites/manifest.json` and the PNGs in the background on the first frame. The manifest gives each sprite's size, the pixel where its footprint centre sits, and the model's height (used for its cast shadow). New buildings show the pack's three construction-stage models in turn.
+  - Sprites are rendered by `scripts/bake/` with Three.js from an orthographic camera at 45° azimuth and **30° elevation**: that is the angle that gives the game's 2:1 tiles (64×32). At 2× resolution one tile unit is 90.5 px. Game tile x maps to three's +X, tile y to +Z; light comes from −X (the screen's upper left), matching the code-drawn shading.
   - `effects.ts` trees and rocks as **cached sprites** (16 tree variants, 8 rocks; sway is a shear transform), cloud shadows and bodies, birds, fireflies, particles (dust, sparkles, completion ring), floating "+N" output, walkers, the golden dot-matrix intro.
   - `daylight.ts` a 24-minute day cycle (visual only): multiply tint over the frame, then additive warm light from windows, braziers and lamps.
   - `renderer.ts` layer order: sky → ground → water → roads/highlights → depth-sorted objects → particles → cloud shadows (clipped to the island) → night tint + lights → fireflies → cloud bodies → birds → popups → vignette → intro. Off-screen objects are culled. Sort key for a building is `x + y + 2·size − 1`.
@@ -76,7 +80,11 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 
 - **2026-12-20 — deployed.** Vercel project `edenbridge` created from the GitHub repo through the Vercel connector (the Vercel CLI is not installed on this machine). Production: https://edenbridge-xi.vercel.app; the first build (commit 4599cf7) was ready in ~19 s, returns 200 and logs no console errors.
 
+- **2026-12-20 — real building models.** The owner pointed to Kay Lousberg's itch.io page. Its KayKit packs are 3D (glTF/FBX/OBJ), and the Medieval Hexagon Pack (free tier, CC0) fits a medieval city builder. Rather than move the game to a live 3D engine, the models are pre-rendered once into isometric sprites at the game's exact camera angle, so the renderer, rules and frame cost (still ~4 ms) are unchanged. Mapping: Town Hall → church on the stone plaza; cottage → two house designs chosen per building; woodcutter → small house, log pile and stumps; quarry → mine with cut stone; bakery → windmill with sacks; sawmill → lumber mill; warehouse → barrel tavern with crates; fountain → well; construction → the pack's three build stages. The farm (the pack's field is a hexagon) and garden stay code-drawn. Red roofs throughout, which also means level no longer changes roof colour on these buildings.
+
 ## 7. Traps already paid for
+
+- **Downloading through Chrome lands files in whatever folder its last Save dialog used**, which here was the project root, under a temporary `.tmp` name until the download is accepted. itch.io download links also expire after a few minutes. Check the project root for stray zips before committing.
 
 - **Drawing ~600 trees as vector shapes every frame** cost ~4,700 fills and ~670 gradients per frame. Trees and rocks are now pre-rendered sprites, and all tree shadows and shoreline foam are batched into a few paths (319 fills per frame).
 - **`shade()` and friends must accept `rgb()` strings**, because `mix()` returns them. Before that fix, forest, rock and beach ground rendered black.
@@ -105,7 +113,10 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 - Quests / guided first session; the early game needs a nudge ("build cottages first — you only have 4 workers").
 - Mobile: pinch-zoom is not implemented; the inspector panel covers much of a phone screen.
 - The "Bridges" multiplayer layer (trade routes between neighbouring cities), events, research — designed in outline only.
-- Sound. A hand-made or commissioned sprite art set could replace the code-drawn art later; each building is one function in `src/render/buildings.ts`.
+- Sound.
+- Sprites seen in the running game: Town Hall, both cottages, woodcutter, construction stages, night lighting. **Quarry, bakery, sawmill, warehouse and fountain were only checked in the baker**, because they unlock at Town Hall 2 and higher; look at them in play.
+- Levels: sprite buildings look the same at every level. Options: the pack's other roof colours (blue/green/yellow) per level band, or the paid EXTRA tier's alternative textures (owner's call, $9.99).
+- The farm and garden are still code-drawn; trees and rocks are still the code-drawn sprites (the pack's trees could replace them through the same baker).
 - The completion sparkle and construction dust were confirmed only in a throttled preview; worth a look in a normal browser tab.
 - No tests for the renderer or UI yet.
 

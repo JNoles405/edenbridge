@@ -24,6 +24,10 @@ Play the live build at https://edenbridge-xi.vercel.app (deployed from `main`).
 - Click a building to see its output and to upgrade, move or demolish it.
 - Esc or right-click leaves build mode.
 
+## Credits
+
+Building models: [KayKit Medieval Hexagon Pack](https://kaylousberg.itch.io/kaykit-medieval-hexagon) by Kay Lousberg (CC0), rendered into sprites by `scripts/bake`.
+
 ## More
 
 - Game design: [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md)

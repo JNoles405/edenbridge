@@ -4,6 +4,7 @@
 // cloud bodies -> birds -> output popups -> vignette -> intro reveal.
 
 import { BUILDINGS, MAP_SIZE, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap } from "@/game";
+import { drawSprite, loadSprites } from "./sprites";
 import { drawBuilding, drawLamp, drawRoad, hasLamp, progressBar, scaffolding, warnBadge, type Light } from "./buildings";
 import { daylight, multiplyColor } from "./daylight";
 import { P, TH, TW, hash, poly, tileDiamond, type Ctx } from "./draw";
@@ -96,6 +97,7 @@ function popScale(t: number, id: number) {
 // -------------------------------------------------------------------- frame
 
 export function drawFrame(ctx: Ctx, f: FrameInput) {
+  loadSprites(); // once; a no-op after the first frame
   const t = performance.now();
   const dt = lastT ? Math.min(100, t - lastT) : 16;
   lastT = t;
@@ -208,17 +210,26 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
           ctx.scale(2 - k, k);
           ctx.translate(-ax, -ay);
         }
+        let staged = false;
         if (b.level === 0 && b.construction) {
           poly(ctx, tileDiamond(b.x, b.y, s, 0.08), "#b89a6a");
-          ctx.globalAlpha = 0.35;
-          drawBuilding(ctx, b, { t, glow: 0, sun: 0, active: false });
-          ctx.globalAlpha = 1;
+          // A new building rises through three construction-stage models.
+          const c = b.construction, p = (f.now - c.startedAt) / (c.endsAt - c.startedAt);
+          const stage = p < 0.34 ? "stage_a" : p < 0.67 ? "stage_b" : "stage_c";
+          staged = drawSprite(ctx, stage, b.x + s / 2, b.y + s / 2, s / 2);
+          if (!staged) {
+            ctx.globalAlpha = 0.35;
+            drawBuilding(ctx, b, { t, glow: 0, sun: 0, active: false });
+            ctx.globalAlpha = 1;
+          }
         } else {
           lights.push(...drawBuilding(ctx, b, { t, glow, sun: day.sun, active: !!rep?.active }));
         }
         if (k !== 1) ctx.restore();
         if (b.construction) {
-          const p = scaffolding(ctx, b, f.now);
+          const p = staged
+            ? Math.min(1, Math.max(0, (f.now - b.construction.startedAt) / (b.construction.endsAt - b.construction.startedAt)))
+            : scaffolding(ctx, b, f.now);
           progressBar(ctx, P(b.x + s / 2, b.y + s / 2, 34 + s * 12), p);
           // Occasional dust from the work site.
           const slot = Math.floor((t + hash(b.id, 9) * 1300) / 1300);
