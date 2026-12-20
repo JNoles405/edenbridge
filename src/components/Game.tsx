@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, checkPlacement, demolish, generateTerrain, move,
+  BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, migrate, checkPlacement, demolish, generateTerrain, move,
   netRates, newGame, place, upgrade, upgradeCost, canAfford,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
@@ -18,7 +18,7 @@ function load(): { state: GameState; away: { seconds: number; gains: ResourceBag
     if (raw) {
       const saved = JSON.parse(raw) as GameState;
       if (saved.version === 1) {
-        const state = advance(saved, now);
+        const state = advance(migrate(saved), now);
         const seconds = (now - saved.time) / 1000;
         const gains: ResourceBag = {};
         for (const r of RESOURCES) gains[r] = state.resources[r] - saved.resources[r];
@@ -252,6 +252,7 @@ export default function Game() {
             {selected && mode.kind === "none" && (
               <Inspector state={state} analysis={analysis} building={selected} now={now}
                 onUpgrade={() => apply(upgrade(state, selected.id, Date.now()))}
+                onAssign={(n) => apply(assignWorkers(state, selected.id, n, Date.now()))}
                 onMove={() => setMode({ kind: "move", id: selected.id })}
                 onDemolish={() => {
                   if (confirm(`Demolish this ${BUILDINGS[selected.type].name}? Nothing is refunded.`)) {

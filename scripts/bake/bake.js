@@ -10,8 +10,11 @@
 //
 // Modes:   /            bake everything in models.json into public/sprites
 //          /?sheet=<dir> contact sheet of every .gltf in an asset folder
+//          /?chars       animated character atlases from characters.json
+//          /?clips=<character> preview every animation clip (4 frames each)
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
 
 const SPR = 2;
 const PX_PER_UNIT = (64 / 2 / Math.SQRT1_2) * SPR; // 90.5 px per tile unit
@@ -163,8 +166,127 @@ async function bake() {
   window.bakeDone = n;
 }
 
+// --------------------------------------------------------------- characters
+//
+// Rigged KayKit characters share one skeleton (Rig_Medium); the animation
+// clips live in separate files and play on any of them. A plain clone() breaks
+// skinning, so characters are cloned with SkeletonUtils.
+//
+// Each character becomes one atlas: a row per (animation, facing), a column
+// per frame, every cell the same size with the feet at the same anchor. Two
+// facings are baked, toward the camera-right (tile +x) and away-right (tile
+// -y); the game mirrors them for the other two.
+
+const gltfCache = new Map();
+const loadGltf = (url) => {
+  if (!gltfCache.has(url)) gltfCache.set(url, loader.loadAsync(url));
+  return gltfCache.get(url);
+};
+
+async function character(root, spec, def) {
+  const g = await loadGltf(`${root}/${def.files[spec.model]}`);
+  const model = SkeletonUtils.clone(g.scene);
+  model.traverse((o) => {
+    if (o.isMesh) {
+      o.material = o.material.clone();
+      o.material.metalness = 0;
+      o.material.roughness = 1;
+      o.frustumCulled = false;
+    }
+    if (spec.hide?.some((h) => o.name.includes(h))) o.visible = false;
+  });
+  if (spec.tool) {
+    const tool = (await loadGltf(`${root}/${def.files[spec.tool]}`)).scene.clone(true);
+    tool.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.metalness = 0; o.material.roughness = 1; } });
+    // GLTFLoader strips dots from node names: "handslot.r" becomes "handslotr".
+    model.getObjectByName("handslotr").add(tool);
+  }
+  const holder = new THREE.Group();
+  holder.add(model);
+  holder.scale.setScalar(def.height / def.modelHeight);
+  return { holder, model };
+}
+
+async function clips(root, def) {
+  const all = [];
+  for (const f of def.animations) all.push(...(await loadGltf(`${root}/${def.files[f]}`)).animations);
+  return all;
+}
+
+/** Render one frame of a posed character into a fixed-size cell. */
+function cellOf(holder, cell, anchor) {
+  scene.add(holder);
+  renderer.render(scene, camera);
+  scene.remove(holder);
+  const out = document.createElement("canvas");
+  out.width = cell[0];
+  out.height = cell[1];
+  out.getContext("2d").drawImage(renderer.domElement, ORIGIN[0] - anchor[0], ORIGIN[1] - anchor[1], cell[0], cell[1], 0, 0, cell[0], cell[1]);
+  return out;
+}
+
+const FACINGS = { se: Math.PI / 2, ne: Math.PI };
+
+async function bakeCharacters(preview) {
+  const def = await fetch("/characters.json").then((r) => r.json());
+  const root = `/assets/${def.root}`;
+  const all = await clips(root, def);
+  const clip = (name) => all.find((c) => c.name === name) ?? (() => { throw new Error(`no clip ${name}`); })();
+  if (preview) {
+    const spec = def.characters[preview];
+    const { holder, model } = await character(root, spec, def);
+    const mixer = new THREE.AnimationMixer(model);
+    for (const c of all) {
+      mixer.stopAllAction();
+      mixer.clipAction(c).play();
+      for (let i = 0; i < 4; i++) {
+        mixer.setTime((c.duration * i) / 4);
+        model.rotation.y = FACINGS.se;
+        show({ canvas: cellOf(holder, def.cell, def.anchor) }, `${c.name} ${i}`);
+      }
+    }
+    status(`Clips for ${preview}: ${all.length}`);
+    return;
+  }
+  const manifest = { spr: SPR, cell: def.cell, anchor: def.anchor, anims: def.anims, facings: Object.keys(FACINGS), characters: {} };
+  const anims = Object.entries(def.anims);
+  for (const [key, spec] of Object.entries(def.characters)) {
+    status(`Baking character ${key}`);
+    const { holder, model } = await character(root, spec, def);
+    const mixer = new THREE.AnimationMixer(model);
+    const cols = Math.max(...anims.map(([, a]) => a.frames));
+    const atlas = document.createElement("canvas");
+    atlas.width = cols * def.cell[0];
+    atlas.height = anims.length * 2 * def.cell[1];
+    const actx = atlas.getContext("2d");
+    anims.forEach(([, a], ai) => {
+      const c = clip(a.clip);
+      mixer.stopAllAction();
+      mixer.clipAction(c).play();
+      Object.values(FACINGS).forEach((rot, fi) => {
+        for (let i = 0; i < a.frames; i++) {
+          mixer.setTime((c.duration * i) / a.frames);
+          model.rotation.y = rot;
+          actx.drawImage(cellOf(holder, def.cell, def.anchor), i * def.cell[0], (ai * 2 + fi) * def.cell[1]);
+        }
+      });
+    });
+    const blob = await new Promise((ok) => atlas.toBlob(ok, "image/png"));
+    const res = await fetch(`/save/char_${key}.png`, { method: "POST", body: blob });
+    if (!res.ok) throw new Error(`save ${key}: ${res.status}`);
+    manifest.characters[key] = { w: atlas.width, h: atlas.height };
+    show({ canvas: atlas }, key);
+  }
+  await fetch("/save/characters.json", { method: "POST", body: JSON.stringify(manifest, null, 1) });
+  status(`Done: ${Object.keys(manifest.characters).length} characters written to public/sprites`);
+  window.bakeDone = Object.keys(manifest.characters).length;
+}
+
 const params = new URLSearchParams(location.search);
-(params.has("sheet") ? sheet(params.get("sheet")) : bake()).catch((e) => {
+(params.has("sheet") ? sheet(params.get("sheet"))
+  : params.has("chars") ? bakeCharacters(null)
+  : params.has("clips") ? bakeCharacters(params.get("clips"))
+  : bake()).catch((e) => {
   status(`Error: ${e.message}`);
   window.bakeError = e.message;
   console.error(e);

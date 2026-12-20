@@ -43,7 +43,8 @@ export function Cost({ cost, have }: { cost: ResourceBag; have: Record<Resource,
 export function TopBar({ state, analysis, rates, onMenu }: {
   state: GameState; analysis: Analysis; rates: Record<Resource, number>; onMenu: () => void;
 }) {
-  const shortage = analysis.workforce < 1;
+  const vacancies = analysis.workersNeeded - Math.round(analysis.workforce * analysis.workersNeeded);
+  const tone = analysis.idle > 0 ? "bg-amber-400/20 text-amber-100" : vacancies > 0 ? "bg-rose-500/20 text-rose-200" : "bg-white/5 text-stone-200";
   return (
     <header className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-slate-950/70 px-3 py-2 shadow-2xl backdrop-blur-md">
       <button onClick={onMenu} className="mr-2 font-display text-xl tracking-wide text-amber-200 hover:text-amber-100">Edenbridge</button>
@@ -63,9 +64,11 @@ export function TopBar({ state, analysis, rates, onMenu }: {
         );
       })}
       <div className="ml-auto flex items-center gap-2">
-        <div title="Residents / workers needed" className={`rounded-xl px-2 py-1 text-sm tabular-nums ${shortage ? "bg-rose-500/20 text-rose-200" : "bg-white/5 text-stone-200"}`}>
-          👥 {analysis.residents} / {analysis.workersNeeded}
-          {shortage && <span className="ml-1 text-xs">({Math.round(analysis.workforce * 100)}% output)</span>}
+        <div title={`${analysis.residents} residents · ${analysis.idle} idle · ${vacancies} empty jobs. Select a workplace to assign workers.`}
+          className={`rounded-xl px-2 py-1 text-sm tabular-nums ${tone}`}>
+          👥 {analysis.residents}
+          {analysis.idle > 0 && <span className="ml-1 text-xs">· {analysis.idle} idle</span>}
+          {analysis.idle === 0 && vacancies > 0 && <span className="ml-1 text-xs">· {vacancies} jobs empty</span>}
         </div>
         <div title="Builders busy" className="rounded-xl bg-white/5 px-2 py-1 text-sm text-stone-200">
           🔨 {analysis.buildersBusy}/{MAX_BUILDERS}
@@ -106,9 +109,9 @@ export function BuildMenu({ state, analysis, active, onPick }: {
   );
 }
 
-export function Inspector({ state, analysis, building, now, onUpgrade, onMove, onDemolish, onClose }: {
+export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onClose }: {
   state: GameState; analysis: Analysis; building: Building; now: number;
-  onUpgrade: () => void; onMove: () => void; onDemolish: () => void; onClose: () => void;
+  onUpgrade: () => void; onAssign: (count: number) => void; onMove: () => void; onDemolish: () => void; onClose: () => void;
 }) {
   const def = BUILDINGS[building.type];
   const rep = analysis.reports.get(building.id)!;
@@ -167,11 +170,10 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onMove, o
               <span>Harmony {Math.round(rep.harmony)}</span><span className="tabular-nums">×{harmonyMult(rep.harmony).toFixed(2)} taxes</span>
             </div>
           )}
-          {def.workers && analysis.workforce < 1 && (
-            <div className="text-xs text-rose-300">Worker shortage: running at {Math.round(analysis.workforce * 100)}%</div>
-          )}
         </div>
       )}
+
+      {def.workers && <Workers building={building} jobs={rep.jobs} staffed={rep.staffed} idle={analysis.idle} onAssign={onAssign} />}
 
       {nextCost && !c && def.maxLevel > 1 && (
         <div className="mt-3 rounded-xl bg-white/5 p-3">
@@ -194,6 +196,38 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onMove, o
         )}
       </div>
     </aside>
+  );
+}
+
+function Workers({ building, jobs, staffed, idle, onAssign }: {
+  building: Building; jobs: number; staffed: number; idle: number; onAssign: (count: number) => void;
+}) {
+  const assigned = building.workers ?? 0;
+  const btn = "grid h-8 w-8 place-items-center rounded-lg bg-white/10 text-lg leading-none hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-30";
+  return (
+    <div className="mt-3 rounded-xl bg-white/5 p-3 text-sm">
+      <div className="flex items-center justify-between">
+        <span>Workers</span>
+        <span className="tabular-nums text-stone-400">{idle} idle in town</span>
+      </div>
+      <div className="mt-2 flex items-center gap-2">
+        <button aria-label="Remove a worker" className={btn} disabled={assigned === 0} onClick={() => onAssign(assigned - 1)}>−</button>
+        <div className="flex flex-1 flex-wrap gap-1">
+          {Array.from({ length: jobs }, (_, i) => (
+            <span key={i} title={i < staffed ? "Working" : i < assigned ? "Assigned, but no resident to fill it" : "Empty job"}
+              className={`h-4 w-4 rounded-full ${i < staffed ? "bg-emerald-400" : i < assigned ? "bg-rose-400/70" : "bg-white/15"}`} />
+          ))}
+        </div>
+        <button aria-label="Add a worker" className={btn} disabled={assigned >= jobs || idle === 0} onClick={() => onAssign(assigned + 1)}>+</button>
+      </div>
+      <div className="mt-2 flex items-center justify-between text-xs text-stone-400">
+        <span className="tabular-nums">{staffed} / {jobs} working · {jobs ? Math.round((staffed / jobs) * 100) : 0}% output</span>
+        {assigned < jobs && idle > 0 && (
+          <button className="rounded-md bg-emerald-500/20 px-2 py-0.5 text-emerald-200 hover:bg-emerald-500/30"
+            onClick={() => onAssign(Math.min(jobs, assigned + idle))}>Fill</button>
+        )}
+      </div>
+    </div>
   );
 }
 

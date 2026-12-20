@@ -1,0 +1,67 @@
+{
+ "spr": 2,
+ "cell": [
+  48,
+  60
+ ],
+ "anchor": [
+  24,
+  52
+ ],
+ "anims": {
+  "walk": {
+   "clip": "Walking_A",
+   "frames": 8,
+   "fps": 10
+  },
+  "idle": {
+   "clip": "Idle_A",
+   "frames": 4,
+   "fps": 4
+  },
+  "chop": {
+   "clip": "Throw",
+   "frames": 8,
+   "fps": 9
+  },
+  "tend": {
+   "clip": "PickUp",
+   "frames": 8,
+   "fps": 7
+  }
+ },
+ "facings": [
+  "se",
+  "ne"
+ ],
+ "characters": {
+  "woodcutter": {
+   "w": 384,
+   "h": 480
+  },
+  "quarryman": {
+   "w": 384,
+   "h": 480
+  },
+  "farmer": {
+   "w": 384,
+   "h": 480
+  },
+  "villager_a": {
+   "w": 384,
+   "h": 480
+  },
+  "villager_b": {
+   "w": 384,
+   "h": 480
+  },
+  "villager_c": {
+   "w": 384,
+   "h": 480
+  },
+  "villager_d": {
+   "w": 384,
+   "h": 480
+  }
+ }
+}

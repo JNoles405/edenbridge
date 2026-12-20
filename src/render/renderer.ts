@@ -5,12 +5,13 @@
 
 import { BUILDINGS, MAP_SIZE, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
+import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
 import { drawBuilding, drawLamp, drawRoad, hasLamp, progressBar, scaffolding, warnBadge, type Light } from "./buildings";
 import { daylight, multiplyColor } from "./daylight";
 import { P, TH, TW, hash, poly, tileDiamond, type Ctx } from "./draw";
 import {
   completionBurst, drawBirds, drawCloudBodies, drawCloudShadows, drawFireflies, drawIntro, drawParticles, drawPopups,
-  bush, drawWalker, dustBurst, rock, spawnPopups, tree, treeShadow, updateWalkers, walkerPos, walkers,
+  bush, drawWalker, stump, dustBurst, rock, spawnPopups, tree, treeShadow, updateWalkers, walkerPos, walkers,
 } from "./effects";
 import { ORIGIN_X, PAD_TOP, drawWater, groundCanvas } from "./terrainArt";
 
@@ -98,6 +99,7 @@ function popScale(t: number, id: number) {
 
 export function drawFrame(ctx: Ctx, f: FrameInput) {
   loadSprites(); // once; a no-op after the first frame
+  loadCharacters();
   const t = performance.now();
   const dt = lastT ? Math.min(100, t - lastT) : 16;
   lastT = t;
@@ -152,6 +154,8 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
 
   // Depth-sorted object layer.
   updateWalkers(f.state, f.analysis, dt);
+  const night = day.sun < 0.05;
+  updateWorkers(f.state, f.analysis, f.terrain, t, dt, night);
   const lights: Light[] = [];
   type Obj = { depth: number; draw: () => void };
   const objs: Obj[] = [];
@@ -162,6 +166,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     for (let y = 0; y < MAP_SIZE; y++)
       for (let x = 0; x < MAP_SIZE; x++) {
         if (f.terrain[y * MAP_SIZE + x] !== "forest" || !visible(...P(x + 0.5, y + 0.5))) continue;
+        if (isFelled(y * MAP_SIZE + x, t)) continue;
         const hh = hash(x, y);
         treeShadow(ctx, x + 0.3, y + 0.35, hh);
         if (hh > 0.35) treeShadow(ctx, x + 0.75, y + 0.72, hash(y, x));
@@ -180,9 +185,14 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
         objs.push({
           depth: x + y + 1,
           draw: () => {
-            tree(ctx, x + 0.3, y + 0.35, hh, t);
-            if (hh > 0.35) tree(ctx, x + 0.75, y + 0.72, hash(y, x), t);
-            else bush(ctx, x + 0.72, y + 0.7, hash(y, x));
+            // A felled tile loses both its trees (people.ts decides when).
+            const fx = treeFx(y * MAP_SIZE + x, t);
+            if (fx.stump) stump(ctx, x + 0.3, y + 0.35);
+            else tree(ctx, x + 0.3, y + 0.35, hh, t, fx);
+            if (hh > 0.35) {
+              if (fx.stump) stump(ctx, x + 0.75, y + 0.72);
+              else tree(ctx, x + 0.75, y + 0.72, hash(y, x), t, fx);
+            } else bush(ctx, x + 0.72, y + 0.7, hash(y, x));
           },
         });
       } else objs.push({ depth: x + y + 1, draw: () => rock(ctx, x, y, hh) });
@@ -244,6 +254,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
       },
     });
   }
+  objs.push(...workerDraws(ctx, t, night, visible));
   for (const wk of walkers) {
     const { x, y } = walkerPos(wk);
     if (!visible(...P(x, y))) continue;

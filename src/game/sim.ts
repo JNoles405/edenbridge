@@ -18,6 +18,8 @@ export interface Building {
   x: number;
   y: number;
   construction?: Construction;
+  /** Residents assigned to work here (workplaces only). Missing in old saves: see migrate(). */
+  workers?: number;
 }
 
 export interface GameState {
@@ -57,7 +59,11 @@ export interface BuildingReport {
   terrainMult: number;
   /** Harmony at the building's footprint (houses use it). */
   harmony: number;
-  /** Per-hour flows at full input supply, after workforce and bonuses. */
+  /** Jobs at this building's level (0 if it is not a workplace). */
+  jobs: number;
+  /** Workers actually on the job: assigned, capped by jobs and by residents. */
+  staffed: number;
+  /** Per-hour flows at full input supply, after staffing and bonuses. */
   produces: Partial<Record<Resource, number>>;
   consumes: Partial<Record<Resource, number>>;
 }
@@ -66,14 +72,25 @@ export interface Analysis {
   occupancy: Int32Array; // building id per tile, 0 = empty
   reports: Map<number, BuildingReport>;
   residents: number;
+  /** Total jobs across active workplaces. */
   workersNeeded: number;
-  workforce: number; // 0..1 efficiency
+  /** Residents assigned to some workplace. */
+  assigned: number;
+  /** Residents with no job, free to assign. */
+  idle: number;
+  /** Share of active jobs filled, 0..1 (HUD summary). */
+  workforce: number;
   storage: number;
   townhallLevel: number;
   buildersBusy: number;
 }
 
 export const harmonyMult = (h: number) => 1 + Math.min(h, 100) / 100;
+
+/** Jobs a building offers at a level (construction sites plan for level 1). */
+export function jobsAt(type: BuildingType, level: number) {
+  return Math.round((BUILDINGS[type].workers ?? 0) * levelScale(Math.max(1, level)));
+}
 
 export function footprint(b: { type: BuildingType; x: number; y: number }) {
   const s = BUILDINGS[b.type].size;
@@ -144,7 +161,7 @@ export function analyze(state: GameState, terrain: TerrainMap = generateTerrain(
       }
   }
 
-  let residents = 0, workersNeeded = 0, storage = BASE_STORAGE, buildersBusy = 0;
+  let residents = 0, workersNeeded = 0, assigned = 0, buildersBusy = 0;
   const pre: { b: Building; connected: boolean; active: boolean }[] = [];
   for (const b of state.buildings) {
     const def = BUILDINGS[b.type];
@@ -152,13 +169,25 @@ export function analyze(state: GameState, terrain: TerrainMap = generateTerrain(
     const connected = !def.needsRoad || touchesRoad(b);
     const active = b.level >= 1 && connected;
     pre.push({ b, connected, active });
+    assigned += b.workers ?? 0;
     if (!active) continue;
-    const ls = levelScale(b.level);
-    residents += Math.round((def.residents ?? 0) * ls);
-    workersNeeded += Math.round((def.workers ?? 0) * ls);
-    storage += Math.round((def.storage ?? 0) * ls);
+    residents += Math.round((def.residents ?? 0) * levelScale(b.level));
+    workersNeeded += jobsAt(b.type, b.level);
   }
-  const workforce = workersNeeded === 0 ? 1 : Math.min(1, residents / workersNeeded);
+  // Assigned workers turn up in building order until the residents run out
+  // (a demolished cottage can leave more assignments than people).
+  const staffedById = new Map<number, number>();
+  let present = residents, staffedTotal = 0;
+  for (const { b, active } of pre) {
+    if (!BUILDINGS[b.type].workers) continue;
+    const n = active ? Math.min(b.workers ?? 0, jobsAt(b.type, b.level), present) : 0;
+    present -= n;
+    staffedTotal += n;
+    staffedById.set(b.id, n);
+  }
+  const workforce = workersNeeded === 0 ? 1 : staffedTotal / workersNeeded;
+  const idle = Math.max(0, residents - assigned);
+  let storage = BASE_STORAGE;
 
   const reports = new Map<number, BuildingReport>();
   for (const { b, connected, active } of pre) {
@@ -173,19 +202,24 @@ export function analyze(state: GameState, terrain: TerrainMap = generateTerrain(
     }
     let harmony = 0;
     for (const [x, y] of footprint(b)) harmony = Math.max(harmony, harmonyField[y * n + x]);
+    const jobs = def.workers ? jobsAt(b.type, b.level) : 0;
+    const staffed = staffedById.get(b.id) ?? 0;
     const produces: BuildingReport["produces"] = {};
     const consumes: BuildingReport["consumes"] = {};
     if (active) {
       const ls = levelScale(b.level);
-      const work = def.workers ? workforce : 1;
+      const work = def.workers ? staffed / jobs : 1;
+      storage += Math.round((def.storage ?? 0) * ls * work);
       const out = ls * work * terrainMult * (b.type === "house" ? harmonyMult(harmony) : 1);
       for (const [r, v] of Object.entries(def.produces ?? {}) as [Resource, number][]) produces[r] = v * out;
       for (const [r, v] of Object.entries(def.consumes ?? {}) as [Resource, number][]) consumes[r] = v * ls * work;
     }
-    reports.set(b.id, { id: b.id, active, connected, terrainMult, harmony, produces, consumes });
+    reports.set(b.id, { id: b.id, active, connected, terrainMult, harmony, jobs, staffed, produces, consumes });
   }
 
-  return { occupancy, reports, residents, workersNeeded, workforce, storage, townhallLevel, buildersBusy };
+  return {
+    occupancy, reports, residents, workersNeeded, assigned, idle, workforce, storage, townhallLevel, buildersBusy,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -252,14 +286,44 @@ export function advance(state: GameState, now: number): GameState {
       done += dt;
     }
     t = nextEvent;
+    const finished: Building[] = [];
     for (const b of s.buildings) {
       if (b.construction && b.construction.endsAt <= t) {
         b.level = b.construction.toLevel;
         delete b.construction;
+        finished.push(b);
+      }
+    }
+    // A finished workplace takes on idle residents, up to its new job count.
+    if (finished.some((b) => BUILDINGS[b.type].workers)) {
+      let idle = analyze(s).idle;
+      for (const b of finished) {
+        const take = Math.min(idle, jobsAt(b.type, b.level) - (b.workers ?? 0));
+        if (take > 0) {
+          b.workers = (b.workers ?? 0) + take;
+          idle -= take;
+        }
       }
     }
   }
   s.time = now;
+  return s;
+}
+
+/**
+ * Saves from before worker assignment have no `workers` on buildings. Staff
+ * them as the old rules did in effect: everyone works, in building order.
+ * Pure; returns the input untouched when there is nothing to do.
+ */
+export function migrate(state: GameState): GameState {
+  if (!state.buildings.some((b) => BUILDINGS[b.type].workers && b.workers === undefined)) return state;
+  const s = structuredClone(state);
+  let free = analyze(s).idle;
+  for (const b of s.buildings) {
+    if (!BUILDINGS[b.type].workers || b.workers !== undefined) continue;
+    b.workers = b.level >= 1 ? Math.min(free, jobsAt(b.type, b.level)) : 0;
+    free -= b.workers;
+  }
   return s;
 }
 

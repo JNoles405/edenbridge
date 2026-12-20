@@ -3,6 +3,7 @@
 import { MAP_SIZE, RESOURCE_META, type Analysis, type GameState, type Resource } from "@/game";
 import { P, hash, line, type Ctx } from "./draw";
 import { drawSpriteAt } from "./sprites";
+import { VILLAGERS, drawCarry, drawCharacter } from "./people";
 
 // ---------------------------------------------------------------- trees, rocks
 // Trees and rocks are drawn once per variant into offscreen sprites and then
@@ -74,11 +75,19 @@ export function treeShadow(ctx: Ctx, x: number, y: number, seed: number) {
   ctx.ellipse(cx + 5 * s, cy + 1, 10 * s, 4 * s, 0, 0, Math.PI * 2);
 }
 
-export function tree(ctx: Ctx, x: number, y: number, seed: number, t: number) {
+/** How a tree is posed beyond its sway: falling, regrowing or being chopped (people.ts). */
+export interface TreePose { angle: number; scale: number; shake: number }
+
+export function tree(ctx: Ctx, x: number, y: number, seed: number, t: number, pose?: TreePose) {
   const [cx, cy] = P(x, y);
-  const sway = Math.sin(t / 1100 + seed * 10) * 0.035;
+  const sway = Math.sin(t / 1100 + seed * 10) * 0.035 + (pose?.shake ? Math.sin(t / 38) * 0.06 : 0);
   ctx.save();
   ctx.translate(cx, cy);
+  if (pose && (pose.angle || pose.scale !== 1)) {
+    ctx.rotate(pose.angle);
+    ctx.scale(pose.scale, pose.scale);
+    if (pose.angle) ctx.globalAlpha = Math.max(0, 1 - pose.angle / 1.6);
+  }
   ctx.transform(1, 0, sway, 1, 0, 0);
   // KayKit trees: conifers (two species, four sizes) and broadleaf (four
   // species, two sizes). Broadleaf trees cluster in groves of about 6x6
@@ -96,6 +105,31 @@ export function tree(ctx: Ctx, x: number, y: number, seed: number, t: number) {
     ctx.drawImage(spr.c, -spr.ax, -spr.ay, spr.w, spr.h);
   }
   ctx.restore();
+}
+
+/** What a woodcutter leaves behind until the tree grows back. */
+export function stump(ctx: Ctx, x: number, y: number) {
+  const [cx, cy] = P(x, y);
+  ctx.fillStyle = "rgba(20,40,10,0.25)";
+  ctx.beginPath();
+  ctx.ellipse(cx + 1, cy + 0.5, 5.5, 2.6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#7a4a2a";
+  ctx.beginPath();
+  ctx.moveTo(cx - 3.6, cy - 4);
+  ctx.lineTo(cx - 3.6, cy);
+  ctx.ellipse(cx, cy, 3.6, 1.7, 0, Math.PI, 0, true);
+  ctx.lineTo(cx + 3.6, cy - 4);
+  ctx.fill();
+  ctx.fillStyle = "#d9b27c";
+  ctx.beginPath();
+  ctx.ellipse(cx, cy - 4, 3.6, 1.7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(122,74,42,0.6)";
+  ctx.lineWidth = 0.6;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy - 4, 1.8, 0.8, 0, 0, Math.PI * 2);
+  ctx.stroke();
 }
 
 /** A low bush (KayKit) as forest undergrowth; nothing until its sprite loads. */
@@ -265,6 +299,12 @@ export function dustBurst(x: number, y: number, n = 6) {
     particles.push({ x, y, z: 2, vx: (Math.random() - 0.5) * 0.8, vy: (Math.random() - 0.5) * 0.8, vz: 8 + Math.random() * 10, life: 0, max: 900, color: "#d8c8a4", size: 3 + Math.random() * 3, kind: "dust" });
 }
 
+/** Wood chips or stone grit flying off a worked tree or rock (tile coords). */
+export function chipBurst(x: number, y: number, color: string, n = 3) {
+  for (let i = 0; i < n; i++)
+    particles.push({ x, y, z: 8 + Math.random() * 6, vx: (Math.random() - 0.3) * 1.2, vy: (Math.random() - 0.7) * 1.2, vz: 14 + Math.random() * 16, life: 0, max: 650, color, size: 1.1 + Math.random() * 0.8, kind: "spark" });
+}
+
 export function completionBurst(x: number, y: number, size: number) {
   particles.push({ x, y, z: 0, vx: 0, vy: 0, vz: 0, life: 0, max: 700, color: "#ffe08a", size: size * 30, kind: "ring" });
   for (let i = 0; i < 18; i++) {
@@ -367,7 +407,8 @@ export function drawPopups(ctx: Ctx, dt: number, zoom: number) {
 
 // ------------------------------------------------------------------ walkers
 
-export interface Walker { fx: number; fy: number; tx: number; ty: number; p: number; speed: number; color: string; carry: string | null }
+export interface Walker { fx: number; fy: number; tx: number; ty: number; p: number; speed: number; color: string; who: string; carry: string | null }
+const CARRY_FALLBACK: Record<string, string> = { carry_log: "#a7703f", carry_sack: "#e6c86e", carry_stone: "#9aa3ad" };
 export const walkers: Walker[] = [];
 const COLORS = ["#c0392b", "#2980b9", "#8e44ad", "#16a085", "#d35400", "#2c3e50", "#7f8c8d"];
 
@@ -380,11 +421,14 @@ export function updateWalkers(state: GameState, a: Analysis, dt: number) {
   }
   const isRoad = (x: number, y: number) =>
     x >= 0 && y >= 0 && x < MAP_SIZE && y < MAP_SIZE && roadIds.has(a.occupancy[y * MAP_SIZE + x]);
-  const target = Math.min(48, Math.floor(a.residents / 2));
+  // Idle residents wander the roads (workers are drawn at their jobs by
+  // people.ts), plus a few errand-runners so a fully employed town isn't empty.
+  const target = a.residents ? Math.min(40, a.idle + 2 + Math.floor(a.residents / 12)) : 0;
   while (walkers.length < target) {
     const r = roads[Math.floor(Math.random() * roads.length)];
-    const carry = Math.random() < 0.35 ? ["#a7703f", "#e6c86e", "#9aa3ad", "#d9893b"][Math.floor(Math.random() * 4)] : null;
-    walkers.push({ fx: r.x, fy: r.y, tx: r.x, ty: r.y, p: 1, speed: 0.5 + Math.random() * 0.6, color: COLORS[walkers.length % COLORS.length], carry });
+    const carry = Math.random() < 0.3 ? ["carry_log", "carry_sack", "carry_stone"][Math.floor(Math.random() * 3)] : null;
+    const i = walkers.length;
+    walkers.push({ fx: r.x, fy: r.y, tx: r.x, ty: r.y, p: 1, speed: 0.5 + Math.random() * 0.4, color: COLORS[i % COLORS.length], who: VILLAGERS[i % VILLAGERS.length], carry });
   }
   walkers.length = Math.min(walkers.length, target);
   for (const w of walkers) {
@@ -414,6 +458,11 @@ export function walkerPos(w: Walker) {
 export function drawWalker(ctx: Ctx, w: Walker, t: number) {
   const { x, y } = walkerPos(w);
   const [sx, sy] = P(x, y);
+  const moving = w.tx !== w.fx || w.ty !== w.fy;
+  if (drawCharacter(ctx, w.who, moving ? "walk" : "idle", w.tx - w.fx || 1, w.ty - w.fy, t + w.speed * 7000, sx, sy)) {
+    if (w.carry) drawCarry(ctx, w.carry, sx, sy);
+    return;
+  }
   const bob = Math.abs(Math.sin(t / 120 + w.speed * 10)) * 1.5;
   ctx.fillStyle = "rgba(0,0,0,0.25)";
   ctx.beginPath();
@@ -432,7 +481,7 @@ export function drawWalker(ctx: Ctx, w: Walker, t: number) {
   ctx.arc(sx, sy - 10 - bob, 1.9, 0, Math.PI * 2);
   ctx.fill();
   if (w.carry) {
-    ctx.fillStyle = w.carry;
+    ctx.fillStyle = CARRY_FALLBACK[w.carry] ?? "#a7703f";
     ctx.fillRect(sx - 2.5, sy - 15 - bob, 5, 3);
   }
 }

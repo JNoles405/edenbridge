@@ -22,11 +22,12 @@ Play the live build at https://edenbridge-xi.vercel.app (deployed from `main`).
 - Drag to pan, scroll to zoom.
 - Pick a building from the bar at the bottom, then click the map to place it. Roads: drag to paint.
 - Click a building to see its output and to upgrade, move or demolish it.
+- Workplaces need workers. New ones take idle residents when they finish building; use − and + (or Fill) in the building panel to move people between jobs. The 👥 counter shows how many residents are idle.
 - Esc or right-click leaves build mode.
 
 ## Credits
 
-Models by Kay Lousberg (CC0), rendered into sprites by `scripts/bake`: [KayKit Medieval Hexagon Pack](https://kaylousberg.itch.io/kaykit-medieval-hexagon) (buildings, conifers, rocks), [KayKit Forest Nature Pack](https://kaylousberg.itch.io/kaykit-forest) (broadleaf trees, bushes) and [KayKit Resource Bits](https://kaylousberg.itch.io/resource-bits) (resource piles).
+Models by Kay Lousberg (CC0), rendered into sprites by `scripts/bake`: [KayKit Medieval Hexagon Pack](https://kaylousberg.itch.io/kaykit-medieval-hexagon) (buildings, conifers, rocks), [KayKit Forest Nature Pack](https://kaylousberg.itch.io/kaykit-forest) (broadleaf trees, bushes) , [KayKit Resource Bits](https://kaylousberg.itch.io/resource-bits) (resource piles) and [KayKit Character Pack: Adventurers](https://kaylousberg.itch.io/kaykit-adventurers) (townsfolk and workers, animated).
 
 ## More
 

@@ -315,6 +315,22 @@
       "tiles": 1,
       "fill": 0.62,
       "rotate": 180
+    },
+    "carry_log": {
+      "file": "kaykit-resource-bits/KayKit_ResourceBits_1.0_FREE/Assets/gltf/Wood_Log_A.gltf",
+      "tiles": 1,
+      "fill": 0.2,
+      "rotate": 45
+    },
+    "carry_stone": {
+      "file": "kaykit-resource-bits/KayKit_ResourceBits_1.0_FREE/Assets/gltf/Stone_Chunks_Small.gltf",
+      "tiles": 1,
+      "fill": 0.16
+    },
+    "carry_sack": {
+      "file": "kaykit-resource-bits/KayKit_ResourceBits_1.0_FREE/Assets/gltf/Textiles_B.gltf",
+      "tiles": 1,
+      "fill": 0.15
     }
   }
 }

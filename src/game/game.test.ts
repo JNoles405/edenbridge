@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  BUILDINGS, MAP_SIZE, START_RESOURCES, advance, analyze, generateTerrain, netRates, newGame, place, upgrade,
+  BUILDINGS, MAP_SIZE, START_RESOURCES, advance, analyze, assignWorkers, migrate, generateTerrain, netRates, newGame, place, upgrade,
   CENTER, type GameState,
 } from "./index";
 
@@ -131,18 +131,71 @@ describe("production", () => {
     expect(after - coinsBefore).toBeCloseTo(thRate + houseRate * 0.5, 3);
   });
 
-  it("worker shortage scales every workplace down evenly", () => {
+  it("a finished workplace takes idle residents; the rest stand idle", () => {
     let s = newGame(SEED, T0);
     s = { ...s, resources: { ...s.resources, coins: 5000, wood: 5000 } };
-    // 3 woodcutters need 12 workers; town hall gives 4 residents.
+    // Town hall houses 4; each woodcutter offers 4 jobs.
     s = ok(place(s, "woodcutter", CENTER, CENTER - 3, T0));
     s = ok(place(s, "woodcutter", CENTER - 3, CENTER, T0));
     s = advance(s, T0 + HOUR);
-    s = ok(place(s, "woodcutter", CENTER + 4, CENTER, T0 + HOUR));
-    s = advance(s, T0 + 2 * HOUR);
+    const [w1, w2] = s.buildings.filter((b) => b.type === "woodcutter");
+    expect(w1.workers).toBe(4);
+    expect(w2.workers).toBe(0);
     const a = analyze(s);
-    expect(a.workersNeeded).toBe(12);
-    expect(a.residents).toBe(4);
-    expect(a.workforce).toBeCloseTo(4 / 12);
+    expect(a.workersNeeded).toBe(8);
+    expect(a.idle).toBe(0);
+    expect(a.workforce).toBeCloseTo(0.5);
+    expect(a.reports.get(w2.id)!.produces.wood).toBe(0);
+  });
+
+  it("assigning workers moves output between buildings and never mutates", () => {
+    let s = newGame(SEED, T0);
+    s = { ...s, resources: { ...s.resources, coins: 5000, wood: 5000 } };
+    s = ok(place(s, "woodcutter", CENTER, CENTER - 3, T0));
+    s = ok(place(s, "woodcutter", CENTER - 3, CENTER, T0));
+    s = advance(s, T0 + HOUR);
+    const [w1, w2] = s.buildings.filter((b) => b.type === "woodcutter");
+    const before = JSON.stringify(s);
+    expect(assignWorkers(s, w2.id, 1, s.time)).toEqual({ ok: false, error: "No idle residents: build cottages" });
+    s = ok(assignWorkers(s, w1.id, 2, s.time));
+    s = ok(assignWorkers(s, w2.id, 2, s.time));
+    const a = analyze(s);
+    const full = BUILDINGS.woodcutter.produces!.wood!;
+    expect(a.reports.get(w1.id)!.staffed).toBe(2);
+    expect(a.reports.get(w2.id)!.staffed).toBe(2);
+    expect(a.reports.get(w1.id)!.produces.wood! / a.reports.get(w1.id)!.terrainMult).toBeCloseTo(full / 2);
+    expect(assignWorkers(s, w1.id, 5, s.time)).toEqual({ ok: false, error: "Only 4 jobs here" });
+    expect(assignWorkers(s, 1, 1, s.time)).toEqual({ ok: false, error: "Nobody works here" });
+    expect(JSON.stringify(s)).not.toBe(before);
+    const snap = JSON.stringify(s);
+    assignWorkers(s, w1.id, 0, s.time);
+    expect(JSON.stringify(s)).toBe(snap);
+  });
+
+  it("more assignments than residents are served in building order", () => {
+    let s = newGame(SEED, T0);
+    s = { ...s, resources: { ...s.resources, coins: 5000, wood: 5000 } };
+    s = ok(place(s, "woodcutter", CENTER, CENTER - 3, T0));
+    s = ok(place(s, "woodcutter", CENTER - 3, CENTER, T0));
+    s = advance(s, T0 + HOUR);
+    // Simulate a lost cottage: both claim 3, only 4 residents exist.
+    s = { ...s, buildings: s.buildings.map((b) => (b.type === "woodcutter" ? { ...b, workers: 3 } : b)) };
+    const [w1, w2] = s.buildings.filter((b) => b.type === "woodcutter");
+    const a = analyze(s);
+    expect(a.reports.get(w1.id)!.staffed).toBe(3);
+    expect(a.reports.get(w2.id)!.staffed).toBe(1);
+    expect(a.idle).toBe(0);
+  });
+
+  it("migrates old saves by staffing workplaces in building order", () => {
+    let s = newGame(SEED, T0);
+    s = { ...s, resources: { ...s.resources, coins: 5000, wood: 5000 } };
+    s = ok(place(s, "woodcutter", CENTER, CENTER - 3, T0));
+    s = ok(place(s, "woodcutter", CENTER - 3, CENTER, T0));
+    s = advance(s, T0 + HOUR);
+    const old = { ...s, buildings: s.buildings.map((b) => { const c = { ...b }; delete c.workers; return c; }) };
+    const m = migrate(old);
+    expect(m.buildings.filter((b) => b.type === "woodcutter").map((b) => b.workers)).toEqual([4, 0]);
+    expect(migrate(m)).toBe(m);
   });
 });

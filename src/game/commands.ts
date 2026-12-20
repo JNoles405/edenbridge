@@ -1,5 +1,5 @@
 import { BUILDINGS, MAP_SIZE, buildSeconds, upgradeCost, type BuildingType, type Resource, type ResourceBag } from "./config";
-import { MAX_BUILDERS, advance, analyze, footprint, type GameState } from "./sim";
+import { MAX_BUILDERS, advance, analyze, footprint, jobsAt, type GameState } from "./sim";
 import { generateTerrain, terrainAt } from "./terrain";
 
 /**
@@ -33,6 +33,7 @@ export function checkPlacement(state: GameState, type: BuildingType, x: number, 
 }
 
 export function place(state: GameState, type: BuildingType, x: number, y: number, now: number): Result {
+  const def = BUILDINGS[type];
   const s = advance(state, now);
   const err = checkPlacement(s, type, x, y);
   if (err) return { ok: false, error: err };
@@ -43,10 +44,11 @@ export function place(state: GameState, type: BuildingType, x: number, y: number
   const next = structuredClone(s);
   pay(next, cost);
   const id = next.nextId++;
+  const staff = def.workers ? { workers: 0 } : {};
   next.buildings.push(
     secs > 0
-      ? { id, type, level: 0, x, y, construction: { toLevel: 1, startedAt: now, endsAt: now + secs * 1000 } }
-      : { id, type, level: 1, x, y },
+      ? { id, type, level: 0, x, y, ...staff, construction: { toLevel: 1, startedAt: now, endsAt: now + secs * 1000 } }
+      : { id, type, level: 1, x, y, ...staff },
   );
   return { ok: true, state: next };
 }
@@ -97,5 +99,21 @@ export function move(state: GameState, id: number, x: number, y: number, now: nu
   const nb = next.buildings.find((v) => v.id === id)!;
   nb.x = x;
   nb.y = y;
+  return { ok: true, state: next };
+}
+
+/** Set how many residents work at a building. Freed workers become idle. */
+export function assignWorkers(state: GameState, id: number, count: number, now: number): Result {
+  const s = advance(state, now);
+  const b = s.buildings.find((v) => v.id === id);
+  if (!b) return { ok: false, error: "No such building" };
+  if (!BUILDINGS[b.type].workers) return { ok: false, error: "Nobody works here" };
+  if (!Number.isInteger(count) || count < 0) return { ok: false, error: "Invalid worker count" };
+  const jobs = jobsAt(b.type, b.level);
+  if (count > jobs) return { ok: false, error: `Only ${jobs} jobs here` };
+  const extra = count - (b.workers ?? 0);
+  if (extra > analyze(s).idle) return { ok: false, error: "No idle residents: build cottages" };
+  const next = structuredClone(s);
+  next.buildings.find((v) => v.id === id)!.workers = count;
   return { ok: true, state: next };
 }
