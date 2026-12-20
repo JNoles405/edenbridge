@@ -15,6 +15,8 @@ npm run dev
 
 Open http://localhost:3000.
 
+Play the live build at https://edenbridge-xi.vercel.app (deployed from `main`).
+
 ## Controls
 
 - Drag to pan, scroll to zoom.

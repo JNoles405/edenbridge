@@ -9,15 +9,16 @@ already been paid for. The README says what the game is; the design is in
 - A persistent, browser-based **city builder** called **Edenbridge** (the owner set the name and the genre on 2026-12-20). Genre reference points: Elvenar, Imperia Online. Goal: better UI, graphics and gameplay than those.
 - **Next.js 16.5** (App Router, Turbopack), **React 19.3**, **TypeScript**, **Tailwind v4**, **Vitest 5**. npm.
 - Repo: https://github.com/JNoles405/edenbridge.git (`origin`; was empty when connected). Local folder `F:\Edenbridge`.
+- **Live: https://edenbridge-xi.vercel.app**
 - Qoder project id: `2e8f958e-29d1-41c9-91ab-048ed09730d5`.
-- Hosting plan: Vercel for the web app; AWS for persistent game state once accounts exist. **Nothing is deployed yet.**
+- Hosting: **Vercel** project `edenbridge` (id `prj_ac0iVkE4gTsYpXEMq8IxcZi5sTcJ`, team `jnoles405s-projects`), linked to the GitHub repo: **every push to `main` deploys to production**; other branches get preview URLs. AWS is planned for persistent game state once accounts exist; nothing on AWS yet.
 
 ## 2. Standing constraints
 
 - **It is an original game.** Same genre as Elvenar / Imperia Online, but no names, art, characters or layouts copied from them.
 - **The rules live in `src/game/` and are pure TypeScript** — no React, no DOM, no `Date.now()` inside. Time is always passed in as `now`. This is what lets the same code run on a server later to validate every player action (server-authoritative design). Do not break it.
 - Every player action is a **command**: `(state, args, now) -> { ok, state } | { ok: false, error }`. Commands never mutate their input.
-- Do not provision AWS resources or deploy to Vercel without the owner's go-ahead (cost and public exposure).
+- Do not provision AWS resources without the owner's go-ahead (cost). Pushing to `main` publishes to the live site, so push only what is verified.
 
 ## 3. How the work is run
 
@@ -37,6 +38,7 @@ npx next build
 
 - `.claude/launch.json` has a `dev` entry for the desktop app's browser pane.
 - **Saves** are in the browser's localStorage under `edenbridge.save.v1`. "Start a new city" is in the menu behind the Edenbridge logo.
+- Deploys happen on push to `main` (Vercel Git integration). The Vercel CLI is not installed; use the Vercel connector (MCP) or install the CLI with `npm i -g vercel`.
 - To test offline progress, rewind the save in the browser console (shift `time` and every `construction.startedAt/endsAt` back by the same amount), then reload.
 - To preview a time of day, type `window.edenPhase = 0.84` in the console (0 dawn, 0.35 day, 0.69 dusk, 0.84 night); `delete window.edenPhase` returns to the real clock. Visual only; the simulation is untouched.
 - To measure rendering cost, time each `requestAnimationFrame` callback (wrap `window.requestAnimationFrame` in the console). Do **not** judge by frames per second in the desktop app's browser pane: it caps at ~30 fps when shown and throttles to a few fps when hidden.
@@ -72,6 +74,8 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 
 - **2026-12-20 — graphics pass.** The owner asked for better graphics and pointed to two vosu.ai guides ("open-source repos for game developers" and "six animated Claude reels"). Assessment: the repos guide is about Godot 4 and 3D C++ libraries (Jolt, Terrain3D, voxel tools, Recast, meshoptimizer…), none of which run in a 2D browser canvas, so none were added; FastNoise was not needed because changing map generation would move water under existing buildings in saved cities. From the reels guide we took techniques, not code: directional sunlight shading, animated water with bobbing foam, drifting clouds, ambient particles, and its dot-matrix intro (recoloured gold). Built: day/night cycle with lit windows, lamps and fireflies; textured terrain with beaches, water depth, waterfalls; tree variety; cloud shadows; birds; dust, completion sparkles and pop-in; floating output numbers; vignette. WebGL/PixiJS was not needed: frame cost is 4–8 ms in Canvas 2D.
 
+- **2026-12-20 — deployed.** Vercel project `edenbridge` created from the GitHub repo through the Vercel connector (the Vercel CLI is not installed on this machine). Production: https://edenbridge-xi.vercel.app; the first build (commit 4599cf7) was ready in ~19 s, returns 200 and logs no console errors.
+
 ## 7. Traps already paid for
 
 - **Drawing ~600 trees as vector shapes every frame** cost ~4,700 fills and ~670 gradients per frame. Trees and rocks are now pre-rendered sprites, and all tree shadows and shoreline foam are batched into a few paths (319 fills per frame).
@@ -96,7 +100,7 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 
 ## 9. Outstanding
 
-- **Owner decisions needed:** go-ahead to deploy to Vercel; choice of accounts and storage for server-side saves (plan: same engine on the server validating commands; e.g. AWS DynamoDB for city state plus an auth provider). Nothing on AWS has been created.
+- **Owner decisions needed:** choice of accounts and storage for server-side saves (plan: same engine on the server validating commands; e.g. AWS DynamoDB for city state plus an auth provider). Nothing on AWS has been created.
 - Progression balance: Town Hall upgrades and the bakery/sawmill tier have not been playtested past the first few minutes.
 - Quests / guided first session; the early game needs a nudge ("build cottages first — you only have 4 workers").
 - Mobile: pinch-zoom is not implemented; the inspector panel covers much of a phone screen.
