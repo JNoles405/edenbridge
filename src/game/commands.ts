@@ -1,4 +1,4 @@
-import { BUILDINGS, MAP_SIZE, buildSeconds, upgradeCost, type BuildingType, type Resource, type ResourceBag } from "./config";
+import { BUILDINGS, MAP_SIZE, ORDER_REFILL_MS, buildSeconds, upgradeCost, type BuildingType, type Resource, type ResourceBag } from "./config";
 import { MAX_BUILDERS, advance, analyze, footprint, jobsAt, type GameState } from "./sim";
 import { generateTerrain, terrainAt } from "./terrain";
 
@@ -115,5 +115,28 @@ export function assignWorkers(state: GameState, id: number, count: number, now: 
   if (extra > analyze(s).idle) return { ok: false, error: "No idle residents: build cottages" };
   const next = structuredClone(s);
   next.buildings.find((v) => v.id === id)!.workers = count;
+  return { ok: true, state: next };
+}
+
+/** Deliver the order in a board slot: pay its goods, collect coins and reputation. */
+export function fulfilOrder(state: GameState, slot: number, now: number): Result {
+  const s = advance(state, now);
+  const o = s.orders?.[slot]?.order;
+  if (!o) return { ok: false, error: "No order here" };
+  if (!canAfford(s.resources, o.wants)) return { ok: false, error: "Not enough goods for this order" };
+  const next = structuredClone(s);
+  pay(next, o.wants);
+  next.resources.coins += o.coins;
+  next.reputation = (next.reputation ?? 0) + o.reputation;
+  next.orders![slot] = { readyAt: now + ORDER_REFILL_MS };
+  return { ok: true, state: next };
+}
+
+/** Turn an order down. The slot gets a new one after the usual wait. */
+export function declineOrder(state: GameState, slot: number, now: number): Result {
+  const s = advance(state, now);
+  if (!s.orders?.[slot]?.order) return { ok: false, error: "No order here" };
+  const next = structuredClone(s);
+  next.orders![slot] = { readyAt: now + ORDER_REFILL_MS };
   return { ok: true, state: next };
 }

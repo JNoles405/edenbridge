@@ -149,3 +149,26 @@ export const START_RESOURCES: Record<Resource, number> = {
 export const ADJACENCY_BONUS = 0.15;
 export const ADJACENCY_CAP = 1.5; // at most +150%
 export const UNFED_HOUSE_FACTOR = 0.5;
+
+// ---------------------------------------------------------------------------
+// Orders board: timed requests for bundles of goods, paid in coins and
+// reputation. Sized from what the town produces, so they are always within reach.
+// ---------------------------------------------------------------------------
+
+export const ORDER_SLOTS = 3;
+/** An order left on the board this long is withdrawn and replaced. */
+export const ORDER_LIFETIME_MS = 4 * 3_600_000;
+/** A slot stays empty this long after an order is delivered or declined. */
+export const ORDER_REFILL_MS = 5 * 60_000;
+/** Each good asks for this many hours of the town's current output of it (min..max). */
+export const ORDER_HOURS: [number, number] = [0.5, 1.5];
+/** Coins per unit when sold through an order, before the premium. */
+export const ORDER_VALUE: Partial<Record<Resource, number>> = { wood: 1, stone: 1.3, grain: 1, planks: 3, bread: 2.5 };
+/** Orders pay this multiple of the goods' value (min..max). */
+export const ORDER_PREMIUM: [number, number] = [1.4, 1.9];
+/** Each reputation point raises order payouts by 2%, up to +100%. */
+export const REPUTATION_BONUS = 0.02;
+export const REPUTATION_BONUS_CAP = 1;
+/** Until the town produces any goods, the board asks for a little of a starting good. */
+export const ORDER_STARTER_GOODS: Resource[] = ["wood", "stone", "grain"];
+export const ORDER_STARTER_AMOUNT: [number, number] = [15, 30];

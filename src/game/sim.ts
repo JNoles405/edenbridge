@@ -2,6 +2,7 @@ import {
   ADJACENCY_BONUS, ADJACENCY_CAP, BASE_STORAGE, BUILDINGS, MAP_SIZE, RESOURCES, START_RESOURCES,
   UNFED_HOUSE_FACTOR, levelScale, type BuildingType, type Resource,
 } from "./config";
+import { ordersDue, refreshOrders, type OrderSlot } from "./orders";
 import { CENTER, generateTerrain, terrainAt, type TerrainMap } from "./terrain";
 
 export interface Construction {
@@ -30,6 +31,12 @@ export interface GameState {
   resources: Record<Resource, number>;
   buildings: Building[];
   nextId: number;
+  /** The orders board. Missing in old saves: advance() fills it. */
+  orders?: OrderSlot[];
+  /** Orders posted so far; seeds the next one. */
+  orderSeq?: number;
+  /** Earned by delivering orders; raises what orders pay. */
+  reputation?: number;
 }
 
 export const MAX_BUILDERS = 2;
@@ -43,7 +50,9 @@ export function newGame(seed: number, now: number): GameState {
       if (!buildings.some((b) => b.x === x && b.y === y)) buildings.push({ id: id++, type: "road", level: 1, x, y });
     }
   }
-  return { version: 1, seed, time: now, resources: { ...START_RESOURCES }, buildings, nextId: id };
+  const s: GameState = { version: 1, seed, time: now, resources: { ...START_RESOURCES }, buildings, nextId: id };
+  refreshOrders(s, analyze(s), now);
+  return s;
 }
 
 // ---------------------------------------------------------------------------
@@ -307,6 +316,7 @@ export function advance(state: GameState, now: number): GameState {
     }
   }
   s.time = now;
+  if (ordersDue(s, now)) refreshOrders(s, analyze(s), now);
   return s;
 }
 

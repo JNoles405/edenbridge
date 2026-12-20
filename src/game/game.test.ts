@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  BUILDINGS, MAP_SIZE, START_RESOURCES, advance, analyze, assignWorkers, migrate, generateTerrain, netRates, newGame, place, upgrade,
+  BUILDINGS, MAP_SIZE, ORDER_LIFETIME_MS, ORDER_REFILL_MS, ORDER_SLOTS, START_RESOURCES, advance, declineOrder, fulfilOrder, grossOutput, analyze, assignWorkers, migrate, generateTerrain, netRates, newGame, place, upgrade,
   CENTER, type GameState,
 } from "./index";
 
@@ -197,5 +197,105 @@ describe("production", () => {
     const m = migrate(old);
     expect(m.buildings.filter((b) => b.type === "woodcutter").map((b) => b.workers)).toEqual([4, 0]);
     expect(migrate(m)).toBe(m);
+  });
+});
+
+describe("orders board", () => {
+  /** A town with a staffed woodcutter and farm, so orders ask for wood and grain. */
+  function producingTown() {
+    let s = newGame(SEED, T0);
+    s = ok(place(s, "house", CENTER - 3, CENTER - 1, T0));
+    s = advance(s, T0 + 60_000);
+    s = ok(place(s, "woodcutter", CENTER + 4, CENTER, s.time));
+    s = ok(place(s, "farm", CENTER, CENTER + 4, s.time));
+    return advance(s, s.time + 5 * 60_000);
+  }
+
+  it("a new city opens with a full board of small, fillable orders", () => {
+    const s = newGame(SEED, T0);
+    expect(s.orders).toHaveLength(ORDER_SLOTS);
+    for (const { order } of s.orders!) {
+      expect(order).toBeDefined();
+      const goods = Object.entries(order!.wants);
+      expect(goods).toHaveLength(1);
+      expect(s.resources[goods[0][0] as "wood"]).toBeGreaterThanOrEqual(goods[0][1]!);
+      expect(order!.coins).toBeGreaterThan(0);
+    }
+  });
+
+  it("orders are decided by the seed and order number alone", () => {
+    expect(newGame(SEED, T0).orders).toEqual(newGame(SEED, T0).orders);
+    const a = producingTown(), b = producingTown();
+    expect(a.orders).toEqual(b.orders);
+  });
+
+  it("asks only for goods the town makes, in amounts near its output", () => {
+    let s = producingTown();
+    const gross = grossOutput(analyze(s));
+    expect(Object.keys(gross).sort()).toEqual(["grain", "wood"]);
+    // Deliver or decline until every slot holds an order posted after the producers came online.
+    for (let i = 0; i < ORDER_SLOTS; i++) s = ok(declineOrder(s, i, s.time));
+    s = advance(s, s.time + ORDER_REFILL_MS);
+    for (const { order } of s.orders!) {
+      for (const [k, v] of Object.entries(order!.wants) as [keyof typeof gross, number][]) {
+        expect(gross[k]).toBeGreaterThan(0);
+        expect(v).toBeGreaterThanOrEqual(Math.min(10, gross[k]! * 0.5) - 5);
+        expect(v).toBeLessThanOrEqual(gross[k]! * 1.5 + 5);
+      }
+    }
+  });
+
+  it("delivering pays coins and reputation, takes the goods, and never mutates", () => {
+    const s = newGame(SEED, T0);
+    const snapshot = structuredClone(s);
+    const o = s.orders![0].order!;
+    const [k, v] = Object.entries(o.wants)[0] as ["wood", number];
+    const r = ok(fulfilOrder(s, 0, T0));
+    expect(r.resources.coins).toBe(s.resources.coins + o.coins);
+    expect(r.resources[k]).toBe(s.resources[k] - v);
+    expect(r.reputation).toBe(1);
+    expect(r.orders![0].order).toBeUndefined();
+    expect(s).toEqual(snapshot);
+    // The slot refills after the wait, with a new order.
+    const later = advance(r, T0 + ORDER_REFILL_MS);
+    expect(later.orders![0].order!.id).toBeGreaterThan(o.id);
+  });
+
+  it("refuses orders it cannot fill and empty slots", () => {
+    const s = newGame(SEED, T0);
+    const poor = { ...s, resources: { ...s.resources, wood: 0, stone: 0, grain: 0 } };
+    expect(fulfilOrder(poor, 0, T0)).toEqual({ ok: false, error: "Not enough goods for this order" });
+    const r = ok(declineOrder(s, 1, T0));
+    expect(fulfilOrder(r, 1, T0)).toEqual({ ok: false, error: "No order here" });
+    expect(declineOrder(r, 1, T0)).toEqual({ ok: false, error: "No order here" });
+  });
+
+  it("expired orders are replaced, also while the player is away", () => {
+    const s = newGame(SEED, T0);
+    const first = s.orders!.map((o) => o.order!.id);
+    const later = advance(s, T0 + ORDER_LIFETIME_MS + 1);
+    const ids = later.orders!.map((o) => o.order!.id);
+    for (const id of ids) expect(first).not.toContain(id);
+    for (const o of later.orders!) expect(o.order!.expiresAt).toBeGreaterThan(later.time);
+  });
+
+  it("reputation raises what new orders pay", () => {
+    const s = newGame(SEED, T0);
+    const famous = { ...structuredClone(s), reputation: 25, orders: undefined, orderSeq: 0 };
+    const plain = { ...structuredClone(s), reputation: 0, orders: undefined, orderSeq: 0 };
+    const a = advance(famous, T0 + 1).orders![0].order!, b = advance(plain, T0 + 1).orders![0].order!;
+    expect(a.wants).toEqual(b.wants);
+    expect(a.coins).toBeGreaterThanOrEqual(Math.round(b.coins * 1.5) - 5);
+  });
+
+  it("old saves without a board get one on load", () => {
+    const s = newGame(SEED, T0);
+    const old = { ...s } as GameState;
+    delete old.orders;
+    delete old.orderSeq;
+    delete old.reputation;
+    const r = advance(old, T0 + 1000);
+    expect(r.orders).toHaveLength(ORDER_SLOTS);
+    expect(r.reputation).toBe(0);
   });
 });

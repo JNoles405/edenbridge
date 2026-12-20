@@ -1,7 +1,8 @@
 "use client";
 
 import {
-  BUILDINGS, BUILD_ORDER, MAX_BUILDERS, RESOURCES, RESOURCE_META, buildSeconds, canAfford, harmonyMult,
+  BUILDINGS, BUILD_ORDER, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildSeconds, canAfford,
+  harmonyMult, reputationMult,
   upgradeBlocker, upgradeCost, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag,
 } from "@/game";
@@ -40,9 +41,11 @@ export function Cost({ cost, have }: { cost: ResourceBag; have: Record<Resource,
   );
 }
 
-export function TopBar({ state, analysis, rates, onMenu }: {
+export function TopBar({ state, analysis, rates, onMenu, ordersOpen, onOrders }: {
   state: GameState; analysis: Analysis; rates: Record<Resource, number>; onMenu: () => void;
+  ordersOpen: boolean; onOrders: () => void;
 }) {
+  const ready = (state.orders ?? []).filter((o) => o.order && canAfford(state.resources, o.order.wants)).length;
   const vacancies = analysis.workersNeeded - Math.round(analysis.workforce * analysis.workersNeeded);
   const tone = analysis.idle > 0 ? "bg-amber-400/20 text-amber-100" : vacancies > 0 ? "bg-rose-500/20 text-rose-200" : "bg-white/5 text-stone-200";
   return (
@@ -64,6 +67,14 @@ export function TopBar({ state, analysis, rates, onMenu }: {
         );
       })}
       <div className="ml-auto flex items-center gap-2">
+        <button onClick={onOrders} aria-pressed={ordersOpen}
+          title={ready ? `${ready} order${ready > 1 ? "s" : ""} ready to deliver` : "Orders board"}
+          className={`relative rounded-xl px-2.5 py-1 text-sm font-medium transition ${ordersOpen ? "bg-amber-300/25 text-amber-100" : "bg-white/5 text-stone-200 hover:bg-white/10"}`}>
+          📜 Orders
+          {ready > 0 && (
+            <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-emerald-500 px-1 text-[11px] font-bold text-white shadow">{ready}</span>
+          )}
+        </button>
         <div title={`${analysis.residents} residents · ${analysis.idle} idle · ${vacancies} empty jobs. Select a workplace to assign workers.`}
           className={`rounded-xl px-2 py-1 text-sm tabular-nums ${tone}`}>
           👥 {analysis.residents}
@@ -250,5 +261,74 @@ export function AwayModal({ seconds, gains, onClose }: { seconds: number; gains:
         <button onClick={onClose} className="mt-5 w-full rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 py-2.5 font-semibold text-slate-900">Continue</button>
       </div>
     </div>
+  );
+}
+
+export function OrdersBoard({ state, now, onDeliver, onDecline, onClose }: {
+  state: GameState; now: number; onDeliver: (slot: number) => void; onDecline: (slot: number) => void; onClose: () => void;
+}) {
+  const rep = state.reputation ?? 0;
+  const bonus = Math.round((reputationMult(rep) - 1) * 100);
+  const maxed = rep * REPUTATION_BONUS >= REPUTATION_BONUS_CAP;
+  return (
+    <aside className="pointer-events-auto w-80 rounded-2xl border border-white/10 bg-slate-950/80 p-4 text-stone-200 shadow-2xl backdrop-blur-md">
+      <div className="flex items-start justify-between">
+        <div>
+          <h2 className="font-display text-2xl text-amber-100">Orders</h2>
+          <p className="text-xs text-stone-400" title="Each delivery earns reputation; every point adds 2% to what new orders pay.">
+            Reputation {rep} · {maxed ? "maximum " : ""}+{bonus}% pay
+          </p>
+        </div>
+        <button onClick={onClose} className="rounded-lg px-2 text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
+      </div>
+      <p className="mt-2 text-sm text-stone-300">Merchants and neighbours want your goods. Deliver before the order runs out.</p>
+      <div className="mt-3 space-y-2">
+        {(state.orders ?? []).map(({ order, readyAt }, i) => {
+          if (!order) {
+            return (
+              <div key={`empty-${i}`} className="rounded-xl border border-dashed border-white/10 p-3 text-center text-sm text-stone-500">
+                New order in <span className="tabular-nums">{fmtTime((readyAt - now) / 1000)}</span>
+              </div>
+            );
+          }
+          const can = canAfford(state.resources, order.wants);
+          const left = (order.expiresAt - now) / 1000;
+          return (
+            <div key={`order-${order.id}`} className={`rounded-xl p-3 ${can ? "bg-emerald-500/10 ring-1 ring-emerald-400/30" : "bg-white/5"}`}>
+              <div className="flex items-center justify-between text-xs text-stone-400">
+                <span>Order #{order.id}</span>
+                <span className={`tabular-nums ${left < 1800 ? "text-rose-300" : ""}`}>⏳ {fmtTime(left)}</span>
+              </div>
+              <div className="mt-2 space-y-1">
+                {(Object.entries(order.wants) as [Resource, number][]).map(([r, v]) => {
+                  const have = state.resources[r];
+                  return (
+                    <div key={r} className="flex items-center gap-2 text-sm">
+                      <ResIcon r={r} />
+                      <span className="flex-1">{RESOURCE_META[r].label}</span>
+                      <span className={`tabular-nums ${have >= v ? "text-emerald-300" : "text-rose-300"}`}>{fmt(Math.min(have, v))} / {fmt(v)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="mt-2 flex items-center justify-between border-t border-white/5 pt-2 text-sm">
+                <span className="flex items-center gap-1.5">
+                  <ResIcon r="coins" /><span className="tabular-nums text-amber-200">{fmt(order.coins)}</span>
+                  <span className="text-xs text-stone-400">· +{order.reputation} rep</span>
+                </span>
+                <div className="flex gap-1.5">
+                  <button onClick={() => onDecline(i)} title="Turn it down. A new order arrives in 5 minutes."
+                    className="rounded-lg px-2 py-1 text-xs text-stone-400 hover:bg-white/10 hover:text-stone-200">Decline</button>
+                  <button onClick={() => onDeliver(i)} disabled={!can}
+                    className="rounded-lg bg-gradient-to-b from-amber-300 to-amber-500 px-3 py-1 text-xs font-semibold text-slate-900 shadow hover:brightness-110 disabled:cursor-not-allowed disabled:from-stone-600 disabled:to-stone-700 disabled:text-stone-400">
+                    Deliver
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </aside>
   );
 }

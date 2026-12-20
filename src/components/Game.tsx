@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, migrate, checkPlacement, demolish, generateTerrain, move,
+  BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, fulfilOrder, migrate, checkPlacement, demolish, generateTerrain, move,
   netRates, newGame, place, upgrade, upgradeCost, canAfford,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
-import { AwayModal, BuildMenu, Inspector, TopBar } from "./ui";
+import { AwayModal, BuildMenu, Inspector, OrdersBoard, TopBar, fmt } from "./ui";
 
 const SAVE_KEY = "edenbridge.save.v1";
 
@@ -39,7 +39,8 @@ export default function Game() {
   const [mode, setMode] = useState<Mode>({ kind: "none" });
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [hover, setHover] = useState<{ x: number; y: number } | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ msg: string; good: boolean } | null>(null);
+  const [ordersOpen, setOrdersOpen] = useState(false);
   const [now, setNow] = useState(0); // set on mount: Date.now() during prerender is an error in Next 16
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -72,9 +73,10 @@ export default function Game() {
   const analysis = useMemo(() => (state ? analyze(state) : null), [state]);
   const rates = useMemo(() => (state && analysis ? netRates(state, analysis) : null), [state, analysis]);
 
-  const flash = useCallback((msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast((m) => (m === msg ? null : m)), 2200);
+  const flash = useCallback((msg: string, good = false) => {
+    const t = { msg, good };
+    setToast(t);
+    setTimeout(() => setToast((m) => (m === t ? null : m)), 2200);
   }, []);
 
   const apply = useCallback((r: Result, quiet = false) => {
@@ -246,9 +248,20 @@ export default function Game() {
 
       {state && analysis && rates && (
         <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3">
-          <TopBar state={state} analysis={analysis} rates={rates} onMenu={() => setMenuOpen((v) => !v)} />
+          <TopBar state={state} analysis={analysis} rates={rates} onMenu={() => setMenuOpen((v) => !v)}
+            ordersOpen={ordersOpen} onOrders={() => setOrdersOpen((v) => !v)} />
 
-          <div className="flex flex-1 items-start justify-end py-3">
+          <div className="flex flex-1 items-start justify-between gap-3 py-3">
+            <div>
+              {ordersOpen && (
+                <OrdersBoard state={state} now={now} onClose={() => setOrdersOpen(false)}
+                  onDecline={(i) => apply(declineOrder(state, i, Date.now()))}
+                  onDeliver={(i) => {
+                    const o = state.orders?.[i]?.order;
+                    if (o && apply(fulfilOrder(state, i, Date.now()))) flash(`Delivered: +${fmt(o.coins)} coins, +${o.reputation} reputation`, true);
+                  }} />
+              )}
+            </div>
             {selected && mode.kind === "none" && (
               <Inspector state={state} analysis={analysis} building={selected} now={now}
                 onUpgrade={() => apply(upgrade(state, selected.id, Date.now()))}
@@ -279,8 +292,8 @@ export default function Game() {
       )}
 
       {toast && (
-        <div className="pointer-events-none absolute left-1/2 top-20 -translate-x-1/2 rounded-full bg-rose-600/90 px-4 py-2 text-sm font-medium text-white shadow-lg">
-          {toast}
+        <div className={`pointer-events-none absolute left-1/2 top-20 -translate-x-1/2 rounded-full px-4 py-2 text-sm font-medium text-white shadow-lg ${toast.good ? "bg-emerald-600/90" : "bg-rose-600/90"}`}>
+          {toast.msg}
         </div>
       )}
 
