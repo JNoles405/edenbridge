@@ -1140,3 +1140,38 @@ describe("merchants", () => {
     expect(counts.reduce((n, c) => n + c.n, 0)).toBe(an(full).residents);
   });
 });
+
+describe("laws", () => {
+  it("pass once, stand for good, exclude their opposite, and wait for the council", async () => {
+    const { passLaw, lawBlocker, lawWorkMult, lawTaxMult, LAW_COOLDOWN_MS } = await import("./index");
+    const s = town([]);
+    s.buildings.find((b) => b.type === "townhall")!.level = 5;
+    const a = ok(passLaw(s, "longdays", T0));
+    expect(lawWorkMult(a, false)).toBeCloseTo(1.15);
+    expect(passLaw(a, "longdays", T0 + LAW_COOLDOWN_MS).ok).toBe(false);
+    expect(lawBlocker(a, "rest", T0 + LAW_COOLDOWN_MS)).toMatch(/Cannot stand beside/);
+    expect(lawBlocker(a, "tithe", T0 + 1000)).toMatch(/still debating/);
+    const b = ok(passLaw(a, "tithe", T0 + LAW_COOLDOWN_MS));
+    expect(lawTaxMult(b)).toBeCloseTo(1.2);
+    const c = ok(passLaw(b, "guildcharter", T0 + 2 * LAW_COOLDOWN_MS));
+    expect(lawWorkMult(c, true)).toBeCloseTo(1.15 * 1.12);
+    expect(lawWorkMult(c, false)).toBeCloseTo(1.15);
+    expect(c.chronicle!.some((e) => e.text.includes("Guild charters"))).toBe(true);
+    // Town Hall level gates.
+    const low = town([]);
+    expect(lawBlocker(low, "tithe", T0)).toMatch(/Town Hall 3/);
+  });
+
+  it("move the mood and the taxes the simulation pays", async () => {
+    const { passLaw, advance, moodFactors, analyze: an } = await import("./index");
+    const s = town([{ type: "house", level: 1, x: CENTER, y: CENTER - 3 }]);
+    s.buildings.find((b) => b.type === "townhall")!.level = 3;
+    s.resources.bread = 500;
+    const taxed = ok(passLaw(s, "tithe", T0));
+    expect(moodFactors(taxed, an(taxed), 1, T0).some((f) => f.label === "The tithe" && f.value === -8)).toBe(true);
+    // The Town Hall's own income is not a home's tax: compare the cottage's share alone.
+    const gain = (x: typeof s) => advance(x, T0 + 10 * 60_000).resources.coins - x.resources.coins;
+    const bare = (x: typeof s) => ({ ...x, buildings: x.buildings.filter((b) => b.type !== "house") });
+    expect((gain(taxed) - gain(bare(taxed))) / (gain(s) - gain(bare(s)))).toBeCloseTo(1.2, 1);
+  });
+});

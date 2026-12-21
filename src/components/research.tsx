@@ -4,7 +4,7 @@ import { useState } from "react";
 import {
   ACHIEVEMENTS, MARKETS, MAX_CARAVANS, caravanBlocker, caravanLoad, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, STEWARD, type GoalShow, type Advice, type AdviceFix, FOLK, folkBlocker, folkStep, folkWaiting, type FolkId, EXPEDITIONS, EXPEDITION_TOWNHALL, FRAGMENTS_FOR_RUIN, expeditionBlocker, type ExpeditionKind, goalMet, hasTech, researchBlocker, seasonAdvice,
   RESOURCES, DILEMMA_META, FINE_VALUE, PATHS, PATH_TOWNHALL, type TownPath, questsOf, friendshipOf, MAX_FRIENDSHIP, FRIEND_ROUTE_BONUS, canChoose, type Option, type Resource, type Analysis, type GameState, type TechId,
-  weeklyChallenges, weeklyReward, weekEndsAt, type Metric,
+  weeklyChallenges, weeklyReward, weekEndsAt, type Metric, LAWS, LAW_IDS, lawBlocker, lawsOf, nextLawAt, type LawId,
 } from "@/game";
 import { Cost, PANEL, ResIcon, fmt, fmtTime } from "./ui";
 
@@ -652,5 +652,54 @@ export function ExpeditionCard({ state, analysis, now, onSend, onReturn }: {
         </div>
       )}
     </div>
+  );
+}
+
+/** The book of laws: permanent choices, one every two hours (see game/laws.ts). */
+export function LawsPanel({ state, now, onClose, onPass }: { state: GameState; now: number; onClose: () => void; onPass: (id: LawId) => void }) {
+  const passed = lawsOf(state);
+  const wait = nextLawAt(state) - now;
+  const [asking, setAsking] = useState<LawId | null>(null);
+  const effect = (id: LawId) => {
+    const l = LAWS[id], bits: string[] = [];
+    if (l.mood) bits.push(`${l.mood > 0 ? "+" : ""}${l.mood} mood`);
+    return bits.join(" · ");
+  };
+  return (
+    <aside className={PANEL}>
+      <div className="flex items-start justify-between">
+        <div>
+          <h2 className="font-display text-2xl text-amber-100">Laws</h2>
+          <p className="text-xs text-stone-400">A law, once passed, stands for good. {wait > 0 ? `The council can pass another in ${fmtTime(wait / 1000)}.` : "The council is ready."}</p>
+        </div>
+        <button onClick={onClose} className="rounded-lg px-2 text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
+      </div>
+      <div className="mt-3 space-y-2">
+        {LAW_IDS.map((id) => {
+          const l = LAWS[id], on = passed.includes(id), why = on ? null : lawBlocker(state, id, now);
+          const barred = !on && !!l.excludes && passed.includes(l.excludes);
+          return (
+            <div key={id} className={`rounded-xl p-3 text-sm ${on ? "bg-emerald-400/10 ring-1 ring-emerald-300/30" : barred ? "bg-white/5 opacity-50" : "bg-white/5"}`}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-stone-100">{l.icon} {l.name}</span>
+                <span className={`text-xs tabular-nums ${l.mood > 0 ? "text-emerald-300" : "text-rose-300"}`}>{effect(id)}</span>
+              </div>
+              <p className="mt-1 text-xs text-stone-300">{l.text}</p>
+              {l.excludes && !on && <p className="mt-1 text-[11px] text-stone-500">Cannot stand beside {LAWS[l.excludes].name.toLowerCase()}.</p>}
+              {on ? <p className="mt-1 text-xs text-emerald-300">✓ The law of the town</p>
+                : asking === id ? (
+                  <div className="mt-2 flex gap-2">
+                    <button onClick={() => { onPass(id); setAsking(null); }} className="flex-1 rounded-lg bg-amber-400/30 py-1.5 text-xs font-semibold text-amber-50 hover:bg-amber-400/40">Pass it for good</button>
+                    <button onClick={() => setAsking(null)} className="rounded-lg bg-white/10 px-3 py-1.5 text-xs hover:bg-white/15">Not yet</button>
+                  </div>
+                ) : (
+                  <button disabled={!!why} onClick={() => setAsking(id)} title={why ?? undefined}
+                    className="mt-2 w-full rounded-lg bg-white/10 py-1.5 text-xs hover:bg-white/15 disabled:cursor-not-allowed disabled:text-stone-500">{why ?? "Put it to the council"}</button>
+                )}
+            </div>
+          );
+        })}
+      </div>
+    </aside>
   );
 }

@@ -22,6 +22,7 @@ import { resolveHonours } from "./achievements";
 import { TRADES, resolveSchool, type School } from "./school";
 import type { Daily } from "./daily";
 import { wonderTaxMult } from "./wonders";
+import { lawBreadMult, lawTaxMult, type LawId } from "./laws";
 import { guildTaxMult, type GuildInfo } from "./social";
 import { paceOf, type Pace } from "./pace";
 import { fineShare } from "./fine";
@@ -99,6 +100,8 @@ export interface GameState {
   warm?: number;
   /** Bridges to neighbouring towns and their trade routes (see bridges.ts). */
   bridges?: BridgeState;
+  /** Laws passed, in order (see laws.ts). */
+  laws?: { id: LawId; at: number }[];
   /** The town's history (see chronicle.ts). */
   chronicle?: ChronicleEntry[];
   /** The best town title earned (index into TITLES; see achievements.ts). */
@@ -439,7 +442,7 @@ function step(state: GameState, a: Analysis, res: Record<Resource, number>, t: n
   }
   // Houses share the food evenly (winter appetites are bigger): half bread and
   // half fish when there is both; whichever is left makes up a shortfall.
-  const breadNeed = houses.reduce((s, [r]) => s + (r.consumes.bread ?? 0) * h, 0) * breadMult(season);
+  const breadNeed = houses.reduce((s, [r]) => s + (r.consumes.bread ?? 0) * h, 0) * breadMult(season) * lawBreadMult(state);
   let ateBread = Math.min(res.bread, breadNeed / 2);
   let ateFish = Math.min(res.fish, breadNeed / 2);
   ateBread += Math.min(res.bread - ateBread, breadNeed - ateBread - ateFish);
@@ -460,7 +463,7 @@ function step(state: GameState, a: Analysis, res: Record<Resource, number>, t: n
   }
   if (Object.keys(luxury).length) state.luxury = luxury;
   // A burning cottage pays no taxes (m is 0).
-  const taxWonder = wonderTaxMult(state) * guildTaxMult(state);
+  const taxWonder = wonderTaxMult(state) * guildTaxMult(state) * lawTaxMult(state);
   for (const [r, m] of houses) {
     const lux = luxTax(r.consumes, luxury);
     capAdd(res, "coins", (r.produces.coins ?? 0) * h * factor * m * lux * taxWonder, a.storage);

@@ -5,11 +5,11 @@
 
 import {
   BUILDINGS, TECHS, acceptVisitor, assignWorkers, buildBridge, cancelResearch, claimGoal, declineOrder, deliverFair,
-  demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, foundDaughterTown, helpFolk, FOLK, type FolkId, startExpedition, returnExpedition, EXPEDITIONS, type ExpeditionKind, CHALLENGES, claimWeekly, type Metric, type TownPath, settleStrike, startResearch, upgrade,
+  demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, foundDaughterTown, helpFolk, FOLK, type FolkId, startExpedition, returnExpedition, EXPEDITIONS, type ExpeditionKind, CHALLENGES, claimWeekly, type Metric, LAWS, passLaw, type LawId, type TownPath, settleStrike, startResearch, upgrade,
   type BuildingType, type GameState, type Result, type TechId,
 } from "../game";
 
-type Arg = "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path" | "name" | "folk" | "expedition" | "weekly";
+type Arg = "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path" | "name" | "folk" | "expedition" | "weekly" | "law";
 interface Spec {
   args: Arg[];
   run: (s: GameState, a: never[], now: number) => Result;
@@ -28,6 +28,7 @@ const check: Record<Arg, (v: unknown) => boolean> = {
   name: (v) => typeof v === "string" && v.length <= 64,
   expedition: (v) => typeof v === "string" && Object.hasOwn(EXPEDITIONS, v),
   weekly: (v) => typeof v === "string" && Object.hasOwn(CHALLENGES, v),
+  law: (v) => typeof v === "string" && Object.hasOwn(LAWS, v),
   folk: (v) => typeof v === "string" && Object.hasOwn(FOLK, v),
 };
 
@@ -56,6 +57,7 @@ export const COMMANDS: Record<string, Spec> = {
   startExpedition: spec<[ExpeditionKind]>(["expedition"], (s, [k], n) => startExpedition(s, k, n)),
   returnExpedition: spec<[]>([], (s, _a, n) => returnExpedition(s, n)),
   claimWeekly: spec<[Metric]>(["weekly"], (s, [m], n) => claimWeekly(s, m, n)),
+  passLaw: spec<[LawId]>(["law"], (s, [l], n) => passLaw(s, l, n)),
   helpFolk: spec<[FolkId]>(["folk"], (s, [id], n) => helpFolk(s, id, n)),
   foundDaughterTown: spec<[number, string]>(["int", "name"], (s, [seed, nm], n) => foundDaughterTown(s, seed, nm, n)),
   choosePath: spec<[TownPath]>(["path"], (s, [p], n) => choosePath(s, p, n)),

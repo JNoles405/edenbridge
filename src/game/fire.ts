@@ -8,6 +8,7 @@ import { wellBonus } from "./research";
 import { lightningTarget, rainy } from "./weather";
 import { DIFFICULTY } from "./difficulty";
 import { paceOf } from "./pace";
+import { lawFireMult } from "./laws";
 
 export interface Fire {
   since: number;
@@ -62,7 +63,7 @@ export const neighbours = (s: GameState, b: Building) =>
 export function fireChance(s: GameState, b: Building) {
   const risk = FIRE_RISK[b.type] ?? 0;
   if (!risk) return 0;
-  return FIRE_CHANCE * risk * DIFFICULTY[s.difficulty ?? "normal"].fire * (paceOf(b)?.fire ?? 1) * (1 + Math.min(FIRE_CROWD_CAP, FIRE_CROWD * neighbours(s, b).length));
+  return FIRE_CHANCE * risk * lawFireMult(s) * DIFFICULTY[s.difficulty ?? "normal"].fire * (paceOf(b)?.fire ?? 1) * (1 + Math.min(FIRE_CROWD_CAP, FIRE_CROWD * neighbours(s, b).length));
 }
 
 function ignite(s: GameState, b: Building, t: number) {

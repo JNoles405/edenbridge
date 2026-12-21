@@ -331,6 +331,13 @@ Game.tsx's `apply` takes a Result, not a function.
 - `classCounts(state, analysis)` counts only active homes, like `analysis.residents` (a test checks they sum to it). The population chip's tooltip lists them. The inspector's luxury line now lists each wanted good with its icon.
 - Art: the `townhouse_b` sprite with the `gilded` look (the jeweller's look too).
 
+### Town laws (game/laws.ts)
+
+- `GameState.laws = [{id, at}]` in the order passed. `passLaw(state, id, now)` checks `lawBlocker`: unknown, already passed, excluded by a passed law (`excludes`, pairs longdays/rest and tithe/relief), Town Hall level (`unlockAt`), and `LAW_COOLDOWN_MS` (2 h) since the last law. Laws are permanent: there is no repeal.
+- Effects are products over passed laws, each read where its rule lives: `lawWorkMult(s, converter)` in `outputMult` (workplaces only; `craft` applies only to types with `consumes`), `lawTaxMult` with the wonder and guild tax in `step()`, `lawBreadMult` on the homes' bread need in `step()`, `lawFireMult` in `fireChance`, `lawRaidMult` in raid strength. `lawMoods` adds one mood factor per law, labelled with the law's name.
+- Like the wonder and guild taxes, the tax law is applied in `step()` only; the HUD's net coin rate does not show it.
+- Server command `passLaw` (arg kind `law`). UI: menu → 📜 Laws (`LawsPanel` in research.tsx), with a confirm step because a law cannot be undone.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -497,6 +504,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 ### Notifications while the game is in the background
 
 ### Merchants: a third social class
+
+### Town laws
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -827,6 +836,11 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - 1 test: 40% of taxes with no luxuries, full taxes with all four, books used up, `luxTax` for a half-supplied townhouse is 0.7, class counts sum to the residents. The townhouse test is unchanged and still passes. 169 in total.
 - Browser, on a protected copy: the build bar shows Merchant's House locked at Town Hall 7. A placed one without a road made the advisor say it had no road, and the inspector opened with its blurb. The first tooltip version counted it while the residents total did not (it had no road); fixed by counting from the analysis. Save restored.
 - Not seen: a working merchant's house with the luxury line (needs Town Hall 7 and a road).
+
+### Town laws, verified
+
+- 2 tests: pass once, the excluded pair, the cooldown, Town Hall gating, guild charters only on converters, the chronicle; the tithe's mood factor and a cottage's taxes ×1.2 in the simulation (first written against the whole coin gain, which includes the Town Hall's own untaxed income, so it read 1.08). 171 in total.
+- Browser, with storage writes blocked: the panel listed all eight with their mood effects; passing Long working days marked it the law, barred A day of rest, and started the 2 h wait. The save was unchanged and has no laws after reload.
 
 ## 9. Outstanding
 
