@@ -22,9 +22,11 @@ export interface Prefs {
   textSize: number;
   /** Blue/orange instead of green/red on the map, with a cross on bad spots. */
   colourBlind: boolean;
+  /** The notice cards beside the map (advisor, visitors, events…) folded away to one button. */
+  cardsHidden: boolean;
 }
 const PREFS_KEY = "edenbridge.prefs.v1";
-export const DEFAULT_PREFS: Prefs = { weatherFx: true, villagers: true, notify: false, textSize: 1, colourBlind: false };
+export const DEFAULT_PREFS: Prefs = { weatherFx: true, villagers: true, notify: false, textSize: 1, colourBlind: false, cardsHidden: false };
 export const TEXT_SIZES = [[1, "Normal"], [1.15, "Large"], [1.3, "Larger"]] as const;
 
 export function loadPrefs(): Prefs {

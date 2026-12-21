@@ -816,8 +816,16 @@ export default function Game() {
                 onSelect={(id) => { setSelectedId(id); if (narrow()) setLeft(null); }} />
             )}
             {left === null && !((selected || (mode.kind === "build" && !infoHidden)) && narrow()) && (
+              prefs.cardsHidden ? (
+                <button onClick={() => { const p = { ...prefs, cardsHidden: false }; setPrefs(p); savePrefs(p); }}
+                  className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-white/10 bg-slate-950/80 px-3 py-1.5 text-xs text-stone-200 shadow-lg backdrop-blur hover:bg-slate-900">
+                  📋 Notices{advice.length > 0 && <span className="rounded-full bg-rose-500/80 px-1.5 text-[10px] font-semibold text-white">{advice.length}</span>} <span className="text-stone-400">▾</span>
+                </button>
+              ) : (
               <div className="no-scrollbar pointer-events-auto flex max-h-[38vh] w-full flex-col gap-2 overflow-y-auto sm:max-h-full sm:w-72">
               {/* Capped and scrollable, so on a phone the cards never cover more than the top of the town. */}
+              <button onClick={() => { const p = { ...prefs, cardsHidden: true }; setPrefs(p); savePrefs(p); }} aria-label="Hide notices"
+                className="sticky top-0 z-10 self-end rounded-full border border-white/10 bg-slate-950/80 px-2.5 py-1 text-[11px] text-stone-300 shadow backdrop-blur hover:bg-slate-900">Hide ▴</button>
               <AdvisorCard advice={advice} onFix={showFix} />
               <FolkCard state={state} now={now} onHelp={(id) => {
                 if (apply(helpFolk(state, id, Date.now()))) {
@@ -864,6 +872,7 @@ export default function Game() {
                 onClaim={() => { const g = currentGoal(state); if (g && apply(claimGoal(state, Date.now()))) flash(`🎯 Goal done: ${g.title}. Reward collected!`, true); }}
                 onShow={(show) => showFix(show)} />
               </div>
+              )
             )}
             {left === "bridges" && (
               <BridgesPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
