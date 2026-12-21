@@ -1,0 +1,56 @@
+// Server-authoritative play (docs/SERVER_PLAN.md, phase 2): the client sends a
+// command by name with its arguments, and the server runs the same rule code
+// with its own clock. Every argument is checked here before it reaches the
+// rules, because it arrives from the network.
+
+import {
+  BUILDINGS, TECHS, acceptVisitor, assignWorkers, buildBridge, cancelResearch, claimGoal, declineOrder, deliverFair,
+  demolish, dismissVisitor, fulfilOrder, holdFestival, move, place, setRoute, settleStrike, startResearch, upgrade,
+  type BuildingType, type GameState, type Result, type TechId,
+} from "../game";
+
+type Arg = "int" | "building" | "tech";
+interface Spec {
+  args: Arg[];
+  run: (s: GameState, a: never[], now: number) => Result;
+}
+
+const isInt = (v: unknown) => Number.isInteger(v) && Math.abs(v as number) < 1e6;
+const check: Record<Arg, (v: unknown) => boolean> = {
+  int: isInt,
+  building: (v) => typeof v === "string" && Object.hasOwn(BUILDINGS, v),
+  tech: (v) => typeof v === "string" && Object.hasOwn(TECHS, v),
+};
+
+const spec = <A extends unknown[]>(args: Arg[], run: (s: GameState, a: A, now: number) => Result): Spec =>
+  ({ args, run: run as unknown as Spec["run"] });
+
+/** Every command a player may send, and the arguments each takes. */
+export const COMMANDS: Record<string, Spec> = {
+  place: spec<[BuildingType, number, number]>(["building", "int", "int"], (s, [t, x, y], n) => place(s, t, x, y, n)),
+  upgrade: spec<[number]>(["int"], (s, [id], n) => upgrade(s, id, n)),
+  demolish: spec<[number]>(["int"], (s, [id], n) => demolish(s, id, n)),
+  move: spec<[number, number, number]>(["int", "int", "int"], (s, [id, x, y], n) => move(s, id, x, y, n)),
+  assignWorkers: spec<[number, number]>(["int", "int"], (s, [id, c], n) => assignWorkers(s, id, c, n)),
+  fulfilOrder: spec<[number]>(["int"], (s, [i], n) => fulfilOrder(s, i, n)),
+  declineOrder: spec<[number]>(["int"], (s, [i], n) => declineOrder(s, i, n)),
+  deliverFair: spec<[]>([], (s, _, n) => deliverFair(s, n)),
+  settleStrike: spec<[number]>(["int"], (s, [id], n) => settleStrike(s, id, n)),
+  holdFestival: spec<[]>([], (s, _, n) => holdFestival(s, n)),
+  startResearch: spec<[TechId]>(["tech"], (s, [id], n) => startResearch(s, id, n)),
+  cancelResearch: spec<[]>([], (s, _, n) => cancelResearch(s, n)),
+  claimGoal: spec<[]>([], (s, _, n) => claimGoal(s, n)),
+  acceptVisitor: spec<[]>([], (s, _, n) => acceptVisitor(s, n)),
+  dismissVisitor: spec<[]>([], (s, _, n) => dismissVisitor(s, n)),
+  buildBridge: spec<[number]>(["int"], (s, [id], n) => buildBridge(s, id, n)),
+  setRoute: spec<[number, number]>(["int", "int"], (s, [id, v], n) => setRoute(s, id, v, n)),
+};
+
+/** Run one command sent over the network. Never throws on bad input. */
+export function runCommand(state: GameState, name: unknown, args: unknown, now: number): Result {
+  if (typeof name !== "string" || !Object.hasOwn(COMMANDS, name)) return { ok: false, error: "Unknown command" };
+  const c = COMMANDS[name];
+  if (!Array.isArray(args) || args.length !== c.args.length || !c.args.every((t, i) => check[t](args[i])))
+    return { ok: false, error: "Bad arguments" };
+  return c.run(state, args as never[], now);
+}
