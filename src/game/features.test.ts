@@ -202,16 +202,19 @@ describe("school", () => {
 
 describe("daily gifts", () => {
   it("one gift a day; consecutive days build the streak, a missed day starts over", async () => {
-    const { claimDaily, giftFor, DAY_MS, nextClaim } = await import("./index");
+    const { claimDaily, giftFor, DAY_MS, nextClaim, advance } = await import("./index");
     const s0 = town([]);
     const s1 = ok(claimDaily(s0, T0));
     expect(s1.daily).toEqual({ streak: 1, last: Math.floor(T0 / DAY_MS) });
     expect(s1.resources.coins - s0.resources.coins).toBeGreaterThanOrEqual(giftFor(0, 1).bag.coins!);
     expect(claimDaily(s1, T0 + 1000)).toEqual({ ok: false, error: "Today's gift is already claimed" });
     let s = s1;
-    for (let d = 1; d < 7; d++) s = ok(claimDaily(s, T0 + d * DAY_MS));
+    for (let d = 1; d < 6; d++) s = ok(claimDaily(s, T0 + d * DAY_MS));
+    // The seventh gift's 3 reputation, plus any honour it completes (other events may also move reputation over the week).
+    const before = advance(s, T0 + 6 * DAY_MS);
+    s = ok(claimDaily(s, T0 + 6 * DAY_MS));
     expect(s.daily!.streak).toBe(7);
-    expect(s.reputation).toBe(3 + (s.achievements?.length ?? 0)); // the seventh gift's 3, plus honours
+    expect((s.reputation ?? 0) - (before.reputation ?? 0)).toBe(3 + (s.achievements?.length ?? 0) - (before.achievements?.length ?? 0));
     expect(s.achievements).toContain("faithful");
     // Skip a day: back to the first gift.
     const after = ok(claimDaily(s, T0 + 9 * DAY_MS));
@@ -598,5 +601,60 @@ describe("workshop pace", () => {
     expect(setPace(s0, q.id, null, T0).ok).toBe(false);
     const hall = s0.buildings.find((b) => b.type === "townhall")!;
     expect(setPace(s0, hall.id, "rush", T0).ok).toBe(false);
+  });
+});
+
+describe("dilemmas (events with choices)", () => {
+  /** A town big enough for dilemmas, at its first dilemma tick that brings one. */
+  async function withDilemma() {
+    const { advance, DILEMMA_TICK_MS } = await import("./index");
+    let s = town([
+      { type: "house", level: 3, x: CENTER - 4, y: CENTER - 4 },
+      { type: "house", level: 3, x: CENTER - 4, y: CENTER + 4 },
+      { type: "sawmill", level: 1, x: CENTER + 3, y: CENTER - 3, workers: 0 },
+    ]);
+    s.resources = { ...s.resources, coins: 50_000, bread: 5_000, planks: 5_000, wood: 5_000 };
+    for (let i = 1; i <= 40 && !s.dilemma; i++) s = advance(s, s.seasonEpoch! + i * DILEMMA_TICK_MS);
+    return s;
+  }
+
+  it("come on dilemma ticks, the same way for the same seed", async () => {
+    const a = await withDilemma(), b = await withDilemma();
+    expect(a.dilemma).toBeDefined();
+    expect(a.dilemma).toEqual(b.dilemma);
+    expect(a.dilemma!.options.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("answering applies the choice once, pays its cost, and writes the chronicle", async () => {
+    const { answerDilemma, canChoose } = await import("./index");
+    const s = await withDilemma();
+    const d = s.dilemma!;
+    const o = d.options[0];
+    expect(canChoose(s, o)).toBe(true);
+    const r = ok(answerDilemma(s, 0, s.time));
+    expect(r.dilemma).toBeUndefined();
+    for (const [k, v] of Object.entries(o.effect.cost ?? {})) expect(r.resources[k as "coins"]).toBeCloseTo(s.resources[k as "coins"] - v + (o.effect.gives?.[k as "coins"] ?? 0), 0);
+    expect(r.chronicle!.at(-1)!.text.startsWith(o.outcome)).toBe(true);
+    expect(answerDilemma(r, 0, s.time)).toEqual({ ok: false, error: "Nothing to answer" });
+    expect(s.dilemma).toBeDefined(); // input untouched
+  });
+
+  it("left unanswered, the town takes the last option when it runs out", async () => {
+    const { advance } = await import("./index");
+    const s = await withDilemma();
+    const d = s.dilemma!;
+    const later = advance(s, d.until + 1);
+    expect(later.dilemma?.arrivedAt === d.arrivedAt).toBe(false);
+    expect(later.chronicle!.some((c) => c.text.includes(d.options.at(-1)!.outcome) && c.text.includes("No answer"))).toBe(true);
+  });
+
+  it("a timed modifier changes output until it ends", async () => {
+    const { applyOption, modifierMult } = await import("./index");
+    const s = town([]);
+    const d = { kind: "rush_orders" as const, slot: 1, arrivedAt: T0, until: T0 + 1, options: [{ label: "x", outcome: "x", effect: { modifier: { label: "Rush orders", types: ["sawmill" as const], mult: 1.4, hours: 6 } } }] };
+    applyOption(s, d, 0, T0, 1000);
+    expect(modifierMult(s, "sawmill", T0 + HOUR)).toBeCloseTo(1.4);
+    expect(modifierMult(s, "farm", T0 + HOUR)).toBe(1);
+    expect(modifierMult(s, "sawmill", T0 + 7 * HOUR)).toBe(1);
   });
 });

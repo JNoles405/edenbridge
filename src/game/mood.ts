@@ -1,6 +1,7 @@
 import { wonderMood } from "./wonders";
 import { weatherMult } from "./weather";
 import { rushMood } from "./pace";
+import { modifierMult } from "./dilemmas";
 import {
   BUILDINGS, CONTENTMENT_BASE, CONTENTMENT_START, CONTENTMENT_TAU_MS, CONTENT_FED, CONTENT_HARMONY_CAP, CONTENT_HARMONY_PER,
   CONTENT_HUNGER, CONTENT_IDLE, CONTENT_PER_STRIKE, FESTIVAL_BONUS, FESTIVAL_BREAD_PER_RESIDENT, FESTIVAL_COINS,
@@ -38,7 +39,7 @@ export function outputMult(s: GameState, b: Building, t = s.time) {
   const silt = b.silt !== undefined && t < b.silt ? SILT_MULT : 1;
   const wolves = b.type === "woodcutter" && wolvesAbout(s, t) ? WOLF_MULT : 1;
   const shift = b.nightShift ? NIGHT_SHIFT_MULT : 1;
-  return workMult(contentmentOf(s)) * techOutput(s, b.type, seasonAt(s, t).index) * silt * wolves * shift * skillMult(s, b.type) * weatherMult(s, b.type, t);
+  return workMult(contentmentOf(s)) * techOutput(s, b.type, seasonAt(s, t).index) * silt * wolves * shift * skillMult(s, b.type) * weatherMult(s, b.type, t) * modifierMult(s, b.type, t);
 }
 
 /**

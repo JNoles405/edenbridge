@@ -187,6 +187,13 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 
 Native `<select>` options get a dark background in globals.css (`color-scheme: dark`, `select option {…}`); without it the list was white text on white in Chrome/Windows.
 
+### Events with choices (src/game/dilemmas.ts)
+
+- `GameState.dilemma` (one at a time) and `modifiers` (timed output multipliers from past choices: `{label, types, mult, until}`). A dilemma may come on each `DILEMMA_TICK_MS` (3 h) tick from the season epoch, with chance `DILEMMA_CHANCE` (0.45) and at least 4 residents; the kinds on offer depend on the town (healer only with sick residents, drought only in summer with farms, smugglers from Town Hall 3, rush orders with a workshop).
+- Each option's `effect`: cost, gives (capped at storage), reputation, mood, cureSick, a timed modifier, and a risk rolled from the seed. `applyOption` mutates; `answerDilemma(state, i, now)` is the command (server spec takes an int).
+- Unanswered after `DILEMMA_MS` (4 h): `advance` applies the LAST option and the chronicle says no answer was given. So the last option is always the do-nothing one.
+- Modifiers multiply output in mood.ts next to the weather multiplier; `advance` splits time at each modifier's end.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -300,6 +307,10 @@ Rush / Steady / Careful per workshop, from the owner's question about tweaking p
 
 ### Save export and import; readable drop-downs
 
+### Events with choices
+
+Eight dilemmas with two choices each, shown as a card on the left.
+
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
 - **Clerk without keys makes its own.** In development, @clerk/nextjs "keyless" mode creates temporary keys and an unclaimed app. That is an account nobody asked for, so `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=1` is set in next.config.ts, and the provider, proxy and hooks mount only with real keys. Do not run `npx clerk init` for the same reason.
@@ -371,6 +382,12 @@ The owner put a Pixabay mp3 and its licence certificate in the repo root during 
 ### The save-pause patch must be applied after the reload has happened
 
 `localStorage.setItem(backup); setTimeout(() => location.reload(), 50)` and then a second call that patches `Storage.prototype.setItem` can run before the reload, so the patch is wiped and the test writes to the real save. This happened once (the sawmill was left on Rush); the backup restored it. Patch only after waiting for the new page (check `!!Storage.prototype._set` is false first, then patch, then check it is true), and confirm `patched` before clicking anything.
+
+### Editing the save for a browser check: patch first, then write, then reload
+
+Writing a changed save with the normal `setItem` and reloading 50 ms later lost the change: the page saved its own state over it before the reload. Order that works: patch `setItem`/`removeItem` on the old page, write with `_set`, `location.reload()`; on the new page check `_set` is undefined, patch again, then test; restore with `_set` + `_rm` and reload.
+
+Also: the daily-gift test assumed nothing else changes reputation over a simulated week. With dilemmas, unanswered choices can; the test now measures only the seventh claim's own change.
 
 ## 8. How things are verified
 
@@ -471,6 +488,11 @@ The owner put a Pixabay mp3 and its licence certificate in the repo root during 
 - 1 test (a downloaded save loads with the same buildings and is caught up to now; a broken file is refused); 133 in total.
 - Browser: both buttons show in Settings; the select options measure rgb(15,23,42) behind rgb(231,229,228).
 - Not clicked: the download and the file picker (the test browser cannot pick a file).
+
+### Events with choices, verified
+
+- 4 tests (same seed gives the same dilemma; answering pays and writes the chronicle once and leaves the input alone; unanswered runs out into the last option; a modifier applies only to its types and only until it ends); 137 in total.
+- Browser on a copy of the user's save with a feast dilemma: the card shows both choices with costs and effects; "Hold the feast" is disabled at 25 bread (needs 120); "Not this year" closes the card and toasts its outcome. Save restored afterwards (36 buildings, no dilemma, backup cleared).
 
 ## 9. Outstanding
 

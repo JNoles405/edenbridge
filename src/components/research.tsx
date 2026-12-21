@@ -3,7 +3,7 @@
 import { useState } from "react";
 import {
   ACHIEVEMENTS, MARKETS, MAX_CARAVANS, caravanBlocker, caravanLoad, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, goalMet, hasTech, researchBlocker, seasonAdvice,
-  RESOURCES, type Resource, type Analysis, type GameState, type TechId,
+  RESOURCES, DILEMMA_META, canChoose, type Option, type Resource, type Analysis, type GameState, type TechId,
 } from "@/game";
 import { Cost, PANEL, ResIcon, fmt, fmtTime } from "./ui";
 
@@ -236,6 +236,49 @@ export function VisitorCard({ state, storage, now, onAccept, onDismiss }: {
           {meta.accept}
         </button>
       </div>
+    </div>
+  );
+}
+
+/** An event waiting for a choice (dilemmas.ts). */
+export function DilemmaCard({ state, now, onChoose }: { state: GameState; now: number; onChoose: (i: number) => void }) {
+  const d = state.dilemma;
+  if (!d || now >= d.until) return null;
+  const meta = DILEMMA_META[d.kind];
+  const hints = (e: Option["effect"]) => [
+    e.mood ? `${e.mood > 0 ? "+" : ""}${e.mood} mood` : "",
+    e.reputation ? `${e.reputation > 0 ? "+" : ""}${e.reputation} reputation` : "",
+    e.cureSick ? "cures the sick" : "",
+    e.modifier ? `${e.modifier.label}: ×${e.modifier.mult} ${e.modifier.mult > 1 ? "output" : "output"} for ${e.modifier.hours}h` : "",
+    e.risk ? `${Math.round(e.risk.chance * 100)}% risk: ${e.risk.reputation} reputation` : "",
+  ].filter(Boolean).join(" · ");
+  return (
+    <div className="pointer-events-auto w-full rounded-xl border border-amber-300/40 bg-amber-950/85 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-sm font-semibold text-stone-100">{meta.icon} {meta.title}</span>
+        <span className="text-[11px] tabular-nums text-stone-400">{fmtTime((d.until - now) / 1000)} to decide</span>
+      </div>
+      <p className="mt-1 text-xs text-stone-300">{meta.text.startsWith("A") || meta.text.startsWith("T") || meta.text.startsWith("R") ? meta.text : `${meta.title} ${meta.text}`}</p>
+      <div className="mt-2 space-y-1.5">
+        {d.options.map((o, i) => {
+          const afford = canChoose(state, o);
+          const last = i === d.options.length - 1;
+          return (
+            <button key={i} disabled={!afford} onClick={() => onChoose(i)}
+              className={`block w-full rounded-lg px-2.5 py-1.5 text-left text-xs transition disabled:opacity-40 ${last ? "bg-white/10 hover:bg-white/20" : "bg-amber-400/25 hover:bg-amber-400/35"}`}>
+              <span className="font-semibold text-stone-100">{o.label}</span>
+              {(o.effect.cost || o.effect.gives) && (
+                <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-stone-400">
+                  {o.effect.cost && <span className="flex items-center gap-1">Costs <Cost cost={o.effect.cost} have={state.resources} /></span>}
+                  {o.effect.gives && <span className="flex items-center gap-1">Gives <Cost cost={o.effect.gives} have={PLENTY} /></span>}
+                </span>
+              )}
+              {hints(o.effect) && <span className="mt-0.5 block text-stone-400">{hints(o.effect)}</span>}
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-1.5 text-[10px] text-stone-500">No answer in time: the last choice.</p>
     </div>
   );
 }

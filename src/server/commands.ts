@@ -5,7 +5,7 @@
 
 import {
   BUILDINGS, TECHS, acceptVisitor, assignWorkers, buildBridge, cancelResearch, claimGoal, declineOrder, deliverFair,
-  demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, settleStrike, startResearch, upgrade,
+  demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, settleStrike, startResearch, upgrade,
   type BuildingType, type GameState, type Result, type TechId,
 } from "../game";
 
@@ -47,6 +47,7 @@ export const COMMANDS: Record<string, Spec> = {
   acceptVisitor: spec<[]>([], (s, _, n) => acceptVisitor(s, n)),
   dismissVisitor: spec<[]>([], (s, _, n) => dismissVisitor(s, n)),
   buildBridge: spec<[number]>(["int"], (s, [id], n) => buildBridge(s, id, n)),
+  answerDilemma: spec<[number]>(["int"], (s, [i], n) => answerDilemma(s, i, n)),
   setPace: spec<[number, Pace | null]>(["int", "pace"], (s, [id, p], n) => setPace(s, id, p, n)),
   setShift: spec<[number, boolean]>(["int", "bool"], (s, [id, on], n) => setShift(s, id, on, n)),
   claimDaily: spec<[]>([], (s, _, n) => claimDaily(s, n)),

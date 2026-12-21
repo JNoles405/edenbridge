@@ -21,6 +21,7 @@ import type { Daily } from "./daily";
 import { wonderTaxMult } from "./wonders";
 import { guildTaxMult, type GuildInfo } from "./social";
 import { paceOf, type Pace } from "./pace";
+import { nextDilemmaTick, resolveDilemmas, type Dilemma, type Modifier } from "./dilemmas";
 import { nextWeatherChange } from "./weather";
 import { MARKETS, resolveCaravans, type Caravan, type CaravanResult } from "./caravans";
 import { RAID_WARN_MS, nextRaidTick, resolveRaids, type Raid, type RaidResult } from "./raids";
@@ -95,6 +96,9 @@ export interface GameState {
   title?: number;
   /** Achievement ids earned. */
   achievements?: string[];
+  /** An event waiting for the player's choice, and timed effects of past choices (see dilemmas.ts). */
+  dilemma?: Dilemma;
+  modifiers?: Modifier[];
   /** Whoever is visiting the town (see visitors.ts). */
   visitor?: Visitor;
   /** Index of the guided goal the town is working on (see goals.ts); past the end when all are done. */
@@ -444,6 +448,10 @@ export function advance(state: GameState, now: number): GameState {
     // Visitors may arrive every half hour; wolves change output while they stay.
     nextEvent = Math.min(nextEvent, nextVisitTick(s, t));
     if (s.visitor && s.visitor.leavesAt > t) nextEvent = Math.min(nextEvent, s.visitor.leavesAt);
+    // Dilemmas may come every few hours, run out, and their effects end.
+    nextEvent = Math.min(nextEvent, nextDilemmaTick(s, t));
+    if (s.dilemma && s.dilemma.until > t) nextEvent = Math.min(nextEvent, s.dilemma.until);
+    for (const m of s.modifiers ?? []) if (m.until > t) nextEvent = Math.min(nextEvent, m.until);
     // Bandits may be sighted on a raid tick, and fight when they arrive.
     nextEvent = Math.min(nextEvent, nextRaidTick(s, t));
     if (s.raid && s.raid.at > t) nextEvent = Math.min(nextEvent, s.raid.at);
@@ -492,6 +500,8 @@ export function advance(state: GameState, now: number): GameState {
     if (flooded.length) chronicle(s, t, `The river burst its banks and flooded ${flooded.length === 1 ? `the ${BUILDINGS[flooded[0].type].name.toLowerCase()}` : `${flooded.length} buildings`}.`);
     resolveSickness(s, analyze(s), t);
     resolveVisitors(s, analyze(s), t);
+    const choice = resolveDilemmas(s, analyze(s), t);
+    if (choice) chronicle(s, t, `${choice} (No answer was given in time.)`);
     const fought = resolveRaids(s, analyze(s), t);
     if (fought) chronicle(s, t, fought.held
       ? `Bandits came, ${fought.strength} strong, and were driven off by ${fought.defence} defenders. The town paid a bounty of ${fought.bounty} coins.`

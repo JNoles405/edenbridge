@@ -1,3 +1,4 @@
+import { applyOption, canChoose } from "./dilemmas";
 import { paceChoices, type Pace } from "./pace";
 import { BARD_MS, BUILDINGS, FESTIVAL_MS, MAP_SIZE, ORDER_REFILL_MS, buildSeconds, upgradeCost, type BuildingType, type Resource, type ResourceBag } from "./config";
 import { MAX_BUILDERS, advance, analyze, footprint, jobsAt, type GameState } from "./sim";
@@ -151,6 +152,20 @@ export function setShift(state: GameState, id: number, on: boolean, now: number)
   const nb = next.buildings.find((v) => v.id === id)!;
   if (on) nb.nightShift = true;
   else delete nb.nightShift;
+  return { ok: true, state: next };
+}
+
+/** Answer the waiting dilemma with option `index` (see dilemmas.ts). */
+export function answerDilemma(state: GameState, index: number, now: number): Result {
+  const s = advance(state, now);
+  const d = s.dilemma;
+  if (!d) return { ok: false, error: "Nothing to answer" };
+  const o = d.options[index];
+  if (!o) return { ok: false, error: "No such choice" };
+  if (!canChoose(s, o)) return { ok: false, error: "Not enough goods for that" };
+  const next = structuredClone(s);
+  const line = applyOption(next, d, index, now, analyze(next).storage);
+  chronicle(next, now, line);
   return { ok: true, state: next };
 }
 
