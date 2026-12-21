@@ -3,7 +3,7 @@
 import { useState } from "react";
 import {
   ACHIEVEMENTS, MARKETS, MAX_CARAVANS, caravanBlocker, caravanLoad, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, goalMet, hasTech, researchBlocker, seasonAdvice,
-  RESOURCES, DILEMMA_META, questsOf, friendshipOf, MAX_FRIENDSHIP, FRIEND_ROUTE_BONUS, canChoose, type Option, type Resource, type Analysis, type GameState, type TechId,
+  RESOURCES, DILEMMA_META, FINE_VALUE, questsOf, friendshipOf, MAX_FRIENDSHIP, FRIEND_ROUTE_BONUS, canChoose, type Option, type Resource, type Analysis, type GameState, type TechId,
 } from "@/game";
 import { Cost, PANEL, ResIcon, fmt, fmtTime } from "./ui";
 
@@ -309,8 +309,8 @@ export function ChroniclePanel({ state, onClose }: { state: GameState; onClose: 
 }
 
 /** Bridges: the three neighbouring towns, their bridges and trade routes. */
-export function BridgesPanel({ state, analysis, now, onBuild, onRoute, onSend, onClose, onQuest }: {
-  state: GameState; analysis: Analysis; now: number; onQuest: (townId: number) => void;
+export function BridgesPanel({ state, analysis, now, onBuild, onRoute, onSend, onClose, onQuest, onSellFine }: {
+  state: GameState; analysis: Analysis; now: number; onQuest: (townId: number) => void; onSellFine: () => void;
   onBuild: (id: number) => void; onRoute: (id: number, volume: number) => void;
   onSend: (market: number, good: Resource, amount: number, guarded: boolean) => void; onClose: () => void;
 }) {
@@ -328,6 +328,11 @@ export function BridgesPanel({ state, analysis, now, onBuild, onRoute, onSend, o
       </div>
       {!hasPost && <p className="mt-3 rounded-xl bg-white/5 p-3 text-sm text-stone-300">Build a <b>Trading Post</b> (Production tab, Town Hall 3) to open the road to these towns.</p>}
       {hasPost && !running && <p className="mt-3 rounded-xl bg-rose-500/15 p-3 text-sm text-rose-200">The Trading Post has nobody working there (or it is on fire, flooded or on strike): no route runs until it is staffed.</p>}
+      <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-amber-200/10 p-3 text-sm ring-1 ring-amber-200/20">
+        <span className="text-stone-200"><span className="text-amber-200">✦</span> {fmt(Math.floor(state.resources.fine))} fine goods <span className="text-xs text-stone-400">· {FINE_VALUE} coins each</span></span>
+        <button disabled={state.resources.fine < 1} onClick={onSellFine}
+          className="rounded-lg bg-amber-400/25 px-3 py-1.5 text-xs font-semibold text-amber-50 hover:bg-amber-400/35 disabled:opacity-40">Sell to the city</button>
+      </div>
       <ul className="mt-3 space-y-3">
         {neighbourTowns(state.seed).map((nb) => {
           const open = state.bridges?.open.includes(nb.id) ?? false;

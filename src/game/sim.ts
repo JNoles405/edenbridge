@@ -21,6 +21,7 @@ import type { Daily } from "./daily";
 import { wonderTaxMult } from "./wonders";
 import { guildTaxMult, type GuildInfo } from "./social";
 import { paceOf, type Pace } from "./pace";
+import { fineShare } from "./fine";
 import { resolveQuests, type QuestSlot } from "./quests";
 import { nextDilemmaTick, resolveDilemmas, type Dilemma, type Modifier } from "./dilemmas";
 import { nextWeatherChange } from "./weather";
@@ -336,6 +337,8 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
       const pace = paceOf(b);
       for (const [r, v] of Object.entries(def.produces ?? {}) as [Resource, number][]) produces[r] = v * out * (pace?.out ?? 1);
       for (const [r, v] of Object.entries(def.consumes ?? {}) as [Resource, number][]) consumes[r] = v * ls * work * (pace?.inputs ?? 1);
+      const fine = fineShare(state, b);
+      if (fine) produces.fine = Object.entries(produces).reduce((n, [r, v]) => n + (r === "coins" ? 0 : v ?? 0), 0) * fine;
     }
     reports.set(b.id, { id: b.id, active, connected, district, terrainMult, harmony, jobs, staffed, produces, consumes });
   }

@@ -708,3 +708,27 @@ describe("neighbour quests", () => {
     expect(later.chronicle!.some((c) => c.text.includes(q.town.name) && c.text.includes("gave up"))).toBe(true);
   });
 });
+
+describe("fine goods", () => {
+  it("workshops make 2% of their output as fine goods; careful doubles it, rush halves it; they sell for 40 coins", async () => {
+    const { analyze, setPace, sellFine, FINE_VALUE, FINE_RATE } = await import("./index");
+    const s = town([{ type: "sawmill", level: 1, x: CENTER + 3, y: CENTER - 3, workers: 0 }]);
+    const mill = s.buildings.find((b) => b.type === "sawmill")!;
+    mill.workers = analyze(s).reports.get(mill.id)!.jobs;
+    const rep = (x: typeof s) => analyze(x).reports.get(mill.id)!.produces;
+    const p = rep(s);
+    expect(p.fine).toBeCloseTo(p.planks! * FINE_RATE);
+    const careful = ok(setPace(s, mill.id, "careful", T0));
+    expect(rep(careful).fine).toBeCloseTo(rep(careful).planks! * FINE_RATE * 2);
+    const rush = ok(setPace(s, mill.id, "rush", T0));
+    expect(rep(rush).fine).toBeCloseTo(rep(rush).planks! * FINE_RATE * 0.5);
+    // Producers without inputs make none.
+    const wc = town([{ type: "woodcutter", level: 1, x: CENTER + 3, y: CENTER - 3, workers: 4 }]);
+    expect(analyze(wc).reports.get(wc.buildings.find((b) => b.type === "woodcutter")!.id)!.produces.fine).toBeUndefined();
+    const rich = structuredClone(s);
+    rich.resources.fine = 5.7;
+    const sold = ok(sellFine(rich, T0));
+    expect(sold.resources.coins - rich.resources.coins).toBeCloseTo(5 * FINE_VALUE, 0);
+    expect(sellFine(s, T0)).toEqual({ ok: false, error: "No fine goods to sell" });
+  });
+});

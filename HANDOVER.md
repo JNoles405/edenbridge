@@ -200,6 +200,13 @@ Native `<select>` options get a dark background in globals.css (`color-scheme: d
 - `resolveQuests` runs once at the end of `advance` (not an event split: nothing it changes affects rates except the route bonus, and that only after a delivery). It starts slots at Town Hall 2 and steps lapsed ones forward a day at a time, −1 friendship each.
 - `routeFriendMult` (+3% per heart) multiplies what `activeRoutes` brings back. Command `fulfilQuest(state, townId, now)`.
 
+### Fine goods (src/game/fine.ts)
+
+- A 14th resource, `fine` (✦), stored and capped like the others and hidden from the top bar until held (it is not in `BASIC_RESOURCES`).
+- `analyze` adds `produces.fine = (sum of the report's non-coin produces) × fineShare(b)` for any building with `consumes` and a non-coin product. `fineShare` = `FINE_RATE` 0.02 × pace (careful 2, rush 0.5) × (1 + 2 × skill bonus). Since it rides on the report, it follows staffing, mood, weather and input shortages without extra code.
+- `ORDER_VALUE.fine` = 40; Ambergate and Sunreach buy it. `sellFine(state, now)` sells whole units for `FINE_VALUE` coins.
+- Adding a resource needs `RESOURCES`, `RESOURCE_META`, `START_RESOURCES` (a full Record, so tsc catches it) and `ORDER_VALUE`.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -318,6 +325,8 @@ Rush / Steady / Careful per workshop, from the owner's question about tweaking p
 Eight dilemmas with two choices each, shown as a card on the left.
 
 ### Neighbour requests and friendship
+
+### Fine goods
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -506,6 +515,11 @@ Also: the daily-gift test assumed nothing else changes reputation over a simulat
 
 - 3 tests (requests are for goods the town makes and repeat for the same seed; delivering pays, +1 friendship, ×1.03 route, next request; a lapsed request costs a heart and writes the chronicle); 140 in total.
 - Browser (user's save): the Trade panel shows a request under each of the three towns, e.g. Ashford: send 110 grain for 690 coins, 23h 59m left. Deliver not clicked.
+
+### Fine goods, verified
+
+- 1 test (2% of a sawmill's planks; ×2 careful, ×0.5 rush; none from a woodcutter; selling 5.7 gives 5 × 40 coins; selling none refused); 141 in total.
+- Browser (user's save): the Trade panel shows the fine goods row; the save's `fine` rose from 0 after a reload. Selling not clicked; a caravan with fine goods not sent.
 
 ## 9. Outstanding
 

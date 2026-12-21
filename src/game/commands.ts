@@ -1,3 +1,4 @@
+import { FINE_VALUE } from "./fine";
 import { deliverQuest, questsOf } from "./quests";
 import { applyOption, canChoose } from "./dilemmas";
 import { paceChoices, type Pace } from "./pace";
@@ -153,6 +154,17 @@ export function setShift(state: GameState, id: number, on: boolean, now: number)
   const nb = next.buildings.find((v) => v.id === id)!;
   if (on) nb.nightShift = true;
   else delete nb.nightShift;
+  return { ok: true, state: next };
+}
+
+/** Sell all fine goods to the city merchants, FINE_VALUE coins each (fine.ts). */
+export function sellFine(state: GameState, now: number): Result {
+  const s = advance(state, now);
+  const n = Math.floor(s.resources.fine);
+  if (n < 1) return { ok: false, error: "No fine goods to sell" };
+  const next = structuredClone(s);
+  next.resources.fine -= n;
+  next.resources.coins += n * FINE_VALUE;
   return { ok: true, state: next };
 }
 

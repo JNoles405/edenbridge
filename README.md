@@ -53,6 +53,7 @@ Play the live build at https://edenbridge-xi.vercel.app (deployed from `main`).
 - ⚙️ **Workshop pace** (in a workshop's panel): Rush (×1.3 output and inputs, ×1.6 fire risk, −1.5 mood each, up to −8), Steady, or Careful (×0.8 output from ×0.6 inputs; workshops with inputs only).
 - ⚖️ **Events with choices**: every few hours a dilemma may come (a healer, a drought, a feast, a gale, smugglers, rush orders…). Each choice has its own cost and effect; with no answer in four hours the town takes the last one.
 - 📜 **Neighbour requests** (Trade panel, from Town Hall 2): each neighbour asks for a delivery within a day, for coins and reputation. Deliveries build friendship (♥), and each heart adds 3% to that town's bridge route; a request left to run out costs a heart.
+- ✦ **Fine goods**: workshops that turn inputs into goods make 2% of their output as fine goods (×2 when Careful, ×½ when Rushed, more with trained crews). Sell them to the city for 40 coins each (Trade panel), or send them to Ambergate and Sunreach by caravan.
 - Esc or right-click leaves build mode.
 
 ## Credits

@@ -1,7 +1,7 @@
 // Static game data. Pure data, no logic: the client and (later) the server
 // both read it, so balance changes happen in one place.
 
-export const RESOURCES = ["coins", "wood", "stone", "grain", "planks", "bread", "fish", "wool", "cloth", "hops", "ale", "iron", "tools"] as const;
+export const RESOURCES = ["coins", "wood", "stone", "grain", "planks", "bread", "fish", "wool", "cloth", "hops", "ale", "iron", "tools", "fine"] as const;
 export type Resource = (typeof RESOURCES)[number];
 export type ResourceBag = Partial<Record<Resource, number>>;
 
@@ -19,6 +19,7 @@ export const RESOURCE_META: Record<Resource, { label: string; color: string; ico
   ale: { label: "Ale", color: "#e0a63a", icon: "◒" },
   iron: { label: "Iron", color: "#8d99a8", icon: "⬣" },
   tools: { label: "Tools", color: "#c9d1db", icon: "⚒" },
+  fine: { label: "Fine goods", color: "#f0d78c", icon: "✦" },
 };
 /** Goods every town has from the start; the top bar shows the rest only once the town makes or holds them. */
 export const BASIC_RESOURCES: Resource[] = ["coins", "wood", "stone", "grain", "planks", "bread", "fish"];
@@ -314,7 +315,7 @@ export function buildSeconds(type: BuildingType, toLevel: number): number {
 export const BASE_STORAGE = 500;
 export const START_RESOURCES: Record<Resource, number> = {
   coins: 600, wood: 300, stone: 150, grain: 50, planks: 0, bread: 60, fish: 0,
-  wool: 0, cloth: 0, hops: 0, ale: 0, iron: 0, tools: 0,
+  wool: 0, cloth: 0, hops: 0, ale: 0, iron: 0, tools: 0, fine: 0,
 };
 /**
  * Districts: each other working building of the same kind within 2 empty tiles
@@ -341,7 +342,7 @@ export const ORDER_REFILL_MS = 5 * 60_000;
 export const ORDER_HOURS: [number, number] = [0.5, 1.5];
 /** Coins per unit when sold through an order, before the premium. */
 export const ORDER_VALUE: Partial<Record<Resource, number>> = {
-  wood: 1, stone: 1.3, grain: 1, planks: 3, bread: 2.5, fish: 2, wool: 1.5, cloth: 4.5, hops: 1.2, ale: 4, iron: 2.5, tools: 8,
+  wood: 1, stone: 1.3, grain: 1, planks: 3, bread: 2.5, fish: 2, wool: 1.5, cloth: 4.5, hops: 1.2, ale: 4, iron: 2.5, tools: 8, fine: 40,
 };
 /** Orders pay this multiple of the goods' value (min..max). */
 export const ORDER_PREMIUM: [number, number] = [1.4, 1.9];

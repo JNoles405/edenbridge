@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
-  netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
+  netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
@@ -557,6 +557,7 @@ export default function Game() {
             )}
             {left === "bridges" && (
               <BridgesPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
+                onSellFine={() => { const n = Math.floor(state.resources.fine); if (apply(sellFine(state, Date.now()))) flash(`✦ Sold ${n} fine goods for ${(n * FINE_VALUE).toLocaleString("en")} coins`, true); }}
                 onQuest={(id) => { const t = neighbourTowns(state.seed).find((x) => x.id === id); if (apply(fulfilQuest(state, id, Date.now()))) { sound.play("fanfare"); flash(`📜 Delivered to ${t?.name}. They won't forget it.`, true); } }}
                 onSend={(m, g, n, gd) => { if (apply(sendCaravan(state, m, g, n, gd, Date.now()))) flash(`🐪 The caravan sets off for ${MARKETS.find((x) => x.id === m)?.name}`, true); }}
                 onBuild={(id) => { if (apply(buildBridge(state, id, Date.now()))) flash("🌉 The bridge is built: goods start moving within the hour", true); }}
