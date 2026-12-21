@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, buySmuggled, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
+  BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, buySmuggled, gazetteYears, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
@@ -282,7 +282,7 @@ export default function Game() {
     const before = seenRaid.current;
     seenRaid.current = now;
     if (!before) return;
-    let msg = "", good = false;
+    let msg = "", good = false, horn = false;
     if (now.fought !== before.fought && state.lastRaid) {
       const r = state.lastRaid;
       good = r.held;
@@ -290,9 +290,11 @@ export default function Game() {
         : `🗡️ Bandits raided the stores and took ${Object.values(r.lost ?? {}).reduce((x, y) => x + (y ?? 0), 0).toLocaleString("en")} goods`;
     } else if (now.at && now.at !== before.at) {
       msg = `🗡️ Bandits sighted on the road, ${state.raid!.strength} strong!`;
+      horn = true;
     }
     if (!msg) return;
-    sound.play(good ? "fanfare" : "thunder");
+    // A horn from the camps when a band sets out; fanfare or thunder for how the fight went.
+    sound.play(horn ? "horn" : good ? "fanfare" : "thunder");
     flash(msg, good);
   }, [state, flash]);
 
@@ -307,6 +309,17 @@ export default function Game() {
     const c = state.lastCaravan, m = MARKETS.find((x) => x.id === c.market);
     sound.play(c.robbed ? "thunder" : "fanfare");
     flash(c.robbed ? `🗡️ Robbers waylaid the caravan from ${m?.name}: only ${c.coins.toLocaleString("en")} coins came home` : `🐪 The caravan is home from ${m?.name} with ${c.coins.toLocaleString("en")} coins`, !c.robbed);
+  }, [state, flash]);
+
+  // The crier rings when a year's gazette is printed (not for ones already out on load).
+  const seenGazette = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (!state) return;
+    const n = gazetteYears(state).length, before = seenGazette.current;
+    seenGazette.current = n;
+    if (before === undefined || n <= before) return;
+    sound.play("gazette");
+    flash("📰 The year's gazette is out: read it in the Chronicle", true);
   }, [state, flash]);
 
   // Say when lightning strikes (not for a strike already in the save on load).

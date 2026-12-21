@@ -8,6 +8,7 @@ import { drawFireworks, lifeDraws } from "./life";
 import { weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
 import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
+import { cartAt, cartRoutes, drawCart } from "./carts";
 import { drawBuilding, drawGate, drawLamp, drawRoad, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
 import { daylight, multiplyColor } from "./daylight";
 import { loadFx } from "./fx";
@@ -371,6 +372,11 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   if (f.villagers !== false) objs.push(...workerDraws(ctx, t, night, visible));
   // Grazing animals, boats and ducks (life.ts).
   objs.push(...lifeDraws(ctx, f.state, f.terrain, t, season.season === "winter", visible));
+  // Carts carry goods along the roads by day (carts.ts).
+  if (f.villagers !== false && !night) for (const r of cartRoutes(f.state, f.analysis)) {
+    const c = cartAt(r, t);
+    if (visible(...P(c.x, c.y))) objs.push({ depth: c.x + c.y + 0.03, draw: () => drawCart(ctx, r, t) });
+  }
   for (const wk of f.villagers === false ? [] : walkers) {
     const { x, y } = walkerPos(wk);
     if (!visible(...P(x, y))) continue;

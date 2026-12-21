@@ -7,7 +7,7 @@
 
 import type { Season } from "@/game";
 
-export type Sfx = "place" | "complete" | "coin" | "chime" | "error" | "click" | "chop" | "hammer" | "thunder" | "fanfare";
+export type Sfx = "place" | "complete" | "coin" | "chime" | "error" | "click" | "chop" | "hammer" | "thunder" | "fanfare" | "horn" | "firework" | "gazette";
 
 export interface Scene {
   season: Season;
@@ -332,8 +332,9 @@ class Engine {
     if (s.sun < 0.1 && s.rain < 0.3 && Math.random() < 0.004) this.owl(now + Math.random() * 0.3);
     // Metalwork from the workshops by day.
     if (s.sun > 0.15 && (s.workshops ?? 0) > 0 && Math.random() < Math.min(0.06, 0.012 * (s.workshops ?? 0))) this.clink(now + Math.random() * 0.2);
-    // Cheers from the festival crowd.
+    // Cheers from the festival crowd, and fireworks once the light goes.
     if (s.festival && Math.random() < 0.012) this.cheer(now + Math.random() * 0.2);
+    if (s.festival && s.sun < 0.5 && Math.random() < 0.02) this.play("firework", 0.5 + Math.random() * 0.5);
     // Work: axe chops from the woods, hammering at sites. Far off and quiet.
     if (s.sun > 0.15 && s.woodcutters > 0 && Math.random() < Math.min(0.08, 0.015 * s.woodcutters)) this.play("chop", 0.35);
     if (s.sites > 0 && Math.random() < 0.05 * Math.min(2, s.sites)) this.play("hammer", 0.3);
@@ -442,6 +443,50 @@ class Engine {
       case "thunder":
         this.burst(t, 2.8, 0.8 * level, "lowpass", 160, this.ambBus);
         this.burst(t + 0.15, 1.6, 0.5 * level, "lowpass", 320, this.ambBus);
+        break;
+      case "horn": {
+        // A bandit camp's horn from the hills: two long, low blasts sliding up a fifth.
+        for (const [at, dur] of [[0, 0.9], [1.05, 1.5]] as const) {
+          const osc = ctx.createOscillator();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(98, t + at);
+          osc.frequency.exponentialRampToValueAtTime(147, t + at + 0.25);
+          const lp = ctx.createBiquadFilter();
+          lp.type = "lowpass";
+          lp.frequency.value = 700;
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.0001, t + at);
+          g.gain.exponentialRampToValueAtTime(0.09 * level, t + at + 0.12);
+          g.gain.setValueAtTime(0.09 * level, t + at + dur - 0.3);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + at + dur);
+          osc.connect(lp).connect(g).connect(bus);
+          osc.start(t + at);
+          osc.stop(t + at + dur + 0.05);
+        }
+        break;
+      }
+      case "firework": {
+        // A whistle going up, a bang, then crackle.
+        const osc = ctx.createOscillator();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(900, t);
+        osc.frequency.exponentialRampToValueAtTime(2400, t + 0.7);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.02 * level, t + 0.1);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.72);
+        osc.connect(g).connect(this.ambBus);
+        osc.start(t);
+        osc.stop(t + 0.75);
+        this.burst(t + 0.75, 0.6, 0.35 * level, "lowpass", 500, this.ambBus);
+        for (let i = 0; i < 8; i++) this.burst(t + 0.85 + Math.random() * 0.6, 0.03, 0.08 * level, "highpass", 3000, this.ambBus, 2);
+        break;
+      }
+      case "gazette":
+        // Pages turning, then the crier's little bell.
+        for (let i = 0; i < 3; i++) this.burst(t + i * 0.13, 0.12, 0.12 * level, "bandpass", 2500 + i * 400, bus, 0.8);
+        this.note(1568, t + 0.45, 0.5, 0.05 * level, bus, "sine", 6000, 0.3);
+        this.note(2093, t + 0.6, 0.7, 0.04 * level, bus, "sine", 6000, 0.3);
         break;
     }
   }
