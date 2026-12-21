@@ -1184,7 +1184,16 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 ### Guild halls, rivalries and visible player caravans: need accounts
 
-Planned with world events, but they need other players' towns, which means the server (docs/SERVER_SETUP.md steps 1–3, then db/schema.sql and db/social.sql). Guild wars (weekly guild standings with prizes) were built on 2026-12-21, along with the auction house and disaster relief (section 5). They are untested against real Postgres and in a browser. Re-run `db/social.sql` for their tables, then test with two accounts. Not started: a guild hall building, one-to-one town rivalries, and caravans between player towns drawn on the world map.
+Planned with world events, but they need other players' towns, which means the server (docs/SERVER_SETUP.md steps 1–3, then db/schema.sql and db/social.sql). Guild wars (weekly guild standings with prizes) were built on 2026-12-21, along with the auction house and disaster relief (section 5). They are untested against real Postgres and in a browser. Re-run `db/social.sql` for their tables, then test with two accounts. Guild halls on the world map and player caravans were built on 2026-12-21 (commit fd22859; section 5): re-run `db/social.sql` for the `convoys` table and the `profiles.crest` column, then test sending a caravan between two accounts and seeing the wagon and both towns' guild hall on the map. Halls are drawn only, with no building or upkeep of their own. Not started: one-to-one town rivalries.
+
+### Midwinter round: untested in play (2026-12-21)
+
+- **Marsh land:** buying and draining a marsh plot was never done in a browser (the owner's save must not be changed); the tint and reeds were seen. Drain cost and the 1.25× farm bonus are untuned.
+- **Heirlooms:** the picker in the daughter-town dialog needs Town Hall 10, so it was never seen.
+- **Story chapters:** only the first card was seen; no stage was completed in the browser, and the endings' perks are untuned.
+- **Councillor ranks, weekly challenge town, timelapse, crest:** seen working on the owner's town (challenge round trip with the save protected and restored). Challenge goals and purse are untuned.
+- **Holiday Bits** (KayKit, CC0) could dress Midwinter with real models; not downloaded, needs the owner's OK.
+- `scripts/blender/` belongs to the owner's separate Blender session: never commit it from this one.
 
 ### This round's features: balance untested in play (2026-12-21)
 
