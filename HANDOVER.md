@@ -390,6 +390,13 @@ Game.tsx's `apply` takes a Result, not a function.
 - `gazetteFor(s, year)` is computed on demand, nothing stored: the first sample in the year against the first sample after it, a headline picked from the changes (boom, loss, fires, bandits, building, quiet), and up to six chronicle lines whose `when` starts with `Year N,`. `gazetteYears` lists years ≥ 1 that are over. A town's first gazette comes after its first full year (four 2-hour seasons) of play with the page open or catching up.
 - UI: the Chronicle panel has tabs Story / Graphs / Gazette. Graphs are small multiples, one series each (no legend), 2 px amber line, latest value labelled, a hover crosshair and readout.
 
+### Undo, copy, shortcuts, accessibility (components/Game.tsx, settings.tsx)
+
+- Undo is UI-only: after a successful `place`, `move` or `demolish` (and at the start of each road-painting stroke) Game.tsx keeps `{before, label, at}`. Undo, within `UNDO_MS` 30 s, sets the state to `advance(before, now)`: the town re-runs from before the action, so the cost comes back and time's production is kept. Any other successful command (`apply`, `applyWith`) clears it, so undo never throws away a later action. A demolition can be undone too (it refunds nothing otherwise).
+- Copy: the inspector's Copy button (not on the Town Hall) and the C key enter build mode for the selected building's type.
+- Shortcuts go through `keyRef` (refreshed in an effect, not during render: the React lint forbids writing a ref in render) and are ignored while typing in an input, textarea or select: Esc, Ctrl/Cmd+Z, C, R, L, E, ? (lists them).
+- Prefs `textSize` (1, 1.15, 1.3) sets the root font size, which every rem-sized class follows; `colourBlind` makes the placement ghost blue (fits) / orange with a cross (does not). Both are in Settings → Display.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -573,6 +580,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 ### Town history graphs and the yearly gazette
 
+### Undo, copy, keyboard shortcuts, text size, colour-blind colours
+
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
 - **Clerk without keys makes its own.** In development, @clerk/nextjs "keyless" mode creates temporary keys and an unclaimed app. That is an account nobody asked for, so `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=1` is set in next.config.ts, and the provider, proxy and hooks mount only with real keys. Do not run `npx clerk init` for the same reason.
@@ -682,6 +691,10 @@ Panning by eye to a plot at the island's edge took five drags and still missed. 
 ### Hot reload does not reach the renderer
 
 Edits to `src/render/*` were not picked up by the running page (no reload, old code kept drawing): reload the page after each render change before judging it. And a debug line inserted by matching the first `ctx.restore();\n}` landed in the wrong function and threw on every frame; match on something unique to the function.
+
+### Synthetic pointer events do not drive the placement ghost
+
+Dispatching `pointermove` at the canvas from a script did not show the ghost; a real hover from the browser tool did. Check the ghost's colour by sampling canvas pixels (`getImageData`) at the hover point, not by eye: the screenshot is too coarse.
 
 ## 8. How things are verified
 
@@ -962,6 +975,12 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - 1 test: one sample per season (a second advance in the same season adds none), six seasons give samples 0-5, year 1 has a gazette with a headline and a "Population a → b" line, year 2 not yet. 182 in total.
 - Browser on a protected copy with nine made-up samples: five graphs drew, the load appended the real sample (Year 2, autumn); the gazette read "A year of building: 8 new works", population 29 → 42 (+45%), and chronicle lines from that year. Fixed after looking: the masthead said "The Town Gazette" (fallback now "Edenbridge", as the game uses) and the tally said "6 cottage" (now "Cottage ×6"); a "Year 0" button from my negative test seasons is now filtered. Those three fixes were not re-checked on screen. Save restored; it now has its own first sample.
 - Not seen: a real gazette (the owner's town needs a full year of samples first).
+
+### Undo and the rest, verified
+
+- No new game tests (all UI). 182 pass; tsc and lint clean.
+- Browser on the owner's town, writes blocked: R showed "Drag to paint roads", E the scouting bar, ? the shortcut list. A cottage placed from the build bar showed "↩ Undo Cottage" and builders 1/2; Ctrl+Z showed "↩ Undid Cottage", builders 0/2, chip gone. Settings: colour-blind toggle and "Large" text (root font 18.4 px, the whole interface grew). With the colour-blind pref written to a copy of the prefs, a real hover over open grass drew a blue ghost outline (pixels 49, 90, 157). Save and prefs restored (16 px, original prefs, no backups).
+- Not seen: the orange cross on a bad spot; Copy pressed in the inspector; undo of a move, a demolition or a road stroke.
 
 ## 9. Outstanding
 

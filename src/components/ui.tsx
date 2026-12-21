@@ -170,7 +170,7 @@ export function BuildInfo({ state, analysis, type, onClose }: {
         {FIRE_RISK[type] && <div className="flex justify-between"><span className="text-stone-400">Fire</span><span className="text-amber-200">can burn in summer: keep a well near</span></div>}
         {needs.length > 0 && <div className="flex justify-between gap-2"><span className="text-stone-400">Needs</span><span className={`text-right ${locked ? "text-rose-300" : ""}`}>{needs.join(", ")}</span></div>}
       </div>
-      <p className="mt-3 text-xs text-stone-500">{locked ? "Locked until the Town Hall is upgraded." : type === "road" ? "Drag across the map to lay road." : "Tap the map to place it. Green means it fits."}</p>
+      <p className="mt-3 text-xs text-stone-500">{locked ? "Locked until the Town Hall is upgraded." : type === "road" ? "Drag across the map to lay road." : "Tap the map to place it. Green (blue in colour-blind mode) means it fits."}</p>
     </aside>
   );
 }
@@ -221,7 +221,8 @@ export function BuildMenu({ state, analysis, active, onPick }: {
   );
 }
 
-export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse }: {
+export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy }: {
+  onCopy?: () => void;
   state: GameState; analysis: Analysis; building: Building; now: number; onTrade?: () => void; onShift?: (on: boolean) => void; onPace?: (p: Pace | null) => void;
   onSpec?: (spec: string) => void;
   onCourse?: (t: Trade) => void; onCancelCourse?: () => void;
@@ -510,6 +511,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
 
       <div className="mt-3 flex gap-2">
         <button onClick={onMove} className="flex-1 rounded-xl bg-white/5 py-2 text-sm hover:bg-white/10">Move</button>
+        {onCopy && <button onClick={onCopy} title="Build another like this (C)" className="flex-1 rounded-xl bg-white/5 py-2 text-sm hover:bg-white/10">Copy</button>}
         {building.type !== "townhall" && (
           <button onClick={onDemolish} className="flex-1 rounded-xl bg-white/5 py-2 text-sm text-rose-300 hover:bg-rose-500/20">Demolish</button>
         )}

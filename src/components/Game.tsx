@@ -20,6 +20,7 @@ import { AdvisorCard, ExpeditionCard, FolkCard, BridgesPanel, ChroniclePanel, Da
 
 const SAVE_KEY = "edenbridge.save.v1";
 const ZOOM_MIN = 0.35, ZOOM_MAX = 2.6;
+const UNDO_MS = 30_000;
 
 /** Phone-width screen: only one side panel fits, so opening one closes the other. */
 const narrow = () => window.matchMedia("(max-width: 639px)").matches;
@@ -375,8 +376,11 @@ export default function Game() {
     if (fresh.length) flash(`🌊 The river has burst its banks: ${fresh.length > 1 ? `${fresh.length} buildings are` : `the ${BUILDINGS[fresh[0].type].name} is`} flooded. Levees hold it back.`);
   }, [state, flash]);
 
+  // Undo: the state before the last placement, move or demolition (UNDO_MS to change your mind).
+  // Undoing re-runs the town from that state to now, so time's production is kept.
+  const [undo, setUndo] = useState<{ before: GameState; label: string; at: number } | null>(null);
   const apply = useCallback((r: Result, quiet = false) => {
-    if (r.ok) setState(r.state);
+    if (r.ok) { setState(r.state); setUndo(null); }
     else if (!quiet) flash(r.error);
     return r.ok;
   }, [flash]);
@@ -388,7 +392,7 @@ export default function Game() {
     const s = latestRef.current;
     if (!s) return false;
     const r = f(s);
-    if (r.ok) { latestRef.current = r.state; setState(r.state); } else flash(r.error);
+    if (r.ok) { latestRef.current = r.state; setState(r.state); setUndo(null); } else flash(r.error);
     return r.ok;
   }, [flash]);
 
@@ -434,7 +438,7 @@ export default function Game() {
       if (f.state && f.analysis && f.terrain) {
         drawFrame(ctx, {
           state: f.state, analysis: f.analysis, terrain: f.terrain, now: Date.now(), camera: camera.current,
-          hover: f.hover, ghost: f.ghost, selectedId: f.selectedId, movingId: f.movingId, landMode: f.landMode, exploreMode: f.exploreMode, weatherFx: f.prefs.weatherFx, villagers: f.prefs.villagers,
+          hover: f.hover, ghost: f.ghost, selectedId: f.selectedId, movingId: f.movingId, landMode: f.landMode, exploreMode: f.exploreMode, weatherFx: f.prefs.weatherFx, colourBlind: f.prefs.colourBlind, villagers: f.prefs.villagers,
         });
       }
       raf = requestAnimationFrame(loop);
@@ -504,7 +508,7 @@ export default function Game() {
     const t = tileAt(e);
     setHover(t);
     drag.current = { sx: e.clientX, sy: e.clientY, cx: camera.current.x, cy: camera.current.y, moved: false, painting, last: `${t.x},${t.y}` };
-    if (painting) paintRoad(t.x, t.y);
+    if (painting) { if (state) setUndo({ before: state, label: "the roads", at: Date.now() }); paintRoad(t.x, t.y); }
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
@@ -574,11 +578,11 @@ export default function Game() {
     const ghost = ghostAt(t);
     if (mode.kind === "build" && ghost) {
       // Build mode stays on after placing, so repeats are one click each.
-      apply(place(state, mode.type, ghost.x, ghost.y, Date.now()));
+      if (apply(place(state, mode.type, ghost.x, ghost.y, Date.now()))) setUndo({ before: state, label: BUILDINGS[mode.type].name, at: Date.now() });
       return;
     }
     if (mode.kind === "move" && ghost) {
-      if (apply(move(state, mode.id, ghost.x, ghost.y, Date.now()))) setMode({ kind: "none" });
+      if (apply(move(state, mode.id, ghost.x, ghost.y, Date.now()))) { setMode({ kind: "none" }); setUndo({ before: state, label: "the move", at: Date.now() }); }
       return;
     }
     const inside = t.x >= 0 && t.y >= 0 && t.x < MAP_SIZE && t.y < MAP_SIZE;
@@ -607,18 +611,43 @@ export default function Game() {
     zoomAt(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2, Math.exp(-e.deltaY * 0.0015));
   };
 
+  const selected = state?.buildings.find((b) => b.id === selectedId) ?? null;
+  const undoFresh = !!undo && now - undo.at < UNDO_MS;
+  const doUndo = () => {
+    if (!undo || Date.now() - undo.at > UNDO_MS) return;
+    setState(advance(undo.before, Date.now()));
+    setUndo(null);
+    flash(`↩ Undid ${undo.label}`, true);
+  };
+  const copySelected = () => {
+    if (!selected || selected.type === "townhall") return;
+    setMode({ kind: "build", type: selected.type });
+    setSelectedId(null);
+  };
+
+  // Keyboard shortcuts. The handler is refreshed every render (keyRef) so it sees the latest state.
+  const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  const onShortcut = (e: KeyboardEvent) => {
+    const tag = (e.target as HTMLElement | null)?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if (e.key === "Escape") { setMode({ kind: "none" }); setSelectedId(null); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); doUndo(); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === "c") copySelected();
+    else if (k === "r") { setSelectedId(null); setMode({ kind: "build", type: "road" }); }
+    else if (k === "l") { setSelectedId(null); setMode({ kind: "land" }); }
+    else if (k === "e") { setSelectedId(null); setMode({ kind: "explore" }); }
+    else if (e.key === "?") flash("⌨️ Ctrl+Z undo · C copy · R roads · L land · E explore · Esc stop", true);
+  };
+  useEffect(() => { keyRef.current = onShortcut; });
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setMode({ kind: "none" });
-        setSelectedId(null);
-      }
-    };
+    const onKey = (e: KeyboardEvent) => keyRef.current(e);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-
-  const selected = state?.buildings.find((b) => b.id === selectedId) ?? null;
+  // Text size (settings): scale the root font, which every rem in the interface follows.
+  useEffect(() => { document.documentElement.style.fontSize = `${16 * (prefs.textSize ?? 1)}px`; }, [prefs.textSize]);
 
   return (
     <div className="relative h-dvh w-full select-none overflow-hidden bg-slate-950">
@@ -758,9 +787,10 @@ export default function Game() {
                 onPace={(p) => { if (apply(setPace(state, selected.id, p, Date.now()))) flash(p === "rush" ? "🔥 The crew is pushed hard" : p === "careful" ? "🪶 The crew works carefully, sparing materials" : "⚖️ Back to a steady pace", true); }}
                 onShift={(on) => { if (apply(setShift(state, selected.id, on, Date.now()))) flash(on ? "🌙 The crew will work through the night" : "☀️ Back to day work only", true); }}
                 onMove={() => setMode({ kind: "move", id: selected.id })}
+                onCopy={selected.type === "townhall" ? undefined : copySelected}
                 onDemolish={() => {
                   if (confirm(`Demolish this ${BUILDINGS[selected.type].name}? Nothing is refunded.`)) {
-                    if (apply(demolish(state, selected.id, Date.now()))) setSelectedId(null);
+                    if (apply(demolish(state, selected.id, Date.now()))) { setSelectedId(null); setUndo({ before: state, label: "the demolition", at: Date.now() }); }
                   }
                 }}
                 onSettle={() => { if (apply(settleStrike(state, selected.id, Date.now()))) flash("The strikers are back at work", true); }}
@@ -771,6 +801,11 @@ export default function Game() {
           <div className="flex flex-col items-center gap-2">
             <div className="flex w-full items-end justify-between gap-2">
               <div className="w-10" />
+              <div className="flex items-center gap-2">
+              {undoFresh && (
+                <button onClick={doUndo} title="Ctrl+Z"
+                  className="pointer-events-auto rounded-full bg-slate-950/80 px-3 py-1.5 text-sm text-stone-100 backdrop-blur hover:bg-slate-900">↩ Undo {undo!.label}</button>
+              )}
               {mode.kind !== "none" ? (
                 <div className="pointer-events-auto flex items-center gap-2 rounded-full bg-slate-950/80 py-1 pl-4 pr-1 text-sm text-stone-200 backdrop-blur">
                   <span>
@@ -784,7 +819,8 @@ export default function Game() {
                   <button onClick={() => setMode({ kind: "none" })}
                     className="rounded-full bg-white/10 px-3 py-1 text-stone-100 hover:bg-white/20">Done</button>
                 </div>
-              ) : <div />}
+              ) : null}
+              </div>
               <div className="pointer-events-auto flex flex-col overflow-hidden rounded-xl border border-white/10 bg-slate-950/70 text-lg text-stone-100 shadow-2xl backdrop-blur-md">
                 <button aria-label="Zoom in" onClick={() => zoomAt(0, 0, 1.25)} className="h-10 w-10 hover:bg-white/10">+</button>
                 <button aria-label="Zoom out" onClick={() => zoomAt(0, 0, 0.8)} className="h-10 w-10 border-t border-white/10 hover:bg-white/10">−</button>

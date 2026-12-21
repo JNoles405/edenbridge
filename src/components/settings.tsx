@@ -17,9 +17,14 @@ export interface Prefs {
   villagers: boolean;
   /** Notifications while the game is open in the background (notify.ts). */
   notify: boolean;
+  /** Interface text scale: the root font size, so every rem-sized thing grows. */
+  textSize: number;
+  /** Blue/orange instead of green/red on the map, with a cross on bad spots. */
+  colourBlind: boolean;
 }
 const PREFS_KEY = "edenbridge.prefs.v1";
-export const DEFAULT_PREFS: Prefs = { weatherFx: true, villagers: true, notify: false };
+export const DEFAULT_PREFS: Prefs = { weatherFx: true, villagers: true, notify: false, textSize: 1, colourBlind: false };
+export const TEXT_SIZES = [[1, "Normal"], [1.15, "Large"], [1.3, "Larger"]] as const;
 
 export function loadPrefs(): Prefs {
   try {
@@ -139,6 +144,17 @@ export function SettingsPanel({ prefs, onPrefs, onClose, state, onLoad, flash, o
         <div className="mt-2 space-y-2">
           <Toggle label="🌧️ Weather on the map" on={prefs.weatherFx} onChange={(v) => pref({ weatherFx: v })} />
           <Toggle label="🧑‍🌾 Villagers on the map" on={prefs.villagers} onChange={(v) => pref({ villagers: v })} />
+          <Toggle label="👁️ Colour-blind friendly map colours" on={prefs.colourBlind} onChange={(v) => pref({ colourBlind: v })} />
+          <div className="flex items-center justify-between gap-2 text-sm text-stone-200">
+            <span>🔠 Text size</span>
+            <div className="flex gap-1">
+              {TEXT_SIZES.map(([v, l]) => (
+                <button key={v} onClick={() => pref({ textSize: v })} aria-pressed={prefs.textSize === v}
+                  className={`rounded-lg px-2 py-1 text-xs ${prefs.textSize === v ? "bg-amber-300/30 text-amber-100" : "bg-white/5 text-stone-300 hover:bg-white/10"}`}>{l}</button>
+              ))}
+            </div>
+          </div>
+          <p className="text-xs text-stone-500">Shortcuts: Ctrl+Z undo · C copy the selected building · R roads · L buy land · E explore · Esc stop · ? list them</p>
         </div>
         <h3 className="mt-4 text-sm font-semibold text-stone-100">Notifications</h3>
         <div className="mt-2 space-y-2">

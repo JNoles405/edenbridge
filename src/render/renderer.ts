@@ -42,6 +42,8 @@ export interface FrameInput {
   exploreMode?: boolean;
   /** Display settings (default on). */
   weatherFx?: boolean;
+  /** Blue/orange in place of green/red, and a cross on bad spots. */
+  colourBlind?: boolean;
   villagers?: boolean;
 }
 
@@ -224,7 +226,20 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     if (def.holds) ring(x, y, s, def.holds + leveeBonus(f.state), "rgba(225,120,30,0.24)", "rgba(255,170,60,1)", 2.5);
     if (def.likes) ring(x, y, s, 2, "rgba(140,220,255,0.1)", "rgba(140,220,255,0.5)");
     if (SMOKE[f.ghost.type]) ring(x, y, s, SMOKE_RADIUS, "rgba(90,90,90,0.16)", "rgba(170,170,170,0.65)");
-    poly(ctx, tileDiamond(x, y, s), f.ghost.valid ? "rgba(90,220,120,0.35)" : "rgba(240,80,80,0.4)", f.ghost.valid ? "#5ad878" : "#f05050", 2);
+    const cb = f.colourBlind;
+    poly(ctx, tileDiamond(x, y, s),
+      f.ghost.valid ? (cb ? "rgba(70,150,255,0.35)" : "rgba(90,220,120,0.35)") : (cb ? "rgba(255,150,30,0.42)" : "rgba(240,80,80,0.4)"),
+      f.ghost.valid ? (cb ? "#5aa8ff" : "#5ad878") : (cb ? "#ff9a1e" : "#f05050"), 2);
+    if (cb && !f.ghost.valid) {
+      // A cross, so a bad spot never relies on colour alone.
+      const d = tileDiamond(x, y, s);
+      ctx.strokeStyle = "#ff9a1e";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(...d[0]); ctx.lineTo(...d[2]);
+      ctx.moveTo(...d[1]); ctx.lineTo(...d[3]);
+      ctx.stroke();
+    }
   } else if (f.hover) {
     poly(ctx, tileDiamond(f.hover.x, f.hover.y), "rgba(255,255,255,0.14)", "rgba(255,255,255,0.6)", 1.5);
   }
