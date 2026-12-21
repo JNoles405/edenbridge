@@ -37,7 +37,8 @@ export type BuildingType =
   | "fishery"
   | "flowerbed"
   | "banner"
-  | "statue";
+  | "statue"
+  | "tradepost";
 
 /** Per-hour rates at level 1; scaled by `levelScale(level)`. */
 export interface BuildingDef {
@@ -120,6 +121,11 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     size: 2, maxLevel: 10, unlockAt: 2, cost: { coins: 120, wood: 100, stone: 60 }, buildSeconds: 50,
     storage: 800, workers: 1, needsRoad: true,
   },
+  tradepost: {
+    type: "tradepost", name: "Trading Post", blurb: "Opens the road to neighbouring towns: build bridges and run trade routes.",
+    size: 2, maxLevel: 1, unlockAt: 3, cost: { coins: 400, planks: 80, stone: 80 }, buildSeconds: 120,
+    workers: 2, needsRoad: true,
+  },
   garden: {
     type: "garden", name: "Garden", blurb: "Radiates +10 harmony within 2 tiles.",
     size: 1, maxLevel: 5, unlockAt: 1, cost: { coins: 40, wood: 10 }, buildSeconds: 10,
@@ -168,13 +174,13 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
 };
 
 export const BUILD_ORDER: BuildingType[] = [
-  "road", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery", "flowerbed", "banner", "statue",
+  "road", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery", "flowerbed", "banner", "statue", "tradepost",
 ];
 
 /** The build bar's tabs. Every type in BUILD_ORDER belongs to exactly one (a test checks). */
 export const BUILD_GROUPS: { id: string; icon: string; name: string; types: BuildingType[] }[] = [
   { id: "homes", icon: "🏠", name: "Homes & roads", types: ["road", "house"] },
-  { id: "production", icon: "🪓", name: "Production", types: ["woodcutter", "quarry", "sawmill", "warehouse"] },
+  { id: "production", icon: "🪓", name: "Production", types: ["woodcutter", "quarry", "sawmill", "warehouse", "tradepost"] },
   { id: "food", icon: "🌾", name: "Food", types: ["farm", "bakery", "fishery"] },
   { id: "safety", icon: "🛡️", name: "Safety & care", types: ["well", "herbalist", "levee"] },
   { id: "decor", icon: "🌷", name: "Decor", types: ["flowerbed", "garden", "banner", "fountain", "statue"] },

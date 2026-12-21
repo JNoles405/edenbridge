@@ -164,8 +164,8 @@ export function BuildMenu({ state, analysis, active, onPick }: {
   );
 }
 
-export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose }: {
-  state: GameState; analysis: Analysis; building: Building; now: number;
+export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade }: {
+  state: GameState; analysis: Analysis; building: Building; now: number; onTrade?: () => void;
   onUpgrade: () => void; onAssign: (count: number) => void; onMove: () => void; onDemolish: () => void; onSettle: () => void; onClose: () => void;
 }) {
   const def = BUILDINGS[building.type];
@@ -306,6 +306,9 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
               <span>District</span>
               <span className={`tabular-nums ${rep.district > 1 ? "text-emerald-300" : ""}`}>{rep.district > 1 ? `+${Math.round((rep.district - 1) * 100)}%` : `build more ${def.name.toLowerCase()}s nearby`}</span>
             </div>
+          )}
+          {building.type === "tradepost" && onTrade && building.level >= 1 && (
+            <button onClick={onTrade} className="mt-1 w-full rounded-xl bg-amber-300/20 py-2 text-sm font-medium text-amber-100 hover:bg-amber-300/30">🌉 Neighbours and trade routes</button>
           )}
           {building.type === "house" && (
             <div className="flex justify-between text-stone-400">

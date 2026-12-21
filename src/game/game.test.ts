@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   BUILDINGS, MAP_SIZE, ORDER_LIFETIME_MS, ORDER_REFILL_MS, ORDER_SLOTS, START_RESOURCES, advance, declineOrder, fulfilOrder, grossOutput, analyze, assignWorkers, migrate, generateTerrain, netRates, newGame, place, upgrade,
-  deliverFair, FAIR_PREMIUM, FAIR_REPUTATION, ORDER_VALUE, type Resource,
-  BUILD_GROUPS, BUILD_ORDER, BEAUTY_CAP, CHRONICLE_MAX, chronicle, acceptVisitor, dismissVisitor, visitorFor, VISIT_TICK_MS, VISIT_MS, wolvesAbout, type Visitor,
+  deliverFair, FAIR_PREMIUM, FAIR_REPUTATION, ORDER_VALUE, RESOURCES, type Resource,
+  BUILD_GROUPS, BUILD_ORDER, BEAUTY_CAP, CHRONICLE_MAX, chronicle, neighbourTowns, buildBridge, setRoute, activeRoutes, routeRates, ROUTE_GAIN, acceptVisitor, dismissVisitor, visitorFor, VISIT_TICK_MS, VISIT_MS, wolvesAbout, type Visitor,
   claimGoal, currentGoal, goalMet, GOALS, seasonAdvice,
   startResearch, cancelResearch, TECHS, hasTech, firewoodNeed, careCapacity,
   seasonOutput, checkPlacement, terrainAt, riverside, leveeHolds, SILT_MULT, FLOOD_MS, outputMult, type BuildingType,
@@ -1236,5 +1236,71 @@ describe("districts, decorations and the chronicle", () => {
     if (!r.ok) throw new Error(r.error);
     const done = advance(r.state, T0 + HOUR);
     expect(done.chronicle?.map((e) => e.text)).toContain("The scholars completed Crop Rotation.");
+  });
+});
+
+describe("bridges to neighbouring towns", () => {
+  const withPost = () => {
+    const s0 = newGame(SEED, T0);
+    const post: Building = { id: s0.nextId, type: "tradepost", level: 1, x: CENTER, y: CENTER - 3, workers: 2 };
+    return { ...s0, buildings: [...s0.buildings, post], nextId: s0.nextId + 1,
+      resources: { ...START_RESOURCES, coins: 5000, stone: 500, planks: 500, wood: 400, grain: 400, bread: 400, fish: 400 } };
+  };
+
+  it("every map has three different neighbours, decided by the seed", () => {
+    const a = neighbourTowns(SEED), b = neighbourTowns(SEED);
+    expect(a).toEqual(b);
+    expect(a.length).toBe(3);
+    expect(new Set(a.map((n) => n.name)).size).toBe(3);
+    for (const n of a) expect(n.wants).not.toBe(n.sells);
+    expect(neighbourTowns(SEED + 1)).not.toEqual(a);
+  });
+
+  it("a bridge needs a trading post and its cost, and opens a route", () => {
+    const nb = neighbourTowns(SEED)[0];
+    expect(buildBridge(newGame(SEED, T0), nb.id, T0)).toEqual({ ok: false, error: "Build a Trading Post first" });
+    const s = withPost();
+    const before = JSON.stringify(s);
+    const r = buildBridge(s, nb.id, T0);
+    if (!r.ok) throw new Error(r.error);
+    expect(JSON.stringify(s)).toBe(before);
+    expect(r.state.bridges).toEqual({ open: [nb.id], volume: { [nb.id]: 1 } });
+    expect(r.state.resources.coins).toBe(s.resources.coins - nb.cost.coins!);
+    expect(r.state.chronicle?.at(-1)?.text).toContain(nb.name);
+    expect(buildBridge(r.state, nb.id, T0)).toEqual({ ok: false, error: "The bridge is already built" });
+    expect(setRoute(r.state, nb.id, 4, T0)).toEqual({ ok: false, error: "Between 0 and 3 loads" });
+    expect(setRoute(s, nb.id, 1, T0)).toEqual({ ok: false, error: "There is no bridge to that town" });
+  });
+
+  it("a route sends what they want and brings back more than it is worth, online or offline", () => {
+    const nb = neighbourTowns(SEED)[0];
+    const r = buildBridge(withPost(), nb.id, T0);
+    if (!r.ok) throw new Error(r.error);
+    const r2 = setRoute(r.state, nb.id, 2, T0);
+    if (!r2.ok) throw new Error(r2.error);
+    const a = analyze(r2.state);
+    expect(a.reports.get(r2.state.nextId - 1)!.staffed).toBe(2);
+    const routes = activeRoutes(r2.state, a);
+    expect(routes.length).toBe(1);
+    const { out, back } = routeRates(nb);
+    expect(routes[0].send).toBe(out * 2);
+    expect(routes[0].get).toBeCloseTo(back * 2);
+    expect(back * (ORDER_VALUE[nb.sells] ?? 1)).toBeCloseTo(out * (ORDER_VALUE[nb.wants] ?? 1) * ROUTE_GAIN);
+    const net = netRates(r2.state, a);
+    const noRoute = netRates(r.state.bridges ? { ...r2.state, bridges: { ...r2.state.bridges!, volume: { [nb.id]: 0 } } } : r2.state);
+    expect(net[nb.wants] - noRoute[nb.wants]).toBeCloseTo(-out * 2);
+    expect(net[nb.sells] - noRoute[nb.sells]).toBeCloseTo(back * 2);
+    let online = r2.state;
+    for (let t = T0 + 10 * 60_000; t <= T0 + HOUR; t += 10 * 60_000) online = advance(online, t);
+    const offline = advance(r2.state, T0 + HOUR);
+    for (const k of RESOURCES) expect(online.resources[k]).toBeCloseTo(offline.resources[k], 6);
+  });
+
+  it("no route runs without a staffed trading post", () => {
+    const nb = neighbourTowns(SEED)[0];
+    const r = buildBridge(withPost(), nb.id, T0);
+    if (!r.ok) throw new Error(r.error);
+    const idle = { ...r.state, buildings: r.state.buildings.map((b) => b.type === "tradepost" ? { ...b, workers: 0 } : b) };
+    expect(activeRoutes(idle, analyze(idle))).toEqual([]);
   });
 });

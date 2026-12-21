@@ -74,7 +74,7 @@ All three owner questions are answered: 2-hour seasons, fire damages but never d
 - **Shifts** (table above): a night shift for more output at a mood cost.
 - **Decorations that matter** (built: flower bed, banner, statue, plus beauty in the mood): statues, banners and flower beds that add harmony and let players personalise the city.
 - **A city chronicle and achievements** (chronicle built; achievements not yet): a log of the town's history ("Year 3, winter: the great fire of the bakery quarter").
-- **Bridges** (below): trade with neighbours' cities, later shared projects.
+- **Bridges** (built against three game-run neighbour towns: Trading Post, bridges, hourly trade routes; real players' cities wait for a server): trade with neighbours' cities, later shared projects.
 
 ## Later (not built yet)
 

@@ -12,3 +12,4 @@ export * from "./research";
 export * from "./goals";
 export * from "./visitors";
 export * from "./chronicle";
+export * from "./bridges";

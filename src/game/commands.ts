@@ -8,6 +8,7 @@ import { currentGoal, goalMet } from "./goals";
 import { INSPECTOR_MOOD } from "./visitors";
 import { contentmentOf } from "./mood";
 import { chronicle } from "./chronicle";
+import { MAX_VOLUME, neighbourTowns } from "./bridges";
 
 /**
  * Every player action is a command: (state, args, now) -> result.
@@ -270,5 +271,30 @@ export function dismissVisitor(state: GameState, now: number): Result {
   if (s.visitor.kind === "wolves") return { ok: false, error: "Wolves do not leave when asked" };
   const next = structuredClone(s);
   delete next.visitor;
+  return { ok: true, state: next };
+}
+
+/** Pay for a bridge to a neighbouring town. Needs a finished Trading Post. */
+export function buildBridge(state: GameState, neighbourId: number, now: number): Result {
+  const s = advance(state, now);
+  const nb = neighbourTowns(s.seed).find((n) => n.id === neighbourId);
+  if (!nb) return { ok: false, error: "No such town" };
+  if (!s.buildings.some((b) => b.type === "tradepost" && b.level >= 1)) return { ok: false, error: "Build a Trading Post first" };
+  if (s.bridges?.open.includes(nb.id)) return { ok: false, error: "The bridge is already built" };
+  if (!canAfford(s.resources, nb.cost)) return { ok: false, error: "Not enough resources" };
+  const next = structuredClone(s);
+  for (const [r, v] of Object.entries(nb.cost) as [Resource, number][]) next.resources[r] -= v;
+  next.bridges = { open: [...(s.bridges?.open ?? []), nb.id], volume: { ...(s.bridges?.volume ?? {}), [nb.id]: 1 } };
+  chronicle(next, now, `A bridge was built to ${nb.name}, ${nb.blurb}.`);
+  return { ok: true, state: next };
+}
+
+/** Set how many loads a trade route carries each hour (0 closes it). */
+export function setRoute(state: GameState, neighbourId: number, volume: number, now: number): Result {
+  const s = advance(state, now);
+  if (!s.bridges?.open.includes(neighbourId)) return { ok: false, error: "There is no bridge to that town" };
+  if (!Number.isInteger(volume) || volume < 0 || volume > MAX_VOLUME) return { ok: false, error: `Between 0 and ${MAX_VOLUME} loads` };
+  const next = structuredClone(s);
+  next.bridges = { open: [...s.bridges.open], volume: { ...s.bridges.volume, [neighbourId]: volume } };
   return { ok: true, state: next };
 }

@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import {
-  INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, goalMet, hasTech, researchBlocker, seasonAdvice,
+  MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, goalMet, hasTech, researchBlocker, seasonAdvice,
   type Analysis, type GameState, type TechId,
 } from "@/game";
-import { Cost, PANEL, fmt, fmtTime } from "./ui";
+import { Cost, PANEL, ResIcon, fmt, fmtTime } from "./ui";
 
 const TIER_NAME = ["", "I", "II", "III"];
 
@@ -194,6 +194,64 @@ export function ChroniclePanel({ state, onClose }: { state: GameState; onClose: 
           </li>
         ))}
       </ol>
+    </aside>
+  );
+}
+
+/** Bridges: the three neighbouring towns, their bridges and trade routes. */
+export function BridgesPanel({ state, analysis, onBuild, onRoute, onClose }: {
+  state: GameState; analysis: Analysis;
+  onBuild: (id: number) => void; onRoute: (id: number, volume: number) => void; onClose: () => void;
+}) {
+  const hasPost = state.buildings.some((b) => b.type === "tradepost" && b.level >= 1);
+  const running = tradeOpen(state, analysis);
+  const live = new Set(activeRoutes(state, analysis).map((r) => r.nb.id));
+  return (
+    <aside className={PANEL}>
+      <div className="flex items-start justify-between">
+        <div>
+          <h2 className="font-display text-2xl text-amber-100">Neighbours</h2>
+          <p className="text-xs text-stone-400">Build a bridge, then send loads every hour and get paid in kind, 15% over the odds</p>
+        </div>
+        <button onClick={onClose} className="rounded-lg px-2 text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
+      </div>
+      {!hasPost && <p className="mt-3 rounded-xl bg-white/5 p-3 text-sm text-stone-300">Build a <b>Trading Post</b> (Production tab, Town Hall 3) to open the road to these towns.</p>}
+      {hasPost && !running && <p className="mt-3 rounded-xl bg-rose-500/15 p-3 text-sm text-rose-200">The Trading Post has nobody working there (or it is on fire, flooded or on strike): no route runs until it is staffed.</p>}
+      <ul className="mt-3 space-y-3">
+        {neighbourTowns(state.seed).map((nb) => {
+          const open = state.bridges?.open.includes(nb.id) ?? false;
+          const v = state.bridges?.volume[nb.id] ?? 0;
+          const { out, back } = routeRates(nb);
+          return (
+            <li key={nb.id} className="rounded-xl bg-white/5 p-3 ring-1 ring-white/10">
+              <div className="flex items-baseline justify-between">
+                <span className="font-display text-lg text-amber-100">{nb.name}</span>
+                {open && <span className={`text-xs ${live.has(nb.id) ? "text-emerald-300" : "text-stone-400"}`}>{live.has(nb.id) ? "trading" : v ? "waiting" : "route closed"}</span>}
+              </div>
+              <p className="text-xs text-stone-400">{nb.blurb}</p>
+              <p className="mt-1 flex flex-wrap items-center gap-1 text-sm text-stone-200">
+                Wants <ResIcon r={nb.wants} /> {RESOURCE_META[nb.wants].label}, pays in <ResIcon r={nb.sells} /> {RESOURCE_META[nb.sells].label}
+              </p>
+              <p className="text-xs text-stone-400">Each load: {out} {RESOURCE_META[nb.wants].label.toLowerCase()} → {fmt(back)} {RESOURCE_META[nb.sells].label.toLowerCase()} an hour</p>
+              {!open ? (
+                <button disabled={!hasPost || !canAfford(state.resources, nb.cost)} onClick={() => onBuild(nb.id)}
+                  className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-amber-300/20 py-2 text-sm font-medium text-amber-100 hover:bg-amber-300/30 disabled:opacity-40">
+                  🌉 Build the bridge <Cost cost={nb.cost} have={state.resources} />
+                </button>
+              ) : (
+                <div className="mt-2 flex items-center gap-2 text-sm">
+                  <span className="text-stone-300">Loads an hour</span>
+                  {Array.from({ length: MAX_VOLUME + 1 }, (_, i) => (
+                    <button key={i} onClick={() => onRoute(nb.id, i)} aria-pressed={v === i}
+                      className={`h-8 w-8 rounded-lg tabular-nums ${v === i ? "bg-amber-300/30 text-amber-100 ring-1 ring-amber-200/50" : "bg-white/5 text-stone-300 hover:bg-white/10"}`}>{i}</button>
+                  ))}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-3 text-xs text-stone-500">These towns are run by the game for now. Trading with other players&apos; towns will come with a server.</p>
     </aside>
   );
 }

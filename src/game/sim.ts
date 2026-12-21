@@ -12,6 +12,7 @@ import { CENTER, generateTerrain, terrainAt, type TerrainMap } from "./terrain";
 import { type Research, resolveResearch, storageMult } from "./research";
 import { nextVisitTick, resolveVisitors, type Visitor } from "./visitors";
 import { chronicle, type ChronicleEntry } from "./chronicle";
+import { activeRoutes, type BridgeState } from "./bridges";
 import { TECHS } from "./research";
 
 export interface Construction {
@@ -70,6 +71,8 @@ export interface GameState {
   seasonEpoch?: number;
   /** Share of the winter firewood need met in the last step (for the HUD). */
   warm?: number;
+  /** Bridges to neighbouring towns and their trade routes (see bridges.ts). */
+  bridges?: BridgeState;
   /** The town's history (see chronicle.ts). */
   chronicle?: ChronicleEntry[];
   /** Whoever is visiting the town (see visitors.ts). */
@@ -326,6 +329,12 @@ function step(state: GameState, a: Analysis, res: Record<Resource, number>, t: n
     for (const [k, v] of Object.entries(r.consumes) as [Resource, number][]) res[k] = Math.max(0, res[k] - v * h * f);
     for (const [k, v] of Object.entries(r.produces) as [Resource, number][]) capAdd(res, k, v * h * f, a.storage);
   }
+  // Trade routes: send what the neighbour wants, as far as the store allows, and get paid in kind.
+  for (const { nb, send, get } of activeRoutes(state, a)) {
+    const f = Math.max(0, Math.min(1, res[nb.wants] / (send * h)));
+    res[nb.wants] = Math.max(0, res[nb.wants] - send * h * f);
+    capAdd(res, nb.sells, get * h * f, a.storage);
+  }
   // Houses share the food evenly (winter appetites are bigger): half bread and
   // half fish when there is both; whichever is left makes up a shortfall.
   const breadNeed = houses.reduce((s, [r]) => s + (r.consumes.bread ?? 0) * h, 0) * breadMult(season);
@@ -449,6 +458,10 @@ export function netRates(state: GameState, a: Analysis = analyze(state)) {
     for (const [k, v] of Object.entries(r.produces) as [Resource, number][]) net[k] += v * m;
     if (b.type === "house") food += (r.consumes.bread ?? 0) * bread;
     else for (const [k, v] of Object.entries(r.consumes) as [Resource, number][]) net[k] -= v * m;
+  }
+  for (const { nb, send, get } of activeRoutes(state, a)) {
+    net[nb.wants] -= send;
+    net[nb.sells] += get;
   }
   // Cottages eat half bread, half fish when there is both, else whichever there is.
   const hasBread = state.resources.bread >= 1 || net.bread > 0, hasFish = state.resources.fish >= 1 || net.fish > 0;

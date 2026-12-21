@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, generateTerrain, move,
-  netRates, newGame, place, upgrade, upgradeCost, canAfford, startResearch, cancelResearch, TECHS, claimGoal, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
+  netRates, newGame, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
 import { AwayModal, BuildMenu, Inspector, MoodPanel, OrdersBoard, TopBar, fmt } from "./ui";
-import { ChroniclePanel, GoalCard, ResearchPanel, VisitorCard } from "./research";
+import { BridgesPanel, ChroniclePanel, GoalCard, ResearchPanel, VisitorCard } from "./research";
 
 const SAVE_KEY = "edenbridge.save.v1";
 const ZOOM_MIN = 0.35, ZOOM_MAX = 2.6;
@@ -46,8 +46,8 @@ export default function Game() {
   const [hover, setHover] = useState<{ x: number; y: number } | null>(null);
   const [toast, setToast] = useState<{ msg: string; good: boolean } | null>(null);
   // One left-hand panel at a time: the orders board or the contentment panel.
-  const [left, setLeft] = useState<"orders" | "mood" | "research" | "chronicle" | null>(null);
-  const toggleLeft = (p: "orders" | "mood" | "research" | "chronicle") => {
+  const [left, setLeft] = useState<"orders" | "mood" | "research" | "chronicle" | "bridges" | null>(null);
+  const toggleLeft = (p: "orders" | "mood" | "research" | "chronicle" | "bridges") => {
     if (left !== p && narrow()) setSelectedId(null);
     setLeft((v) => (v === p ? null : p));
   };
@@ -398,6 +398,11 @@ export default function Game() {
                 onClaim={() => { const g = currentGoal(state); if (g && apply(claimGoal(state, Date.now()))) flash(`🎯 Goal done: ${g.title}. Reward collected!`, true); }} />
               </div>
             )}
+            {left === "bridges" && (
+              <BridgesPanel state={state} analysis={analysis} onClose={() => setLeft(null)}
+                onBuild={(id) => { if (apply(buildBridge(state, id, Date.now()))) flash("🌉 The bridge is built: goods start moving within the hour", true); }}
+                onRoute={(id, v) => apply(setRoute(state, id, v, Date.now()))} />
+            )}
             {left === "chronicle" && <ChroniclePanel state={state} onClose={() => setLeft(null)} />}
             {left === "research" && (
               <ResearchPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
@@ -418,6 +423,7 @@ export default function Game() {
             )}
             {selected && mode.kind === "none" && (
               <Inspector state={state} analysis={analysis} building={selected} now={now}
+                onTrade={() => { toggleLeft("bridges"); if (narrow()) setSelectedId(null); }}
                 onUpgrade={() => apply(upgrade(state, selected.id, Date.now()))}
                 onAssign={(n) => apply(assignWorkers(state, selected.id, n, Date.now()))}
                 onMove={() => setMode({ kind: "move", id: selected.id })}
@@ -467,6 +473,8 @@ export default function Game() {
         <div className="absolute left-3 top-16 z-10 w-64 rounded-2xl border border-white/10 bg-slate-950/90 p-3 text-sm text-stone-200 shadow-2xl backdrop-blur">
           <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
             onClick={() => { toggleLeft("chronicle"); setMenuOpen(false); }}>📖 Town chronicle</button>
+          <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
+            onClick={() => { toggleLeft("bridges"); setMenuOpen(false); }}>🌉 Neighbours</button>
           <p className="mb-2 text-stone-400">Your city is saved in this browser.</p>
           <button className="w-full rounded-xl bg-rose-500/20 py-2 text-rose-200 hover:bg-rose-500/30"
             onClick={() => {

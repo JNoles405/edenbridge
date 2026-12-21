@@ -382,6 +382,30 @@
       "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/props/flag_blue.gltf",
       "tiles": 1,
       "fill": 0.7
+    },
+    "tradepost": {
+      "parts": [
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_market_red.gltf",
+          "k": 1.35,
+          "x": -0.1,
+          "z": -0.1
+        },
+        {
+          "file": "kaykit-resource-bits/KayKit_ResourceBits_1.0_FREE/Assets/gltf/Textiles_Stack_Large_Colored.gltf",
+          "tiles": 1,
+          "fill": 0.5,
+          "x": 0.65,
+          "z": 0.62
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/props/crate_open.gltf",
+          "tiles": 1,
+          "fill": 0.36,
+          "x": 0.62,
+          "z": -0.4
+        }
+      ]
     }
   }
 }
