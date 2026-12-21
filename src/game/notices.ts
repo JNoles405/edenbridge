@@ -1,0 +1,42 @@
+// Notices: what happened between two states that a player away from the
+// screen would want to hear about (buildings finished, studies done, an
+// expedition home, bandits sighted, fire, strikes, omens). Pure: the page
+// turns these into phone notifications (components/notify.ts).
+
+import { BUILDINGS } from "./config";
+import { DISASTERS, omenAt } from "./omens";
+import { TECHS } from "./research";
+import type { GameState } from "./sim";
+
+export interface Notice {
+  title: string;
+  body: string;
+  /** Same tag replaces an earlier notice of the same kind. */
+  tag: string;
+}
+
+const name = (s: GameState) => s.name ?? "Your town";
+
+export function notices(prev: GameState, next: GameState): Notice[] {
+  const out: Notice[] = [];
+  const before = new Map(prev.buildings.map((b) => [b.id, b]));
+  const done: string[] = [];
+  for (const b of next.buildings) {
+    const p = before.get(b.id);
+    if (p?.construction && !b.construction && b.type !== "road") done.push(`${BUILDINGS[b.type].name}${b.level > 1 ? ` (level ${b.level})` : ""}`);
+    if (b.fire && !p?.fire) out.push({ title: "🔥 Fire!", body: `The ${BUILDINGS[b.type].name.toLowerCase()} in ${name(next)} is burning.`, tag: `fire-${b.id}` });
+    if (b.strike && !p?.strike) out.push({ title: "✊ Strike", body: `Workers at the ${BUILDINGS[b.type].name.toLowerCase()} have put down their tools.`, tag: `strike-${b.id}` });
+  }
+  if (done.length) out.push({ title: "🔨 Building finished", body: `${done.join(", ")} ${done.length === 1 ? "is" : "are"} ready in ${name(next)}.`, tag: "built" });
+  const study = prev.research?.current;
+  if (study && !next.research?.current && next.research?.done.includes(study.id)) out.push({ title: "📚 Study complete", body: `${TECHS[study.id].name} is done. Time to pick the next one.`, tag: "research" });
+  const exp = next.expedition;
+  if (exp && exp.back <= next.time && exp.back > prev.time) out.push({ title: "🧭 The expedition is back", body: "Come and hear what they found.", tag: "expedition" });
+  if (next.raid && !prev.raid) out.push({ title: "🗡️ Bandits sighted", body: `${next.raid.strength} bandits are on the road to ${name(next)}.`, tag: "raid" });
+  const o1 = omenAt(prev, prev.time), o2 = omenAt(next, next.time);
+  if (o2 && o2.phase !== o1?.phase) {
+    const d = DISASTERS[o2.kind];
+    out.push(o2.phase === "omen" ? { title: `${d.icon} An omen`, body: d.omen, tag: "omen" } : { title: `${d.icon} ${d.name}!`, body: d.struck, tag: "omen" });
+  }
+  return out;
+}

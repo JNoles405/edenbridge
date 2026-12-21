@@ -1092,3 +1092,25 @@ describe("world events", () => {
     }
   });
 });
+
+describe("notices", () => {
+  it("reports finished buildings, fires, bandits and a returned expedition, and nothing when nothing happened", async () => {
+    const { notices } = await import("./index");
+    const prev = town([{ type: "house", x: 10, y: 10, level: 0, construction: { toLevel: 1, startedAt: T0, endsAt: T0 + 60_000 } }]);
+    expect(notices(prev, prev)).toEqual([]);
+    const id = prev.buildings.find((b) => b.type === "house")!.id;
+    const next: typeof prev = {
+      ...prev, time: T0 + HOUR,
+      buildings: prev.buildings.map((b) => (b.id === id ? { ...b, level: 1, construction: undefined, fire: { since: T0, endsAt: T0 + HOUR, doused: false } } : b)),
+      raid: { at: T0 + 2 * HOUR, strength: 30 },
+      expedition: { kind: "scouts" as const, n: 1, from: T0, back: T0 + 30 * 60_000 },
+    };
+    const tags = notices(prev, next).map((n) => n.tag);
+    expect(tags).toContain("built");
+    expect(tags).toContain(`fire-${id}`);
+    expect(tags).toContain("raid");
+    expect(tags).toContain("expedition");
+    // The expedition only once: the next tick does not report it again.
+    expect(notices(next, { ...next, time: next.time + 1000 }).map((n) => n.tag)).not.toContain("expedition");
+  });
+});

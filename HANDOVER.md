@@ -318,6 +318,12 @@ Game.tsx's `apply` takes a Result, not a function.
 - game/worldevents.ts: every `WORLD_EVENT_MS` (48 h) from `WORLD_EPOCH` (2026-12-01; none before, which keeps the tests' January calendar calm), `roll(k, 91) < 0.3` is a quiet spell, otherwise `roll(k, 92)` picks one of 5 events. No seed: every town lives through the same one, with no server. Effects: `worldOutputMult` in `outputMult` (bumper: farm and hop garden ×1.25; iron rush: mine and smithy ×1.2; shoals: fishery ×1.3; timber: woodcutter and sawmill ×1.15), and `worldMood` as a mood factor (wedding +6). `nextWorldEventChange` splits `advance()` spans.
 - Shown as an icon on the season chip (details in its tooltip), a line in the Contentment panel, and a level-1 advisor note.
 
+### Notifications
+
+- game/notices.ts `notices(prev, next)` is pure: construction finished (one combined notice), fire, strike, study complete, expedition back (only on the tick its `back` time passes), bandits sighted, an omen shown or striking. Each has a `tag`, so a repeat replaces the earlier one.
+- components/notify.ts sends them only when `document.hidden` and permission is granted, through the service worker's `showNotification` (phones need it) or `new Notification`. Game.tsx compares each new state with the last one (same seed only, so loading another town does not fire a burst). Settings → Notifications (`prefs.notify`, off by default) asks permission from the click.
+- No push server: nothing arrives once the game is closed, and a phone may pause a background page. Real push (Web Push with VAPID keys, sent by a server cron) needs the server set up first, and is listed under Outstanding.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -480,6 +486,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 ### Photo mode; lanterns and flower boxes as buildings level up
 
 ### World events (shared by every town, from the date)
+
+### Notifications while the game is in the background
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -799,6 +807,12 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Browser: today (21 Dec) and the next window are quiet, so nothing shows; correct. With storage writes blocked and `Date.now` moved 4 days ahead, the season chip showed 🌾 with "Across the realm: A bumper year…" in its tooltip. After a reload, the owner's save was unchanged: real timestamp, 36 buildings, no strikes.
 - First found: the open advisor lists only 6 items, so a level-1 world event was usually hidden. Hence the chip icon.
 
+### Notifications, verified
+
+- 1 test: built, fire, raid and expedition notices; nothing for an unchanged state; the expedition only once. 168 in total.
+- Browser: Settings shows the Notifications section. The browser pane reports permission "denied", so clicking the switch exercised the blocked path: it stayed off and showed the help note; prefs saved `notify: false`.
+- Not verified: a notification actually appearing (needs a browser where the owner grants permission), and on a phone.
+
 ## 9. Outstanding
 
 - **Owner, for cloud saves (option A chosen 2026-12-21):** steps 1 to 3 of docs/SERVER_SETUP.md (create the Neon database through Vercel on the Free plan and run db/schema.sql; create the Clerk app; put the keys in Vercel's environment variables), then redeploy (the public key is baked in at build time). The packages are installed and the code is wired. Also still open: confirm the Vercel plan (Hobby is non-commercial only) and whether the game will ever be commercial. Nothing in Neon or Clerk has been created.
@@ -829,6 +843,10 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 ### Guild halls, rivalries and visible player caravans: need accounts
 
 Planned with world events, but they need other players' towns, which means the server (docs/SERVER_SETUP.md steps 1–3, then db/schema.sql and db/social.sql). Not started: a guild hall building that unlocks guild projects at home, rivalries (two towns comparing a weekly score), and caravans between player towns drawn on the world map.
+
+### Push notifications when the game is closed
+
+The current notifications come from the open page. For "your building finished" with the game closed, the server needs Web Push: VAPID keys in Vercel env vars, a `push_subscriptions` table, and a cron that works out due events from each saved town. This needs the owner's server setup first, plus a decision on the cron schedule (Vercel Cron limits on the plan).
 
 ## 10. Code conventions
 

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
-  netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
+  netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
@@ -15,6 +15,7 @@ import { DEFAULT_PREFS, SettingsPanel, downloadSave, loadPrefs, savePrefs, type 
 import { InviteCatcher, NeighboursPanel, VisitModal, WorldMapOnline, catchInvite, helpRef } from "./social";
 import { WorldMap } from "./worldmap";
 import { FirstHint } from "./hints";
+import { sendNotices } from "./notify";
 import { AdvisorCard, ExpeditionCard, FolkCard, BridgesPanel, ChroniclePanel, DailyCard, DilemmaCard, PathCard, RaidCard, HonoursPanel, GoalCard, ResearchPanel, VisitorCard } from "./research";
 
 const SAVE_KEY = "edenbridge.save.v1";
@@ -214,6 +215,14 @@ export default function Game() {
       phase: daylight(t).phase,
     });
   }, [state, analysis]);
+  // Notifications while the game is in the background (settings: prefs.notify).
+  const noticed = useRef<GameState | null>(null);
+  useEffect(() => {
+    if (!state) return;
+    const prev = noticed.current;
+    noticed.current = state;
+    if (prev && prefs.notify && prev.seed === state.seed) void sendNotices(notices(prev, state));
+  }, [state, prefs.notify]);
   // A thunk for each new building, a bell for each one finished.
   const seenLevels = useRef<Map<number, number> | null>(null);
   useEffect(() => {

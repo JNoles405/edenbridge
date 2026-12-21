@@ -5,6 +5,7 @@
 
 import { useRef, useState } from "react";
 import { resetHints } from "./hints";
+import { askToNotify, notifySupported } from "./notify";
 import { NAME_MAX, nameProblem, type GameState } from "@/game";
 import { readSaveFile } from "@/server/cities";
 import { TRACKS, sound, type AudioSettings, type Track } from "@/audio/sound";
@@ -14,9 +15,11 @@ export interface Prefs {
   weatherFx: boolean;
   /** Villagers walking and working on the map. */
   villagers: boolean;
+  /** Notifications while the game is open in the background (notify.ts). */
+  notify: boolean;
 }
 const PREFS_KEY = "edenbridge.prefs.v1";
-export const DEFAULT_PREFS: Prefs = { weatherFx: true, villagers: true };
+export const DEFAULT_PREFS: Prefs = { weatherFx: true, villagers: true, notify: false };
 
 export function loadPrefs(): Prefs {
   try {
@@ -91,6 +94,7 @@ export function SettingsPanel({ prefs, onPrefs, onClose, state, onLoad, flash, o
     onClose();
   };
   const [audio, setAudio] = useState<AudioSettings>(sound.settings);
+  const [note, setNote] = useState<string | null>(null);
   const set = (s: Partial<AudioSettings>) => {
     sound.unlock();
     sound.setSettings(s);
@@ -135,6 +139,19 @@ export function SettingsPanel({ prefs, onPrefs, onClose, state, onLoad, flash, o
         <div className="mt-2 space-y-2">
           <Toggle label="🌧️ Weather on the map" on={prefs.weatherFx} onChange={(v) => pref({ weatherFx: v })} />
           <Toggle label="🧑‍🌾 Villagers on the map" on={prefs.villagers} onChange={(v) => pref({ villagers: v })} />
+        </div>
+        <h3 className="mt-4 text-sm font-semibold text-stone-100">Notifications</h3>
+        <div className="mt-2 space-y-2">
+          {notifySupported() ? (
+            <Toggle label="🔔 Tell me when things happen" on={prefs.notify} onChange={async (v) => {
+              if (!v) return pref({ notify: false });
+              const ok = await askToNotify();
+              pref({ notify: ok });
+              if (!ok) setNote("Notifications are blocked for this site. Allow them in the browser's site settings, then try again.");
+            }} />
+          ) : <p className="text-[11px] text-stone-400">This browser cannot show notifications. On an iPhone, add Edenbridge to the home screen first.</p>}
+          {note && <p className="text-[11px] text-amber-200">{note}</p>}
+          <p className="text-[11px] text-stone-400">Buildings finished, studies done, an expedition home, bandits, fire, strikes and omens, while Edenbridge is open in the background. They stop once it is closed.</p>
         </div>
         <h3 className="mt-4 text-sm font-semibold text-stone-100">Save file</h3>
         <p className="mt-1 text-[11px] text-stone-400">Keep a copy of your city, or move it to another browser or device.</p>
