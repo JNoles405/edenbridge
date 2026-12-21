@@ -57,10 +57,6 @@ const LOOKS: Record<string, [GlobalCompositeOperation, string, number][]> = {
   autumn: [["color", "#d0772a", 0.75]],
   bare: [["saturation", "#808080", 0.7], ["screen", "#b9c6d6", 0.45]],
   snowy: [["saturation", "#808080", 0.4], ["screen", "#d8e3f0", 0.55]],
-  // The fine-craft workshops borrow another workshop's model, recoloured.
-  glassy: [["hue", "#3fb6c9", 0.55], ["screen", "#1f5560", 0.25]],
-  gilded: [["hue", "#d9a520", 0.6], ["screen", "#3a2a08", 0.2]],
-  inked: [["hue", "#7a4fb0", 0.45]],
 };
 /** "roofsnow": white laid over the top of a building sprite, where its roof is. */
 export type SpriteLook = keyof typeof LOOKS | "roofsnow" | `${keyof typeof LOOKS}+roofsnow`;

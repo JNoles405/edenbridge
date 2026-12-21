@@ -21,7 +21,7 @@ const MOUNTS = {
 };
 const TYPES = {
   ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json",
-  ".gltf": "model/gltf+json", ".bin": "application/octet-stream", ".png": "image/png",
+  ".gltf": "model/gltf+json", ".glb": "model/gltf-binary", ".bin": "application/octet-stream", ".png": "image/png",
 };
 
 function resolve(url) {

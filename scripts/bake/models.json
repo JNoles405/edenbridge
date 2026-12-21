@@ -666,6 +666,74 @@
           "z": -0.6
         }
       ]
+    },
+    "manor": {
+      "file": "blender/manor.glb",
+      "k": 1
+    },
+    "glassworks": {
+      "file": "blender/glassworks.glb",
+      "k": 1
+    },
+    "jeweller": {
+      "file": "blender/jeweller.glb",
+      "k": 1
+    },
+    "printer": {
+      "file": "blender/printer.glb",
+      "k": 1
+    },
+    "statue": {
+      "file": "blender/statue.glb",
+      "k": 1
+    },
+    "statue_gold": {
+      "file": "blender/statue_gold.glb",
+      "k": 1
+    },
+    "barn": {
+      "file": "blender/barn.glb",
+      "k": 1
+    },
+    "shed": {
+      "file": "blender/shed.glb",
+      "k": 1
+    },
+    "sheep_a": {
+      "file": "blender/sheep_a.glb",
+      "k": 1
+    },
+    "sheep_b": {
+      "file": "blender/sheep_b.glb",
+      "k": 1
+    },
+    "hopfarm": {
+      "file": "blender/hopfarm.glb",
+      "k": 1
+    },
+    "hopfarm_bare": {
+      "file": "blender/hopfarm_bare.glb",
+      "k": 1
+    },
+    "garden": {
+      "file": "blender/garden.glb",
+      "k": 1
+    },
+    "flowerbed": {
+      "file": "blender/flowerbed.glb",
+      "k": 1
+    },
+    "cow": {
+      "file": "blender/cow.glb",
+      "k": 1
+    },
+    "duck": {
+      "file": "blender/duck.glb",
+      "k": 1
+    },
+    "boat": {
+      "file": "blender/boat.glb",
+      "k": 1
     }
   }
 }

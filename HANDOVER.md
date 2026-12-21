@@ -44,6 +44,7 @@ npx next build
 - To test offline progress, rewind the save in the browser console (shift `time` and every `construction.startedAt/endsAt` back by the same amount), then reload.
 - To preview a time of day, type `window.edenPhase = 0.84` in the console (0 dawn, 0.35 day, 0.69 dusk, 0.84 night); `delete window.edenPhase` returns to the real clock. Visual only; the simulation is untouched.
 - **Rebaking building sprites:** `npm run bake` (or the `bake` entry in `.claude/launch.json`), then open http://localhost:4510 and wait for "Done". It needs three free KayKit packs (kaylousberg.itch.io) unpacked under `.assets/`: `kaykit-medieval-hexagon/` (buildings, conifers, rocks), `kaykit-forest/` (Forest Nature Pack: broadleaf trees, bushes) and `kaykit-resource-bits/` (log, plank, stone and cloth piles). Paths in `models.json` are relative to `.assets/`. A model can be sized by `height` (tiles tall), `tiles` × `fill` (ground footprint) or `k` (scale); packs use different units, so prefer `height` or `tiles` when mixing them. Which model becomes which sprite, its size and any extra props are in `scripts/bake/models.json`. `http://localhost:4510/?sheet=<folder under .assets>` shows a contact sheet of every model in a folder from the game's camera (the folder needs a `scripts/bake/sheet-*.json` list).
+- **Rebuilding the Blender models** (every asset not from an itch.io pack; see section 6, 2026-12-21 "Blender models"): `& "C:\Program Files\Blender Foundation\Blender 4.5\blender.exe" --background --factory-startup --python scripts/blender/edenbridge_models.py` takes ~7 s and writes one `.glb` per model to `.assets/blender/` plus `edenbridge_models.blend` (to open and look at). Append `-- manor cow` to rebuild only some (a partial run does not overwrite the .blend). Then `npm run bake` as below; they are in models.json as `blender/<name>.glb` with `"k": 1`. The script is the source: edit it, not the .blend.
 - **Rebaking characters:** `http://localhost:4510/?chars` bakes the animated townsfolk and workers from `scripts/bake/characters.json` (needs `.assets/kaykit-adventurers/`, the free Adventurers pack). Each character becomes `public/sprites/char_<name>.png`, an atlas with a row per animation and facing, and `public/sprites/characters.json` describes the grid. `?clips=<character>` previews every animation clip in the pack (four frames each) to choose clips by eye.
 - **Testing hooks for people:** `window.edenWorkers` (the worker figures, a Map) and `window.edenFelled` (felled trees). To catch a worker mid-job for a screenshot, set `until` far ahead on workers whose `phase` is `"work"`; to see a tree fall, set it to now.
 - **A test town for visual checks:** write a temporary `src/game/*.test.ts` that builds a city with the real commands (`place`, `advance`) and writes the JSON to a file, paste it into `localStorage["edenbridge.save.v1"]` in the browser pane and reload. Delete the file afterwards; it is not part of the suite.
@@ -161,6 +162,15 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 - `spritePin(key, x, y, scale)` (sprites.ts) turns that into screen space; `sails()` in buildings.ts draws four sails in that plane, with a blade at angle a along u·cos a + v·sin a. They turn only while the bakery works (`L.active`).
 - Hidden nodes still count in the model's bounding box, so the footprint anchor does not move; only the crop (`ax`) changes.
 
+### Blender models (scripts/blender/edenbridge_models.py)
+
+- Every picture that did not come from an itch.io pack is now a model made in Blender by this script and baked like the KayKit ones: Merchant's House, Glassworks, Jeweller, Printing House, Statue (stone, and `statue_gold` from level 4), the farm's `barn`, the sheep farm's `shed`, `sheep_a`/`sheep_b`, `cow`, `duck`, `boat`, `hopfarm` and `hopfarm_bare` (winter), `garden`, `flowerbed`: 17 models, one sprite each.
+- Built from primitives (boxes, prisms, frustums, low-poly balls) with one flat colour per material, in the KayKit look: stone plinth, plaster walls, dark corner timbers, thick bevelled roofs. Only base colour matters: the baker sets metalness 0 and roughness 1.
+- **Units and axes:** 1 Blender unit = 1 game tile, origin = footprint centre on the ground. Game x = Blender +X, game y = Blender **−Y**. The camera sees the −Y face (the game's front, lower left on screen) and +X (lower right); put doors and detail there. The sun comes from −X.
+- The baker centres each model on its **bounding box**, so anything sticking out on one side shifts the whole sprite. Two variants meant to swap in place (`hopfarm`/`hopfarm_bare`) must have the same bounds; check their `ax`/`ay` in the manifest match.
+- In the renderer: manor and the three fine-craft workshops go through `spriteKey` like other sprite buildings (level scale, pennants, lanterns). Barn, shed, sheep, hop garden, garden, flower bed and statue are drawn from inside their code-drawn cases with `drawSprite(...)` and fall back to the vector art when it returns false (not loaded yet), like the Midwinter tree. Garden and flower bed take the `snowy` look in winter; barn and shed `roofsnow`.
+- Still drawn in code, on purpose: roads, terrain, water, carts, smoke and steam, weather, people's carried goods, sparkles and other effects. Those are effects or shapes that change every frame, not objects.
+
 ### Settings (src/components/settings.tsx, src/audio/sound.ts)
 
 - Audio settings live in the sound engine (`edenbridge.audio.v1`): `volume` (master), `musicVolume`, `soundVolume`, `ambience`, `music`, `sound`, `track`. Old saved settings merge over the new defaults.
@@ -241,7 +251,7 @@ Signed out with accounts not set up (`CLOUD` false), the menu shows an "Accounts
 ### Phone install (PWA)
 
 - `src/app/manifest.ts` (served at /manifest.webmanifest), icons in public/ (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-icon.png`), made from the Town Hall sprite with sharp (already a Next dependency) by a scratch script — the icons are committed, the script is not.
-- `public/sw.js`: pages network-first with the last copy as a fallback; `/_next/static`, `/sprites`, `/music`, `/fx` cache-first; `/api/*` never cached. Cache name `edenbridge-v1` — bump it to drop old caches.
+- `public/sw.js`: pages network-first with the last copy as a fallback; `/_next/static`, `/sprites`, `/music`, `/fx` cache-first; `/api/*` never cached. Cache name `edenbridge-v2` (bumped for the Blender sprites, which changed `manifest.json`) — bump it to drop old caches.
 - Registered from Game.tsx only when `NODE_ENV === "production"`: in dev it would serve stale hot-reloaded files.
 
 ### Ranks, gifts, guild projects (server/social.ts, game/social.ts)
@@ -295,7 +305,7 @@ Game.tsx's `apply` takes a Result, not a function.
 - Glassworks (Town Hall 5): wood 20 + stone 30 → glass 15. Jeweller (Town Hall 6): iron 10 + glass 10 → fine 2 (`makesFine` excludes it, so no fine work on top of fine goods). Printing House (Town Hall 6, costs 20 glass): planks 15 + cloth 10 → books 8.
 - wonders.ts `printStudyMult(s)`: each printing-house level (not burning) cuts study time 4%, at most 30%; it multiplies with `wonderStudyMult` when a study starts.
 - They join the districts, the school's "Fine crafts" trade, fire risk, the "Iron & fine crafts" build tab, and the far caravans (Ambergate buys books; Sunreach buys glass and books).
-- Art: no new sprites. buildings.ts `spriteKey` borrows the smithy, tradepost and school models, and `CRAFT_LOOK` recolours them (looks `glassy`, `gilded`, `inked` in sprites.ts; a look id may combine with `+roofsnow`). Each adds its own detail: a furnace glow with a night light, glints over the roof, sheets of paper drying on a line.
+- Art: each has its own Blender model since 2026-12-21 (glassworks with a brick cone kiln, jeweller with a purple roof and striped awning, a three-storey printing house with a hoist). Until then they borrowed the smithy, tradepost and school recoloured by `CRAFT_LOOK`; that and the `glassy`/`gilded`/`inked` looks are gone. Each still adds its own drawn detail: a furnace glow with a night light, glints over the roof, sheets of paper drying on a line.
 
 ### Smoke, and disasters with omens
 
@@ -382,6 +392,7 @@ Game.tsx's `apply` takes a Result, not a function.
 
 - Drawing only: worked out from `performance.now()`, the seed and the buildings, nothing stored, nothing in `src/game/`.
 - `lifeDraws` returns depth-sorted objects: 3 sheep per sheep farm and 2 cows per farm on a ring just outside the footprint, swaying slowly (never on water); 2 boats ping-ponging along the river's middle line (`riverLine`: per row, the mean x of water tiles in x 2..22 when 2-6 of them; boats only if ≥ 10 rows have a river, so lake islands get none); 3 ducks circling at seeded river rows. All skipped in winter (the river freezes).
+- Sheep, cows, ducks and boats are Blender sprites (`sheep_a`, `cow`, `duck`, `boat`) drawn by `mirrored()`: the sprite is flipped with `ctx.scale(face, 1)` for the other direction, as the old vector art was. The vector art stays as the fallback until the sprites load.
 - `drawFireworks` runs after the objects while `festivalUntil > now`: a rocket every 900 ms over the Town Hall, 600 ms rise then a 28-spark ring with short trails and a drop. Additive blending only at night: additive sparks vanished on sunlit grass.
 
 ### History and the gazette (game/history.ts)
@@ -678,7 +689,12 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Player caravans and guild halls (accounts only).** Send a caravan of up to 1,000 goods to another player's town, three a day; it travels for as long as the road is long and can be seen on the world map. Each guild's hall stands on the world map in the middle of its members' towns.
 
+- **2026-12-21 — Blender models for everything not from itch.io.** The owner asked for every asset that was not downloaded from itch.io to be made in Blender. Inventory: the KayKit packs and the fire VFX pack came from itch.io; the rest of the objects were vector art drawn in code (farm barn, sheep farm shed and sheep, hop garden, garden, flower bed, statue, grazing cows, ducks, boats) or another building recoloured (Merchant's House, Glassworks, Jeweller, Printing House). All of those are now 17 models built by `scripts/blender/edenbridge_models.py`, baked into sprites by the existing baker, and drawn in the game, with the old art as the fallback until they load (section 5, "Blender models"). Why a script rather than hand-modelling in the open Blender: the models can be rebuilt and changed by anyone in seconds, and the script is reviewable in git. No KayKit sprite changed in the rebake. Left as code on purpose: roads, terrain, carts, smoke, weather and other effects. The Pixabay music is audio, which Blender does not make. Service worker cache bumped to `edenbridge-v2`.
+
 ## 7. Traps already paid for
+- **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
+- **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
+- **Another session commits to `main` in this folder at the same time.** HEAD moved during this work. Before committing, check `git status`/`git diff` holds only your own changes, and commit only your files by name.
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
 - **Clerk without keys makes its own.** In development, @clerk/nextjs "keyless" mode creates temporary keys and an unclaimed app. That is an account nobody asked for, so `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=1` is set in next.config.ts, and the provider, proxy and hooks mount only with real keys. Do not run `npx clerk init` for the same reason.
 - **Clerk Core 3 (@clerk/nextjs 7) removed `<SignedIn>`/`<SignedOut>`**; rendering them throws. Use `<Show when="signed-in">` or `useAuth()`. In Next 16, middleware is `src/proxy.ts`.
@@ -1155,7 +1171,16 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - `server/convoys.test.ts` (4), on the memory store: a caravan takes `convoyHours`, shows on the road halfway, cannot be claimed early, is claimed once on arrival and then leaves the road; sending to yourself, to an unknown town, coins, over 1,000, fractions and a fourth caravan in a day are refused, and the next day is allowed; positions move along the straight road and vanish outside the trip; halls are made only for guilds with members, with the right name and member count, near their towns' middle.
 - The offline world map still draws every place and the home crest (fillText recorded in the dev pane). **Not checked**: the Neighbours caravan form, halls and moving wagons in a browser, and the SQL. All need accounts (SERVER_SETUP steps 1–3, then re-run db/social.sql).
 
+### Blender models (2026-12-21)
+
+- `npx tsc --noEmit`, `npm run lint` clean; `npm test` 254 passed, 1 skipped.
+- Rebake: 17 new PNGs; `git status` showed no existing sprite PNG changed, only the manifest. `hopfarm` and `hopfarm_bare` both anchor at (110, 126.3) after moving the winter straw heaps inside the pole grid (they were 5 px apart before).
+- Browser, production build on `localhost:3005` with a generated test town (separate origin; the owner's save on :3000 untouched): seen on the map by day and at dusk: Merchant's House, Glassworks, Jeweller, Printing House, stone and gold statues, barn on the farm, shed and sheep in the pen, grazing sheep and cows outside, hop garden, gardens and flower beds. All 17 sprite files load (200/304). No console errors apart from the service worker (below).
+- **Not seen:** boats and ducks on the river (same drawing helper as the sheep and cows, and their files load), any winter look (`hopfarm_bare`, snowy garden, roof snow on barn and shed), a statue's level-4 swap happening live, and the vector fallbacks after the change. The service worker would not register in the browser pane at all ("unknown error when fetching the script"), though `/sw.js` returns 200 with the new cache name. It is unknown whether it registers there on `main` either; the handover never recorded a registration.
+
 ## 9. Outstanding
+
+- **Blender models, follow-ups:** look at the winter variants and the river boats and ducks in play. The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v2`.
 
 - **Owner, for cloud saves (option A chosen 2026-12-21):** steps 1 to 3 of docs/SERVER_SETUP.md (create the Neon database through Vercel on the Free plan and run db/schema.sql; create the Clerk app; put the keys in Vercel's environment variables), then redeploy (the public key is baked in at build time). The packages are installed and the code is wired. Also still open: confirm the Vercel plan (Hobby is non-commercial only) and whether the game will ever be commercial. Nothing in Neon or Clerk has been created.
 - Progression balance: Town Hall upgrades and the bakery/sawmill tier have not been playtested past the first few minutes.
@@ -1170,7 +1195,7 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Workers walk in straight lines (no pathfinding), so they can cross buildings or water on the way to a tree. Up to 4 figures per building are shown; more workers count but stay indoors.
 - Quarrymen swing a two-handed axe; the Adventurers pack has no pickaxe or hoe (RPG Tools Bits probably does). The carried sack reads as a crate.
 - Character atlases are 818 KB of the 1.4 MB of sprites; lossy PNG or WebP would roughly halve that.
-- The farm and garden are still code-drawn.
+- ~~The farm and garden are still code-drawn~~: their barn, shed, garden and hop garden are Blender models now (2026-12-21); the crop rows stay drawn in code so they can sway.
 - Other CC0 KayKit packs the owner listed, not downloaded yet, with the fit: Character Animations (more clips for the same rig, e.g. a proper chop or carry), RPG Tools Bits (pickaxe, hoe and other tools), Holiday and Halloween Bits (seasonal events, not built yet). Skeletons, Dungeon, Fantasy Weapons, Block Bits, RPG Tools and the Mixed Bags don't fit a peaceful city builder for now.
 - Resource piles are fixed decoration; they could grow with the building's stored or produced amount. Resource Bits has no food, so the bakery and farm have none.
 - The completion sparkle and construction dust were confirmed only in a throttled preview; worth a look in a normal browser tab.
@@ -1193,7 +1218,7 @@ Planned with world events, but they need other players' towns, which means the s
 - **Story chapters:** only the first card was seen; no stage was completed in the browser, and the endings' perks are untuned.
 - **Councillor ranks, weekly challenge town, timelapse, crest:** seen working on the owner's town (challenge round trip with the save protected and restored). Challenge goals and purse are untuned.
 - **Holiday Bits** (KayKit, CC0) could dress Midwinter with real models; not downloaded, needs the owner's OK.
-- `scripts/blender/` belongs to the owner's separate Blender session: never commit it from this one.
+- `scripts/blender/` is committed now (2026-12-21): it is the source of the Blender models (section 5).
 
 ### This round's features: balance untested in play (2026-12-21)
 

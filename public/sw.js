@@ -2,7 +2,7 @@
 // Pages: network first, falling back to the last copy. Build files, sprites
 // and music: cache first (their names change when they change, or they are
 // fixed assets). The API is never cached: saves must reach the server.
-const CACHE = "edenbridge-v1";
+const CACHE = "edenbridge-v2";
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/icon-192.png"])).then(() => self.skipWaiting()));

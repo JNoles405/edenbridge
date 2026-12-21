@@ -215,19 +215,14 @@ export function spriteKey(b: Pick<Building, "id" | "type">): string | null {
   switch (b.type) {
     case "house": return hash(b.id, 17) > 0.5 ? "house_b" : "house_a";
     case "townhouse": return hash(b.id, 17) > 0.5 ? "townhouse_b" : "townhouse_a";
-    case "manor": return "townhouse_b";
     case "weaver": case "brewery": case "mine": case "smithy": case "school": case "watchtower": case "gardens": case "colossus": case "observatory": return b.type;
+    // Made in Blender (scripts/blender/edenbridge_models.py).
+    case "manor": case "glassworks": case "jeweller": case "printer": return b.type;
     case "townhall": case "woodcutter": case "quarry": case "bakery":
     case "sawmill": case "warehouse": case "fountain": case "well": case "herbalist": case "levee": case "fishery": case "banner": case "tradepost": return b.type;
-    // Fine-craft workshops: another model, recoloured (see CRAFT_LOOK).
-    case "glassworks": return "smithy";
-    case "jeweller": return "tradepost";
-    case "printer": return "school";
     default: return null;
   }
 }
-
-const CRAFT_LOOK: Partial<Record<Building["type"], "glassy" | "gilded" | "inked">> = { glassworks: "glassy", jeweller: "gilded", printer: "inked", manor: "gilded" };
 
 /** Sprite version of a building. Returns null if its sprite has not loaded yet. */
 /** How a building's level shows: a slightly bigger model, and pennants from level 4. */
@@ -500,8 +495,7 @@ function drawSpriteBuilding(ctx: Ctx, b: Building, L: Look): Light[] | null {
   const look = levelLook(b);
   castShadow(ctx, x0 + inset, y0 + inset, x1 - inset, y1 - inset, spriteHeight(key) * 0.75 * look.scale, L.sun);
   // Snow lies on the roofs all winter, as it does on the ground.
-  const tint = CRAFT_LOOK[b.type], winter = L.season === "winter";
-  drawSprite(ctx, key, x0 + s / 2, y0 + s / 2, look.scale, tint ? (winter ? `${tint}+roofsnow` : tint) : winter ? "roofsnow" : undefined);
+  drawSprite(ctx, key, x0 + s / 2, y0 + s / 2, look.scale, L.season === "winter" ? "roofsnow" : undefined);
   if (b.type === "glassworks") furnace(ctx, x0, y1, L.t, L.active, lights);
   if (b.type === "jeweller" && L.active) sparkle(ctx, x0, y0, s, L.t, b.id);
   if (b.type === "printer") paper(ctx, x0, y1, L.t, L.active, b.id);
@@ -692,8 +686,9 @@ function drawBuildingBody(ctx: Ctx, b: Building, L: Look): Light[] {
           ctx.fillRect(sx + sway - 1, sy - 9, 2, 3);
         }
       }
-      // Barn sits in the back corner.
+      // Barn sits in the back corner: the Blender model, or a box until it loads.
       castShadow(ctx, x1 - 1, y0 + 0.15, x1 - 0.1, y0 + 1.15, 28, sun);
+      if (drawSprite(ctx, "barn", x1 - 0.55, y0 + 0.65, 1, L.season === "winter" ? "roofsnow" : undefined)) break;
       box(ctx, x1 - 1, y0 + 0.15, x1 - 0.1, y0 + 1.15, 17, "#b0432f");
       doorL(ctx, x1 - 0.7, y0 + 1.15, 0.3, 11, "#f2e6d0");
       line(ctx, P(x1 - 0.7, y0 + 1.15, 0), P(x1 - 0.4, y0 + 1.15, 11), "#b0432f", 1);
@@ -768,13 +763,14 @@ function drawBuildingBody(ctx: Ctx, b: Building, L: Look): Light[] {
           line(ctx, P(px, py, 0), P(px, py, 6.5), "#6e4e30", 1.4);
         }
       };
-      rail(x0 + 0.1, y1 - 0.1, x1 - 0.1, y1 - 0.1);
-      rail(x1 - 0.1, y0 + 0.1, x1 - 0.1, y1 - 0.1);
-      castShadow(ctx, x0 + 0.15, y0 + 0.15, x0 + 1.05, y0 + 1.05, 24, sun);
-      box(ctx, x0 + 0.15, y0 + 0.15, x0 + 1.05, y0 + 1.05, 13, "#c9a46a");
-      gable(ctx, x0 + 0.15, y0 + 0.15, x0 + 1.05, y0 + 1.05, 13, 8, "#6b5a48");
+      // Back fence, then the shed and sheep, then the front fence over them.
       rail(x0 + 0.1, y0 + 0.1, x1 - 0.1, y0 + 0.1);
       rail(x0 + 0.1, y0 + 0.1, x0 + 0.1, y1 - 0.1);
+      castShadow(ctx, x0 + 0.15, y0 + 0.15, x0 + 1.05, y0 + 1.05, 24, sun);
+      if (!drawSprite(ctx, "shed", x0 + 0.6, y0 + 0.6, 1, L.season === "winter" ? "roofsnow" : undefined)) {
+        box(ctx, x0 + 0.15, y0 + 0.15, x0 + 1.05, y0 + 1.05, 13, "#c9a46a");
+        gable(ctx, x0 + 0.15, y0 + 0.15, x0 + 1.05, y0 + 1.05, 13, 8, "#6b5a48");
+      }
       for (let k = 0; k < 7; k++) {
         const wander = active ? Math.sin(t / 2400 + k * 1.9) * 0.25 : 0;
         const sx0 = x0 + 0.5 + hash(b.id, 40 + k) * (s - 1) + wander, sy0 = y0 + 1.2 + hash(b.id, 60 + k) * (s - 1.5);
@@ -784,6 +780,7 @@ function drawBuildingBody(ctx: Ctx, b: Building, L: Look): Light[] {
         ctx.beginPath();
         ctx.ellipse(sx, sy + 1, 5, 2, 0, 0, Math.PI * 2);
         ctx.fill();
+        if (drawSpriteAt(ctx, k % 2 ? "sheep_a" : "sheep_b", sx, sy - bob)) continue;
         ctx.fillStyle = "#f4f1ea";
         ctx.beginPath();
         ctx.ellipse(sx, sy - 4 - bob, 5.2, 3.6, 0, 0, Math.PI * 2);
@@ -793,12 +790,24 @@ function drawBuildingBody(ctx: Ctx, b: Building, L: Look): Light[] {
         ctx.ellipse(sx + (k % 2 ? 4.5 : -4.5), sy - 5 - bob, 1.8, 1.6, 0, 0, Math.PI * 2);
         ctx.fill();
       }
+      rail(x0 + 0.1, y1 - 0.1, x1 - 0.1, y1 - 0.1);
+      rail(x1 - 0.1, y0 + 0.1, x1 - 0.1, y1 - 0.1);
       break;
     }
     case "hopfarm": {
       // Rows of tall poles with green bines climbing them; picked bare in winter.
       poly(ctx, tileDiamond(x0, y0, s, 0.04), "#7a5c38");
       const bare = L.season === "winter";
+      // The Blender model (sways a little while worked); code-drawn until it loads.
+      const lean = active ? Math.sin(t / 900) * 0.012 : 0;
+      ctx.save();
+      const [ox, oy] = P(x0 + s / 2, y0 + s / 2);
+      ctx.translate(ox, oy);
+      ctx.transform(1, 0, lean, 1, 0, 0);
+      ctx.translate(-ox, -oy);
+      const drawn = drawSprite(ctx, bare ? "hopfarm_bare" : "hopfarm", x0 + s / 2, y0 + s / 2);
+      ctx.restore();
+      if (drawn) break;
       for (let r = 0; r < 4; r++)
         for (let k = 0; k < 4; k++) {
           const [px, py] = P(x0 + 0.25 + k * 0.5, y0 + 0.25 + r * 0.5, 0);
@@ -819,6 +828,7 @@ function drawBuildingBody(ctx: Ctx, b: Building, L: Look): Light[] {
     case "garden": {
       poly(ctx, tileDiamond(x0, y0, s, 0.04), "#5fa84a");
       poly(ctx, tileDiamond(x0, y0, s, 0.04), "rgba(0,0,0,0)", "#8a6a44", 1.5);
+      if (drawSprite(ctx, "garden", x0 + 0.5, y0 + 0.5, 1, L.season === "winter" ? "snowy" : undefined)) break;
       const flowers = ["#f26b8a", "#f5d04a", "#ffffff", "#b07af2", "#ff8f4a"];
       for (let k = 0; k < 6 + lvl * 3; k++) {
         const [fx, fy] = P(x0 + 0.12 + hash(b.id, k) * 0.76, y0 + 0.12 + hash(k, b.id) * 0.76);
@@ -839,6 +849,7 @@ function drawBuildingBody(ctx: Ctx, b: Building, L: Look): Light[] {
       break;
     }
     case "flowerbed": {
+      if (drawSprite(ctx, "flowerbed", x0 + 0.5, y0 + 0.5, 1, L.season === "winter" ? "snowy" : undefined)) break;
       poly(ctx, tileDiamond(x0, y0, s, 0.14), "#6b4a2e");
       const flowers = ["#f26b8a", "#f5d04a", "#ffffff", "#b07af2", "#ff8f4a", "#5ab4f2"];
       for (let k = 0; k < 10 + lvl * 4; k++) {
@@ -885,6 +896,8 @@ function drawBuildingBody(ctx: Ctx, b: Building, L: Look): Light[] {
     }
     case "statue": {
       castShadow(ctx, x0 + 0.25, y0 + 0.25, x1 - 0.25, y1 - 0.25, 40, sun);
+      // The Blender model: stone, golden from level 4. Code-drawn until it loads.
+      if (drawSprite(ctx, lvl >= 4 ? "statue_gold" : "statue", x0 + 0.5, y0 + 0.5)) break;
       box(ctx, x0 + 0.2, y0 + 0.2, x1 - 0.2, y1 - 0.2, 6, "#b7ad96");
       box(ctx, x0 + 0.32, y0 + 0.32, x1 - 0.32, y1 - 0.32, 14, "#cfc6b0");
       // A robed figure: body, shoulders, head, one arm raised.

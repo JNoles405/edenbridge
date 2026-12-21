@@ -6,6 +6,17 @@
 
 import { BUILDINGS, MAP_SIZE, type GameState, type TerrainMap } from "@/game";
 import { P, hash, type Ctx } from "./draw";
+import { drawSpriteAt } from "./sprites";
+
+/** A Blender-made sprite (scripts/blender), mirrored for face -1. False until it has loaded. */
+function mirrored(ctx: Ctx, key: string, px: number, py: number, face: number) {
+  ctx.save();
+  ctx.translate(px, py);
+  ctx.scale(face, 1);
+  const ok = drawSpriteAt(ctx, key, 0, 0);
+  ctx.restore();
+  return ok;
+}
 
 type Obj = { depth: number; draw: () => void };
 
@@ -27,6 +38,7 @@ function riverLine(terrain: TerrainMap) {
 function boat(ctx: Ctx, x: number, y: number, dir: number, t: number, k: number) {
   const [px, py] = P(x, y);
   const bob = Math.sin(t / 420 + k) * 1.2;
+  if (mirrored(ctx, "boat", px, py + bob, dir)) return;
   ctx.save();
   ctx.translate(px, py + bob);
   ctx.scale(dir, 1);
@@ -63,6 +75,11 @@ function beast(ctx: Ctx, x: number, y: number, face: number, kind: "sheep" | "co
   const [px, py] = P(x, y);
   const nod = Math.sin(t / 700 + k * 1.7) > 0.6 ? 2 : 0;
   const big = kind === "cow" ? 1.35 : 1;
+  ctx.fillStyle = "rgba(0,0,0,0.18)";
+  ctx.beginPath();
+  ctx.ellipse(px, py + 1, 7 * big, 2.5 * big, 0, 0, Math.PI * 2);
+  ctx.fill();
+  if (mirrored(ctx, kind === "cow" ? "cow" : "sheep_a", px, py - nod * 0.4, face)) return;
   ctx.save();
   ctx.translate(px, py);
   ctx.scale(face * big, big);
@@ -95,6 +112,7 @@ function beast(ctx: Ctx, x: number, y: number, face: number, kind: "sheep" | "co
 
 function duck(ctx: Ctx, x: number, y: number, face: number, t: number, k: number) {
   const [px, py] = P(x, y);
+  if (mirrored(ctx, "duck", px, py + Math.sin(t / 300 + k) * 0.8, face)) return;
   ctx.save();
   ctx.translate(px, py + Math.sin(t / 300 + k) * 0.8);
   ctx.scale(face, 1);

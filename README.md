@@ -105,6 +105,8 @@ Play the live build at https://edenbridge-xi.vercel.app (deployed from `main`).
 
 Models by Kay Lousberg (CC0), rendered into sprites by `scripts/bake`: [KayKit Medieval Hexagon Pack](https://kaylousberg.itch.io/kaykit-medieval-hexagon) (buildings, conifers, rocks), [KayKit Forest Nature Pack](https://kaylousberg.itch.io/kaykit-forest) (broadleaf trees, bushes) , [KayKit Resource Bits](https://kaylousberg.itch.io/resource-bits) (resource piles) and [KayKit Character Pack: Adventurers](https://kaylousberg.itch.io/kaykit-adventurers) (townsfolk and workers, animated).
 
+Everything else on the map that is an object (the Merchant's House, Glassworks, Jeweller, Printing House, statues, the farm barn, the sheep shed, sheep, cows, ducks, boats, the hop garden, gardens and flower beds) was modelled in Blender for this game by `scripts/blender/edenbridge_models.py` and baked the same way.
+
 Flames on burning buildings: [Fire VFX Pack](https://dolkyns.itch.io/fire-vfx-pack-animated-2d-effects) by Dolkyns, used under its licence (use and modification in games allowed; the files may not be passed on by themselves). Scaled down by `scripts/fire-sheets.mjs`.
 
 Music: "Medieval Castle Loop" by [ebunny](https://pixabay.com/users/ebunny-22480773/) on [Pixabay](https://pixabay.com/music/main-title-medieval-castle-loop-366828/), under the Pixabay Content License. The generated seasonal tune is still there as the other track in Settings.
