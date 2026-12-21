@@ -8,7 +8,7 @@ import {
   campsAt, attackForce, CAMP_RAID, gazetteYears, gazetteFor, buildingTally, SEASON_META, SEASONS, type Sample,
   isAlly, rivalOf, rivalScore, allyCost, peaceCost, allyDefence, ALLY_AT, ALLY_DEFENCE, CONTEST_MS,
   SEATS, SEAT_IDS, SKILLS, COUNCIL_TOWNHALL, COUNCIL_WAGE, eligible, councillorName, councillorIcon, councilWage, type Seat, type Councillor,
-  wallDefence, factionFavour, frontRunner, FACTIONS, FACTION_IDS, backBlocker, backingCost, BACKING_FAVOUR, seasonAt, type Faction,
+  wallDefence, isNight, nightLots, dealsTonight, catchChance, nightEdge, smuggleBlocker, SMUGGLER_TOWNHALL, CAUGHT_REPUTATION, factionFavour, frontRunner, FACTIONS, FACTION_IDS, backBlocker, backingCost, BACKING_FAVOUR, seasonAt, type Faction,
 } from "@/game";
 import { Cost, PANEL, ResIcon, fmt, fmtTime } from "./ui";
 
@@ -962,5 +962,41 @@ function FactionsView({ state, analysis, now, th, onBack }: { state: GameState; 
         })}
       </div>
     </div>
+  );
+}
+
+/** The smuggler's night market (smugglers.ts): after dark, three cheap lots and the odds of the watch. Starts folded. */
+export function NightMarketCard({ state, now, onBuy }: { state: GameState; now: number; onBuy: (i: number) => void }) {
+  const [open, setOpen] = useState(false);
+  const th = state.buildings.find((b) => b.type === "townhall")?.level ?? 1;
+  if (th < SMUGGLER_TOWNHALL || !isNight(now)) return null;
+  const lots = nightLots(state, now), done = dealsTonight(state, now), odds = Math.round(catchChance(state, now) * 100);
+  const closes = nightEdge(now).at;
+  return (
+    <aside className="pointer-events-auto w-full rounded-xl border border-indigo-300/30 bg-slate-950/85 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
+      <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between text-left">
+        <span className="text-sm font-semibold text-indigo-100">🌙 The smuggler&apos;s night market</span>
+        <span className="text-[11px] tabular-nums text-stone-400">{open ? "▾" : `${3 - done.length} lot${3 - done.length === 1 ? "" : "s"} ▸`}</span>
+      </button>
+      {open && (
+        <>
+          <p className="mt-1 text-[11px] text-stone-400">Cheap goods, no questions asked, until dawn ({fmtTime((closes - now) / 1000)}). If the watch catches a deal, the goods are seized and the town&apos;s name suffers (−{CAUGHT_REPUTATION} reputation). Chance of being caught on the next deal: <b className={odds > 25 ? "text-rose-300" : "text-amber-200"}>{odds}%</b>.</p>
+          <div className="mt-2 space-y-1.5">
+            {lots.map((l, i) => {
+              const why = smuggleBlocker(state, i, now);
+              return (
+                <div key={i} className="flex items-center justify-between gap-2 text-xs">
+                  <span className="text-stone-200">{RESOURCE_META[l.res].icon} {l.amount} {RESOURCE_META[l.res].label.toLowerCase()}</span>
+                  <button disabled={!!why} title={why ?? undefined} onClick={() => onBuy(i)}
+                    className="shrink-0 rounded-lg bg-indigo-400/80 px-2.5 py-0.5 font-semibold text-slate-950 hover:bg-indigo-300 disabled:bg-white/10 disabled:text-stone-500">
+                    {done.includes(i) ? "Bought" : <>Buy · {l.price} coins</>}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </aside>
   );
 }

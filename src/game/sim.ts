@@ -93,6 +93,9 @@ export interface GameState {
   orderSeq?: number;
   /** Earned by delivering orders; raises what orders pay. */
   reputation?: number;
+  /** The smuggler's night market (smugglers.ts): lots bought tonight, and how the last deal went. */
+  smuggler?: { night: number; bought: number[] };
+  lastSmuggle?: { at: number; caught: boolean; res: Resource; amount: number };
   /** Town mood, 0..100. Missing in old saves: CONTENTMENT_START. */
   contentment?: number;
   /** Ms the mood has spent below STRIKE_BELOW since the last strike. */

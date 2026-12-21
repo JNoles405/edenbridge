@@ -415,6 +415,8 @@ Game.tsx's `apply` takes a Result, not a function.
 
 - **District health (`game/health.ts`).** `homeHealth`: crowd = other finished homes with at most 2 empty tiles between (`gap <= 2`). Crowded from 4. Risk = min(1, (crowd−3)/4) × (0.6 with no well + 0.4 with no drain); wells (anything with `douses`) and drains serve within `gap < 3`. `townHealth` weights risk by residents. sickness.ts uses it in two ways: a year-round catch rate of `risk × 0.25 × SICK_CATCH`, and the winter cold rate multiplied by (1 + risk). `sicknessSeason` is now also true while any home is at risk, so those ticks run outside winter. health.ts imports only types from sim, because sim → sickness → health would otherwise be circular.
 
+- **The night market (`game/smugglers.ts`) reads the same 24-minute day as the sky.** It redefines the phase in the game layer (`NIGHT_DAY_MS`, offset 0.18) rather than importing render/daylight.ts, because game code may not import render code. If one changes, change both. Open from phase 0.72 (dusk) to 0.98 (before dawn), about 6 real minutes in every 24. `window.edenPhase` pins only the sky, not the market. Lots come from `roll(seed, nightIndex, …)`, so every town with a seed sees the same three lots on a given night. Saved: `smuggler {night, bought[]}` and `lastSmuggle` (the UI reads it for the toast).
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -618,6 +620,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Wells, drains and district health.** New Drain (Safety tab, Town Hall 2, 40 coins + 25 stone). Each home now shows "Street health: Good/Fair/Poor" with how many homes are close by and a ✓/✗ for a well and a drain. A crowded home (four or more others close by) without both falls ill in any season. Its family's "Wants next" asks for the missing well or drain. Nothing changes for an uncrowded town. The owner's town (6 cottages, most crowded 3) has zero risk.
 
+- **The smuggler's night market.** After dark, from Town Hall 2, a folded card offers three lots at 45% of their worth (about 150 coins' worth per Town Hall level). Each lot can be bought once a night. The chance the watch catches a deal is shown before buying: 12%, plus 8% for each deal already struck that night. A caught deal loses the price and the goods, and −3 reputation. A clean one delivers, capped at storage like the travelling merchant.
+
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
 - **Clerk without keys makes its own.** In development, @clerk/nextjs "keyless" mode creates temporary keys and an unclaimed app. That is an account nobody asked for, so `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=1` is set in next.config.ts, and the provider, proxy and hooks mount only with real keys. Do not run `npx clerk init` for the same reason.
@@ -744,6 +748,8 @@ Dispatching `pointermove` at the canvas from a script did not show the ghost; a 
 
 
 - **New sickness sources break old sickness tests.** The winter-sickness test town in game.test.ts is six cottages shoulder to shoulder. Under district health that is a crowded street, so sickness never cleared in spring. The fix was to give that test town wells and drains, so it still measures only the cold. Any test town of packed homes now needs the same, or it will see year-round illness.
+
+- **To test anything tied to the clock in the dev pane,** move the page's clock (`const real = Date.now.bind(Date); Date.now = () => real() + ms`) only after blocking writes and taking the backup. The game advances by that much offline time, and saving it would age the owner's town. A reload restores the real clock.
 
 ## 8. How things are verified
 
@@ -1046,6 +1052,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 
 - District health: the owner's layout run through `homeHealth` in a scratch test (deleted afterwards). Crowd counts were 3, 3, 3, 2, 1, 0; town risk 0. In the dev pane a cottage showed "Street health: Good · 1 home close by (not crowded) · ✗ well · ✗ drain". `health.test.ts` (4): a 2×2 block isn't crowded; in a crowded block, risk falls with a well and is 0 with a well and a drain; across 60 spring ticks an unserved 16-cottage block falls ill and a served one doesn't; Wants next asks for both.
+
+- Night market on the owner's town in the dev pane. With writes blocked and `Date.now` moved 18 minutes on, the card showed "3 lots" and opened to wool, ale and cloth with "until dawn (5m 30s)" and 12%. Buying the ale gave "+150 ale from the smuggler, and nobody saw", the button read "Bought", and the odds rose to 20%. After restoring: 36 buildings, ale 0, no `smuggler` saved, clock back to real. `smugglers.test.ts` (5): night window and edges; three distinct, deterministic lots; closed by day and below Town Hall 2; each lot once a night, a caught deal costs reputation and goods, a clean one delivers, and the caught rate over 180 deals is between 10% and 32%; odds rise within a night and reset the next.
 
 ## 9. Outstanding
 

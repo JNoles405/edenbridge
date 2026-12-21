@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
+  BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, buySmuggled, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
@@ -16,7 +16,7 @@ import { InviteCatcher, NeighboursPanel, VisitModal, WorldMapOnline, catchInvite
 import { WorldMap } from "./worldmap";
 import { FirstHint } from "./hints";
 import { sendNotices } from "./notify";
-import { AdvisorCard, ExpeditionCard, FolkCard, BridgesPanel, ChroniclePanel, DailyCard, DilemmaCard, PathCard, RaidCard, HonoursPanel, GoalCard, ResearchPanel, VisitorCard, LawsPanel, CouncilPanel, CampsCard } from "./research";
+import { AdvisorCard, ExpeditionCard, FolkCard, BridgesPanel, ChroniclePanel, DailyCard, DilemmaCard, PathCard, RaidCard, HonoursPanel, GoalCard, ResearchPanel, VisitorCard, LawsPanel, CouncilPanel, CampsCard, NightMarketCard } from "./research";
 
 const SAVE_KEY = "edenbridge.save.v1";
 const ZOOM_MIN = 0.35, ZOOM_MAX = 2.6;
@@ -749,6 +749,14 @@ export default function Game() {
                 onAttack={(id) => { const r = attackCamp(state, id, Date.now()); if (apply(r) && r.ok) { const l = r.state.lastCamp; if (l?.won) { sound.play("fanfare"); flash(`⛺ The camp is burned! +${l.coins} coins, +2 reputation`, true); } else flash("⛺ The militia was beaten back"); } }} />
               <RaidCard state={state} analysis={analysis} now={now}
                 onMilitia={() => { if (apply(callMilitia(state, Date.now()))) flash("🛡️ The militia takes up arms", true); }} />
+              <NightMarketCard state={state} now={now}
+                onBuy={(i) => {
+                  const r = buySmuggled(state, i, Date.now());
+                  if (!apply(r) || !r.ok) return;
+                  const d = r.state.lastSmuggle!;
+                  if (d.caught) { sound.play("error"); flash(`🚨 The watch caught the deal: the ${RESOURCE_META[d.res].label.toLowerCase()} were seized, and the town's name suffers`); }
+                  else { sound.play("coin"); flash(`🌙 +${d.amount} ${RESOURCE_META[d.res].label.toLowerCase()} from the smuggler, and nobody saw`, true); }
+                }} />
               <DailyCard state={state} analysis={analysis} now={now}
                 onClaim={() => { const c = nextClaim(state, Date.now()); if (apply(claimDaily(state, Date.now()))) { sound.play("fanfare"); flash(c.index === 6 ? "👑 The crown's weekly gift! Seven days in a row." : `🎁 Day ${c.streak} gift collected`, true); } }} />
               <GoalCard state={state} analysis={analysis} now={now}

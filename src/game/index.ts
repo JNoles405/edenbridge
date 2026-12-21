@@ -15,6 +15,7 @@ export * from "./families";
 export * from "./factions";
 export * from "./walls";
 export * from "./health";
+export * from "./smugglers";
 export * from "./visitors";
 export * from "./chronicle";
 export * from "./bridges";
