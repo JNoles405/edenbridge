@@ -2,7 +2,7 @@ import {
   BUILDINGS, CONTENTMENT_BASE, CONTENTMENT_START, CONTENTMENT_TAU_MS, CONTENT_FED, CONTENT_HARMONY_CAP, CONTENT_HARMONY_PER,
   CONTENT_HUNGER, CONTENT_IDLE, CONTENT_PER_STRIKE, FESTIVAL_BONUS, FESTIVAL_BREAD_PER_RESIDENT, FESTIVAL_COINS,
   FESTIVAL_COINS_PER_RESIDENT, IDLE_GRACE, MOOD_BEST, MOOD_STEADY, MOOD_WORST, STRIKE_AFTER_MS, STRIKE_BELOW,
-  STRIKE_ENDS_AT, STRIKE_PAY_PER_WORKER, CONTENT_PER_FIRE, CONTENT_SICK, CONTENT_COLD, CONTENT_HEAT, CONTENT_SPRING, HEAT_SHADE, levelScale, type ResourceBag,
+  STRIKE_ENDS_AT, STRIKE_PAY_PER_WORKER, CONTENT_PER_FIRE, CONTENT_PER_FLOOD, SILT_MULT, CONTENT_SICK, CONTENT_COLD, CONTENT_HEAT, CONTENT_SPRING, HEAT_SHADE, levelScale, type ResourceBag,
 } from "./config";
 import { seasonAt, seasonOutput } from "./seasons";
 // Types only: sim imports this module, so a runtime import back would be circular.
@@ -21,14 +21,15 @@ export function workMult(c: number) {
 }
 
 /**
- * What a building actually turns out relative to its report: 0 on strike or on fire,
+ * What a building actually turns out relative to its report: 0 on strike, on fire or flooded,
  * the mood multiplier (times the season's, for farms and woodcutters) for
  * workplaces, 1 for homes and the Town Hall. `t` picks the season.
  */
 export function outputMult(s: GameState, b: Building, t = s.time) {
-  if (b.strike || b.fire) return 0;
+  if (b.strike || b.fire || b.flood) return 0;
   if (!BUILDINGS[b.type].workers) return 1;
-  return workMult(contentmentOf(s)) * seasonOutput(b.type, seasonAt(s, t).index);
+  const silt = b.silt !== undefined && t < b.silt ? SILT_MULT : 1;
+  return workMult(contentmentOf(s)) * seasonOutput(b.type, seasonAt(s, t).index) * silt;
 }
 
 /**
@@ -73,6 +74,8 @@ export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, w
   if (a.sick > 0 && a.residents > 0) out.push({ label: `Sickness (${a.sick} ill)`, value: CONTENT_SICK * a.sick / a.residents });
   const fires = s.buildings.filter((b) => b.fire).length;
   if (fires) out.push({ label: fires > 1 ? `${fires} fires` : "A fire", value: CONTENT_PER_FIRE * fires });
+  const floods = s.buildings.filter((b) => b.flood).length;
+  if (floods) out.push({ label: floods > 1 ? `${floods} flooded` : "A flood", value: CONTENT_PER_FLOOD * floods });
   if ((s.festivalUntil ?? 0) > t) out.push({ label: "Festival", value: FESTIVAL_BONUS });
   return out;
 }

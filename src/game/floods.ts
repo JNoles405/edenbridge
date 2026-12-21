@@ -1,0 +1,63 @@
+import { BUILDINGS, FIRE_TICK_MS, FLOOD_CHANCE, FLOOD_MS, SEASON_MS } from "./config";
+import { gap, roll } from "./fire";
+import { seasonAt, seasonEpoch } from "./seasons";
+import { generateTerrain, terrainAt } from "./terrain";
+// Types only: sim imports this module, so a runtime import back would be circular.
+import type { Building, GameState } from "./sim";
+
+export interface Flood {
+  since: number;
+  endsAt: number;
+}
+
+/** Whether flood ticks matter after `t`: in spring, or while anything is under water. */
+export const floodSeason = (s: GameState, t: number) => seasonAt(s, t).season === "spring" || s.buildings.some((b) => b.flood);
+
+/** Water within one tile of the footprint. Roads and levees never flood. */
+export function riverside(s: GameState, b: Building) {
+  if (b.type === "road" || BUILDINGS[b.type].holds) return false;
+  const terrain = generateTerrain(s.seed);
+  const size = BUILDINGS[b.type].size;
+  for (let y = b.y - 1; y <= b.y + size; y++)
+    for (let x = b.x - 1; x <= b.x + size; x++) if (terrainAt(terrain, x, y) === "water") return true;
+  return false;
+}
+
+/** A finished levee within reach of this building. */
+export function leveeHolds(s: GameState, b: Building) {
+  return s.buildings.some((l) => l.level >= 1 && BUILDINGS[l.type].holds !== undefined && gap(l, b) < BUILDINGS[l.type].holds!);
+}
+
+/** Would the next flood reach this building as the town stands now? */
+export const floodRisk = (s: GameState, b: Building) => riverside(s, b) && !leveeHolds(s, b);
+
+/** Whether a flood at tick `slot` happens (spring only; the caller checks the season). */
+export const riverRises = (s: GameState, slot: number) => roll(s.seed, slot, 17) < FLOOD_CHANCE;
+
+/**
+ * Settle floods at time `t` (an event boundary in advance()): water that is
+ * due goes down, silt past its season washes out, and on a spring tick the
+ * river may rise over every unprotected riverside building. Mutates `s`.
+ * Returns the buildings that flooded at `t`.
+ */
+export function resolveFloods(s: GameState, t: number): Building[] {
+  for (const b of s.buildings) {
+    // A levee finished since the water came up drains it too.
+    if (b.flood && b.flood.endsAt > t && leveeHolds(s, b)) b.flood = { ...b.flood, endsAt: t };
+    if (b.flood && b.flood.endsAt <= t) delete b.flood;
+    if (b.silt !== undefined && b.silt <= t) delete b.silt;
+  }
+  const since = t - seasonEpoch(s);
+  if (since % FIRE_TICK_MS !== 0) return [];
+  const season = seasonAt(s, t);
+  if (season.season !== "spring" || !riverRises(s, since / FIRE_TICK_MS)) return [];
+  const flooded: Building[] = [];
+  for (const b of s.buildings) {
+    if (b.level < 1 || b.construction || b.flood || !floodRisk(s, b)) continue;
+    b.flood = { since: t, endsAt: t + FLOOD_MS };
+    // Fertile silt until the end of summer (the season after this spring).
+    if (b.type === "farm") b.silt = season.endsAt + SEASON_MS;
+    flooded.push(b);
+  }
+  return flooded;
+}

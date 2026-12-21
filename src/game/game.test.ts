@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BUILDINGS, MAP_SIZE, ORDER_LIFETIME_MS, ORDER_REFILL_MS, ORDER_SLOTS, START_RESOURCES, advance, declineOrder, fulfilOrder, grossOutput, analyze, assignWorkers, migrate, generateTerrain, netRates, newGame, place, upgrade,
+  terrainAt, riverside, leveeHolds, SILT_MULT, FLOOD_MS, outputMult, type BuildingType,
   CENTER, CONTENTMENT_START, SEASON_MS, seasonAt, upgradeBlocker, wellCovers, type Building, festivalCost, holdFestival, moodFactors, moodTarget, settleStrike, workMult, type GameState,
 } from "./index";
 
@@ -680,5 +681,119 @@ describe("winter sickness", () => {
     expect(offline.contentment!).toBeCloseTo(online.contentment!, 6);
     expect(offline.resources.stone).toBeCloseTo(online.resources.stone, 6);
     expect(offline.buildings.map((b) => b.strike?.since)).toEqual(online.buildings.map((b) => b.strike?.since));
+  });
+});
+
+describe("spring floods", () => {
+  /** A free grass spot for `type` near the centre, on the river or away from it. */
+  function spot(s: GameState, type: BuildingType, wantRiver: boolean, taken: Building[] = []) {
+    const t = generateTerrain(s.seed), n = BUILDINGS[type].size;
+    for (let r = 3; r < 20; r++) for (let y = CENTER - r; y <= CENTER + r; y++) for (let x = CENTER - r; x <= CENTER + r; x++) {
+      let free = true;
+      for (let dy = 0; dy < n && free; dy++) for (let dx = 0; dx < n && free; dx++) if (terrainAt(t, x + dx, y + dy) !== "grass") free = false;
+      if (!free) continue;
+      const b: Building = { id: 0, type, level: 1, x, y };
+      if (riverside(s, b) !== wantRiver) continue;
+      if ([...s.buildings, ...taken].some((o) => { const os = BUILDINGS[o.type].size; return x < o.x + os + 1 && o.x < x + n + 1 && y < o.y + os + 1 && o.y < y + n + 1; })) continue;
+      return b;
+    }
+    throw new Error("no spot");
+  }
+  /** A riverside farm, a riverside cottage and an inland cottage; spring starts at T0. */
+  function riverTown(seed = 1): GameState {
+    const s0 = newGame(seed, T0);
+    const extra: Building[] = [];
+    let id = s0.nextId;
+    for (const [type, river] of [["farm", true], ["house", true], ["house", false]] as const)
+      extra.push({ ...spot(s0, type, river, extra), id: id++, level: 2, workers: 9 });
+    return { ...s0, seasonEpoch: T0, buildings: [...s0.buildings, ...extra], nextId: id, resources: { ...s0.resources, bread: 1e5 } };
+  }
+  /** Minute-by-minute: every flood that starts, by building id. */
+  function floodsOver(s: GameState, from: number, minutes: number) {
+    const starts: { id: number; at: number }[] = [];
+    for (let m = 1; m <= minutes; m++) {
+      s = advance(s, from + m * 60_000);
+      for (const b of s.buildings) if (b.flood && !starts.some((x) => x.id === b.id && x.at === b.flood!.since)) starts.push({ id: b.id, at: b.flood.since });
+    }
+    return { starts, s };
+  }
+
+  it("in spring the river floods riverside buildings, never inland ones, and costs no level", () => {
+    let floods = 0;
+    for (let seed = 1; seed <= 10; seed++) {
+      const town = riverTown(seed);
+      const [farm, house, inland] = town.buildings.slice(-3);
+      const { starts, s } = floodsOver(town, T0, 125);
+      floods += starts.filter((x) => x.id === farm.id).length;
+      // The whole riverside floods together.
+      expect(starts.filter((x) => x.id === farm.id).map((x) => x.at)).toEqual(starts.filter((x) => x.id === house.id).map((x) => x.at));
+      expect(starts.some((x) => x.id === inland.id)).toBe(false);
+      expect(s.buildings.slice(-3).map((b) => b.level)).toEqual([2, 2, 2]);
+    }
+    expect(floods).toBeGreaterThan(8);
+  });
+
+  it("no floods outside spring", () => {
+    const summer = { ...riverTown(1), seasonEpoch: T0 - 2 * HOUR };
+    expect(floodsOver(summer, T0, 6 * 60).starts).toEqual([]);
+  });
+
+  it("a flooded building makes nothing, cannot be upgraded, and dries out after 30 minutes", () => {
+    const { starts } = floodsOver(riverTown(1), T0, 125);
+    const at = starts[0].at;
+    const town = riverTown(1);
+    const wet = advance(town, at);
+    const house = wet.buildings.find((b) => b.id === town.buildings.at(-2)!.id)!;
+    expect(house.flood).toEqual({ since: at, endsAt: at + FLOOD_MS });
+    expect(outputMult(wet, house, at)).toBe(0);
+    expect(upgradeBlocker(wet, house.id)).toBe("Wait until the water goes down");
+    expect(moodFactors(wet, analyze(wet), 1, at, 0)).toContainEqual({ label: "2 flooded", value: -4 });
+    const dry = advance(wet, at + FLOOD_MS);
+    expect(dry.buildings.find((b) => b.id === house.id)!.flood).toBeUndefined();
+  });
+
+  it("a flooded farm is silted: it grows more until the end of summer", () => {
+    const town = riverTown(1);
+    const farmId = town.buildings.at(-3)!.id;
+    const summer = advance(town, T0 + SEASON_MS + 30 * 60_000);
+    const farm = summer.buildings.find((b) => b.id === farmId)!;
+    expect(farm.silt).toBe(T0 + 2 * SEASON_MS);
+    const unsilted = { ...summer, buildings: summer.buildings.map((b) => (b.id === farmId ? { ...b, silt: undefined } : b)) };
+    expect(outputMult(summer, farm, summer.time) / outputMult(unsilted, { ...farm, silt: undefined }, summer.time)).toBeCloseTo(SILT_MULT);
+    const autumn = advance(summer, T0 + 2 * SEASON_MS + 60_000);
+    expect(autumn.buildings.find((b) => b.id === farmId)!.silt).toBeUndefined();
+  });
+
+  it("a levee holds the water back, and a protected farm gets no silt", () => {
+    const town = riverTown(1);
+    const [farm, house] = town.buildings.slice(-3);
+    let id = town.nextId;
+    // A levee on a free grass tile right beside each riverside building.
+    const levees: Building[] = [];
+    const t = generateTerrain(town.seed);
+    const occupied = (x: number, y: number) => town.buildings.some((o) => { const n = BUILDINGS[o.type].size; return x >= o.x && x < o.x + n && y >= o.y && y < o.y + n; });
+    for (const b of [farm, house]) {
+      const n = BUILDINGS[b.type].size;
+      outer: for (let y = b.y - 1; y <= b.y + n; y++) for (let x = b.x - 1; x <= b.x + n; x++) {
+        if (terrainAt(t, x, y) === "grass" && !occupied(x, y) && !levees.some((l) => l.x === x && l.y === y)) { levees.push({ id: id++, type: "levee", level: 1, x, y }); break outer; }
+      }
+    }
+    const held = { ...town, buildings: [...town.buildings, ...levees], nextId: id };
+    expect(leveeHolds(held, farm) && leveeHolds(held, house)).toBe(true);
+    const { starts, s } = floodsOver(held, T0, 125);
+    expect(starts).toEqual([]);
+    expect(s.buildings.find((b) => b.id === farm.id)!.silt).toBeUndefined();
+  });
+
+  it("the same river floods the same way online and offline", () => {
+    const s0 = riverTown(2);
+    let online = s0;
+    // Through spring and into summer, while the silt still lasts.
+    for (let t = 1; t <= 3 * 60; t++) online = advance(online, T0 + t * 60_000);
+    const offline = advance(s0, T0 + 3 * 60 * 60_000);
+    expect(offline.buildings.map((b) => [b.flood, b.silt, b.level])).toEqual(online.buildings.map((b) => [b.flood, b.silt, b.level]));
+    expect(offline.resources.grain).toBeCloseTo(online.resources.grain, 6);
+    expect(offline.contentment!).toBeCloseTo(online.contentment!, 6);
+    expect(offline.buildings.some((b) => b.silt)).toBe(true);
   });
 });

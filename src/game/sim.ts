@@ -6,6 +6,7 @@ import { outputMult, stepMood } from "./mood";
 import { breadMult, firewoodNeed, nextSeasonChange, seasonAt } from "./seasons";
 import { fireSeason, nextFireTick, resolveFires, type Fire } from "./fire";
 import { resolveSickness, sicknessSeason } from "./sickness";
+import { floodSeason, resolveFloods, type Flood } from "./floods";
 import { ordersDue, refreshOrders, type OrderSlot } from "./orders";
 import { CENTER, generateTerrain, terrainAt, type TerrainMap } from "./terrain";
 
@@ -29,6 +30,10 @@ export interface Building {
   strike?: { since: number };
   /** Set while it burns: it produces nothing (see fire.ts). */
   fire?: Fire;
+  /** Set while flood water stands in it: it produces nothing (see floods.ts). */
+  flood?: Flood;
+  /** A flooded farm's fertile silt lasts until this time (output × SILT_MULT). */
+  silt?: number;
 }
 
 export interface GameState {
@@ -325,8 +330,10 @@ export function advance(state: GameState, now: number): GameState {
     let nextEvent = Math.min(now, nextSeasonChange(s, t));
     // Fires start and spread on fire ticks, and burn out at their own times.
     // Fires and sickness both move on town ticks.
-    if (fireSeason(s, t) || sicknessSeason(s, t)) nextEvent = Math.min(nextEvent, nextFireTick(s, t));
+    if (fireSeason(s, t) || sicknessSeason(s, t) || floodSeason(s, t)) nextEvent = Math.min(nextEvent, nextFireTick(s, t));
     for (const b of s.buildings) if (b.fire && b.fire.endsAt > t) nextEvent = Math.min(nextEvent, b.fire.endsAt);
+    // Silt ends with summer, a season change, so it needs no event of its own.
+    for (const b of s.buildings) if (b.flood && b.flood.endsAt > t) nextEvent = Math.min(nextEvent, b.flood.endsAt);
     for (const b of s.buildings) if (b.construction && b.construction.endsAt > t) nextEvent = Math.min(nextEvent, b.construction.endsAt);
     const span = nextEvent - t;
     const stepMs = Math.max(60_000, span / 500);
@@ -345,6 +352,7 @@ export function advance(state: GameState, now: number): GameState {
       }
     }
     resolveFires(s, t);
+    resolveFloods(s, t);
     resolveSickness(s, analyze(s), t);
     // A finished workplace takes on idle residents, up to its new job count.
     if (finished.some((b) => BUILDINGS[b.type].workers)) {

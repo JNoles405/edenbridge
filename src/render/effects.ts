@@ -467,7 +467,10 @@ export function drawWalker(ctx: Ctx, w: Walker, t: number) {
   const { x, y } = walkerPos(w);
   const [sx, sy] = P(x, y);
   const moving = w.tx !== w.fx || w.ty !== w.fy;
-  if (drawCharacter(ctx, w.who, moving ? "walk" : "idle", w.tx - w.fx || 1, w.ty - w.fy, t + w.speed * 7000, sx, sy)) {
+  // Face the way they walk; a walker standing still faces tile +x. (Not `dx || 1`:
+  // that also turned everyone walking along y a quarter-turn, so they crab-walked.)
+  const [fdx, fdy] = moving ? [w.tx - w.fx, w.ty - w.fy] : [1, 0];
+  if (drawCharacter(ctx, w.who, moving ? "walk" : "idle", fdx, fdy, t + w.speed * 7000, sx, sy)) {
     if (w.carry) drawCarry(ctx, w.carry, sx, sy);
     return;
   }

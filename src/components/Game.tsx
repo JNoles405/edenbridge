@@ -103,6 +103,18 @@ export default function Game() {
     }
   }, [state, flash]);
 
+  // Tell the player when the river rises (not for floods already in the save on load).
+  const seenFloods = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (!state) return;
+    const now = new Set(state.buildings.filter((b) => b.flood).map((b) => `${b.id}:${b.flood!.since}`));
+    const before = seenFloods.current;
+    seenFloods.current = now;
+    if (!before) return;
+    const fresh = state.buildings.filter((b) => b.flood && !before.has(`${b.id}:${b.flood.since}`));
+    if (fresh.length) flash(`🌊 The river has burst its banks: ${fresh.length > 1 ? `${fresh.length} buildings are` : `the ${BUILDINGS[fresh[0].type].name} is`} flooded. Levees hold it back.`);
+  }, [state, flash]);
+
   const apply = useCallback((r: Result, quiet = false) => {
     if (r.ok) setState(r.state);
     else if (!quiet) flash(r.error);

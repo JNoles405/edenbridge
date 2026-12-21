@@ -36,7 +36,7 @@ export function nextFireTick(s: GameState, t: number) {
 export const fireSeason = (s: GameState, t: number) => seasonAt(s, t).season === "summer" || s.buildings.some((b) => b.fire);
 
 /** Empty tiles between two footprints (0 when they touch, -1 when they overlap). */
-function gap(a: Building, b: Building) {
+export function gap(a: Building, b: Building) {
   const as = BUILDINGS[a.type].size, bs = BUILDINGS[b.type].size;
   const gx = Math.max(a.x - (b.x + bs), b.x - (a.x + as));
   const gy = Math.max(a.y - (b.y + bs), b.y - (a.y + as));

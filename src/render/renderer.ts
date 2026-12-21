@@ -139,20 +139,38 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
 
   // Roads and ground highlights.
   for (const b of f.state.buildings) if (b.type === "road" && b.id !== f.movingId && visible(...P(b.x + 0.5, b.y + 0.5))) drawRoad(ctx, b);
+  // Silted farms show dark wet earth; flooded buildings stand in rippling water.
+  for (const b of f.state.buildings) {
+    const s = BUILDINGS[b.type].size;
+    if (b.silt !== undefined && b.silt > f.now && !b.flood) poly(ctx, tileDiamond(b.x, b.y, s, 0.05), "rgba(70,48,28,0.28)");
+    if (!b.flood || !visible(...P(b.x + s / 2, b.y + s / 2))) continue;
+    poly(ctx, tileDiamond(b.x - 0.45, b.y - 0.45, s + 0.9), "rgba(40,115,205,0.72)", "rgba(200,232,255,0.85)", 1.4);
+    for (let k = 0; k < 3; k++) {
+      const p = (t / 2200 + k / 3 + hash(b.id, 3)) % 1;
+      const [cx, cy] = P(b.x + s / 2, b.y + s / 2);
+      ctx.strokeStyle = `rgba(225,242,255,${0.55 * (1 - p)})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, (s * 0.5 + p * 0.5) * TW * 0.5, (s * 0.5 + p * 0.5) * TH * 0.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
 
-  const ring = (x: number, y: number, s: number, r: number, fill: string, stroke: string) =>
-    poly(ctx, [P(x - r, y - r), P(x + s + r, y - r), P(x + s + r, y + s + r), P(x - r, y + s + r)], fill, stroke, 1.5);
+  const ring = (x: number, y: number, s: number, r: number, fill: string, stroke: string, lw = 1.5) =>
+    poly(ctx, [P(x - r, y - r), P(x + s + r, y - r), P(x + s + r, y + s + r), P(x - r, y + s + r)], fill, stroke, lw);
   const sel = f.selectedId != null ? f.state.buildings.find((b) => b.id === f.selectedId) : undefined;
   if (sel) {
     const def = BUILDINGS[sel.type];
     if (def.harmonyRadius) ring(sel.x, sel.y, def.size, def.harmonyRadius, "rgba(255,170,220,0.16)", "rgba(255,170,220,0.7)");
     if (def.douses) ring(sel.x, sel.y, def.size, def.douses, "rgba(80,160,255,0.24)", "rgba(150,205,255,0.95)");
+    if (def.holds) ring(sel.x, sel.y, def.size, def.holds, "rgba(225,120,30,0.26)", "rgba(255,170,60,1)", 2.5);
     if (def.likes) ring(sel.x, sel.y, def.size, 2, "rgba(140,220,255,0.12)", "rgba(140,220,255,0.6)");
   }
   if (f.ghost) {
     const def = BUILDINGS[f.ghost.type], s = def.size, { x, y } = f.ghost;
     if (def.harmonyRadius) ring(x, y, s, def.harmonyRadius, "rgba(255,170,220,0.12)", "rgba(255,170,220,0.55)");
     if (def.douses) ring(x, y, s, def.douses, "rgba(80,160,255,0.22)", "rgba(150,205,255,0.95)");
+    if (def.holds) ring(x, y, s, def.holds, "rgba(225,120,30,0.24)", "rgba(255,170,60,1)", 2.5);
     if (def.likes) ring(x, y, s, 2, "rgba(140,220,255,0.1)", "rgba(140,220,255,0.5)");
     poly(ctx, tileDiamond(x, y, s), f.ghost.valid ? "rgba(90,220,120,0.35)" : "rgba(240,80,80,0.4)", f.ghost.valid ? "#5ad878" : "#f05050", 2);
   } else if (f.hover) {

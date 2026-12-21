@@ -31,7 +31,8 @@ export type BuildingType =
   | "garden"
   | "fountain"
   | "well"
-  | "herbalist";
+  | "herbalist"
+  | "levee";
 
 /** Per-hour rates at level 1; scaled by `levelScale(level)`. */
 export interface BuildingDef {
@@ -54,6 +55,8 @@ export interface BuildingDef {
   harmonyRadius?: number;
   /** A well puts out fires in buildings within this many tiles (Chebyshev). */
   douses?: number;
+  /** Keeps spring floods out of buildings with fewer than this many empty tiles between (see floods.ts). */
+  holds?: number;
   /** Sick residents a full crew tends at level 1 (scaled by level and staffing); they recover faster. */
   heals?: number;
   /** Terrain that boosts output when within radius 2 of the footprint. */
@@ -128,10 +131,15 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     size: 2, maxLevel: 10, unlockAt: 1, cost: { coins: 120, wood: 60, stone: 20 }, buildSeconds: 45,
     workers: 2, heals: 6, needsRoad: true,
   },
+  levee: {
+    type: "levee", name: "Levee", blurb: "Holds back spring floods from buildings within 3 tiles. (Farms it protects get no flood silt either.)",
+    size: 1, maxLevel: 1, unlockAt: 1, cost: { coins: 40, stone: 30 }, buildSeconds: 15,
+    holds: 3, needsRoad: false,
+  },
 };
 
 export const BUILD_ORDER: BuildingType[] = [
-  "road", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist",
+  "road", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee",
 ];
 
 /** Output/consumption/residents/storage multiplier at a level. */
@@ -307,3 +315,20 @@ export const SICK_RECOVER = 0.15;
 export const SICK_RECOVER_TENDED = 0.6;
 /** Mood when the whole town is ill; scales with the share ill. */
 export const CONTENT_SICK = -20;
+
+// ---------------------------------------------------------------------------
+// Spring floods. On each town tick in spring the river may rise (one roll for
+// the whole town). When it does, every finished building with water within one
+// tile of its footprint floods, unless a levee holds it: it stands idle for
+// FLOOD_MS but loses nothing. A flooded farm gets fertile silt until the end of
+// summer.
+// ---------------------------------------------------------------------------
+
+/** Chance per spring tick that the river rises (12 ticks a spring: about 1.4 floods). */
+export const FLOOD_CHANCE = 0.12;
+/** How long the water stands in a flooded building. */
+export const FLOOD_MS = 30 * 60_000;
+/** Output multiplier for a farm silted by a flood, until the end of summer. */
+export const SILT_MULT = 1.3;
+/** Mood per flooded building. */
+export const CONTENT_PER_FLOOD = -2;

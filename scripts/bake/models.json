@@ -341,6 +341,11 @@
       "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/green/building_home_B_green.gltf",
       "tiles": 2,
       "fill": 0.8
+    },
+    "levee": {
+      "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/neutral/fence_stone_straight.gltf",
+      "tiles": 1,
+      "fill": 0.85
     }
   }
 }

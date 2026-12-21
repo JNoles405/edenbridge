@@ -88,7 +88,7 @@ export function spriteKey(b: Pick<Building, "id" | "type">): string | null {
   switch (b.type) {
     case "house": return hash(b.id, 17) > 0.5 ? "house_b" : "house_a";
     case "townhall": case "woodcutter": case "quarry": case "bakery":
-    case "sawmill": case "warehouse": case "fountain": case "well": case "herbalist": return b.type;
+    case "sawmill": case "warehouse": case "fountain": case "well": case "herbalist": case "levee": return b.type;
     default: return null;
   }
 }
@@ -332,6 +332,12 @@ export function drawBuilding(ctx: Ctx, b: Building, L: Look): Light[] {
       ctx.beginPath();
       ctx.arc(bx, by - 6, 6.5, 0, Math.PI * 2);
       ctx.fill();
+      break;
+    }
+    case "levee": {
+      // Code-drawn stand-in until the baked sprite loads: a low bank of stone.
+      box(ctx, x0 + 0.1, y0 + 0.3, x1 - 0.1, y1 - 0.3, 9, "#a39c8f");
+      box(ctx, x0 + 0.18, y0 + 0.38, x1 - 0.18, y1 - 0.38, 12, "#8d877b");
       break;
     }
     case "well": {
