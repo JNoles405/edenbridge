@@ -3,9 +3,12 @@
 import { useState } from "react";
 import {
   ACHIEVEMENTS, TITLES, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, goalMet, hasTech, researchBlocker, seasonAdvice,
-  type Analysis, type GameState, type TechId,
+  RESOURCES, type Resource, type Analysis, type GameState, type TechId,
 } from "@/game";
 import { Cost, PANEL, ResIcon, fmt, fmtTime } from "./ui";
+
+/** Shows a reward or gift without marking anything as unaffordable. */
+const PLENTY = Object.fromEntries(RESOURCES.map((r) => [r, Infinity])) as Record<Resource, number>;
 
 const TIER_NAME = ["", "I", "II", "III"];
 
@@ -120,7 +123,7 @@ export function GoalCard({ state, analysis, now, onClaim }: {
                 <span className="text-[11px] tabular-nums text-stone-400">{fmt(have)}/{fmt(want)}</span>
               </div>
               <div className="mt-2 flex items-center justify-between gap-2 text-xs">
-                <span className="flex items-center gap-1 text-stone-400">Reward <Cost cost={g.reward} have={{ coins: Infinity, wood: Infinity, stone: Infinity, grain: Infinity, planks: Infinity, bread: Infinity, fish: Infinity }} /></span>
+                <span className="flex items-center gap-1 text-stone-400">Reward <Cost cost={g.reward} have={PLENTY} /></span>
                 <button disabled={!met} onClick={onClaim}
                   className="rounded-lg bg-emerald-500/90 px-2.5 py-1 font-semibold text-white transition hover:bg-emerald-400 disabled:bg-white/10 disabled:text-stone-500">
                   Claim
@@ -144,7 +147,7 @@ export function VisitorCard({ state, storage, now, onAccept, onDismiss }: {
   const gloomy = v.kind === "inspector" && contentmentOf(state) < INSPECTOR_MOOD;
   const afford = !v.wants || canAfford(state.resources, v.wants);
   const full = v.kind === "merchant" && Object.keys(v.gives ?? {}).every((r) => state.resources[r as keyof typeof state.resources] >= storage - 0.5);
-  const all = { coins: Infinity, wood: Infinity, stone: Infinity, grain: Infinity, planks: Infinity, bread: Infinity, fish: Infinity };
+  const all = PLENTY;
   return (
     <div className={`pointer-events-auto w-full rounded-xl border px-3 py-2 shadow-xl backdrop-blur-md sm:w-72 ${v.kind === "wolves" ? "border-rose-400/50 bg-rose-950/80" : "border-violet-300/40 bg-violet-950/80"}`}>
       <div className="flex items-center justify-between gap-2">

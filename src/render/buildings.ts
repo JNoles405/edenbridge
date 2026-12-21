@@ -14,6 +14,8 @@ export interface Look {
   glow: number; // 0..1 window light (night)
   sun: number; // 0..1 cast-shadow strength
   active: boolean; // producing right now
+  /** The season, for art that changes with it (hop bines are bare in winter). */
+  season?: string;
 }
 
 /** Light sources a building contributes at night: [x, y, z, radius]. */
@@ -87,6 +89,8 @@ function braziers(ctx: Ctx, x0: number, y1: number, t: number, lights: Light[]) 
 export function spriteKey(b: Pick<Building, "id" | "type">): string | null {
   switch (b.type) {
     case "house": return hash(b.id, 17) > 0.5 ? "house_b" : "house_a";
+    case "townhouse": return hash(b.id, 17) > 0.5 ? "townhouse_b" : "townhouse_a";
+    case "weaver": case "brewery": case "mine": case "smithy": return b.type;
     case "townhall": case "woodcutter": case "quarry": case "bakery":
     case "sawmill": case "warehouse": case "fountain": case "well": case "herbalist": case "levee": case "fishery": case "banner": case "tradepost": return b.type;
     default: return null;
@@ -147,7 +151,7 @@ function drawSpriteBuilding(ctx: Ctx, b: Building, L: Look): Light[] | null {
   drawSprite(ctx, key, x0 + s / 2, y0 + s / 2, look.scale);
   if (look.flags) pennants(ctx, b, spriteHeight(key) * look.scale, look, L.t);
   if (b.type === "townhall") braziers(ctx, x0, y1, L.t, lights);
-  if (b.type === "house" && L.active) smoke(ctx, P(x0 + 1.15, y0 + 0.7, 70), L.t + b.id * 700);
+  if ((b.type === "house" || b.type === "townhouse" || b.type === "smithy") && L.active) smoke(ctx, P(x0 + 1.15, y0 + 0.7, 70), L.t + b.id * 700);
   // Warm window light spilling out the front at night.
   if (L.glow > 0) lights.push([x0 + s / 2, y1 - 0.25, 10, 26 + s * 12]);
   return lights;
@@ -199,7 +203,7 @@ export function drawBuilding(ctx: Ctx, b: Building, L: Look): Light[] {
       if (glow > 0) lights.push([x0 + 1.5, y1 - 0.2, 14, 70], [x1 - 0.2, y0 + 1.5, 14, 60]);
       break;
     }
-    case "herbalist": case "fishery": // look like a cottage until their sprites load
+    case "herbalist": case "fishery": case "townhouse": case "weaver": case "brewery": case "smithy": // look like a cottage until their sprites load
     case "house": {
       const h = 15 + Math.min(lvl, 6) * 2;
       const wall = lvl >= 5 ? "#efe7d8" : lvl >= 3 ? "#f2e2bf" : "#e9d3a8";
@@ -258,6 +262,7 @@ export function drawBuilding(ctx: Ctx, b: Building, L: Look): Light[] {
       }
       break;
     }
+    case "mine": // looks like a quarry until its sprite loads
     case "quarry": {
       poly(ctx, tileDiamond(x0, y0, s, 0.05), "#a8a08c");
       // Terraced pit.
@@ -352,6 +357,67 @@ export function drawBuilding(ctx: Ctx, b: Building, L: Look): Light[] {
       gable(ctx, x0 + 0.12, y0 + 0.12, x1 - 0.12, y1 - 0.12, 21, 10, "#55606b");
       // Crates.
       box(ctx, x1 - 0.42, y1 - 0.1, x1 - 0.12, y1 + 0.15, 7, "#b8925c");
+      break;
+    }
+    case "sheepfarm": {
+      // A green pasture inside a rail fence, a shed in the back corner, sheep grazing.
+      poly(ctx, tileDiamond(x0, y0, s, 0.04), "#7fb24e");
+      poly(ctx, tileDiamond(x0, y0, s, 0.3), "#8cbf58");
+      const rail = (ax: number, ay: number, bx: number, by: number) => {
+        line(ctx, P(ax, ay, 5), P(bx, by, 5), "#8a6440", 1.3);
+        line(ctx, P(ax, ay, 2.5), P(bx, by, 2.5), "#8a6440", 1.3);
+        const n = Math.round(Math.hypot(bx - ax, by - ay) / 0.5);
+        for (let k = 0; k <= n; k++) {
+          const px = ax + ((bx - ax) * k) / n, py = ay + ((by - ay) * k) / n;
+          line(ctx, P(px, py, 0), P(px, py, 6.5), "#6e4e30", 1.4);
+        }
+      };
+      rail(x0 + 0.1, y1 - 0.1, x1 - 0.1, y1 - 0.1);
+      rail(x1 - 0.1, y0 + 0.1, x1 - 0.1, y1 - 0.1);
+      castShadow(ctx, x0 + 0.15, y0 + 0.15, x0 + 1.05, y0 + 1.05, 24, sun);
+      box(ctx, x0 + 0.15, y0 + 0.15, x0 + 1.05, y0 + 1.05, 13, "#c9a46a");
+      gable(ctx, x0 + 0.15, y0 + 0.15, x0 + 1.05, y0 + 1.05, 13, 8, "#6b5a48");
+      rail(x0 + 0.1, y0 + 0.1, x1 - 0.1, y0 + 0.1);
+      rail(x0 + 0.1, y0 + 0.1, x0 + 0.1, y1 - 0.1);
+      for (let k = 0; k < 7; k++) {
+        const wander = active ? Math.sin(t / 2400 + k * 1.9) * 0.25 : 0;
+        const sx0 = x0 + 0.5 + hash(b.id, 40 + k) * (s - 1) + wander, sy0 = y0 + 1.2 + hash(b.id, 60 + k) * (s - 1.5);
+        const [sx, sy] = P(sx0, sy0, 0);
+        const bob = active ? Math.abs(Math.sin(t / 500 + k)) * 0.8 : 0;
+        ctx.fillStyle = "rgba(0,0,0,0.18)";
+        ctx.beginPath();
+        ctx.ellipse(sx, sy + 1, 5, 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#f4f1ea";
+        ctx.beginPath();
+        ctx.ellipse(sx, sy - 4 - bob, 5.2, 3.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#3b3330";
+        ctx.beginPath();
+        ctx.ellipse(sx + (k % 2 ? 4.5 : -4.5), sy - 5 - bob, 1.8, 1.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+    case "hopfarm": {
+      // Rows of tall poles with green bines climbing them; picked bare in winter.
+      poly(ctx, tileDiamond(x0, y0, s, 0.04), "#7a5c38");
+      const bare = L.season === "winter";
+      for (let r = 0; r < 4; r++)
+        for (let k = 0; k < 4; k++) {
+          const [px, py] = P(x0 + 0.25 + k * 0.5, y0 + 0.25 + r * 0.5, 0);
+          const sway = active ? Math.sin(t / 900 + r + k * 0.6) * 1.2 : 0;
+          line(ctx, [px, py], [px + sway, py - 26], "#8a6a46", 1.5);
+          if (bare) continue;
+          ctx.fillStyle = (r + k) % 2 ? "#5f9e3a" : "#6fae44";
+          ctx.beginPath();
+          ctx.ellipse(px + sway * 0.6, py - 15, 3.6, 10, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#b5d86a";
+          for (let c = 0; c < 3; c++) ctx.fillRect(px + sway * 0.6 - 2 + c * 1.6, py - 20 + c * 4, 2, 2.5);
+        }
+      // Wires between the pole tops.
+      for (let r = 0; r < 4; r++) line(ctx, P(x0 + 0.25, y0 + 0.25 + r * 0.5, 26), P(x0 + 1.75, y0 + 0.25 + r * 0.5, 26), "rgba(60,45,30,0.5)", 0.8);
       break;
     }
     case "garden": {

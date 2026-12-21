@@ -1,7 +1,7 @@
 // Static game data. Pure data, no logic: the client and (later) the server
 // both read it, so balance changes happen in one place.
 
-export const RESOURCES = ["coins", "wood", "stone", "grain", "planks", "bread", "fish"] as const;
+export const RESOURCES = ["coins", "wood", "stone", "grain", "planks", "bread", "fish", "wool", "cloth", "hops", "ale", "iron", "tools"] as const;
 export type Resource = (typeof RESOURCES)[number];
 export type ResourceBag = Partial<Record<Resource, number>>;
 
@@ -13,7 +13,15 @@ export const RESOURCE_META: Record<Resource, { label: string; color: string; ico
   planks: { label: "Planks", color: "#d49a5c", icon: "▤" },
   bread: { label: "Bread", color: "#d9893b", icon: "◗" },
   fish: { label: "Fish", color: "#6fb3d9", icon: "≈" },
+  wool: { label: "Wool", color: "#ece6d6", icon: "☁" },
+  cloth: { label: "Cloth", color: "#d16b8f", icon: "▦" },
+  hops: { label: "Hops", color: "#8cc152", icon: "♣" },
+  ale: { label: "Ale", color: "#e0a63a", icon: "◒" },
+  iron: { label: "Iron", color: "#8d99a8", icon: "⬣" },
+  tools: { label: "Tools", color: "#c9d1db", icon: "⚒" },
 };
+/** Goods every town has from the start; the top bar shows the rest only once the town makes or holds them. */
+export const BASIC_RESOURCES: Resource[] = ["coins", "wood", "stone", "grain", "planks", "bread", "fish"];
 
 export const MAP_SIZE = 48;
 
@@ -38,7 +46,14 @@ export type BuildingType =
   | "flowerbed"
   | "banner"
   | "statue"
-  | "tradepost";
+  | "tradepost"
+  | "townhouse"
+  | "sheepfarm"
+  | "weaver"
+  | "hopfarm"
+  | "brewery"
+  | "mine"
+  | "smithy";
 
 /** Per-hour rates at level 1; scaled by `levelScale(level)`. */
 export interface BuildingDef {
@@ -166,6 +181,41 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     size: 2, maxLevel: 10, unlockAt: 1, cost: { coins: 100, wood: 60 }, buildSeconds: 40,
     produces: { fish: 30 }, workers: 2, likes: "water", onWater: true, needsRoad: true,
   },
+  townhouse: {
+    type: "townhouse", name: "Townhouse", blurb: "Homes burghers. They work like anyone and eat bread and fish, but pay far more taxes when the town can sell them cloth and ale: without either, less than half.",
+    size: 2, maxLevel: 10, unlockAt: 4, cost: { coins: 300, stone: 100, planks: 60 }, buildSeconds: 90,
+    produces: { coins: 110 }, consumes: { bread: 8, cloth: 3, ale: 3 }, residents: 8, needsRoad: true,
+  },
+  sheepfarm: {
+    type: "sheepfarm", name: "Sheep Farm", blurb: "Grazes sheep for wool. Spring shearing gives the most.",
+    size: 3, maxLevel: 10, unlockAt: 4, cost: { coins: 200, wood: 120, planks: 30 }, buildSeconds: 60,
+    produces: { wool: 40 }, workers: 3, needsRoad: true,
+  },
+  weaver: {
+    type: "weaver", name: "Weaver", blurb: "Weaves wool into cloth for the burghers' townhouses.",
+    size: 2, maxLevel: 10, unlockAt: 4, cost: { coins: 250, wood: 80, planks: 60 }, buildSeconds: 75,
+    produces: { cloth: 20 }, consumes: { wool: 40 }, workers: 3, needsRoad: true,
+  },
+  hopfarm: {
+    type: "hopfarm", name: "Hop Garden", blurb: "Grows hops for ale, most at the autumn harvest and none in winter. +15% per water tile within 2 tiles.",
+    size: 2, maxLevel: 10, unlockAt: 4, cost: { coins: 180, wood: 100 }, buildSeconds: 50,
+    produces: { hops: 40 }, workers: 3, likes: "water", needsRoad: true,
+  },
+  brewery: {
+    type: "brewery", name: "Brewery", blurb: "Brews hops and grain into ale for the burghers' townhouses.",
+    size: 2, maxLevel: 10, unlockAt: 4, cost: { coins: 280, wood: 80, stone: 80, planks: 40 }, buildSeconds: 75,
+    produces: { ale: 20 }, consumes: { hops: 30, grain: 20 }, workers: 3, needsRoad: true,
+  },
+  mine: {
+    type: "mine", name: "Iron Mine", blurb: "Digs iron ore. +15% per rock tile within 2 tiles.",
+    size: 2, maxLevel: 10, unlockAt: 5, cost: { coins: 350, wood: 150, planks: 60 }, buildSeconds: 90,
+    produces: { iron: 25 }, workers: 5, likes: "rock", needsRoad: true,
+  },
+  smithy: {
+    type: "smithy", name: "Smithy", blurb: "Forges iron into tools. Every upgrade to level 6 and above needs tools.",
+    size: 2, maxLevel: 10, unlockAt: 5, cost: { coins: 400, stone: 150, planks: 80 }, buildSeconds: 90,
+    produces: { tools: 10 }, consumes: { iron: 25, wood: 15 }, workers: 3, needsRoad: true,
+  },
   levee: {
     type: "levee", name: "Levee", blurb: "Holds back spring floods from buildings within 3 tiles. (Farms it protects get no flood silt either.)",
     size: 1, maxLevel: 1, unlockAt: 1, cost: { coins: 40, stone: 30 }, buildSeconds: 15,
@@ -175,13 +225,16 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
 
 export const BUILD_ORDER: BuildingType[] = [
   "road", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery", "flowerbed", "banner", "statue", "tradepost",
+  "townhouse", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy",
 ];
 
 /** The build bar's tabs. Every type in BUILD_ORDER belongs to exactly one (a test checks). */
 export const BUILD_GROUPS: { id: string; icon: string; name: string; types: BuildingType[] }[] = [
-  { id: "homes", icon: "🏠", name: "Homes & roads", types: ["road", "house"] },
+  { id: "homes", icon: "🏠", name: "Homes & roads", types: ["road", "house", "townhouse"] },
   { id: "production", icon: "🪓", name: "Production", types: ["woodcutter", "quarry", "sawmill", "warehouse", "tradepost"] },
   { id: "food", icon: "🌾", name: "Food", types: ["farm", "bakery", "fishery"] },
+  { id: "crafts", icon: "🧶", name: "Crafts", types: ["sheepfarm", "weaver", "hopfarm", "brewery"] },
+  { id: "iron", icon: "⚒️", name: "Iron", types: ["mine", "smithy"] },
   { id: "safety", icon: "🛡️", name: "Safety & care", types: ["well", "herbalist", "levee"] },
   { id: "decor", icon: "🌷", name: "Decor", types: ["flowerbed", "garden", "banner", "fountain", "statue"] },
 ];
@@ -194,7 +247,20 @@ export const costScale = (level: number) => Math.pow(1.75, level - 1);
 /** Build time multiplier to reach `level`. */
 export const timeScale = (level: number) => Math.pow(1.6, level - 1);
 
-/** Upgrades from level 3 upward also need planks (sawmill chain). */
+/** Buildings people live in. */
+export const HOME_TYPES: BuildingType[] = ["house", "townhouse"];
+export const isHome = (type: BuildingType) => HOME_TYPES.includes(type);
+/**
+ * Luxuries: goods only townhouses want. A townhouse pays LUX_BASE of its taxes
+ * with none, plus LUX_EACH for each luxury fully supplied (shares in between).
+ */
+export const LUXURIES: Resource[] = ["cloth", "ale"];
+export const LUX_BASE = 0.4;
+export const LUX_EACH = 0.3;
+/** Upgrades to this level and above need tools (smithy chain). */
+export const TOOLS_FROM_LEVEL = 6;
+
+/** Upgrades from level 3 upward also need planks (sawmill chain), and from level 6 tools. */
 export function upgradeCost(type: BuildingType, toLevel: number): ResourceBag {
   const def = BUILDINGS[type];
   const out: ResourceBag = {};
@@ -203,6 +269,9 @@ export function upgradeCost(type: BuildingType, toLevel: number): ResourceBag {
   }
   if (toLevel >= 3 && type !== "road") {
     out.planks = (out.planks ?? 0) + Math.round(15 * costScale(toLevel - 2));
+  }
+  if (toLevel >= TOOLS_FROM_LEVEL && type !== "road") {
+    out.tools = (out.tools ?? 0) + Math.round(8 * costScale(toLevel - TOOLS_FROM_LEVEL + 1));
   }
   return out;
 }
@@ -214,12 +283,13 @@ export function buildSeconds(type: BuildingType, toLevel: number): number {
 export const BASE_STORAGE = 500;
 export const START_RESOURCES: Record<Resource, number> = {
   coins: 600, wood: 300, stone: 150, grain: 50, planks: 0, bread: 60, fish: 0,
+  wool: 0, cloth: 0, hops: 0, ale: 0, iron: 0, tools: 0,
 };
 /**
  * Districts: each other working building of the same kind within 2 empty tiles
  * adds this much output, up to DISTRICT_CAP (a woodcutters' quarter, a row of farms).
  */
-export const DISTRICT_TYPES: BuildingType[] = ["woodcutter", "quarry", "farm", "bakery", "sawmill", "fishery"];
+export const DISTRICT_TYPES: BuildingType[] = ["woodcutter", "quarry", "farm", "bakery", "sawmill", "fishery", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy"];
 export const DISTRICT_BONUS = 0.05;
 export const DISTRICT_CAP = 3;
 export const ADJACENCY_BONUS = 0.15;
@@ -239,7 +309,9 @@ export const ORDER_REFILL_MS = 5 * 60_000;
 /** Each good asks for this many hours of the town's current output of it (min..max). */
 export const ORDER_HOURS: [number, number] = [0.5, 1.5];
 /** Coins per unit when sold through an order, before the premium. */
-export const ORDER_VALUE: Partial<Record<Resource, number>> = { wood: 1, stone: 1.3, grain: 1, planks: 3, bread: 2.5, fish: 2 };
+export const ORDER_VALUE: Partial<Record<Resource, number>> = {
+  wood: 1, stone: 1.3, grain: 1, planks: 3, bread: 2.5, fish: 2, wool: 1.5, cloth: 4.5, hops: 1.2, ale: 4, iron: 2.5, tools: 8,
+};
 /** Orders pay this multiple of the goods' value (min..max). */
 export const ORDER_PREMIUM: [number, number] = [1.4, 1.9];
 /** Each reputation point raises order payouts by 2%, up to +100%. */
@@ -311,6 +383,9 @@ export const SEASON_OUTPUT: Partial<Record<BuildingType, readonly [number, numbe
   woodcutter: [1, 1, 1.2, 1],
   // Fish run in spring; the river ices over in winter.
   fishery: [1.2, 1, 1, 0.6],
+  // Shearing is in spring; hops are picked in late summer and autumn.
+  sheepfarm: [1.3, 1, 1, 0.8],
+  hopfarm: [1, 1.2, 1.3, 0],
 };
 export const WINTER_BREAD = 1.3;
 /** Wood a level-1 cottage burns per hour in winter; scaled by levelScale. */
@@ -360,6 +435,7 @@ export const FIRE_CHANCE = 0.006;
 /** Relative fire risk by building type; types not listed never burn. */
 export const FIRE_RISK: Partial<Record<BuildingType, number>> = {
   house: 1, woodcutter: 1, farm: 1, warehouse: 1, herbalist: 1, fishery: 1, sawmill: 1.5, bakery: 2,
+  townhouse: 1, sheepfarm: 1, hopfarm: 1, weaver: 1, brewery: 1.5, smithy: 2,
 };
 /** Each neighbouring building within one tile adds this much risk, up to FIRE_CROWD_CAP extra. */
 export const FIRE_CROWD = 0.2;

@@ -406,6 +406,123 @@
           "z": -0.4
         }
       ]
+    },
+    "townhouse_a": {
+      "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_A_blue.gltf",
+      "tiles": 2,
+      "fill": 0.82
+    },
+    "townhouse_b": {
+      "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_B_blue.gltf",
+      "tiles": 2,
+      "fill": 0.82
+    },
+    "weaver": {
+      "parts": [
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_B_blue.gltf",
+          "tiles": 2,
+          "fill": 0.7,
+          "x": -0.25,
+          "z": -0.25
+        },
+        {
+          "file": "kaykit-resource-bits/KayKit_ResourceBits_1.0_FREE/Assets/gltf/Textiles_Stack_Large_Colored.gltf",
+          "tiles": 1,
+          "fill": 0.55,
+          "x": 0.62,
+          "z": 0.55
+        },
+        {
+          "file": "kaykit-resource-bits/KayKit_ResourceBits_1.0_FREE/Assets/gltf/Textiles_B.gltf",
+          "tiles": 1,
+          "fill": 0.4,
+          "x": -0.6,
+          "z": 0.68
+        }
+      ]
+    },
+    "brewery": {
+      "parts": [
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_tavern_blue.gltf",
+          "tiles": 2,
+          "fill": 0.72,
+          "x": -0.2,
+          "z": -0.2
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/props/barrel.gltf",
+          "tiles": 1,
+          "fill": 0.3,
+          "x": 0.65,
+          "z": 0.5
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/props/barrel.gltf",
+          "tiles": 1,
+          "fill": 0.3,
+          "x": 0.4,
+          "z": 0.75
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/props/sack.gltf",
+          "tiles": 1,
+          "fill": 0.3,
+          "x": 0.72,
+          "z": -0.3
+        }
+      ]
+    },
+    "mine": {
+      "parts": [
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_mine_blue.gltf",
+          "tiles": 2,
+          "fill": 0.72,
+          "x": -0.12,
+          "z": -0.12
+        },
+        {
+          "file": "kaykit-resource-bits/KayKit_ResourceBits_1.0_FREE/Assets/gltf/Iron_Nuggets.gltf",
+          "tiles": 1,
+          "fill": 0.5,
+          "x": 0.62,
+          "z": 0.55
+        },
+        {
+          "file": "kaykit-resource-bits/KayKit_ResourceBits_1.0_FREE/Assets/gltf/Iron_Bars_Stack_Small.gltf",
+          "tiles": 1,
+          "fill": 0.28,
+          "x": 0.12,
+          "z": 0.78
+        }
+      ]
+    },
+    "smithy": {
+      "parts": [
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_blacksmith_red.gltf",
+          "tiles": 2,
+          "fill": 0.75,
+          "x": -0.15,
+          "z": -0.15
+        },
+        {
+          "file": "kaykit-resource-bits/KayKit_ResourceBits_1.0_FREE/Assets/gltf/Iron_Bars_Stack_Medium.gltf",
+          "tiles": 1,
+          "fill": 0.28,
+          "x": 0.66,
+          "z": 0.66
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/props/weaponrack.gltf",
+          "tiles": 1,
+          "fill": 0.4,
+          "x": 0.7,
+          "z": -0.35
+        }
+      ]
     }
   }
 }

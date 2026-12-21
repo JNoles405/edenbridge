@@ -1,5 +1,5 @@
 import {
-  BUILDINGS, FIREWOOD_PER_HOUSE, SEASONS, SEASON_MS, SEASON_OUTPUT, WINTER_BREAD, levelScale,
+  BUILDINGS, FIREWOOD_PER_HOUSE, isHome, SEASONS, SEASON_MS, SEASON_OUTPUT, WINTER_BREAD, levelScale,
   type BuildingType, type Season,
 } from "./config";
 // Types only: sim imports this module, so a runtime import back would be circular.
@@ -39,7 +39,7 @@ export function firewoodNeed(s: GameState, a: Analysis, index: number) {
   if (SEASONS[index] !== "winter") return 0;
   let need = 0;
   for (const b of s.buildings) {
-    if (b.type !== "house" || !a.reports.get(b.id)?.active) continue;
+    if (!isHome(b.type) || !a.reports.get(b.id)?.active) continue;
     need += FIREWOOD_PER_HOUSE * levelScale(b.level);
   }
   return need * firewoodMult(s);

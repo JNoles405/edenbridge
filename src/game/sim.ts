@@ -1,6 +1,6 @@
 import {
   ADJACENCY_BONUS, ADJACENCY_CAP, BASE_STORAGE, DISTRICT_BONUS, DISTRICT_CAP, DISTRICT_TYPES, BUILDINGS, MAP_SIZE, RESOURCES, START_RESOURCES,
-  CONTENTMENT_START, UNFED_HOUSE_FACTOR, levelScale, type BuildingType, type Resource,
+  CONTENTMENT_START, LUXURIES, LUX_BASE, LUX_EACH, UNFED_HOUSE_FACTOR, isHome, levelScale, type BuildingType, type Resource,
 } from "./config";
 import { outputMult, stepMood } from "./mood";
 import { breadMult, firewoodNeed, nextSeasonChange, seasonAt } from "./seasons";
@@ -70,6 +70,8 @@ export interface GameState {
   varied?: boolean;
   /** Share of the bread need met in the last step (for the HUD). */
   fed?: number;
+  /** Share of the townhouses' luxuries (cloth, ale) met in the last step, per good (for the HUD). */
+  luxury?: Partial<Record<Resource, number>>;
   /** Start of the city's first spring. Missing in old saves: advance() sets it. */
   seasonEpoch?: number;
   /** Share of the winter firewood need met in the last step (for the HUD). */
@@ -283,7 +285,7 @@ export function analyze(state: GameState, terrain: TerrainMap = generateTerrain(
       const near = pre.filter((o) => o.active && o.b !== b && o.b.type === b.type && gap(o.b, b) <= 2).length;
       district = 1 + Math.min(DISTRICT_CAP, near) * DISTRICT_BONUS;
     }
-    const out = ls * work * terrainMult * district * (b.type === "house" ? harmonyMult(harmony) : 1);
+    const out = ls * work * terrainMult * district * (isHome(b.type) ? harmonyMult(harmony) : 1);
       for (const [r, v] of Object.entries(def.produces ?? {}) as [Resource, number][]) produces[r] = v * out;
       for (const [r, v] of Object.entries(def.consumes ?? {}) as [Resource, number][]) consumes[r] = v * ls * work;
     }
@@ -317,7 +319,7 @@ function step(state: GameState, a: Analysis, res: Record<Resource, number>, t: n
     if (!r.active) continue;
     // Mood speeds or slows workplaces; strikers make nothing. Read at the start of the step.
     const m = outputMult(state, b, t);
-    if (b.type === "house") houses.push([r, m]);
+    if (isHome(b.type)) houses.push([r, m]);
     else if (Object.keys(r.consumes).length) converters.push([r, m]);
     else primaries.push([r, m]);
   }
@@ -354,8 +356,22 @@ function step(state: GameState, a: Analysis, res: Record<Resource, number>, t: n
   const fed = breadNeed > 0 ? (ateBread + ateFish) / breadNeed : 1;
   if (breadNeed > 0) state.varied = ateBread > 0 && ateFish > 0;
   const factor = fed + (1 - fed) * UNFED_HOUSE_FACTOR;
+  // Townhouses buy luxuries, shared evenly; each one supplied raises their taxes.
+  const luxury: Partial<Record<Resource, number>> = {};
+  for (const g of LUXURIES) {
+    const need = houses.reduce((s, [r]) => s + (r.consumes[g] ?? 0) * h, 0);
+    if (need <= 0) continue;
+    const ate = Math.min(res[g], need);
+    res[g] -= ate;
+    luxury[g] = ate / need;
+  }
+  if (Object.keys(luxury).length) state.luxury = luxury;
   // A burning cottage pays no taxes (m is 0).
-  for (const [r, m] of houses) capAdd(res, "coins", (r.produces.coins ?? 0) * h * factor * m, a.storage);
+  for (const [r, m] of houses) {
+    let lux = 1;
+    if (LUXURIES.some((g) => r.consumes[g])) lux = LUX_BASE + LUXURIES.reduce((s, g) => s + (r.consumes[g] ? LUX_EACH * (luxury[g] ?? 0) : LUX_EACH), 0);
+    capAdd(res, "coins", (r.produces.coins ?? 0) * h * factor * m * lux, a.storage);
+  }
   stepMood(state, a, fed, t, dtMs, warm);
 }
 
@@ -465,8 +481,10 @@ export function netRates(state: GameState, a: Analysis = analyze(state)) {
     if (!r) continue;
     const m = outputMult(state, b);
     for (const [k, v] of Object.entries(r.produces) as [Resource, number][]) net[k] += v * m;
-    if (b.type === "house") food += (r.consumes.bread ?? 0) * bread;
-    else for (const [k, v] of Object.entries(r.consumes) as [Resource, number][]) net[k] -= v * m;
+    if (isHome(b.type)) {
+      food += (r.consumes.bread ?? 0) * bread;
+      for (const g of LUXURIES) net[g] -= r.consumes[g] ?? 0;
+    } else for (const [k, v] of Object.entries(r.consumes) as [Resource, number][]) net[k] -= v * m;
   }
   for (const { nb, send, get } of activeRoutes(state, a)) {
     net[nb.wants] -= send;

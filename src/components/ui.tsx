@@ -5,7 +5,7 @@ import {
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildSeconds, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, breadMult, levelScale, seasonAt, seasonFactor, techBoost, hasTech, TECHS,
   STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, festivalCost, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
-  titleOf, upgradeBlocker, upgradeCost, type Analysis, type Building, type BuildingType, type GameState, type Resource,
+  titleOf, upgradeBlocker, upgradeCost, BASIC_RESOURCES, LUXURIES, LUX_BASE, LUX_EACH, isHome, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag,
 } from "@/game";
 
@@ -66,7 +66,7 @@ export function TopBar({ state, analysis, rates, onMenu, ordersOpen, onOrders, m
         <span className="font-display text-base tracking-wide text-amber-200 hover:text-amber-100 sm:text-xl">Edenbridge</span>
         <span className="mt-0.5 text-[10px] uppercase tracking-widest text-amber-200/60">{titleOf(state).name}</span>
       </button>
-      {RESOURCES.map((r) => {
+      {RESOURCES.filter((r) => BASIC_RESOURCES.includes(r) || state.resources[r] >= 1 || Math.abs(rates[r]) > 0.01).map((r) => {
         const v = state.resources[r];
         const capped = r !== "coins" && v >= analysis.storage - 0.5;
         const rate = rates[r];
@@ -231,13 +231,15 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
   const season = seasonAt(state, now);
   const wm = workMult(contentmentOf(state)), sk = seasonFactor(state, building.type, season.index);
   const boost = techBoost(building.type);
-  const home = building.type === "house" && rep.active;
+  const home = isHome(building.type) && rep.active;
   // A cottage eats half bread, half fish when the town has both (see step() in sim.ts).
+  // A townhouse pays more taxes the more of its luxuries the town can sell it (see step() in sim.ts).
+  const luxTax = home && LUXURIES.some((g) => rep.consumes[g]) ? LUX_BASE + LUXURIES.reduce((n, g) => n + LUX_EACH * (state.luxury?.[g] ?? 0), 0) : 1;
   const fishShare = state.resources.fish >= 1 ? (state.resources.bread >= 1 ? 0.5 : 1) : 0;
   const flows = [
-    ...Object.entries(rep.produces).map(([r, v]) => ({ r: r as Resource, v: v * m })),
+    ...Object.entries(rep.produces).map(([r, v]) => ({ r: r as Resource, v: v * m * (r === "coins" ? luxTax : 1) })),
     ...Object.entries(rep.consumes).flatMap(([r, v]) => {
-      const need = v * (home ? breadMult(season.index) : m);
+      const need = v * (home ? (r === "bread" ? breadMult(season.index) : 1) : m);
       if (!home || r !== "bread" || fishShare === 0) return [{ r: r as Resource, v: -need }];
       return [{ r: "bread" as Resource, v: -need * (1 - fishShare) }, { r: "fish" as Resource, v: -need * fishShare }].filter((f) => f.v !== 0);
     }),
@@ -310,7 +312,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
         </div>
       )}
 
-      {(flows.length > 0 || def.likes || building.type === "house" || (FIRE_RISK[building.type] && rep.active) || riverside(state, building) || building.silt !== undefined) && (
+      {(flows.length > 0 || def.likes || isHome(building.type) || (FIRE_RISK[building.type] && rep.active) || riverside(state, building) || building.silt !== undefined) && (
         <div className="mt-3 space-y-1.5 rounded-xl bg-white/5 p-3 text-sm">
           {flows.map(({ r, v }) => (
             <div key={r + v} className="flex justify-between">
@@ -363,11 +365,20 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
           {building.type === "tradepost" && onTrade && building.level >= 1 && (
             <button onClick={onTrade} className="mt-1 w-full rounded-xl bg-amber-300/20 py-2 text-sm font-medium text-amber-100 hover:bg-amber-300/30">🌉 Neighbours and trade routes</button>
           )}
-          {building.type === "house" && (
+          {isHome(building.type) && (
             <div className="flex justify-between text-stone-400">
               <span>Harmony {Math.round(rep.harmony)}</span><span className="tabular-nums">×{harmonyMult(rep.harmony).toFixed(2)} taxes</span>
             </div>
           )}
+          {home && LUXURIES.some((g) => rep.consumes[g]) && (() => {
+            const lux = luxTax;
+            return (
+              <div className="flex justify-between text-stone-400">
+                <span>Cloth and ale {LUXURIES.map((g) => `${Math.round((state.luxury?.[g] ?? 0) * 100)}%`).join(" · ")}</span>
+                <span className={`tabular-nums ${lux < 1 ? "text-amber-300" : "text-emerald-300"}`}>×{lux.toFixed(2)} taxes</span>
+              </div>
+            );
+          })()}
         </div>
       )}
 

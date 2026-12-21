@@ -90,3 +90,57 @@ describe("honours", () => {
     expect(s2.chronicle!.filter((e) => e.text.startsWith("Honour earned")).length).toBe(s1.achievements!.length);
   });
 });
+
+describe("burghers and new goods", () => {
+  it("townhouses pay 40% of their taxes with no luxuries, all of them with cloth and ale, and use them up", async () => {
+    const { advance, analyze: an, LUX_BASE } = await import("./index");
+    const make = (cloth: number, ale: number) => {
+      const s = town([{ type: "townhouse", level: 1, x: CENTER, y: CENTER - 3 }]);
+      Object.assign(s.resources, { bread: 400, cloth, ale });
+      return s;
+    };
+    const none = make(0, 0), full = make(500, 500);
+    const th = none.buildings.find((b) => b.type === "townhouse")!;
+    const tax = an(none).reports.get(th.id)!.produces.coins!;
+    const a0 = advance(none, T0 + HOUR), a1 = advance(full, T0 + HOUR);
+    expect(a0.luxury).toEqual({ cloth: 0, ale: 0 });
+    expect(a1.luxury).toEqual({ cloth: 1, ale: 1 });
+    expect(a1.resources.cloth).toBeCloseTo(500 - 3, 0);
+    expect(a1.resources.ale).toBeCloseTo(500 - 3, 0);
+    // The difference is the 60% that the luxuries add (mood is the same in both towns).
+    const extra = (a1.resources.coins - a0.resources.coins) / tax;
+    expect(extra).toBeGreaterThan((1 - LUX_BASE) * 0.85);
+    expect(extra).toBeLessThan((1 - LUX_BASE) * 1.25);
+  });
+
+  it("a sheep farm and a weaver turn wool into cloth", async () => {
+    const { advance } = await import("./index");
+    const s0 = town([
+      { type: "house", level: 1, x: CENTER, y: CENTER - 3 },
+      { type: "house", level: 1, x: CENTER, y: CENTER + 4 },
+      { type: "sheepfarm", level: 1, x: CENTER + 4, y: CENTER, workers: 3 },
+      { type: "weaver", level: 1, x: CENTER - 3, y: CENTER, workers: 3 },
+    ]);
+    s0.resources.bread = 400;
+    const s1 = advance(s0, T0 + 2 * HOUR);
+    expect(s1.resources.cloth).toBeGreaterThan(10);
+    expect(s0.resources.cloth).toBe(0);
+  });
+
+  it("upgrades to level 6 and above need tools, lower ones do not", async () => {
+    const { upgradeCost } = await import("./index");
+    expect(upgradeCost("quarry", 5).tools).toBeUndefined();
+    expect(upgradeCost("quarry", 6).tools).toBeGreaterThan(0);
+    expect(upgradeCost("townhall", 6).tools).toBeGreaterThan(0);
+    expect(upgradeCost("road", 6).tools).toBeUndefined();
+  });
+
+  it("an old save with none of the new goods runs and gains them at zero", async () => {
+    const { advance } = await import("./index");
+    const s0 = town([]);
+    for (const r of ["wool", "cloth", "hops", "ale", "iron", "tools"] as const) delete (s0.resources as Partial<Record<string, number>>)[r];
+    const s1 = advance(s0, T0 + HOUR);
+    expect(s1.resources.tools).toBe(0);
+    expect(Number.isFinite(s1.resources.coins)).toBe(true);
+  });
+});

@@ -97,6 +97,8 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 
 - **Honours** (`src/game/achievements.ts`). `state.title` (index into `TITLES`: Hamlet 0, Village 25, Town 75, Market Town 150, City 300, Great City 500 residents) and `state.achievements` (ids). `resolveHonours(s, analyze(s), now)` runs **once at the end of every `advance()`**, not per span: it only adds coins (a title's purse, paid for every title passed, so a jump pays them all) and reputation (+1 per achievement), and writes the chronicle. Titles are never taken back. Achievement checks are plain predicates over the state and the analysis; later features add their own entries to `ACHIEVEMENTS`. The title shows under the name in the top bar; the panel is 🏅 Honours in the menu; Game.tsx toasts (with a fanfare) new ones, but not those gained while loading a save.
 
+- **Second citizen class and new goods.** Six goods (`wool`, `cloth`, `hops`, `ale`, `iron`, `tools`) join `RESOURCES`; `BASIC_RESOURCES` are the first seven, and the top bar shows the rest only once the town holds one or more or has a rate for it. Chains: Sheep Farm → wool → Weaver → cloth; Hop Garden → hops (+ grain) → Brewery → ale; Iron Mine → iron (+ wood) → Smithy → tools. The **Townhouse** (Town Hall 4) is a second kind of home: `HOME_TYPES` / `isHome()` replace every `type === "house"` check (food, firewood, harmony, mood, inspector). It eats bread and fish like a cottage and also wants `LUXURIES` (cloth, ale); in `step()` homes buy luxuries after food, shared evenly, and a home that wants them pays `LUX_BASE` (0.4) of its taxes plus `LUX_EACH` (0.3) per luxury, scaled by the share supplied (`state.luxury` keeps the last shares for the inspector). **Tools gate the late game:** every upgrade to level 6 and above (`TOOLS_FROM_LEVEL`) costs tools, the Town Hall's included; the smithy unlocks at Town Hall 5, so the Town Hall's own 5→6 upgrade can always be paid. Sprites: townhouses are the pack's blue-roofed homes (two designs), weaver, brewery (blue tavern with barrels), iron mine (blue mine with ore) and smithy (red blacksmith); the sheep farm and hop garden are code-drawn (sheep wander; the hop bines are bare in winter, from the new `Look.season`). Two new build tabs: 🧶 Crafts and ⚒️ Iron.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -158,6 +160,8 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 
 - **2026-12-21 — achievements and town titles.** 18 achievements, 6 titles. Checked in the dev browser on a copy of the save: the owner's town (47 residents) became a Village with 2 achievements (A Roof Overhead, Full Coffers), the Honours panel and the title under the name show, and the panel's progress bar read 47 / 75. 94 tests. Note: the owner's real save will gain these honours (and the Village purse of 300 coins) the next time it loads; that is the feature working, not a test leftover.
 
+- **2026-12-21 — burghers and new goods.** Townhouse, Sheep Farm, Weaver, Hop Garden, Brewery, Iron Mine, Smithy; six goods; luxuries for townhouses; tools for upgrades to level 6+. Checked in the dev browser on a copy of the owner's save with the seven buildings added: the six goods appeared in the top bar, the weaver showed cloth +19/h from wool −40/h, the townhouse panel showed +110 coins, −8 bread, −3 cloth, −3 ale and "Cloth and ale 100% · 100%", the Crafts and Iron tabs list their buildings, all six sprites and both code-drawn farms draw on the map. The save was restored (36 buildings, no townhouse). 98 tests.
+
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
 - **Clerk without keys makes its own.** In development, @clerk/nextjs "keyless" mode creates temporary keys and an unclaimed app. That is an account nobody asked for, so `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=1` is set in next.config.ts, and the provider, proxy and hooks mount only with real keys. Do not run `npx clerk init` for the same reason.
@@ -196,6 +200,8 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 - **Road painting skipped tiles** when the pointer moved fast. The drag now walks a 4-connected path from the last painted tile.
 - `next dev` rewrites `AGENTS.md`; commit it as is.
 - No Python on this machine; use Node or shell for scripted edits.
+
+- **Adding a resource touches every literal `Record<Resource, number>`.** TypeScript catches them (two in research.tsx were full literals of Infinity; they now use a `PLENTY` built from `RESOURCES`). Saves without the new goods are fine: `advance()` and `migrate()` set any missing resource to 0.
 
 ## 8. How things are verified
 
@@ -254,6 +260,8 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 - Resource piles are fixed decoration; they could grow with the building's stored or produced amount. Resource Bits has no food, so the bakery and farm have none.
 - The completion sparkle and construction dust were confirmed only in a throttled preview; worth a look in a normal browser tab.
 - No tests for the renderer or UI yet.
+
+- Balance of the new goods (townhouse taxes, luxury use, tools prices) is untested in play. Orders already ask for the new goods once the town makes them (they are priced in `ORDER_VALUE`), but no trade route or study uses them yet.
 
 ## 10. Code conventions
 
