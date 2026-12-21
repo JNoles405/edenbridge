@@ -378,6 +378,12 @@ Game.tsx's `apply` takes a Result, not a function.
 - Rivalry: `declareRivalry` (not with an ally) sets that route's volume to 0, and `activeRoutes` skips rivals even if a volume is set again. The rival's claimed size is `rivalScore = base × (1 + 0.04 × days since)`, `base = max(20, 0.95 × residents at declaration)`, so a town that stops growing starts losing. `holdContest` once per `CONTEST_MS` (24 h): more residents wins 150 × Town Hall coins and +3 reputation, a loss costs 1 reputation. `makePeace` costs 300 × Town Hall coins and sets friendship with them to 0. `state.lastContest` is for the toast.
 - UI: a `Diplomacy` row per town in the Trade panel (the rivalry asks to confirm). Server commands `signAlliance`, `declareRivalry`, `holdContest`, `makePeace` (int).
 
+### Life about the town (render/life.ts)
+
+- Drawing only: worked out from `performance.now()`, the seed and the buildings, nothing stored, nothing in `src/game/`.
+- `lifeDraws` returns depth-sorted objects: 3 sheep per sheep farm and 2 cows per farm on a ring just outside the footprint, swaying slowly (never on water); 2 boats ping-ponging along the river's middle line (`riverLine`: per row, the mean x of water tiles in x 2..22 when 2-6 of them; boats only if ≥ 10 rows have a river, so lake islands get none); 3 ducks circling at seeded river rows. All skipped in winter (the river freezes).
+- `drawFireworks` runs after the objects while `festivalUntil > now`: a rocket every 900 ms over the Town Hall, 600 ms rise then a 28-spark ring with short trails and a drop. Additive blending only at night: additive sparks vanished on sunlit grass.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -557,6 +563,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 ### Alliances and rivalries with the neighbours
 
+### Animals, boats and fireworks
+
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
 - **Clerk without keys makes its own.** In development, @clerk/nextjs "keyless" mode creates temporary keys and an unclaimed app. That is an account nobody asked for, so `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=1` is set in next.config.ts, and the provider, proxy and hooks mount only with real keys. Do not run `npx clerk init` for the same reason.
@@ -662,6 +670,10 @@ A throwaway test file that imported `features.test.ts` hung vitest for two minut
 ### Finding something on the map in a browser check
 
 Panning by eye to a plot at the island's edge took five drags and still missed. The renderer now publishes `window.edenCamps[i].screen` (CSS px, from `ctx.getTransform()`): read it, drag by the difference, zoom. The first tent size (11 px half-width) was invisible at the default zoom; 26 px reads.
+
+### Hot reload does not reach the renderer
+
+Edits to `src/render/*` were not picked up by the running page (no reload, old code kept drawing): reload the page after each render change before judging it. And a debug line inserted by matching the first `ctx.restore();\n}` landed in the wrong function and threw on every frame; match on something unique to the function.
 
 ## 8. How things are verified
 
@@ -930,6 +942,12 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - 2 tests: alliance refused below 6 friendship, adds defence, refused twice, lapses after an advance with friendship 3; rivalry zeroes the route, base = max(20, 0.95 × residents) (the first test expected base < residents, but the 20 floor is larger than a small test town), the contest result follows the sizes, a second contest the same day is refused, the rival triples in 60 days, peace costs coins and clears it. 181 in total.
 - Browser on the owner's town, writes blocked: every town shows "Alliance (1600 coins, needs ♥6)" and "Declare rivalry"; declaring Ashford (after the confirm) showed "They claim 45 people; you have 47"; the contest toast read "You beat Ashford, 47 to 45: +600 coins, +3 reputation", then "Next contest in 24h 0m"; Make peace removed the rivalry. Save unchanged after reload.
 - Not seen: signing an alliance on screen (no town has 6 friendship in that save).
+
+### Life about the town, verified
+
+- No new tests (drawing only). 181 pass; tsc and lint clean.
+- Browser on the owner's town (autumn): two spotted cows by the farm, a boat with a sail and a duck on the river. Fireworks with a festival set on a protected copy of the save: the first version drew a ring too faint to see by day; after thicker sparks with trails and plain blending by day, a ring of sparks showed over the river. Save restored (36 buildings, no festival, no backup).
+- Not seen: sheep (no sheep farm in that save), fireworks at night, the winter skip.
 
 ## 9. Outstanding
 

@@ -4,6 +4,7 @@
 // grade -> night tint + lights -> fireflies -> cloud bodies -> birds -> output
 // popups -> falling snow/leaves/petals -> vignette -> intro reveal.
 
+import { drawFireworks, lifeDraws } from "./life";
 import { weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
 import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
@@ -346,6 +347,8 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     });
   }
   if (f.villagers !== false) objs.push(...workerDraws(ctx, t, night, visible));
+  // Grazing animals, boats and ducks (life.ts).
+  objs.push(...lifeDraws(ctx, f.state, f.terrain, t, season.season === "winter", visible));
   for (const wk of f.villagers === false ? [] : walkers) {
     const { x, y } = walkerPos(wk);
     if (!visible(...P(x, y))) continue;
@@ -368,6 +371,8 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   objs.sort((a, b) => a.depth - b.depth);
   for (const o of objs) o.draw();
 
+  // Fireworks while a festival runs (life.ts).
+  if ((f.state.festivalUntil ?? 0) > f.now) drawFireworks(ctx, f.state, t, day.sun);
   drawParticles(ctx, dt);
   // Bandit camps (camps.ts): three tents round a fire at the plot's centre.
   const camps = campsAt(f.state, f.now);
