@@ -104,7 +104,7 @@ export async function socialAction(store: SocialStore, cities: CityStore, owner:
     }
 
     case "towns":
-      return { ok: true, towns: await store.towns(owner, 30) };
+      return { ok: true, towns: await store.towns(owner, 500) };
 
     case "visit": {
       const target = str(body.owner, 64);

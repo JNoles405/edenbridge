@@ -221,6 +221,13 @@ Besides the windmill sails, `drawSpriteBuilding` draws: `sawBlade` (bench + upri
 
 `updateWalkers(state, a, dt, night)`: at night the target drops to `NIGHT_WATCH` (2), who get `lantern` (drawn, plus a light the renderer adds). The rest get `home` — the nearest road tile beside a house or townhouse — and step greedily along roads toward it (30 steps at most), then vanish. By day surplus walkers are cut at once, as before. `window.edenPhase = 0.85` pins night for testing.
 
+### World map, reworked (game/world.ts + components/worldmap.tsx)
+
+- One shared world, `WORLD_SIZE` 4000, terrain from a fixed `WORLD_SEED` (never the player's): `worldHeight` (warped fractal value noise, sinking to sea at the edges) and `biomeAt` (deep/sea/sand/grass/meadow/forest/hills/mountain/snow; `octaves` lowers cost for placement checks). No wrap-around any more.
+- Places are in absolute world coordinates. `worldSpot(owner)` picks a spot in the middle 80% and moves it to land with `landNear` (rings outward; checked at the rounded point it returns), cached. `homeSpot(state, me)` uses the account id signed in, else `seed:<seed>`. Neighbours and markets go round the home, also moved onto land, markets at about trip-hours × `UNITS_PER_HOUR`.
+- The view is a canvas: an 800 px overview (5 units a pixel) built 40 rows a frame, then 64-unit detail tiles at 4 px a unit (trees, peaks, hills, waves, flowers), two built a frame, LRU of 120. Both shade slope over a fixed 6 units, so they match. Villages are drawn (castle for home, walled city for markets, 2–5 houses for players by size). Places within 34 px merge into a numbered cluster; a tap on it zooms ×2.5, and clusters win taps over a town underneath. Search by name, pinch zoom, Whole world / Home buttons.
+- The server's `towns` action now returns up to 500 recent towns for the map.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -347,6 +354,10 @@ Eight dilemmas with two choices each, shown as a card on the left.
 ### Sawmill blade, mine cart, fishery gulls, festival bunting, winter snowmen
 
 ### Villagers walk home at dusk
+
+### World map rework
+
+At the owner's request: a much bigger shared world for many players, painted terrain, drawn villages, clustering and search.
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -554,6 +565,12 @@ Also: the daily-gift test assumed nothing else changes reputation over a simulat
 ### Villagers at night, verified
 
 Browser with `edenPhase` 0.85: after 10 s the roads were empty except a lantern-carrier. Not measured: how many walked home versus timed out.
+
+### World map rework, verified
+
+- 4 tests (places on land and repeatable; markets within 40 units of their trip distance; sea at the corner and sea/grass/forest/hills/mountain all present; 60 players all on land, >55 distinct spots, spread over a third of the world; caravans halfway at a quarter trip); 143 in total.
+- Browser: the overview finished in about 1.5 s; the home view shows forest, meadow, mountains and the seven places with labels; Whole world shows a continent with islands and a "7" cluster; tapping it zooms in. Snow line raised after the first look (too much white).
+- Not seen: other players (needs accounts), pinch zoom on a phone, the search list with players.
 
 ## 9. Outstanding
 

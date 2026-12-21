@@ -519,41 +519,53 @@ describe("new-game options", () => {
 });
 
 describe("world map", () => {
-  it("places the town, three neighbours and the markets, the same way every time", async () => {
-    const { worldPlaces, newGame, MARKETS, UNITS_PER_HOUR } = await import("./index");
+  it("places the town on land, three neighbours and the markets near it, the same way every time", async () => {
+    const { worldPlaces, newGame, MARKETS, UNITS_PER_HOUR, biomeAt, settleable } = await import("./index");
     const s = newGame(7, T0);
     const a = worldPlaces(s, 3), b = worldPlaces(s, 3);
     expect(a).toEqual(b);
-    expect(a[0]).toMatchObject({ kind: "home", x: 0, y: 0 });
+    const home = a[0];
+    expect(home.kind).toBe("home");
+    for (const p of a) expect(settleable(biomeAt(p.x, p.y, 4))).toBe(true);
     expect(a.filter((p) => p.kind === "neighbour")).toHaveLength(3);
     const markets = a.filter((p) => p.kind === "market");
     expect(markets).toHaveLength(MARKETS.length);
-    // Farther markets are farther away, in proportion to the trip.
     for (const p of markets) {
       const m = MARKETS.find((x) => x.id === p.id)!;
-      expect(Math.hypot(p.x, p.y)).toBeCloseTo((m.tripMs / 3_600_000) * UNITS_PER_HOUR, 5);
+      // About as far as the trip (pushed onto land if the spot was at sea).
+      expect(Math.abs(Math.hypot(p.x - home.x, p.y - home.y) - (m.tripMs / 3_600_000) * UNITS_PER_HOUR)).toBeLessThan(40);
       expect(p.locked).toBe(m.unlockAt > 3);
     }
   });
 
-  it("puts other players at fixed spots relative to you, wrapping round the world", async () => {
-    const { worldPlaces, worldSpot, newGame, WORLD_SIZE } = await import("./index");
+  it("has a real world: sea at the edges, land in the middle, several kinds of country", async () => {
+    const { biomeAt, WORLD_SIZE } = await import("./index");
+    expect(["deep", "sea"]).toContain(biomeAt(10, 10));
+    const kinds = new Set<string>();
+    for (let i = 0; i < 40; i++) for (let j = 0; j < 40; j++) kinds.add(biomeAt(WORLD_SIZE * (0.15 + i * 0.0175), WORLD_SIZE * (0.15 + j * 0.0175), 4));
+    for (const k of ["sea", "grass", "forest", "hills", "mountain"]) expect(kinds).toContain(k);
+  });
+
+  it("gives every player a fixed spot on land, spread over the world", async () => {
+    const { worldPlaces, worldSpot, newGame, WORLD_SIZE, biomeAt, settleable } = await import("./index");
     const s = newGame(7, T0);
-    const others = [{ owner: "user_a", name: "A", title: "Hamlet", residents: 4 }, { owner: "user_b", name: "B", title: "Town", residents: 40 }];
+    const others = Array.from({ length: 60 }, (_, i) => ({ owner: `user_${i}`, name: `P${i}`, title: "Hamlet", residents: 4 + i }));
     const p = worldPlaces(s, 3, others, "user_me").filter((x) => x.kind === "player");
-    expect(p).toHaveLength(2);
-    for (const q of p) { expect(Math.abs(q.x)).toBeLessThanOrEqual(WORLD_SIZE / 2); expect(Math.abs(q.y)).toBeLessThanOrEqual(WORLD_SIZE / 2); }
+    expect(p).toHaveLength(60);
+    for (const q of p) { expect(settleable(biomeAt(q.x, q.y, 4))).toBe(true); expect(q.x).toBeGreaterThan(0); expect(q.x).toBeLessThan(WORLD_SIZE); }
     expect(worldSpot("user_a")).toEqual(worldSpot("user_a"));
-    expect(worldSpot("user_a")).not.toEqual(worldSpot("user_b"));
+    expect(new Set(p.map((q) => `${q.x},${q.y}`)).size).toBeGreaterThan(55);
+    const xs = p.map((q) => q.x);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(WORLD_SIZE / 3);
   });
 
   it("shows a caravan halfway out at a quarter of its trip, and at the market at half", async () => {
     const { worldPlaces, caravanPositions, newGame } = await import("./index");
     const s = newGame(7, T0);
     s.caravans = [{ id: 1, market: 1, good: "wood", amount: 100, coins: 100, departs: T0, returns: T0 + 4_000, guarded: false }];
-    const places = worldPlaces(s, 3), m = places.find((p) => p.kind === "market" && p.id === 1)!;
+    const places = worldPlaces(s, 3), m = places.find((p) => p.kind === "market" && p.id === 1)!, home = places[0];
     const [q] = caravanPositions(s, places, T0 + 1_000);
-    expect(q.x).toBeCloseTo(m.x / 2);
+    expect(q.x).toBeCloseTo((home.x + m.x) / 2);
     expect(q.heading).toBe("out");
     const [h] = caravanPositions(s, places, T0 + 2_000);
     expect(h.x).toBeCloseTo(m.x);

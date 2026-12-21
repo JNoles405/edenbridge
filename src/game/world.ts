@@ -2,9 +2,10 @@
 // caravan markets and (once there is a server) other players' villages.
 // Pure and decided by seeds and ids, so every visit draws the same map.
 //
-// Coordinates are world units with the player's town at (0, 0). The game's
-// own places (neighbours, markets) are placed around it; other players get a
-// fixed spot in a shared world from their account id, shown relative to ours.
+// One shared world, WORLD_SIZE units across, with terrain from a fixed seed
+// (so every player sees the same continent). Every town gets a fixed spot on
+// land from its account id (or, signed out, its save's seed); the game's own
+// places (neighbours, markets) sit around the player's town, also on land.
 
 import { neighbourTowns } from "./bridges";
 import { MARKETS, marketById } from "./caravans";
@@ -26,6 +27,8 @@ export interface Place {
   locked?: boolean;
   /** A bridge (neighbours) or road (markets) is built to it. */
   linked?: boolean;
+  /** For players: how big their town is (drawn bigger). */
+  residents?: number;
 }
 
 export interface OtherTown {
@@ -37,42 +40,125 @@ export interface OtherTown {
 
 /** World units per hour of caravan travel. */
 export const UNITS_PER_HOUR = 4;
-/** Size of the shared world that players are scattered across. */
-export const WORLD_SIZE = 400;
+/** Size of the shared world, in world units. One continent with islands, ringed by sea. */
+export const WORLD_SIZE = 4000;
+/** The one world everybody shares: its terrain never depends on a player. */
+const WORLD_SEED = 20261221;
 
-/** A stable spot in the shared world for an account id. */
+// ---------------------------------------------------------------- terrain
+
+function hash2(x: number, y: number, s: number) {
+  let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(s, 2246822519);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 2 ** 32;
+}
+
+/** Smooth value noise in [0, 1). */
+function vnoise(x: number, y: number, s: number) {
+  const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+  const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  const a = hash2(x0, y0, s), b = hash2(x0 + 1, y0, s), c = hash2(x0, y0 + 1, s), d = hash2(x0 + 1, y0 + 1, s);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+
+/** Fractal noise in roughly [-1, 1]. */
+function fbm(x: number, y: number, s: number, octaves: number) {
+  let sum = 0, amp = 1, norm = 0, f = 1;
+  for (let o = 0; o < octaves; o++) {
+    sum += (vnoise(x * f, y * f, s + o * 31) * 2 - 1) * amp;
+    norm += amp;
+    amp *= 0.5;
+    f *= 2.03;
+  }
+  return sum / norm;
+}
+
+/** Height at a world point: below 0 is sea. The edges of the world sink into ocean. */
+export function worldHeight(x: number, y: number, octaves = 6) {
+  const nx = x / WORLD_SIZE - 0.5, ny = y / WORLD_SIZE - 0.5;
+  const edge = Math.max(Math.abs(nx), Math.abs(ny)) * 2; // 0 centre .. 1 edge
+  const warp = fbm(x / 900 + 7, y / 900 - 3, WORLD_SEED + 5, 3) * 0.6;
+  const h = fbm(x / 700 + warp, y / 700 - warp, WORLD_SEED, octaves);
+  return h * 1.25 + 0.22 - Math.pow(edge, 3) * 0.9;
+}
+
+export type Biome = "deep" | "sea" | "sand" | "grass" | "meadow" | "forest" | "hills" | "mountain" | "snow";
+
+export function biomeAt(x: number, y: number, octaves = 6): Biome {
+  const h = worldHeight(x, y, octaves);
+  if (h < -0.12) return "deep";
+  if (h < 0) return "sea";
+  if (h < 0.035) return "sand";
+  if (h > 0.8) return "snow";
+  if (h > 0.6) return "mountain";
+  if (h > 0.42) return "hills";
+  const wet = fbm(x / 260, y / 260, WORLD_SEED + 99, 3);
+  return wet > 0.12 ? "forest" : wet < -0.25 ? "meadow" : "grass";
+}
+
+/** Somewhere a village can stand: dry, not a mountain. */
+export const settleable = (b: Biome) => b === "grass" || b === "meadow" || b === "forest" || b === "hills" || b === "sand";
+
+/** The nearest settleable spot to (x, y), searched outward in rings. */
+export function landNear(x: number, y: number): [number, number] {
+  const clamp = (v: number) => Math.min(WORLD_SIZE - 40, Math.max(40, v));
+  x = clamp(x);
+  y = clamp(y);
+  // Checked at the rounded point, which is what callers get.
+  const ok = (px: number, py: number) => settleable(biomeAt(Math.round(px), Math.round(py), 4));
+  if (ok(x, y)) return [Math.round(x), Math.round(y)];
+  for (let r = 6; r < 1200; r += 6) {
+    const n = Math.max(8, Math.round(r / 2));
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2;
+      const px = clamp(x + Math.cos(a) * r), py = clamp(y + Math.sin(a) * r);
+      if (ok(px, py)) return [Math.round(px), Math.round(py)];
+    }
+  }
+  return [Math.round(x), Math.round(y)];
+}
+
+const spotCache = new Map<string, [number, number]>();
+
+/** A stable spot on land in the shared world for an account id (or a local key). */
 export function worldSpot(owner: string): [number, number] {
+  const hit = spotCache.get(owner);
+  if (hit) return hit;
   let h = 2166136261;
   for (let i = 0; i < owner.length; i++) h = Math.imul(h ^ owner.charCodeAt(i), 16777619);
   const a = (h >>> 0) / 2 ** 32, b = (Math.imul(h, 2654435761) >>> 0) / 2 ** 32;
-  return [Math.round(a * WORLD_SIZE), Math.round(b * WORLD_SIZE)];
+  // Spread players over the middle 80% of the world, where the land is.
+  const spot = landNear(WORLD_SIZE * (0.1 + a * 0.8), WORLD_SIZE * (0.1 + b * 0.8));
+  spotCache.set(owner, spot);
+  return spot;
 }
 
-/** Every place on the map, the player's town first. `me` is the account id when signed in. */
+/** Where this player's town is: from the account when signed in, else from the save's seed. */
+export const homeSpot = (s: GameState, me: string | null) => worldSpot(me ?? `seed:${s.seed}`);
+
+/** Every place on the map, the player's town first, in world coordinates. `me` is the account id when signed in. */
 export function worldPlaces(s: GameState, townhall: number, others: OtherTown[] = [], me: string | null = null): Place[] {
-  const out: Place[] = [{ key: "home", kind: "home", id: 0, name: "Your town", icon: "🏰", x: 0, y: 0, note: `${s.buildings.length} buildings` }];
+  const [hx, hy] = homeSpot(s, me);
+  const out: Place[] = [{ key: "home", kind: "home", id: 0, name: "Your town", icon: "🏰", x: hx, y: hy, note: `${s.buildings.length} buildings` }];
   const spin = roll(s.seed, 0, 79) * Math.PI * 2;
   neighbourTowns(s.seed).forEach((nb, i) => {
     const a = spin + (i * Math.PI * 2) / 3 + 0.4;
     const r = 9 + 3 * roll(s.seed, i, 83);
-    out.push({ key: `nb${nb.id}`, kind: "neighbour", id: nb.id, name: nb.name, icon: "🏘️", x: Math.cos(a) * r, y: Math.sin(a) * r,
+    const [x, y] = landNear(hx + Math.cos(a) * r, hy + Math.sin(a) * r);
+    out.push({ key: `nb${nb.id}`, kind: "neighbour", id: nb.id, name: nb.name, icon: "🏘️", x, y,
       note: nb.blurb, linked: !!s.bridges?.open.includes(nb.id) });
   });
   MARKETS.forEach((m, i) => {
     const a = spin + Math.PI / 3 + i * 1.7;
     const r = (m.tripMs / 3_600_000) * UNITS_PER_HOUR;
-    out.push({ key: `mk${m.id}`, kind: "market", id: m.id, name: m.name, icon: m.icon, x: Math.cos(a) * r, y: Math.sin(a) * r,
+    // Markets are ports and cities: they keep their distance, but stand on land.
+    const [x, y] = landNear(hx + Math.cos(a) * r, hy + Math.sin(a) * r);
+    out.push({ key: `mk${m.id}`, kind: "market", id: m.id, name: m.name, icon: m.icon, x, y,
       note: m.blurb, locked: townhall < m.unlockAt, linked: townhall >= m.unlockAt });
   });
-  if (others.length) {
-    const [mx, my] = me ? worldSpot(me) : [WORLD_SIZE / 2, WORLD_SIZE / 2];
-    for (const o of others) {
-      let [x, y] = worldSpot(o.owner);
-      // The shortest way round a world that wraps at its edges.
-      x = ((x - mx + WORLD_SIZE * 1.5) % WORLD_SIZE) - WORLD_SIZE / 2;
-      y = ((y - my + WORLD_SIZE * 1.5) % WORLD_SIZE) - WORLD_SIZE / 2;
-      out.push({ key: `pl${o.owner}`, kind: "player", id: o.owner, name: o.name, icon: "🏡", x, y, note: `${o.title} · ${o.residents} residents` });
-    }
+  for (const o of others) {
+    const [x, y] = worldSpot(o.owner);
+    out.push({ key: `pl${o.owner}`, kind: "player", id: o.owner, name: o.name, icon: "🏡", x, y, note: `${o.title} · ${o.residents} residents`, residents: o.residents });
   }
   return out;
 }
@@ -84,6 +170,7 @@ export function caravanPositions(s: GameState, places: Place[], now: number) {
     if (!m || !marketById(c.market)) return [];
     const f = Math.min(1, Math.max(0, (now - c.departs) / (c.returns - c.departs)));
     const d = f < 0.5 ? f * 2 : 2 - f * 2;
-    return [{ id: c.id, x: m.x * d, y: m.y * d, heading: f < 0.5 ? "out" : "home" as "out" | "home", good: c.good }];
+    const home = places[0];
+    return [{ id: c.id, x: home.x + (m.x - home.x) * d, y: home.y + (m.y - home.y) * d, heading: f < 0.5 ? "out" : "home" as "out" | "home", good: c.good }];
   });
 }
