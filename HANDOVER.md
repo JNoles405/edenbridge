@@ -238,6 +238,12 @@ Signed out with accounts not set up (`CLOUD` false), the menu shows an "Accounts
 
 `<FirstHint id>` in Game.tsx gets the open panel's id (`left`, `world`, or `inspect` for a selected workplace). The first time an id with a `HINTS` entry arrives, it is recorded in `edenbridge.hints.v1` and shown until "Got it". Settings has "Show the first-time hints again" (`resetHints`). Browser-only; not part of the save.
 
+### Phone install (PWA)
+
+- `src/app/manifest.ts` (served at /manifest.webmanifest), icons in public/ (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-icon.png`), made from the Town Hall sprite with sharp (already a Next dependency) by a scratch script — the icons are committed, the script is not.
+- `public/sw.js`: pages network-first with the last copy as a fallback; `/_next/static`, `/sprites`, `/music`, `/fx` cache-first; `/api/*` never cached. Cache name `edenbridge-v1` — bump it to drop old caches.
+- Registered from Game.tsx only when `NODE_ENV === "production"`: in dev it would serve stale hot-reloaded files.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -375,6 +381,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 ### First-time hints
 
+### Phone install (PWA)
+
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
 - **Clerk without keys makes its own.** In development, @clerk/nextjs "keyless" mode creates temporary keys and an unclaimed app. That is an account nobody asked for, so `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=1` is set in next.config.ts, and the provider, proxy and hooks mount only with real keys. Do not run `npx clerk init` for the same reason.
@@ -452,6 +460,10 @@ The owner put a Pixabay mp3 and its licence certificate in the repo root during 
 Writing a changed save with the normal `setItem` and reloading 50 ms later lost the change: the page saved its own state over it before the reload. Order that works: patch `setItem`/`removeItem` on the old page, write with `_set`, `location.reload()`; on the new page check `_set` is undefined, patch again, then test; restore with `_set` + `_rm` and reload.
 
 Also: the daily-gift test assumed nothing else changes reputation over a simulated week. With dilemmas, unanswered choices can; the test now measures only the seventh claim's own change.
+
+### Service worker caches
+
+The service worker serves sprites and music cache-first. Replacing a sprite under the same file name will not reach players who already have it until `CACHE` in public/sw.js is bumped.
 
 ## 8. How things are verified
 
@@ -596,6 +608,11 @@ Browser with `edenPhase` 0.85: after 10 s the roads were empty except a lantern-
 ### First-time hints, verified
 
 Browser: opening Research the first time showed its hint and stored `["research"]`; closing and opening again showed nothing. The test entry was removed afterwards so the owner still gets the hint.
+
+### Phone install, verified
+
+- Dev: /manifest.webmanifest returns name Edenbridge, 3 icons, standalone; the icons and /sw.js return 200. `npm run build` lists the manifest route.
+- Not tested: installing on a real phone, and opening offline.
 
 ## 9. Outstanding
 

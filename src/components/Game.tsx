@@ -52,6 +52,10 @@ export default function Game() {
   const [newCity, setNewCity] = useState(false);
   const [visiting, setVisiting] = useState<string | null>(null);
   useEffect(() => { if (CLOUD) catchInvite(); }, []);
+  // Installable and offline-capable in production builds (public/sw.js). Not in dev: it would cache hot-reloaded files.
+  useEffect(() => {
+    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+  }, []);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [hover, setHover] = useState<{ x: number; y: number } | null>(null);
   const [toast, setToast] = useState<{ msg: string; good: boolean } | null>(null);

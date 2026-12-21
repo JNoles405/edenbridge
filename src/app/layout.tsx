@@ -9,6 +9,8 @@ const cinzel = Cinzel({ variable: "--font-cinzel", subsets: ["latin"], weight: [
 export const metadata: Metadata = {
   title: "Edenbridge",
   description: "Grow a living city on the river valley of Edenbridge.",
+  appleWebApp: { capable: true, title: "Edenbridge", statusBarStyle: "black-translucent" },
+  icons: { icon: "/icon-192.png", apple: "/apple-icon.png" },
 };
 
 // The game handles pinch itself (it zooms the map, not the page), so the
