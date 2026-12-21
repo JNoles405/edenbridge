@@ -144,3 +144,58 @@ describe("burghers and new goods", () => {
     expect(Number.isFinite(s1.resources.coins)).toBe(true);
   });
 });
+
+describe("school", () => {
+  const base = () => {
+    const s = town([
+      { type: "house", level: 1, x: CENTER, y: CENTER - 3 },
+      { type: "house", level: 1, x: CENTER + 2, y: CENTER - 3 },
+      { type: "quarry", level: 1, x: CENTER + 4, y: CENTER, workers: 5 },
+      { type: "school", level: 1, x: CENTER - 3, y: CENTER, workers: 2 },
+    ]);
+    s.resources.bread = 500;
+    return s;
+  };
+
+  it("a course costs its price, takes its time, then makes the trade's crews faster", async () => {
+    const { startCourse, advance, outputMult: om, COURSE_COST, COURSE_MS, COURSE_SEATS, SKILL_BONUS } = await import("./index");
+    const s0 = base();
+    const q = s0.buildings.find((b) => b.type === "quarry")!;
+    const s1 = ok(startCourse(s0, "masonry", T0));
+    expect(s1.resources.coins).toBe(s0.resources.coins - COURSE_COST.coins!);
+    expect(s1.school!.course!.seats).toBe(COURSE_SEATS);
+    const before = om(s1, q, T0);
+    const mid = advance(s1, T0 + COURSE_MS - 1000);
+    expect(mid.school!.skilled.masonry ?? 0).toBe(0);
+    const done = advance(s1, T0 + COURSE_MS + 1000);
+    expect(done.school!.skilled.masonry).toBe(COURSE_SEATS);
+    expect(done.school!.course).toBeUndefined();
+    // 4 of the quarry's 5 jobs skilled: +25% × 4/5. Mood moves a little in the meantime, so compare without it.
+    const after = om({ ...done, contentment: s1.contentment }, q, T0 + COURSE_MS + 1000);
+    expect(after / before).toBeCloseTo(1 + SKILL_BONUS * (4 / 5), 2);
+    expect(done.chronicle!.some((e) => e.text.includes("masonry"))).toBe(true);
+  });
+
+  it("never trains more than a trade has jobs for, and refuses without a school or jobs", async () => {
+    const { startCourse, advance, COURSE_MS } = await import("./index");
+    const s0 = base();
+    const s1 = advance(ok(startCourse(s0, "masonry", T0)), T0 + COURSE_MS + 1);
+    const s2 = ok(startCourse(s1, "masonry", T0 + COURSE_MS + 1));
+    expect(s2.school!.course!.seats).toBe(1); // 5 jobs, 4 already skilled
+    const s3 = advance(s2, T0 + 2 * COURSE_MS + 2);
+    expect(startCourse(s3, "masonry", T0 + 2 * COURSE_MS + 2)).toEqual({ ok: false, error: "Every job in this trade is already skilled" });
+    expect(startCourse(s0, "fishing", T0)).toEqual({ ok: false, error: "No fishing jobs to train for" });
+    const noSchool = structuredClone(s0);
+    noSchool.buildings = noSchool.buildings.filter((b) => b.type !== "school");
+    expect(startCourse(noSchool, "masonry", T0)).toEqual({ ok: false, error: "Build a school first" });
+  });
+
+  it("cancelling gives half the cost back and teaches nobody", async () => {
+    const { startCourse, cancelCourse, COURSE_COST } = await import("./index");
+    const s1 = ok(startCourse(base(), "masonry", T0));
+    const s2 = ok(cancelCourse(s1, T0 + 1000));
+    expect(s2.school!.course).toBeUndefined();
+    expect(s2.resources.coins).toBeGreaterThanOrEqual(s1.resources.coins + COURSE_COST.coins! / 2);
+    expect(s2.school!.skilled.masonry ?? 0).toBe(0);
+  });
+});

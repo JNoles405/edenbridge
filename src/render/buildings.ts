@@ -90,7 +90,7 @@ export function spriteKey(b: Pick<Building, "id" | "type">): string | null {
   switch (b.type) {
     case "house": return hash(b.id, 17) > 0.5 ? "house_b" : "house_a";
     case "townhouse": return hash(b.id, 17) > 0.5 ? "townhouse_b" : "townhouse_a";
-    case "weaver": case "brewery": case "mine": case "smithy": return b.type;
+    case "weaver": case "brewery": case "mine": case "smithy": case "school": return b.type;
     case "townhall": case "woodcutter": case "quarry": case "bakery":
     case "sawmill": case "warehouse": case "fountain": case "well": case "herbalist": case "levee": case "fishery": case "banner": case "tradepost": return b.type;
     default: return null;
@@ -203,7 +203,7 @@ export function drawBuilding(ctx: Ctx, b: Building, L: Look): Light[] {
       if (glow > 0) lights.push([x0 + 1.5, y1 - 0.2, 14, 70], [x1 - 0.2, y0 + 1.5, 14, 60]);
       break;
     }
-    case "herbalist": case "fishery": case "townhouse": case "weaver": case "brewery": case "smithy": // look like a cottage until their sprites load
+    case "herbalist": case "fishery": case "townhouse": case "weaver": case "brewery": case "smithy": case "school": // look like a cottage until their sprites load
     case "house": {
       const h = 15 + Math.min(lvl, 6) * 2;
       const wall = lvl >= 5 ? "#efe7d8" : lvl >= 3 ? "#f2e2bf" : "#e9d3a8";

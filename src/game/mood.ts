@@ -8,6 +8,7 @@ import { seasonAt } from "./seasons";
 import { hasTech, techOutput, TOWN_CRIERS_MOOD } from "./research";
 import { WOLF_MULT, wolvesAbout } from "./visitors";
 import { chronicle } from "./chronicle";
+import { skillMult } from "./school";
 // Types only: sim imports this module, so a runtime import back would be circular.
 import type { Analysis, Building, GameState } from "./sim";
 
@@ -34,7 +35,7 @@ export function outputMult(s: GameState, b: Building, t = s.time) {
   const silt = b.silt !== undefined && t < b.silt ? SILT_MULT : 1;
   const wolves = b.type === "woodcutter" && wolvesAbout(s, t) ? WOLF_MULT : 1;
   const shift = b.nightShift ? NIGHT_SHIFT_MULT : 1;
-  return workMult(contentmentOf(s)) * techOutput(s, b.type, seasonAt(s, t).index) * silt * wolves * shift;
+  return workMult(contentmentOf(s)) * techOutput(s, b.type, seasonAt(s, t).index) * silt * wolves * shift * skillMult(s, b.type);
 }
 
 /**

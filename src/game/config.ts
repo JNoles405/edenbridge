@@ -53,7 +53,8 @@ export type BuildingType =
   | "hopfarm"
   | "brewery"
   | "mine"
-  | "smithy";
+  | "smithy"
+  | "school";
 
 /** Per-hour rates at level 1; scaled by `levelScale(level)`. */
 export interface BuildingDef {
@@ -216,6 +217,11 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     size: 2, maxLevel: 10, unlockAt: 5, cost: { coins: 400, stone: 150, planks: 80 }, buildSeconds: 90,
     produces: { tools: 10 }, consumes: { iron: 25, wood: 15 }, workers: 3, needsRoad: true,
   },
+  school: {
+    type: "school", name: "School", blurb: "Runs timed courses that turn residents into skilled workers of one trade. A skilled crew works up to 25% faster. A bigger school teaches more at once.",
+    size: 2, maxLevel: 10, unlockAt: 3, cost: { coins: 300, stone: 150, planks: 60 }, buildSeconds: 90,
+    workers: 2, needsRoad: true,
+  },
   levee: {
     type: "levee", name: "Levee", blurb: "Holds back spring floods from buildings within 3 tiles. (Farms it protects get no flood silt either.)",
     size: 1, maxLevel: 1, unlockAt: 1, cost: { coins: 40, stone: 30 }, buildSeconds: 15,
@@ -225,7 +231,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
 
 export const BUILD_ORDER: BuildingType[] = [
   "road", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery", "flowerbed", "banner", "statue", "tradepost",
-  "townhouse", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy",
+  "townhouse", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "school",
 ];
 
 /** The build bar's tabs. Every type in BUILD_ORDER belongs to exactly one (a test checks). */
@@ -235,7 +241,7 @@ export const BUILD_GROUPS: { id: string; icon: string; name: string; types: Buil
   { id: "food", icon: "🌾", name: "Food", types: ["farm", "bakery", "fishery"] },
   { id: "crafts", icon: "🧶", name: "Crafts", types: ["sheepfarm", "weaver", "hopfarm", "brewery"] },
   { id: "iron", icon: "⚒️", name: "Iron", types: ["mine", "smithy"] },
-  { id: "safety", icon: "🛡️", name: "Safety & care", types: ["well", "herbalist", "levee"] },
+  { id: "safety", icon: "🛡️", name: "Safety, care & school", types: ["well", "herbalist", "levee", "school"] },
   { id: "decor", icon: "🌷", name: "Decor", types: ["flowerbed", "garden", "banner", "fountain", "statue"] },
 ];
 
@@ -435,7 +441,7 @@ export const FIRE_CHANCE = 0.006;
 /** Relative fire risk by building type; types not listed never burn. */
 export const FIRE_RISK: Partial<Record<BuildingType, number>> = {
   house: 1, woodcutter: 1, farm: 1, warehouse: 1, herbalist: 1, fishery: 1, sawmill: 1.5, bakery: 2,
-  townhouse: 1, sheepfarm: 1, hopfarm: 1, weaver: 1, brewery: 1.5, smithy: 2,
+  townhouse: 1, school: 1, sheepfarm: 1, hopfarm: 1, weaver: 1, brewery: 1.5, smithy: 2,
 };
 /** Each neighbouring building within one tile adds this much risk, up to FIRE_CROWD_CAP extra. */
 export const FIRE_CROWD = 0.2;

@@ -15,6 +15,7 @@ import { chronicle, type ChronicleEntry } from "./chronicle";
 import { activeRoutes, type BridgeState } from "./bridges";
 import { TECHS } from "./research";
 import { resolveHonours } from "./achievements";
+import { TRADES, resolveSchool, type School } from "./school";
 
 export interface Construction {
   toLevel: number;
@@ -90,6 +91,8 @@ export interface GameState {
   goal?: number;
   /** The tech tree: finished studies and the one under way (see research.ts). */
   research?: Research;
+  /** Skilled workers and the course under way (see school.ts). */
+  school?: School;
   /** Residents ill with winter sickness: they cannot work (see sickness.ts). */
   sick?: number;
 }
@@ -406,6 +409,9 @@ export function advance(state: GameState, now: number): GameState {
     // A finished study changes rates from that moment.
     const study = s.research?.current;
     if (study && study.endsAt > t) nextEvent = Math.min(nextEvent, study.endsAt);
+    // So does a finished course.
+    const course = s.school?.course;
+    if (course && course.endsAt > t) nextEvent = Math.min(nextEvent, course.endsAt);
     const span = nextEvent - t;
     const stepMs = Math.max(60_000, span / 500);
     for (let done = 0; done < span; ) {
@@ -425,6 +431,8 @@ export function advance(state: GameState, now: number): GameState {
     const studying = s.research?.current;
     resolveResearch(s, t);
     if (studying && !s.research?.current) chronicle(s, t, `The scholars completed ${TECHS[studying.id].name}.`);
+    const taught = resolveSchool(s, t);
+    if (taught) chronicle(s, t, `${taught.seats} residents finished a course in ${TRADES[taught.trade].name.toLowerCase()}.`);
     for (const b of finished) if (b.type === "townhall") chronicle(s, t, `The Town Hall rose to level ${b.level}.`);
     const sz = seasonAt(s, t);
     if (sz.index === 0 && sz.startsAt === t && sz.year > 1) chronicle(s, t, `Spring came, and with it year ${sz.year}.`);

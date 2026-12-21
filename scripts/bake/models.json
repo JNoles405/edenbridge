@@ -523,6 +523,31 @@
           "z": -0.35
         }
       ]
+    },
+    "school": {
+      "parts": [
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_church_blue.gltf",
+          "tiles": 2,
+          "fill": 0.72,
+          "x": -0.15,
+          "z": -0.15
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/props/flag_blue.gltf",
+          "tiles": 1,
+          "fill": 0.3,
+          "x": 0.7,
+          "z": 0.55
+        },
+        {
+          "file": "kaykit-resource-bits/KayKit_ResourceBits_1.0_FREE/Assets/gltf/Wood_Planks_Stack_Small.gltf",
+          "tiles": 1,
+          "fill": 0.3,
+          "x": 0.7,
+          "z": -0.4
+        }
+      ]
     }
   }
 }

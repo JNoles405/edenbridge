@@ -9,6 +9,7 @@ import { INSPECTOR_MOOD } from "./visitors";
 import { contentmentOf } from "./mood";
 import { chronicle } from "./chronicle";
 import { MAX_VOLUME, neighbourTowns } from "./bridges";
+import { COURSE_COST, COURSE_MS, TRADES, courseBlocker, courseSeats, tradeJobs, type Trade } from "./school";
 
 /**
  * Every player action is a command: (state, args, now) -> result.
@@ -235,6 +236,35 @@ export function cancelResearch(state: GameState, now: number): Result {
     next.resources[r] = r === "coins" ? next.resources[r] + back : Math.max(next.resources[r], Math.min(cap, next.resources[r] + back));
   }
   next.research = { done: next.research!.done };
+  return { ok: true, state: next };
+}
+
+/** Begin a course at the school: pays now; the residents are skilled when it ends. */
+export function startCourse(state: GameState, trade: Trade, now: number): Result {
+  const s = advance(state, now);
+  if (!Object.hasOwn(TRADES, trade)) return { ok: false, error: "No such trade" };
+  const err = courseBlocker(s, trade);
+  if (err) return { ok: false, error: err };
+  if (!canAfford(s.resources, COURSE_COST)) return { ok: false, error: "Not enough resources" };
+  const next = structuredClone(s);
+  pay(next, COURSE_COST);
+  // Never train more than the trade has jobs for.
+  const seats = Math.min(courseSeats(next), tradeJobs(next, trade) - (next.school?.skilled[trade] ?? 0));
+  next.school = { skilled: next.school?.skilled ?? {}, course: { trade, seats, startedAt: now, endsAt: now + COURSE_MS } };
+  return { ok: true, state: next };
+}
+
+/** Stop the course under way. Half its cost comes back. */
+export function cancelCourse(state: GameState, now: number): Result {
+  const s = advance(state, now);
+  if (!s.school?.course) return { ok: false, error: "No course is under way" };
+  const next = structuredClone(s);
+  const cap = analyze(next).storage;
+  for (const [r, v] of Object.entries(COURSE_COST) as [Resource, number][]) {
+    const back = Math.floor(v / 2);
+    next.resources[r] = r === "coins" ? next.resources[r] + back : Math.max(next.resources[r], Math.min(cap, next.resources[r] + back));
+  }
+  next.school = { skilled: next.school!.skilled };
   return { ok: true, state: next };
 }
 

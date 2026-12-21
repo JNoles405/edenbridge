@@ -8,6 +8,7 @@ import { BEAUTY_CAP, BUILDINGS } from "./config";
 import { chronicle } from "./chronicle";
 import { GOALS } from "./goals";
 import { TECH_ORDER } from "./research";
+import { TRADE_ORDER, tradeJobs } from "./school";
 import type { Analysis, GameState } from "./sim";
 
 export interface Title {
@@ -64,6 +65,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "fair", name: "Harvest Home", icon: "🍂", text: "Deliver the autumn harvest fair.", met: (s) => !!s.fair?.delivered },
   { id: "joy", name: "Joyful", icon: "😄", text: "Reach a town mood of 90.", met: (s) => (s.contentment ?? 0) >= 90 },
   { id: "night_owl", name: "Night Owls", icon: "🌙", text: "Run a night shift.", met: (s) => s.buildings.some((b) => b.nightShift) },
+  { id: "skilled", name: "Master Craftsmen", icon: "🎓", text: "Train every job in one trade at the school.", met: (s) => TRADE_ORDER.some((t) => tradeJobs(s, t) > 0 && (s.school?.skilled[t] ?? 0) >= tradeJobs(s, t)) },
   { id: "graduate", name: "Well Taught", icon: "🎯", text: "Finish every guided goal.", met: (s) => (s.goal ?? 0) >= GOALS.length },
 ];
 

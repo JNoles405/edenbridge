@@ -6,7 +6,7 @@ import {
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, breadMult, levelScale, seasonAt, seasonFactor, techBoost, hasTech, TECHS,
   STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, festivalCost, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
   titleOf, upgradeBlocker, upgradeCost, BASIC_RESOURCES, LUXURIES, LUX_BASE, LUX_EACH, isHome, type Analysis, type Building, type BuildingType, type GameState, type Resource,
-  type ResourceBag,
+  type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
 } from "@/game";
 
 export function fmt(n: number) {
@@ -217,8 +217,9 @@ export function BuildMenu({ state, analysis, active, onPick }: {
   );
 }
 
-export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift }: {
+export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onCourse, onCancelCourse }: {
   state: GameState; analysis: Analysis; building: Building; now: number; onTrade?: () => void; onShift?: (on: boolean) => void;
+  onCourse?: (t: Trade) => void; onCancelCourse?: () => void;
   onUpgrade: () => void; onAssign: (count: number) => void; onMove: () => void; onDemolish: () => void; onSettle: () => void; onClose: () => void;
 }) {
   const def = BUILDINGS[building.type];
@@ -395,6 +396,24 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
       )}
 
       {def.workers && <Workers building={building} jobs={rep.jobs} staffed={rep.staffed} striking={!!building.strike} idle={analysis.idle} onAssign={onAssign} />}
+
+      {(() => {
+        const trade = tradeOf(building.type);
+        if (!trade || !rep.active) return null;
+        const share = skillShare(state, trade), skilled = state.school?.skilled[trade] ?? 0;
+        return (
+          <div className="mt-3 flex justify-between rounded-xl bg-white/5 p-3 text-sm">
+            <span>🎓 Skilled in {TRADES[trade].name.toLowerCase()}</span>
+            <span className={`tabular-nums ${share > 0 ? "text-emerald-300" : "text-stone-400"}`}>
+              {skilled} / {tradeJobs(state, trade)} jobs · +{Math.round(SKILL_BONUS * share * 100)}%
+            </span>
+          </div>
+        );
+      })()}
+
+      {building.type === "school" && building.level >= 1 && onCourse && onCancelCourse && (
+        <SchoolCard state={state} now={now} onCourse={onCourse} onCancel={onCancelCourse} />
+      )}
 
       {def.workers && def.produces && onShift && building.level >= 1 && (
         <div className={`mt-3 rounded-xl p-3 text-sm ${building.nightShift ? "bg-indigo-500/20 text-indigo-100" : "bg-white/5"}`}>
@@ -680,5 +699,43 @@ export function MoodPanel({ state, analysis, now, onFestival, onSelect, onClose 
       </div>
       <p className="mt-3 text-xs text-stone-500">Keep cottages fed, give homes gardens and fountains, find work for idle hands, and keep wood in store for winter.</p>
     </aside>
+  );
+}
+
+/** The school's courses: one at a time, each training residents in a trade. */
+function SchoolCard({ state, now, onCourse, onCancel }: { state: GameState; now: number; onCourse: (t: Trade) => void; onCancel: () => void }) {
+  const c = state.school?.course;
+  const seats = courseSeats(state);
+  return (
+    <div className="mt-3 rounded-xl bg-sky-500/10 p-3 text-sm">
+      <div className="flex items-center justify-between">
+        <span className="text-sky-100">🎓 Courses</span>
+        <span className="text-xs text-stone-400">{seats} residents a course · {Math.round(COURSE_MS / 60_000)} min</span>
+      </div>
+      {c && (
+        <div className="mt-2">
+          <div className="flex justify-between text-xs"><span>{TRADES[c.trade].icon} {TRADES[c.trade].name}: {c.seats} learning</span><span className="tabular-nums">{fmtTime((c.endsAt - now) / 1000)}</span></div>
+          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-black/40">
+            <div className="h-full bg-sky-300" style={{ width: `${Math.min(100, ((now - c.startedAt) / (c.endsAt - c.startedAt)) * 100)}%` }} />
+          </div>
+          <button onClick={onCancel} className="mt-1 text-xs text-stone-400 underline hover:text-stone-200">Stop the course (half the cost back)</button>
+        </div>
+      )}
+      <ul className="mt-2 space-y-1">
+        {TRADE_ORDER.map((t) => {
+          const jobs = tradeJobs(state, t), skilled = state.school?.skilled[t] ?? 0;
+          const err = courseBlocker(state, t);
+          return (
+            <li key={t} className="flex items-center justify-between gap-2">
+              <span className="text-stone-200">{TRADES[t].icon} {TRADES[t].name} <span className="text-xs tabular-nums text-stone-400">{skilled}/{jobs}</span></span>
+              <button disabled={!!err || !canAfford(state.resources, COURSE_COST)} title={err ?? undefined} onClick={() => onCourse(t)}
+                className="rounded-lg bg-sky-400/80 px-2 py-0.5 text-xs font-semibold text-slate-950 hover:bg-sky-300 disabled:bg-white/10 disabled:text-stone-500">Teach</button>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="mt-2 flex items-center gap-2 text-xs text-stone-400">Each course costs <Cost cost={COURSE_COST} have={state.resources} /></div>
+      <p className="mt-1 text-xs text-stone-500">A crew whose every job is held by skilled residents works {Math.round(SKILL_BONUS * 100)}% faster.</p>
+    </div>
   );
 }
