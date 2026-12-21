@@ -55,6 +55,7 @@ Play the live build at https://edenbridge-xi.vercel.app (deployed from `main`).
 - 📜 **Neighbour requests** (Trade panel, from Town Hall 2): each neighbour asks for a delivery within a day, for coins and reputation. Deliveries build friendship (♥), and each heart adds 3% to that town's bridge route; a request left to run out costs a heart.
 - ✦ **Fine goods**: workshops that turn inputs into goods make 2% of their output as fine goods (×2 when Careful, ×½ when Rushed, more with trained crews). Sell them to the city for 40 coins each (Trade panel), or send them to Ambergate and Sunreach by caravan.
 - 🧭 **Town paths** (Town Hall 5, once only): Trade (caravans and orders pay 15% more), Craft (upgrades 15% cheaper) or Faith (+6 mood).
+- 🎪 **More life on the map**: the sawmill's saw spins and throws sawdust, a cart rolls out of the mine, gulls wheel over a working fishery, bunting goes up over the Town Hall square during a festival, and snowmen appear by some homes in winter.
 - Esc or right-click leaves build mode.
 
 ## Credits

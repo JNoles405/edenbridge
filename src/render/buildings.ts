@@ -17,6 +17,8 @@ export interface Look {
   active: boolean; // producing right now
   /** The season, for art that changes with it (hop bines are bare in winter). */
   season?: string;
+  /** A festival is on: bunting over the Town Hall square. */
+  festival?: boolean;
 }
 
 /** Light sources a building contributes at night: [x, y, z, radius]. */
@@ -177,6 +179,161 @@ function sails(ctx: Ctx, pin: ReturnType<typeof spritePin>, t: number, id: numbe
   ctx.fill();
 }
 
+/** A circular saw at the front of the sawmill, spinning while it works, throwing sawdust. */
+function sawBlade(ctx: Ctx, x0: number, y1: number, s: number, t: number, on: boolean, id: number) {
+  // A low sawing bench, the blade standing up through it.
+  box(ctx, x0 + s * 0.55, y1 - 0.05, x0 + s * 0.92, y1 + 0.2, 5, "#8a5f3a");
+  const [cx, cy] = P(x0 + s * 0.735, y1 + 0.075, 9);
+  const r = 6, rot = on ? t / 90 : id;
+  ctx.save();
+  ctx.translate(cx, cy);
+  // Seen edge-on along the bench: a narrow upright ellipse.
+  ctx.transform(0.55, -0.28, 0, 1, 0, 0);
+  ctx.fillStyle = "#c9ced6";
+  ctx.strokeStyle = "#5d636d";
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  for (let k = 0; k < 24; k++) {
+    const a = rot + (k * Math.PI) / 12, rr = k % 2 ? r : r + 1.4;
+    ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(80,86,96,0.7)";
+  for (let k = 0; k < 3; k++) {
+    const a = rot * 1 + (k * Math.PI * 2) / 3;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(a) * r * 0.8, Math.sin(a) * r * 0.8);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#4a3220";
+  ctx.beginPath();
+  ctx.arc(0, 0, 1.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  if (!on) return;
+  for (let k = 0; k < 7; k++) {
+    const p = (t / 700 + k / 7) % 1;
+    ctx.fillStyle = `rgba(222,190,130,${0.8 * (1 - p)})`;
+    ctx.fillRect(cx + 3 + p * 14 + Math.sin(k * 3) * 3, cy - 2 - p * 10 + p * p * 18, 2.2, 2.2);
+  }
+}
+
+/** A mine cart rolling out along a short track and back, while the mine works. */
+function mineCart(ctx: Ctx, x0: number, y1: number, s: number, t: number, on: boolean, id: number) {
+  const a = P(x0 + 0.25, y1 + 0.15), b = P(x0 + s - 0.3, y1 + 0.15);
+  ctx.strokeStyle = "#5b4a3a";
+  ctx.lineWidth = 1;
+  for (const off of [-1.6, 1.6]) {
+    ctx.beginPath();
+    ctx.moveTo(a[0], a[1] + off);
+    ctx.lineTo(b[0], b[1] + off);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = "#7a5a3a";
+  for (let k = 0; k <= 6; k++) {
+    const f = k / 6, x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f;
+    ctx.beginPath();
+    ctx.moveTo(x - 1.5, y - 2.4);
+    ctx.lineTo(x + 1.5, y + 2.4);
+    ctx.stroke();
+  }
+  const ph = on ? (t / 4000 + id * 0.37) % 2 : 0.1;
+  const f = ph < 1 ? ph : 2 - ph;
+  const e = f * f * (3 - 2 * f);
+  const x = a[0] + (b[0] - a[0]) * e, y = a[1] + (b[1] - a[1]) * e;
+  ctx.fillStyle = "#6e5640";
+  ctx.beginPath();
+  ctx.moveTo(x - 5, y - 7);
+  ctx.lineTo(x + 5, y - 7);
+  ctx.lineTo(x + 4, y - 1);
+  ctx.lineTo(x - 4, y - 1);
+  ctx.closePath();
+  ctx.fill();
+  // Ore heaped in it on the way out.
+  if (ph < 1) {
+    ctx.fillStyle = "#59606b";
+    ctx.beginPath();
+    ctx.ellipse(x, y - 7, 4, 2, 0, Math.PI, 0);
+    ctx.fill();
+  }
+  ctx.fillStyle = "#2c2c2c";
+  for (const dx of [-2.6, 2.6]) { ctx.beginPath(); ctx.arc(x + dx, y - 0.6, 1.3, 0, Math.PI * 2); ctx.fill(); }
+}
+
+/** Gulls wheeling over the fishery. */
+function gulls(ctx: Ctx, x0: number, y0: number, s: number, t: number, id: number) {
+  const [cx, cy] = P(x0 + s / 2, y0 + s / 2, 80);
+  ctx.strokeStyle = "rgba(250,250,250,0.95)";
+  ctx.lineWidth = 1.1;
+  for (let k = 0; k < 2; k++) {
+    const a = t / (2600 + k * 500) + k * 2.4 + id;
+    const x = cx + Math.cos(a) * (16 + k * 6), y = cy + Math.sin(a) * (6 + k * 2) - k * 6;
+    const flap = Math.sin(t / 140 + k * 2) * 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x - 4, y - flap);
+    ctx.quadraticCurveTo(x - 2, y - 2.5, x, y);
+    ctx.quadraticCurveTo(x + 2, y - 2.5, x + 4, y - flap);
+    ctx.stroke();
+  }
+}
+
+/** Strings of coloured flags across the Town Hall square during a festival. */
+function bunting(ctx: Ctx, x0: number, y0: number, s: number, t: number) {
+  const cols = ["#e0533a", "#f0c23a", "#4aa3df", "#6cc26a", "#d86fb0"];
+  const strings: [number, number, number, number][] = [
+    [x0 - 0.2, y0 + s + 0.1, x0 + s + 0.1, y0 + s + 0.1],
+    [x0 + s + 0.1, y0 - 0.2, x0 + s + 0.1, y0 + s + 0.1],
+  ];
+  for (const [ax, ay, bx, by] of strings) {
+    const a = P(ax, ay, 34), b = P(bx, by, 34);
+    const sag = 9;
+    const at = (f: number): Pt => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f + Math.sin(f * Math.PI) * sag];
+    for (const p of [a, b]) line(ctx, [p[0], p[1] + 34], p, "#5a3c24", 1.4);
+    ctx.strokeStyle = "rgba(60,40,25,0.8)";
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    for (let k = 0; k <= 20; k++) ctx.lineTo(...at(k / 20));
+    ctx.stroke();
+    for (let k = 1; k < 12; k++) {
+      const [x, y] = at(k / 12);
+      const sway = Math.sin(t / 300 + k) * 0.8;
+      ctx.fillStyle = cols[k % cols.length];
+      ctx.beginPath();
+      ctx.moveTo(x - 2.2, y);
+      ctx.lineTo(x + 2.2, y);
+      ctx.lineTo(x + sway, y + 5);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+}
+
+/** A snowman beside a home in winter (some homes, picked by id). */
+function snowman(ctx: Ctx, x0: number, y1: number, id: number) {
+  if (id % 3) return;
+  const [x, y] = P(x0 - 0.05, y1 - 0.35);
+  ctx.fillStyle = "#f7f9fc";
+  ctx.strokeStyle = "rgba(120,140,170,0.6)";
+  ctx.lineWidth = 0.6;
+  for (const [dy, r] of [[-3.5, 4], [-9.5, 3], [-14, 2.2]] as const) {
+    ctx.beginPath();
+    ctx.arc(x, y + dy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#e07a2a";
+  ctx.beginPath();
+  ctx.moveTo(x, y - 14);
+  ctx.lineTo(x + 3.2, y - 13.5);
+  ctx.lineTo(x, y - 13.2);
+  ctx.fill();
+  ctx.fillStyle = "#c0392b";
+  ctx.fillRect(x - 2.6, y - 12.2, 5.2, 1.2);
+}
+
 function drawSpriteBuilding(ctx: Ctx, b: Building, L: Look): Light[] | null {
   const key = spriteKey(b);
   if (!key || !hasSprite(key)) return null;
@@ -190,6 +347,11 @@ function drawSpriteBuilding(ctx: Ctx, b: Building, L: Look): Light[] | null {
   castShadow(ctx, x0 + inset, y0 + inset, x1 - inset, y1 - inset, spriteHeight(key) * 0.75 * look.scale, L.sun);
   drawSprite(ctx, key, x0 + s / 2, y0 + s / 2, look.scale);
   if (b.type === "bakery") sails(ctx, spritePin(key, x0 + s / 2, y0 + s / 2, look.scale), L.active ? L.t : 0, b.id);
+  if (b.type === "sawmill") sawBlade(ctx, x0, y1, s, L.t, L.active, b.id);
+  if (b.type === "mine") mineCart(ctx, x0, y1, s, L.t, L.active, b.id);
+  if (b.type === "fishery" && L.active) gulls(ctx, x0, y0, s, L.t, b.id);
+  if (b.type === "townhall" && L.festival) bunting(ctx, x0, y0, s, L.t);
+  if ((b.type === "house" || b.type === "townhouse") && L.season === "winter") snowman(ctx, x0, y1, b.id);
   if (look.flags) pennants(ctx, b, spriteHeight(key) * look.scale, look, L.t);
   if (b.type === "townhall") braziers(ctx, x0, y1, L.t, lights);
   if ((b.type === "house" || b.type === "townhouse" || b.type === "smithy") && L.active) smoke(ctx, P(x0 + 1.15, y0 + 0.7, 70), L.t + b.id * 700);

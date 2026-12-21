@@ -213,6 +213,10 @@ Native `<select>` options get a dark background in globals.css (`color-scheme: d
 - Trade multiplies `payMult` (research.ts), so orders and caravan prices both follow. Craft goes through `pathCost(state, upgradeCost(...))` in `upgradeBlocker`, `upgrade` and the Inspector's next-level cost; it applies to upgrades only, not to placing a new building. Faith is a mood factor.
 - Server spec arg kind `path`.
 
+### Drawn animations on sprite buildings (render/buildings.ts)
+
+Besides the windmill sails, `drawSpriteBuilding` draws: `sawBlade` (bench + upright blade at the front edge; spins and throws sawdust while active), `mineCart` (a track along the front edge and a cart that eases out full and back empty, 8 s round trip, while active), `gulls` (over an active fishery), `bunting` (two flag strings at the Town Hall when `Look.festival`, set by the renderer from `festivalUntil`), `snowman` (every third home by id, in winter). They are placed from the footprint, not from baked pins.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -335,6 +339,8 @@ Eight dilemmas with two choices each, shown as a card on the left.
 ### Fine goods
 
 ### Town paths
+
+### Sawmill blade, mine cart, fishery gulls, festival bunting, winter snowmen
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -533,6 +539,11 @@ Also: the daily-gift test assumed nothing else changes reputation over a simulat
 
 - 1 test (refused below Town Hall 5; trade ×1.15 pay; can't choose twice; craft cost rounded to 5 and charged by `upgrade`; faith +6 mood factor and chronicle); 142 in total.
 - Browser on a copy of the user's save raised to Town Hall 5: the card shows the three paths; Craft (with the confirm accepted) closes it and toasts. Save restored (Town Hall 4, no path).
+
+### Map animations, verified
+
+- Browser (user's save): the sawmill bench and blade draw at the front; two canvas grabs 120 ms apart over it differ in 800 bytes (spinning). On a copy set to winter with a festival on: bunting across the Town Hall square and snowmen by homes; the mine track and cart draw. Save restored afterwards.
+- Not seen: the cart moving and the gulls — the test mine and fishery were not on rock or water, so they were idle.
 
 ## 9. Outstanding
 
