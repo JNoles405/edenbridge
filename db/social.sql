@@ -12,6 +12,8 @@ create table if not exists profiles (
   updated_at timestamptz not null default now()
 );
 create index if not exists profiles_recent on profiles (updated_at desc);
+-- The town crest (src/game/crest.ts), a six-character code. Added after launch, so added this way.
+alter table profiles add column if not exists crest text;
 create index if not exists profiles_guild on profiles (guild_id);
 
 create table if not exists helps (

@@ -9,7 +9,7 @@
 // a day, an invite rewarded once.
 
 import { AUCTION_MS, MAX_OPEN_LOTS, PLEA_MS, RELIEF_MAX, WAR_PRIZES, lotProblem, nextBid, weekOf, type AuctionLot, type DistressKind } from "../game";
-import { BUILDINGS, GIFT_MAX, GUILD_MAX_LEVEL, GUILD_PROJECT_GOAL, MAX_OFFER, projectValue, RESOURCES, GUILD_MAX_MEMBERS, HELPS_PER_DAY, analyze, offerProblem, titleOf, DAY_MS, type GameState, type MarketOffer, type Resource } from "../game";
+import { parseCrest, BUILDINGS, GIFT_MAX, GUILD_MAX_LEVEL, GUILD_PROJECT_GOAL, MAX_OFFER, projectValue, RESOURCES, GUILD_MAX_MEMBERS, HELPS_PER_DAY, analyze, offerProblem, titleOf, DAY_MS, type GameState, type MarketOffer, type Resource } from "../game";
 import type { CityStore, Sql } from "./cities";
 
 export interface Profile {
@@ -20,6 +20,8 @@ export interface Profile {
   townhall: number;
   guildId: number | null;
   updatedAt: number;
+  /** The town crest's code (game/crest.ts), checked; null for a town that never designed one. */
+  crest?: string | null;
 }
 
 export interface Guild { id: number; name: string; tag: string; createdBy: string; createdAt: number; level: number; progress: number }
@@ -110,6 +112,7 @@ export function profileOf(owner: string, s: GameState, name: string | null, now:
   return {
     owner, name: (name ?? s.name ?? "").trim().slice(0, 32) || `Edenbridge ${owner.slice(-4)}`, title: titleOf(s).name,
     residents: a.residents, townhall: a.townhallLevel, guildId: s.guild?.id ?? null, updatedAt: now,
+    crest: parseCrest(s.crest) ? s.crest! : null,
   };
 }
 
@@ -505,6 +508,7 @@ export function sqlSocialStore(sql: Sql): SocialStore {
   const profile = (r: Record<string, unknown>): Profile => ({
     owner: r.owner_id as string, name: r.name as string, title: r.title as string, residents: Number(r.residents),
     townhall: Number(r.townhall), guildId: r.guild_id == null ? null : Number(r.guild_id), updatedAt: ts(r.updated_at),
+    crest: parseCrest(r.crest) ? (r.crest as string) : null,
   });
   const offer = (r: Record<string, unknown>): StoredOffer => ({
     id: Number(r.id), seller: r.seller as string, give: r.give as Resource, giveAmount: Number(r.give_amount), want: r.want as Resource,
@@ -521,10 +525,10 @@ export function sqlSocialStore(sql: Sql): SocialStore {
   const plea = (r: Record<string, unknown>): Plea => ({ owner: r.owner_id as string, kind: r.kind as DistressKind, at: ts(r.at), until: ts(r.until) });
   return {
     async putProfile(p) {
-      await sql`insert into profiles (owner_id, name, title, residents, townhall, guild_id, updated_at)
-                values (${p.owner}, ${p.name}, ${p.title}, ${p.residents}, ${p.townhall}, ${p.guildId}, ${iso(p.updatedAt)})
+      await sql`insert into profiles (owner_id, name, title, residents, townhall, guild_id, updated_at, crest)
+                values (${p.owner}, ${p.name}, ${p.title}, ${p.residents}, ${p.townhall}, ${p.guildId}, ${iso(p.updatedAt)}, ${p.crest ?? null})
                 on conflict (owner_id) do update set name = excluded.name, title = excluded.title, residents = excluded.residents,
-                  townhall = excluded.townhall, guild_id = excluded.guild_id, updated_at = excluded.updated_at`;
+                  townhall = excluded.townhall, guild_id = excluded.guild_id, updated_at = excluded.updated_at, crest = excluded.crest`;
     },
     async profile(o) { const r = await sql`select * from profiles where owner_id = ${o}`; return r.length ? profile(r[0]) : null; },
     async towns(except, limit) { return (await sql`select * from profiles where owner_id <> ${except} order by updated_at desc limit ${limit}`).map(profile); },

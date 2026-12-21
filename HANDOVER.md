@@ -443,6 +443,9 @@ Game.tsx's `apply` takes a Result, not a function.
 
 - **Timelapse (`game/timelapse.ts`, photo mode)**: `townAtStep(s, n)` is the town with only its first `n` buildings by id (ids only ever grow, so id order is build order). Game.tsx keeps `lapse` (buildings shown, or null). A timeout steps it by `timelapseStep` (about 60 frames, 110 ms each), then holds the full town for 1.5 s. The partial state and its `analyze()` go only into `frame.current` for the renderer. They never reach `setState`, so the save is untouched. Buildings pop in through the renderer's existing new-building animation.
 
+- **Town crest (`game/crest.ts`, `render/crest.ts`, `components/crest.tsx`)**: a crest is six base-36 digits (shape, field, second tincture, division, charge, charge tincture) in `state.crest`. `parseCrest` rejects anything else; `crestOf` falls back to `defaultCrest(seed)`, so every town has one. There is one canvas drawer (`drawCrest`) used by the top-bar badge, the designer preview (`CrestBadge` is a small canvas), guild member lists and the world map, so a crest looks the same everywhere. The charge is an emoji on a roundel of its tincture, so it reads on any field. **Server**: `profileOf` puts `crest` on the public profile only if `parseCrest` accepts it, and the SQL row mapper checks it again on read, so another player's bad code never reaches the page. `db/social.sql` adds the column with `alter table profiles add column if not exists crest text` (re-run it on Neon). `OtherTown.crest` goes into `worldPlaces`.
+- On the world map, crests are drawn **after** the labels, at each town's upper right. Drawn above the town, before the labels, a neighbour's label covered the home crest completely.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -668,6 +671,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Timelapse.** Photo mode has "▶ Timelapse", which replays the town being built, building by building in the order they went up.
 
+- **Town crest designer.** Menu → 🛡️ Town crest: choose a shield shape, colours, a division and a charge. The crest shows by the town's name, on the world map and in guild lists, and every town starts with one from its seed.
+
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
 - **Clerk without keys makes its own.** In development, @clerk/nextjs "keyless" mode creates temporary keys and an unclaimed app. That is an account nobody asked for, so `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=1` is set in next.config.ts, and the provider, proxy and hooks mount only with real keys. Do not run `npx clerk init` for the same reason.
@@ -803,6 +808,8 @@ Dispatching `pointermove` at the canvas from a script did not show the ghost; a 
 - **Pixel-counting a colour on the map fails in winter.** The season grade washes every colour, so an exact match (±18) found 0 lantern pixels even once they were drawn. Use ±40, or better, a unit test with a recording canvas (`render/midwinter.test.ts`). In this case the zero was also real: the lanterns were on the sprite path only (see section 5).
 
 - **Switching the whole `state` replays old events.** The announcement effects compare against what they last saw, so a different town looks like a burst of new raids, honours and so on. In the first browser run, returning from a challenge town toasted "Bandits raided the stores and took 72,767 goods" from the owner's raid of two hours before. Fixed by resetting the refs on a town-key change (see Architecture). Any new "seen" ref must be added to that block.
+
+- **World-map crest hidden by a neighbour's label.** Measured, not guessed: recording `fillText` showed the 🌾 charge drawn at (511, 319) and "Thornhill" at (489, 318), with the label painted later. Pixel counts around the charge went from 0 gold and 0 green to 73 and 41 once crests were drawn last, to one side. Also, an open world map keeps running its old code after a hot reload: reload the page and reopen the map before measuring.
 
 ## 8. How things are verified
 
@@ -1136,6 +1143,9 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Dev pane, with the owner's save backed up and writes blocked: the menu showed "🏁 Weekly challenge town"; the challenge town opened ("Challenge, week 51", 3,100 coins, goal "Put up 20 buildings", 0 / 20, clock running, ends in 148h); after the fix, no achievement toast; "Back to my town" showed "Home again" with no raid toast. The save was then restored and checked: 36 buildings, Midwinter gift unopened, no challenge marker, no backup, not patched.
 
 - `game/timelapse.test.ts` (1): the first buildings come out in id order even when the array is reversed; at least one is always shown; past the end, all are shown; the input is not changed. In the dev pane, on the owner's town: 13 of 36 showed only the Town Hall and starter roads, and 31 of 36 showed the cottages and farm. Photo mode was closed afterwards.
+
+- `game/crest.test.ts` (4): codes round-trip; empty, short, long, out-of-range, non-string and HTML-ish codes are refused; seed crests for 49 seeds are valid, with the second colour and charge colour differing from the field and a charge always present; `setCrest` sets a crest without changing the input; a junk code falls back to the seed crest; `profileOf` keeps a valid code and nulls an invalid one; `worldPlaces` carries the home crest and a valid player crest, and drops an invalid one.
+- Dev pane (1280×800), owner's town: the 30-pixel badge by the name has 140 gold and 112 red pixels; the designer shows the seed crest (gold and red per bend, 🌾 on green), and the preview changed to banner, quarterly and lion (then Cancel, not saved); the world map crest was measured as above. Not checked: guild member lists (need accounts) and the SQL column on Neon.
 
 ## 9. Outstanding
 

@@ -47,6 +47,7 @@ export * from "./story";
 export * from "./heirlooms";
 export * from "./challenge";
 export * from "./timelapse";
+export * from "./crest";
 export * from "./world";
 export * from "./pace";
 export * from "./dilemmas";

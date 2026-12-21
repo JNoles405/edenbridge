@@ -7,8 +7,9 @@
 // crowd together at a low zoom they merge into numbered clusters, and a search
 // box finds any town by name.
 
+import { drawCrest } from "@/render/crest";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { WORLD_SIZE, biomeAt, caravanPositions, worldHeight, worldPlaces, type Biome, type GameState, type OtherTown, type Place } from "@/game";
+import { parseCrest, WORLD_SIZE, biomeAt, caravanPositions, worldHeight, worldPlaces, type Biome, type GameState, type OtherTown, type Place } from "@/game";
 
 const BASE_PX = 800; // overview image size; 5 world units a pixel
 const TILE = 64; // detail tile size in world units
@@ -435,6 +436,13 @@ export function WorldMap({ state, townhall, now, others, me, onPlace, onClose }:
         if (!("cluster" in d) && (v.scale > 0.9 || d.p.kind === "home"))
           label(ctx, `${d.p.name}${d.p.locked ? " 🔒" : ""}`, d.x, d.y + size * 0.45 + 8,
             d.p.kind === "home" ? "#fde68a" : d.p.kind === "player" ? "#bae6fd" : d.p.locked ? "#a8a29e" : "#fef3c7");
+      // Crests last of all, at each town's upper right, so no label covers them.
+      for (const d of out) {
+        if ("cluster" in d) continue;
+        const crest = parseCrest(d.p.crest);
+        const k = d.p.kind === "home" ? 1.2 : 1;
+        if (crest && (v.scale > 0.6 || d.p.kind === "home")) drawCrest(ctx, crest, d.x + size * 0.55 * k, d.y - size * 0.45 * k, Math.max(16, size * 0.5 * k));
+      }
       drawn.current = out;
     };
     raf = requestAnimationFrame(frame);

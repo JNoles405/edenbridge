@@ -1,8 +1,9 @@
 "use client";
 
+import { CrestDesigner } from "./crest";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, buySmuggled, gazetteYears, townAtStep, timelapseStep, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
+  BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
@@ -160,6 +161,7 @@ export default function Game() {
   const [photoPhase, setPhotoPhase] = useState<number | null>(null);
   /** Photo mode's timelapse: how many buildings are shown so far, or null when it is not playing (timelapse.ts). */
   const [lapse, setLapse] = useState<number | null>(null);
+  const [crestOpen, setCrestOpen] = useState(false);
   useEffect(() => {
     // The renderer reads window.edenPhase (daylight.ts) to pin the time of day.
     const w = window as { edenPhase?: number };
@@ -991,6 +993,8 @@ export default function Game() {
               onClick={() => { setDaughter(true); setMenuOpen(false); }}>🌱 Found a daughter town</button>
           )}
           <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
+            onClick={() => { setCrestOpen(true); setMenuOpen(false); }}>🛡️ Town crest</button>
+          <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
             onClick={() => { toggleLeft("chronicle"); setMenuOpen(false); }}>📖 Town chronicle</button>
           <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
             onClick={() => { toggleLeft("honours"); setMenuOpen(false); }}>🏅 Honours</button>
@@ -1033,6 +1037,10 @@ export default function Game() {
       {settingsOpen && state && <SettingsPanel onRename={(n) => { if (apply(renameTown(state, n, Date.now()))) flash(`🏷️ The town is now called ${n.trim()}`, true); }} state={state} flash={flash} onLoad={(s) => { setSelectedId(null); setState(s); }} prefs={prefs} onPrefs={(p) => { setPrefs(p); savePrefs(p); }} onClose={() => { setSettingsOpen(false); setAudio(sound.settings); }} />}
 
       <FirstHint id={worldOpen ? "world" : left ?? (selected && mode.kind === "none" && BUILDINGS[selected.type].workers ? "inspect" : null)} />
+      {crestOpen && state && (
+        <CrestDesigner crest={crestOf(state)} townName={state.name ?? "Edenbridge"} onCancel={() => setCrestOpen(false)}
+          onSave={(c) => { if (apply(setCrest(state, c))) { sound.play("fanfare"); flash("🛡️ The new banner is raised", true); setCrestOpen(false); } }} />
+      )}
       {daughter && state && (
         <DaughterTownDialog state={state} onCancel={() => setDaughter(false)} onDownload={() => downloadSave(state)}
           onFound={(name, heirloom) => {

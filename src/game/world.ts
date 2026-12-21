@@ -7,6 +7,7 @@
 // land from its account id (or, signed out, its save's seed); the game's own
 // places (neighbours, markets) sit around the player's town, also on land.
 
+import { crestCode, crestOf, parseCrest } from "./crest";
 import { neighbourTowns } from "./bridges";
 import { MARKETS, marketById } from "./caravans";
 import { roll } from "./fire";
@@ -29,6 +30,8 @@ export interface Place {
   linked?: boolean;
   /** For players: how big their town is (drawn bigger). */
   residents?: number;
+  /** The home town's and players' crests (crest.ts code). */
+  crest?: string;
 }
 
 export interface OtherTown {
@@ -36,6 +39,8 @@ export interface OtherTown {
   name: string;
   title: string;
   residents: number;
+  /** Their crest's code (crest.ts), if any. */
+  crest?: string | null;
 }
 
 /** World units per hour of caravan travel. */
@@ -139,7 +144,7 @@ export const homeSpot = (s: GameState, me: string | null) => worldSpot(me ?? `se
 /** Every place on the map, the player's town first, in world coordinates. `me` is the account id when signed in. */
 export function worldPlaces(s: GameState, townhall: number, others: OtherTown[] = [], me: string | null = null): Place[] {
   const [hx, hy] = homeSpot(s, me);
-  const out: Place[] = [{ key: "home", kind: "home", id: 0, name: s.name ?? "Your town", icon: "🏰", x: hx, y: hy, note: `${s.buildings.length} buildings` }];
+  const out: Place[] = [{ key: "home", kind: "home", id: 0, name: s.name ?? "Your town", icon: "🏰", x: hx, y: hy, note: `${s.buildings.length} buildings`, crest: crestCode(crestOf(s)) }];
   const spin = roll(s.seed, 0, 79) * Math.PI * 2;
   neighbourTowns(s.seed).forEach((nb, i) => {
     const a = spin + (i * Math.PI * 2) / 3 + 0.4;
@@ -158,7 +163,7 @@ export function worldPlaces(s: GameState, townhall: number, others: OtherTown[] 
   });
   for (const o of others) {
     const [x, y] = worldSpot(o.owner);
-    out.push({ key: `pl${o.owner}`, kind: "player", id: o.owner, name: o.name, icon: "🏡", x, y, note: `${o.title} · ${o.residents} residents`, residents: o.residents });
+    out.push({ key: `pl${o.owner}`, kind: "player", id: o.owner, name: o.name, icon: "🏡", x, y, note: `${o.title} · ${o.residents} residents`, residents: o.residents, ...(parseCrest(o.crest) ? { crest: o.crest! } : {}) });
   }
   return out;
 }

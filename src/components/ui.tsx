@@ -1,8 +1,9 @@
 "use client";
 
+import { CrestBadge } from "./crest";
 import { useState } from "react";
 import {
-  nameProblem, NAME_MAX, LEGACY_CAP, LEGACY_COINS, LEGACY_OUTPUT, HEIRLOOMS, heirloomChoices, heirloomsOf, type HeirloomId,
+  nameProblem, NAME_MAX, LEGACY_CAP, LEGACY_COINS, LEGACY_OUTPUT, crestOf, HEIRLOOMS, heirloomChoices, heirloomsOf, type HeirloomId,
   pathCost, PATHS,
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildSeconds, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoost, hasTech, TECHS,
@@ -65,9 +66,12 @@ export function TopBar({ state, analysis, rates, onMenu, ordersOpen, onOrders, m
   const tone = analysis.idle > 0 ? "bg-amber-400/20 text-amber-100" : vacancies > 0 ? "bg-rose-500/20 text-rose-200" : "bg-white/5 text-stone-200";
   return (
     <header className="pointer-events-auto flex flex-wrap items-center gap-1.5 rounded-2xl border border-white/10 bg-slate-950/70 px-2 py-1.5 shadow-2xl backdrop-blur-md sm:gap-2 sm:px-3 sm:py-2">
-      <button onClick={onMenu} className="mr-1 flex flex-col items-start leading-none sm:mr-2">
-        <span className="max-w-[9rem] truncate font-display text-base tracking-wide text-amber-200 hover:text-amber-100 sm:max-w-none sm:text-xl">{state.name ?? "Edenbridge"}</span>
-        <span className="mt-0.5 text-[10px] uppercase tracking-widest text-amber-200/60">{titleOf(state).name}</span>
+      <button onClick={onMenu} className="mr-1 flex items-center gap-1.5 leading-none sm:mr-2">
+        <CrestBadge crest={crestOf(state)} size={30} className="hidden sm:inline-block" />
+        <span className="flex flex-col items-start">
+          <span className="max-w-[9rem] truncate font-display text-base tracking-wide text-amber-200 hover:text-amber-100 sm:max-w-none sm:text-xl">{state.name ?? "Edenbridge"}</span>
+          <span className="mt-0.5 text-[10px] uppercase tracking-widest text-amber-200/60">{titleOf(state).name}</span>
+        </span>
       </button>
       {RESOURCES.filter((r) => BASIC_RESOURCES.includes(r) || state.resources[r] >= 1 || Math.abs(rates[r]) > 0.01).map((r) => {
         const v = state.resources[r];

@@ -184,6 +184,8 @@ export interface GameState {
   story?: import("./story").Story;
   /** Set only on a weekly challenge town (challenge.ts), which saves under its own key. */
   challenge?: import("./challenge").Challenge;
+  /** The town crest's six-character code (crest.ts); a crest from the seed when unset. */
+  crest?: string;
   councilXp?: Partial<Record<import("./council").Councillor, number>>;
   /** This year's Midwinter festival: gifts opened and feasts sent (see midwinter.ts). */
   midwinter?: import("./midwinter").Midwinter;

@@ -5,6 +5,7 @@
 // (cloud saves on). The server keeps the shared record (src/server/social.ts);
 // what a city gains or pays is applied here with the game's own commands.
 
+import { CrestBadge } from "./crest";
 import { useAuth } from "@clerk/nextjs";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -281,7 +282,7 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
                   </div>
                 </div>
               )}
-              {members.map((m) => <div key={m.owner} className="text-xs text-stone-300">{m.name} · {m.title}</div>)}
+              {members.map((m) => <div key={m.owner} className="flex items-center gap-1.5 text-xs text-stone-300"><CrestBadge crest={m.crest} size={18} />{m.name} · {m.title}</div>)}
               <button onClick={() => guildDo({ action: "leaveGuild" })} className="w-full rounded-xl bg-rose-500/20 py-1.5 text-xs text-rose-200 hover:bg-rose-500/30">Leave the guild</button>
             </>
           ) : (
