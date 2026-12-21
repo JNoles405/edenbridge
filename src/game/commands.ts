@@ -59,6 +59,7 @@ export function upgradeBlocker(state: GameState, id: number): string | null {
   if (!b) return "No such building";
   const def = BUILDINGS[b.type];
   if (b.construction) return "Already under construction";
+  if (b.fire) return "Wait until the fire is out";
   if (b.level >= def.maxLevel) return "Max level";
   const th = state.buildings.find((x) => x.type === "townhall")!;
   if (b.type !== "townhall" && b.level >= th.level) return `Town Hall must reach level ${b.level + 1}`;

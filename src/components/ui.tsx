@@ -2,7 +2,7 @@
 
 import {
   BUILDINGS, BUILD_ORDER, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildSeconds, canAfford,
-  FIREWOOD_PER_HOUSE, SEASONS, SEASON_META, breadMult, levelScale, seasonAt, seasonOutput,
+  FIRE_RISK, FIREWOOD_PER_HOUSE, SEASONS, wellCovers, SEASON_META, breadMult, levelScale, seasonAt, seasonOutput,
   STRIKE_BELOW, contentmentOf, festivalCost, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
   upgradeBlocker, upgradeCost, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag,
@@ -51,6 +51,7 @@ export function TopBar({ state, analysis, rates, onMenu, ordersOpen, onOrders, m
 }) {
   const mood = contentmentOf(state);
   const strikes = state.buildings.filter((b) => b.strike).length;
+  const fires = state.buildings.filter((b) => b.fire).length;
   const ready = (state.orders ?? []).filter((o) => o.order && canAfford(state.resources, o.order.wants)).length;
   const vacancies = analysis.workersNeeded - Math.round(analysis.workforce * analysis.workersNeeded);
   const tone = analysis.idle > 0 ? "bg-amber-400/20 text-amber-100" : vacancies > 0 ? "bg-rose-500/20 text-rose-200" : "bg-white/5 text-stone-200";
@@ -87,6 +88,7 @@ export function TopBar({ state, analysis, rates, onMenu, ordersOpen, onOrders, m
           className={`relative rounded-xl px-2 py-1 text-sm tabular-nums transition ${moodOpen ? "ring-1 ring-amber-300/60" : ""} ${moodTone(mood)}`}>
           {moodFace(mood)} {Math.round(mood)}
           {strikes > 0 && <span className="ml-1 text-xs">· ✊{strikes}</span>}
+          {fires > 0 && <span className="ml-1 text-xs">· 🔥{fires}</span>}
         </button>
         <div title={`${analysis.residents} residents · ${analysis.idle} idle · ${vacancies} empty jobs. Select a workplace to assign workers.`}
           className={`rounded-xl px-2 py-1 text-sm tabular-nums ${tone}`}>
@@ -184,6 +186,19 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
         </div>
       )}
 
+      {building.fire && (
+        <div className={`mt-3 rounded-xl p-3 text-sm ${building.fire.doused ? "bg-sky-500/15 text-sky-100" : "bg-orange-500/20 text-orange-100"}`}>
+          <div className="font-semibold">🔥 On fire · out in {fmtTime((building.fire.endsAt - now) / 1000)}</div>
+          <p className="mt-1 opacity-80">
+            {building.fire.doused
+              ? "A well is in reach, so the fire is being put out. No harm done."
+              : building.level > 1
+                ? "No well in reach: when it burns out, it drops a level. Fires can spread to neighbours."
+                : "No well in reach. At level 1 it loses nothing, but it makes nothing while it burns, and fire can spread."}
+          </p>
+        </div>
+      )}
+
       {building.strike && (
         <div className="mt-3 rounded-xl bg-rose-500/15 p-3 text-sm text-rose-100">
           <div className="font-semibold">✊ On strike for {fmtTime((now - building.strike.since) / 1000)}</div>
@@ -195,7 +210,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
         </div>
       )}
 
-      {(flows.length > 0 || def.likes || building.type === "house") && (
+      {(flows.length > 0 || def.likes || building.type === "house" || FIRE_RISK[building.type]) && (
         <div className="mt-3 space-y-1.5 rounded-xl bg-white/5 p-3 text-sm">
           {flows.map(({ r, v }) => (
             <div key={r + v} className="flex justify-between">
@@ -212,6 +227,11 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
             <div className="flex justify-between text-stone-400">
               <span>{SEASON_META[season.season].icon} {SEASON_META[season.season].label}</span>
               <span className={`tabular-nums ${sk > 1 ? "text-emerald-300" : "text-rose-300"}`}>{sk === 0 ? "fields lie fallow" : `×${sk.toFixed(1)}`}</span>
+            </div>
+          )}
+          {FIRE_RISK[building.type] && rep.active && (
+            <div className="flex justify-between text-stone-400">
+              <span>Fire</span><span className={wellCovers(state, building) ? "text-sky-300" : "text-stone-400"}>{wellCovers(state, building) ? "a well is in reach" : "no well in reach"}</span>
             </div>
           )}
           {def.likes && (

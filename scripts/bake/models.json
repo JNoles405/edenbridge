@@ -331,6 +331,11 @@
       "file": "kaykit-resource-bits/KayKit_ResourceBits_1.0_FREE/Assets/gltf/Textiles_B.gltf",
       "tiles": 1,
       "fill": 0.15
+    },
+    "well": {
+      "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_well_blue.gltf",
+      "tiles": 1,
+      "fill": 0.82
     }
   }
 }

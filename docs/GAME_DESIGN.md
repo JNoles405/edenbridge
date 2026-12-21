@@ -60,9 +60,9 @@ Why it fits: the existing chains get a yearly rhythm (Frostpunk's pressure, but 
 
 New pieces it needs: a season clock in the engine; firewood; Well, Herbalist and Woodshed buildings; fire and sickness rules; snow, autumn leaves and blossom on the map. Suggested order: the season clock with farm and winter effects first (small, testable), then firewood and cold, then fire, then sickness.
 
-**Built (2026-12-20):** the season clock (2 hours a season, the owner's choice; every city starts in spring), farm and woodcutter multipliers, winter bread ×1.3 and firewood (4 wood an hour per level-1 cottage, taken before any sawmill) with a Cold factor of up to −30, summer heat of up to −10 (homes with 25+ harmony are shaded), spring air +5, and the seasonal look of the map. Not built: floods, fire and wells, sickness and the herbalist, the woodshed, the harvest fair.
+**Built (2026-12-20):** the season clock (2 hours a season, the owner's choice; every city starts in spring), farm and woodcutter multipliers, winter bread ×1.3 and firewood (4 wood an hour per level-1 cottage, taken before any sawmill) with a Cold factor of up to −30, summer heat of up to −10 (homes with 25+ harmony are shaded), spring air +5, and the seasonal look of the map. **Fire (2026-12-21):** the owner chose damage over destruction. In summer, every 10 minutes each wooden building may catch fire (0.6% a tick; bakeries ×2, sawmills ×1.5; up to ×2 more when crowded by neighbours within one tile). An unchecked fire burns 30 minutes, makes the building idle, may spread to each neighbour (25% a tick), and costs a level when it burns out (never below 1). A Well (1×1, 50 coins and 20 stone) puts out fires within 3 tiles in 5 minutes with no damage. Not built: floods, sickness and the herbalist, the woodshed, the harvest fair.
 
-Still open for the owner: whether fire may destroy a building outright or only damage it (destruction is dramatic but harsh in a game the player leaves running); whether winter should be harsh enough to cause strikes on its own.
+Still open for the owner: whether winter should be harsh enough to cause strikes on its own.
 
 ## More ideas to raise the fun
 

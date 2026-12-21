@@ -88,7 +88,7 @@ export function spriteKey(b: Pick<Building, "id" | "type">): string | null {
   switch (b.type) {
     case "house": return hash(b.id, 17) > 0.5 ? "house_b" : "house_a";
     case "townhall": case "woodcutter": case "quarry": case "bakery":
-    case "sawmill": case "warehouse": case "fountain": return b.type;
+    case "sawmill": case "warehouse": case "fountain": case "well": return b.type;
     default: return null;
   }
 }
@@ -333,6 +333,14 @@ export function drawBuilding(ctx: Ctx, b: Building, L: Look): Light[] {
       ctx.fill();
       break;
     }
+    case "well": {
+      // Code-drawn stand-in until the baked sprite loads: a stone ring and a little roof.
+      box(ctx, x0 + 0.22, y0 + 0.22, x1 - 0.22, y1 - 0.22, 8, "#9aa0a8", 0, "#3d7fb0");
+      box(ctx, x0 + 0.3, y0 + 0.3, x0 + 0.38, y0 + 0.38, 24, "#6b4a2b");
+      box(ctx, x1 - 0.38, y1 - 0.38, x1 - 0.3, y1 - 0.3, 24, "#6b4a2b");
+      pyramid(ctx, x0 + 0.15, y0 + 0.15, x1 - 0.15, y1 - 0.15, 24, 10, "#3f6fa8");
+      break;
+    }
     case "fountain": {
       poly(ctx, tileDiamond(x0, y0, s, 0.04), "#d8d0c0");
       poly(ctx, tileDiamond(x0, y0, s, 0.2), "#cfc6b4");
@@ -458,5 +466,41 @@ export function strikeSign(ctx: Ctx, [x, y]: Pt, t: number) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText("STRIKE", 0, -31);
+  ctx.restore();
+}
+
+/**
+ * Flames over a burning building, with smoke; a doused fire (a well in reach)
+ * is small and gives off steam instead. `pts` are the flame bases in screen pixels.
+ */
+export function fireFx(ctx: Ctx, pts: Pt[], t: number, doused: boolean, seed: number) {
+  const k = doused ? 0.55 : 1.4;
+  // Smoke (or steam) first, behind the flames.
+  for (let i = 0; i < 8; i++) {
+    const p = ((t / (doused ? 1600 : 2400)) + i / 8 + seed) % 1;
+    const [bx, by] = pts[i % pts.length];
+    const r = (5 + p * 16) * k;
+    ctx.fillStyle = doused ? `rgba(235,240,245,${0.55 * (1 - p)})` : `rgba(40,36,34,${0.62 * (1 - p)})`;
+    ctx.beginPath();
+    ctx.arc(bx + Math.sin(p * 5 + i) * 6 + p * 14, by - 18 - p * 60 * k, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  pts.forEach(([bx, by], i) => {
+    const f = 0.75 + 0.25 * Math.sin(t / 90 + i * 2.1 + seed * 7) + 0.1 * Math.sin(t / 37 + i);
+    const h = (26 + (i % 3) * 7) * f * k, w = (8 + (i % 2) * 3) * k;
+    const g = ctx.createRadialGradient(bx, by - h * 0.25, 1, bx, by - h * 0.35, h * 0.75);
+    g.addColorStop(0, "rgba(255,245,180,0.95)");
+    g.addColorStop(0.35, "rgba(255,170,50,0.85)");
+    g.addColorStop(1, "rgba(220,60,20,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(bx - w, by);
+    ctx.quadraticCurveTo(bx - w * 0.9, by - h * 0.55, bx + Math.sin(t / 120 + i) * 3, by - h);
+    ctx.quadraticCurveTo(bx + w * 0.9, by - h * 0.55, bx + w, by);
+    ctx.closePath();
+    ctx.fill();
+  });
   ctx.restore();
 }

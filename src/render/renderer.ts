@@ -7,7 +7,7 @@
 import { BUILDINGS, MAP_SIZE, seasonAt, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
 import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
-import { drawBuilding, drawLamp, drawRoad, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
+import { drawBuilding, drawLamp, drawRoad, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
 import { daylight, multiplyColor } from "./daylight";
 import { drawSeasonFall, drawSeasonGround, seasonGrade, setScene } from "./seasonArt";
 import { P, TH, TW, hash, poly, tileDiamond, type Ctx } from "./draw";
@@ -146,11 +146,13 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   if (sel) {
     const def = BUILDINGS[sel.type];
     if (def.harmonyRadius) ring(sel.x, sel.y, def.size, def.harmonyRadius, "rgba(255,170,220,0.16)", "rgba(255,170,220,0.7)");
+    if (def.douses) ring(sel.x, sel.y, def.size, def.douses, "rgba(80,160,255,0.24)", "rgba(150,205,255,0.95)");
     if (def.likes) ring(sel.x, sel.y, def.size, 2, "rgba(140,220,255,0.12)", "rgba(140,220,255,0.6)");
   }
   if (f.ghost) {
     const def = BUILDINGS[f.ghost.type], s = def.size, { x, y } = f.ghost;
     if (def.harmonyRadius) ring(x, y, s, def.harmonyRadius, "rgba(255,170,220,0.12)", "rgba(255,170,220,0.55)");
+    if (def.douses) ring(x, y, s, def.douses, "rgba(80,160,255,0.22)", "rgba(150,205,255,0.95)");
     if (def.likes) ring(x, y, s, 2, "rgba(140,220,255,0.1)", "rgba(140,220,255,0.5)");
     poly(ctx, tileDiamond(x, y, s), f.ghost.valid ? "rgba(90,220,120,0.35)" : "rgba(240,80,80,0.4)", f.ghost.valid ? "#5ad878" : "#f05050", 2);
   } else if (f.hover) {
@@ -257,6 +259,13 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
           warnBadge(ctx, P(b.x + s / 2, b.y + s / 2, 34 + s * 10), t);
         } else if (b.strike) {
           strikeSign(ctx, P(b.x + s / 2, b.y + s / 2, 34 + s * 10), t);
+        }
+        if (b.fire) {
+          // Flames along the roof line, a few per building depending on its size.
+          const z = 16 + s * 9, pts: [number, number][] = [];
+          for (let i = 0; i < 1 + s; i++) pts.push(P(b.x + (i + 0.5) * s / (1 + s), b.y + s / 2 + (i % 2 ? 0.2 : -0.2), z));
+          fireFx(ctx, pts, t, b.fire.doused, hash(b.id, 5));
+          lights.push([b.x + s / 2, b.y + s / 2, z, b.fire.doused ? 30 : 60 + s * 10]);
         }
       },
     });

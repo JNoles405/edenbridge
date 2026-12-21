@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BUILDINGS, MAP_SIZE, ORDER_LIFETIME_MS, ORDER_REFILL_MS, ORDER_SLOTS, START_RESOURCES, advance, declineOrder, fulfilOrder, grossOutput, analyze, assignWorkers, migrate, generateTerrain, netRates, newGame, place, upgrade,
-  CENTER, CONTENTMENT_START, SEASON_MS, seasonAt, festivalCost, holdFestival, moodFactors, moodTarget, settleStrike, workMult, type GameState,
+  CENTER, CONTENTMENT_START, SEASON_MS, seasonAt, upgradeBlocker, wellCovers, type Building, festivalCost, holdFestival, moodFactors, moodTarget, settleStrike, workMult, type GameState,
 } from "./index";
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -500,5 +500,115 @@ describe("seasons", () => {
     delete s.seasonEpoch;
     const next = advance(s, T0 + 60_000);
     expect(next.seasonEpoch).toBe(T0);
+  });
+});
+
+describe("fire", () => {
+  /** Twelve level-2 cottages in two touching rows and a bakery: a fire trap. Wells optional. */
+  function packed(seed: number, wells: boolean): GameState {
+    const s = newGame(seed, T0);
+    let id = s.nextId;
+    const bs: Building[] = [];
+    for (let i = 0; i < 6; i++) {
+      bs.push({ id: id++, type: "house", level: 2, x: CENTER - 6 + i * 2, y: CENTER - 3 });
+      bs.push({ id: id++, type: "house", level: 2, x: CENTER - 6 + i * 2, y: CENTER + 4 });
+    }
+    bs.push({ id: id++, type: "bakery", level: 2, x: CENTER + 4, y: CENTER, workers: 0 });
+    if (wells) for (const x of [CENTER - 4, CENTER, CENTER + 4]) for (const y of [CENTER - 4, CENTER + 6]) bs.push({ id: id++, type: "well", level: 1, x, y });
+    return { ...s, buildings: [...s.buildings, ...bs], nextId: id, resources: { ...s.resources, bread: 1e5, wood: 1e5 } };
+  }
+  /** Every fire seen while advancing from `from` to `to` in 5-minute steps, and the final state. */
+  function watch(s: GameState, from: number, to: number) {
+    const fires = new Map<string, { b: Building; doused: boolean }>();
+    s = advance(s, from);
+    for (let t = from; t <= to; t += 5 * 60_000) {
+      s = advance(s, t);
+      for (const b of s.buildings) if (b.fire) fires.set(b.id + ":" + b.fire.since, { b, doused: b.fire.doused });
+    }
+    return { fires: [...fires.values()], s };
+  }
+  const levels = (s: GameState) => s.buildings.reduce((n, b) => n + b.level, 0);
+
+  it("fires start only in summer", () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      expect(watch(packed(seed, false), T0, T0 + 2 * HOUR - 1).fires).toEqual([]); // spring
+      // A city whose calendar is at the start of autumn: autumn and winter.
+      const autumn = { ...packed(seed, false), seasonEpoch: T0 - 4 * HOUR };
+      expect(watch(autumn, T0, T0 + 4 * HOUR - 1).fires).toEqual([]);
+    }
+  });
+  // Fires can keep spreading after summer ends; by an hour later all are out in these towns.
+  const FIRE_OUT = 60 * 60_000;
+
+  it("a crowded wooden town burns in summer, losing levels but never buildings", () => {
+    let fires = 0, lost = 0;
+    for (let seed = 1; seed <= 10; seed++) {
+      const s0 = packed(seed, false);
+      const { fires: f, s } = watch(s0, T0 + 2 * HOUR, T0 + 4 * HOUR + FIRE_OUT);
+      fires += f.length;
+      lost += levels(s0) - levels(s);
+      expect(s.buildings.length).toBe(s0.buildings.length);
+      expect(s.buildings.every((b) => b.level >= 1)).toBe(true);
+    }
+    expect(fires).toBeGreaterThan(10);
+    expect(lost).toBeGreaterThan(0);
+  });
+
+  it("wells put out fires in reach before they do harm", () => {
+    let doused = 0;
+    for (let seed = 1; seed <= 10; seed++) {
+      const s0 = packed(seed, true);
+      const { fires, s } = watch(s0, T0 + 2 * HOUR, T0 + 4 * HOUR + FIRE_OUT);
+      for (const { b, doused: d } of fires) {
+        expect(d).toBe(wellCovers(s0, b));
+        if (d) doused++;
+      }
+      for (const b of s.buildings) if (wellCovers(s0, b)) expect(b.level).toBe(s0.buildings.find((o) => o.id === b.id)!.level);
+    }
+    expect(doused).toBeGreaterThan(0);
+  });
+
+  it("a burning building makes nothing, cannot be upgraded, and burns out one level down", () => {
+    const base = packed(1, false);
+    // Two cottages on the road ring (the far ends of the rows have no road and pay nothing anyway).
+    const a = analyze(base);
+    const [h2, other] = base.buildings.filter((b) => b.type === "house" && a.reports.get(b.id)!.active);
+    const h1 = { ...other, level: 1 };
+    const coins = netRates(base).coins;
+    const fire = { since: T0, endsAt: T0 + 10 * 60_000, doused: false };
+    const s = { ...base, buildings: base.buildings.map((b) => (b.id === h2.id ? { ...b, fire } : b.id === h1.id ? { ...h1, fire } : b)) };
+    expect(netRates(s).coins).toBeLessThan(coins);
+    expect(upgradeBlocker(s, h2.id)).toBe("Wait until the fire is out");
+    const after = advance(s, T0 + 10 * 60_000);
+    expect(after.buildings.find((b) => b.id === h2.id)).toMatchObject({ level: 1 });
+    expect(after.buildings.find((b) => b.id === h2.id)!.fire).toBeUndefined();
+    expect(after.buildings.find((b) => b.id === h1.id)).toMatchObject({ level: 1 });
+  });
+
+  it("a well built beside a burning building puts the fire out", () => {
+    const base = packed(1, false);
+    const a = analyze(base);
+    const h = base.buildings.find((b) => b.type === "house" && b.level === 2 && a.reports.get(b.id)!.active)!;
+    const fire = { since: T0, endsAt: T0 + 30 * 60_000, doused: false };
+    let s: GameState = { ...base, buildings: base.buildings.map((b) => (b.id === h.id ? { ...b, fire } : b)), resources: { ...base.resources, coins: 1e4, stone: 1e4 } };
+    // The tile just north of the cottage's footprint.
+    s = ok(place(s, "well", h.x, h.y - 1, T0));
+    const built = T0 + BUILDINGS.well.buildSeconds * 1000;
+    s = advance(s, built);
+    expect(s.buildings.find((b) => b.id === h.id)!.fire).toMatchObject({ doused: true, endsAt: built + 5 * 60_000 });
+    s = advance(s, built + 5 * 60_000);
+    expect(s.buildings.find((b) => b.id === h.id)).toMatchObject({ level: 2 });
+    expect(s.buildings.find((b) => b.id === h.id)!.fire).toBeUndefined();
+  });
+
+  it("the same city burns the same way online and offline", () => {
+    const s0 = advance(packed(3, false), T0 + 2 * HOUR);
+    let online = s0;
+    for (let t = 1; t <= 150; t++) online = advance(online, s0.time + t * 60_000);
+    const offline = advance(s0, s0.time + 150 * 60_000);
+    expect(levels(s0) - levels(offline)).toBeGreaterThan(0);
+    expect(offline.buildings.map((b) => [b.level, b.fire?.since])).toEqual(online.buildings.map((b) => [b.level, b.fire?.since]));
+    expect(offline.contentment!).toBeCloseTo(online.contentment!, 6);
+    expect(offline.resources.coins).toBeCloseTo(online.resources.coins, 6);
   });
 });

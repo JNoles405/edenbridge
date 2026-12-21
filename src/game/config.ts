@@ -29,7 +29,8 @@ export type BuildingType =
   | "bakery"
   | "warehouse"
   | "garden"
-  | "fountain";
+  | "fountain"
+  | "well";
 
 /** Per-hour rates at level 1; scaled by `levelScale(level)`. */
 export interface BuildingDef {
@@ -50,6 +51,8 @@ export interface BuildingDef {
   /** Harmony radiated to tiles within `harmonyRadius` (Chebyshev distance). */
   harmony?: number;
   harmonyRadius?: number;
+  /** A well puts out fires in buildings within this many tiles (Chebyshev). */
+  douses?: number;
   /** Terrain that boosts output when within radius 2 of the footprint. */
   likes?: Terrain;
   needsRoad: boolean;
@@ -112,10 +115,15 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     size: 2, maxLevel: 5, unlockAt: 3, cost: { coins: 200, stone: 120, planks: 30 }, buildSeconds: 90,
     harmony: 25, harmonyRadius: 3, needsRoad: false,
   },
+  well: {
+    type: "well", name: "Well", blurb: "Puts out fires within 3 tiles before they do any harm. Summer is fire season.",
+    size: 1, maxLevel: 1, unlockAt: 1, cost: { coins: 50, stone: 20 }, buildSeconds: 15,
+    douses: 3, needsRoad: false,
+  },
 };
 
 export const BUILD_ORDER: BuildingType[] = [
-  "road", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain",
+  "road", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well",
 ];
 
 /** Output/consumption/residents/storage multiplier at a level. */
@@ -225,7 +233,7 @@ export type Season = (typeof SEASONS)[number];
 export const SEASON_MS = 2 * 60 * 60 * 1000;
 export const SEASON_META: Record<Season, { label: string; icon: string; blurb: string }> = {
   spring: { label: "Spring", icon: "🌱", blurb: "Farms ×1.2. Fresh air lifts the mood." },
-  summer: { label: "Summer", icon: "☀️", blurb: "Farms ×1.4. Heat troubles homes without gardens or fountains nearby." },
+  summer: { label: "Summer", icon: "☀️", blurb: "Farms ×1.4. Heat troubles homes without gardens or fountains nearby, and wooden buildings can catch fire: build wells." },
   autumn: { label: "Autumn", icon: "🍂", blurb: "Woodcutters ×1.2. Stock up bread and wood for winter." },
   winter: { label: "Winter", icon: "❄️", blurb: "Farms lie fallow. Cottages burn wood and eat 30% more bread, or residents go cold." },
 };
@@ -243,3 +251,30 @@ export const CONTENT_COLD = -30;
 export const CONTENT_HEAT = -10;
 export const HEAT_SHADE = 25;
 export const CONTENT_SPRING = 5;
+
+// ---------------------------------------------------------------------------
+// Fire. Every FIRE_TICK_MS (counted from seasonEpoch) in summer, each wooden
+// building may catch fire; burning buildings may spread it to neighbours at
+// each tick. Fire never destroys: a building that burns out loses one level
+// (never below 1). A well in reach puts the fire out quickly, with no damage
+// and no spread. Rolls come from a hash of the seed, building and tick, so the
+// same city burns the same way online and offline.
+// ---------------------------------------------------------------------------
+
+export const FIRE_TICK_MS = 10 * 60 * 1000;
+/** Chance per tick that a risk-1 building catches fire in summer, before crowding. */
+export const FIRE_CHANCE = 0.006;
+/** Relative fire risk by building type; types not listed never burn. */
+export const FIRE_RISK: Partial<Record<BuildingType, number>> = {
+  house: 1, woodcutter: 1, farm: 1, warehouse: 1, sawmill: 1.5, bakery: 2,
+};
+/** Each neighbouring building within one tile adds this much risk, up to FIRE_CROWD_CAP extra. */
+export const FIRE_CROWD = 0.2;
+export const FIRE_CROWD_CAP = 1;
+/** Chance per tick that an unchecked fire spreads to each flammable neighbour within one tile. */
+export const FIRE_SPREAD = 0.25;
+/** An unchecked fire burns this long, then the building loses a level. */
+export const FIRE_BURN_MS = 30 * 60 * 1000;
+/** A fire within reach of a well is out after this long, with no damage. */
+export const FIRE_DOUSE_MS = 5 * 60 * 1000;
+export const CONTENT_PER_FIRE = -4;

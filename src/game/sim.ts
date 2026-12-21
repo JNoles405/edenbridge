@@ -4,6 +4,7 @@ import {
 } from "./config";
 import { outputMult, stepMood } from "./mood";
 import { breadMult, firewoodNeed, nextSeasonChange, seasonAt } from "./seasons";
+import { fireSeason, nextFireTick, resolveFires, type Fire } from "./fire";
 import { ordersDue, refreshOrders, type OrderSlot } from "./orders";
 import { CENTER, generateTerrain, terrainAt, type TerrainMap } from "./terrain";
 
@@ -25,6 +26,8 @@ export interface Building {
   workers?: number;
   /** Set while the crew is on strike: the building produces nothing. */
   strike?: { since: number };
+  /** Set while it burns: it produces nothing (see fire.ts). */
+  fire?: Fire;
 }
 
 export interface GameState {
@@ -262,13 +265,13 @@ function capAdd(res: Record<Resource, number>, r: Resource, amount: number, cap:
 
 /** Simulate `dtMs` of production with a fixed layout. Mutates `res`. */
 function step(state: GameState, a: Analysis, res: Record<Resource, number>, t: number, dtMs: number) {
-  const primaries: [BuildingReport, number][] = [], converters: [BuildingReport, number][] = [], houses: BuildingReport[] = [];
+  const primaries: [BuildingReport, number][] = [], converters: [BuildingReport, number][] = [], houses: [BuildingReport, number][] = [];
   for (const b of state.buildings) {
     const r = a.reports.get(b.id)!;
     if (!r.active) continue;
     // Mood speeds or slows workplaces; strikers make nothing. Read at the start of the step.
     const m = outputMult(state, b, t);
-    if (b.type === "house") houses.push(r);
+    if (b.type === "house") houses.push([r, m]);
     else if (Object.keys(r.consumes).length) converters.push([r, m]);
     else primaries.push([r, m]);
   }
@@ -288,11 +291,12 @@ function step(state: GameState, a: Analysis, res: Record<Resource, number>, t: n
     for (const [k, v] of Object.entries(r.produces) as [Resource, number][]) capAdd(res, k, v * h * f, a.storage);
   }
   // Houses share the bread pool evenly (winter appetites are bigger).
-  const breadNeed = houses.reduce((s, r) => s + (r.consumes.bread ?? 0) * h, 0) * breadMult(season);
+  const breadNeed = houses.reduce((s, [r]) => s + (r.consumes.bread ?? 0) * h, 0) * breadMult(season);
   const fed = breadNeed > 0 ? Math.min(1, res.bread / breadNeed) : 1;
   res.bread = Math.max(0, res.bread - breadNeed * fed);
   const factor = fed + (1 - fed) * UNFED_HOUSE_FACTOR;
-  for (const r of houses) capAdd(res, "coins", (r.produces.coins ?? 0) * h * factor, a.storage);
+  // A burning cottage pays no taxes (m is 0).
+  for (const [r, m] of houses) capAdd(res, "coins", (r.produces.coins ?? 0) * h * factor * m, a.storage);
   stepMood(state, a, fed, t, dtMs, warm);
 }
 
@@ -312,6 +316,9 @@ export function advance(state: GameState, now: number): GameState {
     const a = analyze(s);
     // Seasons change output and needs, so a season change ends a span too.
     let nextEvent = Math.min(now, nextSeasonChange(s, t));
+    // Fires start and spread on fire ticks, and burn out at their own times.
+    if (fireSeason(s, t)) nextEvent = Math.min(nextEvent, nextFireTick(s, t));
+    for (const b of s.buildings) if (b.fire && b.fire.endsAt > t) nextEvent = Math.min(nextEvent, b.fire.endsAt);
     for (const b of s.buildings) if (b.construction && b.construction.endsAt > t) nextEvent = Math.min(nextEvent, b.construction.endsAt);
     const span = nextEvent - t;
     const stepMs = Math.max(60_000, span / 500);
@@ -329,6 +336,7 @@ export function advance(state: GameState, now: number): GameState {
         finished.push(b);
       }
     }
+    resolveFires(s, t);
     // A finished workplace takes on idle residents, up to its new job count.
     if (finished.some((b) => BUILDINGS[b.type].workers)) {
       let idle = analyze(s).idle;

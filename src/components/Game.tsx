@@ -88,6 +88,21 @@ export default function Game() {
     setTimeout(() => setToast((m) => (m === t ? null : m)), 2200);
   }, []);
 
+  // Say when a fire breaks out (not for fires already burning when the page loads).
+  const seenFires = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (!state) return;
+    const now = new Set(state.buildings.filter((b) => b.fire).map((b) => `${b.id}:${b.fire!.since}`));
+    const before = seenFires.current;
+    seenFires.current = now;
+    if (!before) return;
+    const fresh = state.buildings.filter((b) => b.fire && !before.has(`${b.id}:${b.fire.since}`));
+    if (fresh.length) {
+      const b = fresh[0];
+      flash(`🔥 Fire at the ${BUILDINGS[b.type].name}!${b.fire!.doused ? " The well is close, so it will be out soon." : " Wells put fires out."}`);
+    }
+  }, [state, flash]);
+
   const apply = useCallback((r: Result, quiet = false) => {
     if (r.ok) setState(r.state);
     else if (!quiet) flash(r.error);
