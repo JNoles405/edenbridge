@@ -228,6 +228,12 @@ Besides the windmill sails, `drawSpriteBuilding` draws: `sawBlade` (bench + upri
 - The view is a canvas: an 800 px overview (5 units a pixel) built 40 rows a frame, then 64-unit detail tiles at 4 px a unit (trees, peaks, hills, waves, flowers), two built a frame, LRU of 120. Both shade slope over a fixed 6 units, so they match. Villages are drawn (castle for home, walled city for markets, 2–5 houses for players by size). Places within 34 px merge into a numbered cluster; a tap on it zooms ×2.5, and clusters win taps over a town underneath. Search by name, pinch zoom, Whole world / Home buttons.
 - The server's `towns` action now returns up to 500 recent towns for the map.
 
+### Town names
+
+`GameState.name` (missing = "Edenbridge"). `renameTown(state, name, now)` trims and collapses spaces, checks `nameProblem` (2–24 chars; Unicode letters/digits, spaces and ' - .; must start with a letter or digit) and writes the chronicle. The city PUT route passes `state.name` to `updateProfile`, so other players see it on the map and in visits; `profileOf` falls back to it too. Server spec arg kind `name` (string ≤ 64; the command does the real check).
+
+Signed out with accounts not set up (`CLOUD` false), the menu shows an "Accounts are coming" note where the sign-in button will be.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -358,6 +364,10 @@ Eight dilemmas with two choices each, shown as a card on the left.
 ### World map rework
 
 At the owner's request: a much bigger shared world for many players, painted terrain, drawn villages, clustering and search.
+
+### Town names; sign-in note
+
+At the owner's request (log in, save, name the town). The logging-in half is already built (Clerk + cloud saves) and waits on the owner's account setup.
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -571,6 +581,11 @@ Browser with `edenPhase` 0.85: after 10 s the roads were empty except a lantern-
 - 4 tests (places on land and repeatable; markets within 40 units of their trip distance; sea at the corner and sea/grass/forest/hills/mountain all present; 60 players all on land, >55 distinct spots, spread over a third of the world; caravans halfway at a quarter trip); 143 in total.
 - Browser: the overview finished in about 1.5 s; the home view shows forest, meadow, mountains and the seven places with labels; Whole world shows a continent with islands and a "7" cluster; tapping it zooms in. Snow line raised after the first look (too much white).
 - Not seen: other players (needs accounts), pinch zoom on a phone, the search list with players.
+
+### Town names, verified
+
+- 1 test (name trimmed and collapsed; chronicle on naming and renaming; map label; same name refused; too short, too long and `<script>` refused; input untouched); 144 in total.
+- Browser: the menu shows the accounts note; Settings shows the name field with Save disabled while empty. Not clicked: renaming the user's own town, or the new-city name field.
 
 ## 9. Outstanding
 

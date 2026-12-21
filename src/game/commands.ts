@@ -158,6 +158,30 @@ export function setShift(state: GameState, id: number, on: boolean, now: number)
   return { ok: true, state: next };
 }
 
+/** Longest a town name may be. */
+export const NAME_MAX = 24;
+/** Why a town name will not do, or null. Letters (any language), digits, spaces and ' - . only. */
+export function nameProblem(name: string): string | null {
+  const n = name.trim().replace(/\s+/g, " ");
+  if (n.length < 2) return "A name needs at least 2 letters";
+  if (n.length > NAME_MAX) return `At most ${NAME_MAX} letters`;
+  if (!/^[\p{L}\p{N}][\p{L}\p{N} '\-.]*$/u.test(n)) return "Letters, numbers, spaces and ' - . only";
+  return null;
+}
+
+/** Name (or rename) the town. */
+export function renameTown(state: GameState, name: string, now: number): Result {
+  const problem = nameProblem(name);
+  if (problem) return { ok: false, error: problem };
+  const next = structuredClone(advance(state, now));
+  const n = name.trim().replace(/\s+/g, " ");
+  if (next.name === n) return { ok: false, error: "That is already its name" };
+  const before = next.name;
+  next.name = n;
+  chronicle(next, now, before ? `The town of ${before} took a new name: ${n}.` : `The townsfolk named their town ${n}.`);
+  return { ok: true, state: next };
+}
+
 /** Choose the town's path, once, from Town Hall 5 (paths.ts). */
 export function choosePath(state: GameState, path: TownPath, now: number): Result {
   const s = advance(state, now);

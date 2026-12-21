@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  nameProblem, NAME_MAX,
   pathCost, PATHS,
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildSeconds, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoost, hasTech, TECHS,
@@ -64,7 +65,7 @@ export function TopBar({ state, analysis, rates, onMenu, ordersOpen, onOrders, m
   return (
     <header className="pointer-events-auto flex flex-wrap items-center gap-1.5 rounded-2xl border border-white/10 bg-slate-950/70 px-2 py-1.5 shadow-2xl backdrop-blur-md sm:gap-2 sm:px-3 sm:py-2">
       <button onClick={onMenu} className="mr-1 flex flex-col items-start leading-none sm:mr-2">
-        <span className="font-display text-base tracking-wide text-amber-200 hover:text-amber-100 sm:text-xl">Edenbridge</span>
+        <span className="max-w-[9rem] truncate font-display text-base tracking-wide text-amber-200 hover:text-amber-100 sm:max-w-none sm:text-xl">{state.name ?? "Edenbridge"}</span>
         <span className="mt-0.5 text-[10px] uppercase tracking-widest text-amber-200/60">{titleOf(state).name}</span>
       </button>
       {RESOURCES.filter((r) => BASIC_RESOURCES.includes(r) || state.resources[r] >= 1 || Math.abs(rates[r]) > 0.01).map((r) => {
@@ -772,7 +773,9 @@ function SchoolCard({ state, now, onCourse, onCancel }: { state: GameState; now:
 }
 
 /** Found a new city: pick the island and the difficulty. The current city is lost. */
-export function NewCityDialog({ onStart, onCancel }: { onStart: (island: Island, difficulty: Difficulty) => void; onCancel: () => void }) {
+export function NewCityDialog({ onStart, onCancel }: { onStart: (island: Island, difficulty: Difficulty, name: string) => void; onCancel: () => void }) {
+  const [name, setName] = useState("");
+  const nameErr = name.trim() ? nameProblem(name) : null;
   const [island, setIsland] = useState<Island>("river");
   const [difficulty, setDifficulty] = useState<Difficulty>("normal");
   const pick = (on: boolean) => `rounded-xl p-2 text-left ring-1 transition ${on ? "bg-amber-300/20 ring-amber-200/60" : "bg-white/5 ring-white/10 hover:bg-white/10"}`;
@@ -781,6 +784,10 @@ export function NewCityDialog({ onStart, onCancel }: { onStart: (island: Island,
       <div className="max-h-full w-full max-w-lg overflow-y-auto rounded-2xl border border-white/10 bg-slate-950/95 p-4 text-stone-200 shadow-2xl">
         <h2 className="font-display text-2xl text-amber-100">Found a new city</h2>
         <p className="text-xs text-rose-200">Your current city will be lost.</p>
+        <h3 className="mt-3 text-sm font-semibold text-stone-100">Name</h3>
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={NAME_MAX} placeholder="Edenbridge"
+          className="mt-1 w-full rounded-xl bg-white/10 px-3 py-2 text-stone-100 placeholder:text-stone-500 focus:outline-none focus:ring-1 focus:ring-amber-300/60" />
+        {nameErr && <p className="mt-1 text-[11px] text-rose-300">{nameErr}</p>}
         <h3 className="mt-3 text-sm font-semibold text-stone-100">Island</h3>
         <div className="mt-1 grid grid-cols-2 gap-2">
           {(Object.keys(ISLANDS) as Island[]).map((k) => (
@@ -801,7 +808,7 @@ export function NewCityDialog({ onStart, onCancel }: { onStart: (island: Island,
         </div>
         <div className="mt-4 flex gap-2">
           <button onClick={onCancel} className="flex-1 rounded-xl bg-white/10 py-2 text-stone-100 hover:bg-white/20">Keep my city</button>
-          <button onClick={() => onStart(island, difficulty)} className="flex-1 rounded-xl bg-amber-400 py-2 font-semibold text-slate-950 hover:bg-amber-300">Found the city</button>
+          <button disabled={!!nameErr} onClick={() => onStart(island, difficulty, name.trim())} className="flex-1 disabled:opacity-50 rounded-xl bg-amber-400 py-2 font-semibold text-slate-950 hover:bg-amber-300">Found the city</button>
         </div>
       </div>
     </div>

@@ -101,6 +101,8 @@ export interface GameState {
   achievements?: string[];
   /** An event waiting for the player's choice, and timed effects of past choices (see dilemmas.ts). */
   dilemma?: Dilemma;
+  /** The town's name, chosen by the player (see renameTown). Missing: "Edenbridge". */
+  name?: string;
   /** The town's path, chosen once at Town Hall 5 (see paths.ts). */
   path?: TownPath;
   /** Neighbour requests and friendship, by neighbour id (see quests.ts). */

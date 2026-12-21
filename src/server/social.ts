@@ -68,7 +68,7 @@ export const MAX_OPEN_OFFERS = 5;
 export function profileOf(owner: string, s: GameState, name: string | null, now: number): Profile {
   const a = analyze(s);
   return {
-    owner, name: (name ?? "").trim().slice(0, 32) || `Edenbridge ${owner.slice(-4)}`, title: titleOf(s).name,
+    owner, name: (name ?? s.name ?? "").trim().slice(0, 32) || `Edenbridge ${owner.slice(-4)}`, title: titleOf(s).name,
     residents: a.residents, townhall: a.townhallLevel, guildId: s.guild?.id ?? null, updatedAt: now,
   };
 }

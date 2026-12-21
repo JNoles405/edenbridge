@@ -4,7 +4,7 @@
 // (kept here). Both are stored in this browser only.
 
 import { useRef, useState } from "react";
-import type { GameState } from "@/game";
+import { NAME_MAX, nameProblem, type GameState } from "@/game";
 import { readSaveFile } from "@/server/cities";
 import { TRACKS, sound, type AudioSettings, type Track } from "@/audio/sound";
 
@@ -58,11 +58,13 @@ function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange:
 /** A file name for a save: the town's title and the date. */
 export const saveFileName = (now: number) => `edenbridge-${new Date(now).toISOString().slice(0, 10)}.json`;
 
-export function SettingsPanel({ prefs, onPrefs, onClose, state, onLoad, flash }: {
-  prefs: Prefs; onPrefs: (p: Prefs) => void; onClose: () => void;
+export function SettingsPanel({ prefs, onPrefs, onClose, state, onLoad, flash, onRename }: {
+  prefs: Prefs; onPrefs: (p: Prefs) => void; onClose: () => void; onRename: (name: string) => void;
   state: GameState; onLoad: (s: GameState) => void; flash: (m: string, good?: boolean) => void;
 }) {
   const file = useRef<HTMLInputElement>(null);
+  const [name, setName] = useState(state.name ?? "");
+  const nameErr = name.trim() ? nameProblem(name) : null;
   const download = () => {
     const now = Date.now();
     const url = URL.createObjectURL(new Blob([JSON.stringify(state)], { type: "application/json" }));
@@ -99,7 +101,15 @@ export function SettingsPanel({ prefs, onPrefs, onClose, state, onLoad, flash }:
           <button onClick={onClose} className="text-stone-400 hover:text-stone-100" aria-label="Close">✕</button>
         </div>
 
-        <h3 className="mt-3 text-sm font-semibold text-stone-100">Sound</h3>
+        <h3 className="mt-3 text-sm font-semibold text-stone-100">Town name</h3>
+        <form className="mt-1 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (!nameErr && name.trim()) onRename(name); }}>
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={NAME_MAX} placeholder="Edenbridge"
+            className="min-w-0 flex-1 rounded-xl bg-white/10 px-3 py-1.5 text-sm text-stone-100 placeholder:text-stone-500 focus:outline-none focus:ring-1 focus:ring-amber-300/60" />
+          <button disabled={!!nameErr || !name.trim() || name.trim() === state.name} className="rounded-xl bg-amber-400/90 px-3 text-sm font-semibold text-slate-950 hover:bg-amber-300 disabled:bg-white/10 disabled:text-stone-500">Save</button>
+        </form>
+        {nameErr && <p className="mt-1 text-[11px] text-rose-300">{nameErr}</p>}
+        <p className="mt-1 text-[11px] text-stone-500">Shown in the top bar, on the world map and to visitors.</p>
+        <h3 className="mt-4 text-sm font-semibold text-stone-100">Sound</h3>
         <div className="mt-2 space-y-2">
           <Slider label="Master" value={audio.volume} onChange={(v) => set({ volume: v })} />
           <Toggle label="🎵 Music" on={audio.music} onChange={(v) => set({ music: v })} />

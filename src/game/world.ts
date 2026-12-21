@@ -139,7 +139,7 @@ export const homeSpot = (s: GameState, me: string | null) => worldSpot(me ?? `se
 /** Every place on the map, the player's town first, in world coordinates. `me` is the account id when signed in. */
 export function worldPlaces(s: GameState, townhall: number, others: OtherTown[] = [], me: string | null = null): Place[] {
   const [hx, hy] = homeSpot(s, me);
-  const out: Place[] = [{ key: "home", kind: "home", id: 0, name: "Your town", icon: "🏰", x: hx, y: hy, note: `${s.buildings.length} buildings` }];
+  const out: Place[] = [{ key: "home", kind: "home", id: 0, name: s.name ?? "Your town", icon: "🏰", x: hx, y: hy, note: `${s.buildings.length} buildings` }];
   const spin = roll(s.seed, 0, 79) * Math.PI * 2;
   neighbourTowns(s.seed).forEach((nb, i) => {
     const a = spin + (i * Math.PI * 2) / 3 + 0.4;

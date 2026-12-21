@@ -766,3 +766,21 @@ describe("town paths", () => {
     expect(faith.chronicle!.at(-1)!.text).toContain("Path of Faith");
   });
 });
+
+describe("town names", () => {
+  it("names and renames the town, writes the chronicle, and refuses bad names", async () => {
+    const { renameTown, nameProblem, worldPlaces } = await import("./index");
+    const s = town([]);
+    const a = ok(renameTown(s, "  Oak   Hollow ", T0));
+    expect(a.name).toBe("Oak Hollow");
+    expect(a.chronicle!.at(-1)!.text).toContain("named their town Oak Hollow");
+    expect(worldPlaces(a, 1)[0].name).toBe("Oak Hollow");
+    const b = ok(renameTown(a, "Saint-Brévin", T0));
+    expect(b.chronicle!.at(-1)!.text).toContain("Oak Hollow took a new name: Saint-Brévin");
+    expect(renameTown(b, "Saint-Brévin", T0)).toEqual({ ok: false, error: "That is already its name" });
+    expect(nameProblem("x")).toBe("A name needs at least 2 letters");
+    expect(nameProblem("a".repeat(25))).toBe("At most 24 letters");
+    expect(nameProblem("<script>")).toBe("Letters, numbers, spaces and ' - . only");
+    expect(s.name).toBeUndefined();
+  });
+});

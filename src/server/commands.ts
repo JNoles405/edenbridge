@@ -5,11 +5,11 @@
 
 import {
   BUILDINGS, TECHS, acceptVisitor, assignWorkers, buildBridge, cancelResearch, claimGoal, declineOrder, deliverFair,
-  demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, type TownPath, settleStrike, startResearch, upgrade,
+  demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, type TownPath, settleStrike, startResearch, upgrade,
   type BuildingType, type GameState, type Result, type TechId,
 } from "../game";
 
-type Arg = "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path";
+type Arg = "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path" | "name";
 interface Spec {
   args: Arg[];
   run: (s: GameState, a: never[], now: number) => Result;
@@ -25,6 +25,7 @@ const check: Record<Arg, (v: unknown) => boolean> = {
   resource: (v) => typeof v === "string" && (RESOURCES as readonly string[]).includes(v) && v !== "coins",
   pace: (v) => v === null || v === "rush" || v === "careful",
   path: (v) => v === "trade" || v === "craft" || v === "faith",
+  name: (v) => typeof v === "string" && v.length <= 64,
 };
 
 const spec = <A extends unknown[]>(args: Arg[], run: (s: GameState, a: A, now: number) => Result): Spec =>
@@ -48,6 +49,7 @@ export const COMMANDS: Record<string, Spec> = {
   acceptVisitor: spec<[]>([], (s, _, n) => acceptVisitor(s, n)),
   dismissVisitor: spec<[]>([], (s, _, n) => dismissVisitor(s, n)),
   buildBridge: spec<[number]>(["int"], (s, [id], n) => buildBridge(s, id, n)),
+  renameTown: spec<[string]>(["name"], (s, [nm], n) => renameTown(s, nm, n)),
   choosePath: spec<[TownPath]>(["path"], (s, [p], n) => choosePath(s, p, n)),
   sellFine: spec<[]>([], (s, [], n) => sellFine(s, n)),
   fulfilQuest: spec<[number]>(["int"], (s, [i], n) => fulfilQuest(s, i, n)),

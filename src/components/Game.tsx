@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
-  netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
+  netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
@@ -644,7 +644,11 @@ export default function Game() {
 
       {menuOpen && (
         <div className="absolute left-3 top-16 z-10 w-64 rounded-2xl border border-white/10 bg-slate-950/90 p-3 text-sm text-stone-200 shadow-2xl backdrop-blur">
-          {CLOUD && <CloudMenu status={cloud} now={now} />}
+          {CLOUD ? <CloudMenu status={cloud} now={now} /> : (
+            <div className="mb-2 rounded-xl bg-sky-400/10 px-3 py-2 text-xs text-sky-100">
+              ☁️ <b>Accounts are coming.</b> Signing in will save your town online and put it on the world map for others to visit. Until then it saves in this browser: use Settings → Save file to move it.
+            </div>
+          )}
           <button className="mb-2 w-full rounded-xl bg-sky-400/15 py-2 text-sky-100 hover:bg-sky-400/25"
             onClick={() => { setSettingsOpen(true); setMenuOpen(false); }}>⚙️ Settings{audio && !audio.music && !audio.sound ? " (muted)" : ""}</button>
           <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
@@ -679,12 +683,14 @@ export default function Game() {
         };
         return CLOUD && cloud?.signedIn ? <WorldMapOnline {...props} /> : <WorldMap {...props} others={[]} me={null} />;
       })()}
-      {settingsOpen && state && <SettingsPanel state={state} flash={flash} onLoad={(s) => { setSelectedId(null); setState(s); }} prefs={prefs} onPrefs={(p) => { setPrefs(p); savePrefs(p); }} onClose={() => { setSettingsOpen(false); setAudio(sound.settings); }} />}
+      {settingsOpen && state && <SettingsPanel onRename={(n) => { if (apply(renameTown(state, n, Date.now()))) flash(`🏷️ The town is now called ${n.trim()}`, true); }} state={state} flash={flash} onLoad={(s) => { setSelectedId(null); setState(s); }} prefs={prefs} onPrefs={(p) => { setPrefs(p); savePrefs(p); }} onClose={() => { setSettingsOpen(false); setAudio(sound.settings); }} />}
 
       {newCity && (
-        <NewCityDialog onCancel={() => setNewCity(false)} onStart={(island, difficulty) => {
+        <NewCityDialog onCancel={() => setNewCity(false)} onStart={(island, difficulty, name) => {
           localStorage.removeItem(SAVE_KEY);
-          setState(newGame(Math.floor(Math.random() * 2 ** 31), Date.now(), { island, difficulty }));
+          const fresh = newGame(Math.floor(Math.random() * 2 ** 31), Date.now(), { island, difficulty });
+          if (name) fresh.name = name;
+          setState(fresh);
           setSelectedId(null);
           setNewCity(false);
         }} />

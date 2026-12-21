@@ -29,6 +29,9 @@ export async function PUT(request: Request) {
   const r = await saveCity(store, owner, body, Date.now());
   // Keep the public profile (name, title, size) in step; a failure here must not lose the save.
   const social = socialStore();
-  if (r.ok && social) await updateProfile(social, owner, JSON.parse(body.state), null, Date.now()).catch(() => {});
+  if (r.ok && social) {
+    const s = JSON.parse(body.state);
+    await updateProfile(social, owner, s, typeof s.name === "string" ? s.name : null, Date.now()).catch(() => {});
+  }
   return Response.json(r, { status: r.ok ? 200 : "conflict" in r ? 409 : 400 });
 }
