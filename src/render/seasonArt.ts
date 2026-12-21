@@ -68,12 +68,17 @@ const FALL: Record<Season, { per100k: number; colors: string[]; speed: number; d
   winter: { per100k: 14, colors: ["#ffffff", "#eef4ff"], speed: 45, drift: 14 },
 };
 
+const MIDWINTER_SNOW = { per100k: 5, colors: ["#ffffff", "#eef4ff"], speed: 38, drift: 12 };
+
 /** Draws the season's falling particles over a w x h (CSS pixel) screen. Call with an identity-ish transform. */
-export function drawSeasonFall(ctx: Ctx, w: number, h: number, dt: number, t: number) {
-  const fall = FALL[scene.season];
+export function drawSeasonFall(ctx: Ctx, w: number, h: number, dt: number, t: number, midwinter = false) {
+  // During the Midwinter festival a light snow falls in any season but winter.
+  const snowy = scene.season === "winter" || midwinter;
+  const fall = scene.season !== "winter" && midwinter ? MIDWINTER_SNOW : FALL[scene.season];
   if (!fall) { flakes = []; return; }
   const want = Math.round((w * h) / 100_000 * fall.per100k * 4);
-  if (flakeSeason !== scene.season) { flakes = []; flakeSeason = scene.season; }
+  const key = midwinter && scene.season !== "winter" ? "winter" : scene.season;
+  if (flakeSeason !== key) { flakes = []; flakeSeason = key; }
   while (flakes.length < want) {
     flakes.push({ x: Math.random() * w, y: Math.random() * h, r: 0.6 + Math.random(), v: 0.6 + Math.random() * 0.8, phase: Math.random() * 6.3, spin: Math.random() * 6.3 });
   }
@@ -90,7 +95,7 @@ export function drawSeasonFall(ctx: Ctx, w: number, h: number, dt: number, t: nu
     if (f.x > w + 10) f.x = -10;
     ctx.fillStyle = fall.colors[i % fall.colors.length];
     ctx.beginPath();
-    if (scene.season === "winter") ctx.arc(f.x, f.y, 1.1 + f.r, 0, Math.PI * 2);
+    if (snowy) ctx.arc(f.x, f.y, 1.1 + f.r, 0, Math.PI * 2);
     else ctx.ellipse(f.x, f.y, 2.2 + f.r * 1.6, 1 + f.r * 0.6, f.spin, 0, Math.PI * 2);
     ctx.fill();
   }

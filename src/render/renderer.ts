@@ -4,6 +4,7 @@
 // grade -> night tint + lights -> fireflies -> cloud bodies -> birds -> output
 // popups -> falling snow/leaves/petals -> vignette -> intro reveal.
 
+import { isMidwinter } from "../game/midwinter";
 import { drawFireworks, lifeDraws } from "./life";
 import { weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
@@ -253,6 +254,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
 
   // Depth-sorted object layer.
   const night = day.sun < 0.05;
+  const midwinter = isMidwinter(f.now);
   updateWalkers(f.state, f.analysis, dt, night);
   updateWorkers(f.state, f.analysis, f.terrain, t, dt, night);
   const lights: Light[] = [];
@@ -334,7 +336,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
             ctx.globalAlpha = 1;
           }
         } else {
-          lights.push(...drawBuilding(ctx, b, { t, glow, sun: day.sun, active: !!rep?.active, season: season.season, festival: (f.state.festivalUntil ?? 0) > f.now, wallAt }));
+          lights.push(...drawBuilding(ctx, b, { t, glow, sun: day.sun, active: !!rep?.active, season: season.season, festival: (f.state.festivalUntil ?? 0) > f.now, midwinter, wallAt }));
           // A night shift keeps the lamps lit.
           if (b.nightShift && glow > 0 && rep?.active) lights.push([b.x + s / 2, b.y + s / 2, 18, 40 + s * 8]);
         }
@@ -557,7 +559,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   spawnPopups(f.state, f.analysis, t);
   drawPopups(ctx, dt, z);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  drawSeasonFall(ctx, w, h, dt, t);
+  drawSeasonFall(ctx, w, h, dt, t, midwinter);
   if (f.weatherFx !== false) {
     const kind = weatherAt(f.state, f.now).kind;
     drawWeather(ctx, w, h, dt, t, kind, f.state.lightning?.at, f.now, fogAt(day.phase, seasonAt(f.state, f.now).season, kind));

@@ -7,7 +7,7 @@
 
 import type { Season } from "@/game";
 
-export type Sfx = "place" | "complete" | "coin" | "chime" | "error" | "click" | "chop" | "hammer" | "thunder" | "fanfare" | "horn" | "firework" | "gazette";
+export type Sfx = "place" | "complete" | "coin" | "chime" | "error" | "click" | "chop" | "hammer" | "thunder" | "fanfare" | "horn" | "firework" | "gazette" | "bells";
 
 export interface Scene {
   season: Season;
@@ -482,6 +482,14 @@ class Engine {
         for (let i = 0; i < 8; i++) this.burst(t + 0.85 + Math.random() * 0.6, 0.03, 0.08 * level, "highpass", 3000, this.ambBus, 2);
         break;
       }
+      case "bells":
+        // Sleigh bells: quick jingles of high, slightly detuned notes.
+        for (let i = 0; i < 9; i++) {
+          const at = t + i * 0.07 + (i > 4 ? 0.15 : 0);
+          this.note(2637 + (i % 3) * 180, at, 0.18, 0.025 * level, bus, "sine", 9000, 0.2);
+          this.note(3520 + (i % 2) * 230, at + 0.01, 0.12, 0.015 * level, bus, "triangle", 9000, 0);
+        }
+        break;
       case "gazette":
         // Pages turning, then the crier's little bell.
         for (let i = 0; i < 3; i++) this.burst(t + i * 0.13, 0.12, 0.12 * level, "bandpass", 2500 + i * 400, bus, 0.8);

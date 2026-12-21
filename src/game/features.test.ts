@@ -1051,14 +1051,15 @@ describe("weekly challenges", () => {
 });
 
 describe("midwinter tree", () => {
-  it("can only be raised in winter", async () => {
-    const { checkPlacement, seasonAt, SEASON_MS } = await import("./index");
+  it("can only be raised in winter (outside the Midwinter festival)", async () => {
+    const { checkPlacement, seasonAt, isMidwinter, SEASON_MS } = await import("./index");
     const s = town([]);
+    // T0 is 1 January, inside the real-calendar festival (midwinter.ts), when the tree may go up in any season.
     let t = T0;
-    while (seasonAt(s, t).season === "winter") t += SEASON_MS;
+    while (isMidwinter(t) || seasonAt(s, t).season === "winter") t += SEASON_MS;
     const notWinter = { ...s, time: t };
     expect(checkPlacement(notWinter, "midwinter", CENTER + 4, CENTER + 4)).toMatch(/Only in winter/);
-    while (seasonAt(s, t).season !== "winter") t += SEASON_MS;
+    while (isMidwinter(t) || seasonAt(s, t).season !== "winter") t += SEASON_MS;
     const winter = { ...s, time: t };
     expect(checkPlacement(winter, "midwinter", CENTER + 4, CENTER + 4)).toBeNull();
   });

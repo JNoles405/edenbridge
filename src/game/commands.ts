@@ -1,3 +1,4 @@
+import { midwinterTreeAllowed } from "./midwinter";
 import { PATHS, PATH_TOWNHALL, pathCost, type TownPath } from "./paths";
 import { FINE_VALUE } from "./fine";
 import { deliverQuest, questsOf } from "./quests";
@@ -44,7 +45,7 @@ export function checkPlacement(state: GameState, type: BuildingType, x: number, 
   const a = analyze(state, terrain);
   if (a.townhallLevel < def.unlockAt) return `Needs Town Hall level ${def.unlockAt}`;
   if (def.limit && state.buildings.filter((b) => b.type === type).length >= def.limit) return "Limit reached";
-  if (type === "midwinter" && seasonAt(state, state.time).season !== "winter") return "Only in winter: the midwinter tree goes up when the snow comes";
+  if (type === "midwinter" && !midwinterTreeAllowed(seasonAt(state, state.time).season === "winter", state.time)) return "Only in winter (or during the Midwinter festival): the midwinter tree goes up when the snow comes";
   const own = new Set(landOf(state));
   for (const [tx, ty] of footprint({ type, x, y })) {
     if (tx < 0 || ty < 0 || tx >= MAP_SIZE || ty >= MAP_SIZE) return "Out of bounds";

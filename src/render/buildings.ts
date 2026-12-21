@@ -19,6 +19,8 @@ export interface Look {
   season?: string;
   /** A festival is on: bunting over the Town Hall square. */
   festival?: boolean;
+  /** The Midwinter festival: strings of lanterns on homes and the Town Hall. */
+  midwinter?: boolean;
   /** Is there a wall on this tile? Walls join up with their neighbours. */
   wallAt?: (x: number, y: number) => boolean;
 }
@@ -407,6 +409,31 @@ function gulls(ctx: Ctx, x0: number, y0: number, s: number, t: number, id: numbe
   }
 }
 
+/** A sagging string of coloured lanterns across a building's front during Midwinter; they glow after dark. */
+function lanterns(ctx: Ctx, x0: number, y1: number, s: number, z: number, t: number, glow: number, lights: Light[], seed: number) {
+  const cols = ["#ff5a4a", "#ffd34a", "#5ad1ff", "#7cff7a", "#ff8ad8"];
+  const a = P(x0 + 0.15, y1 - 0.05, z), b = P(x0 + s - 0.05, y1 - 0.05, z);
+  const sag = 4 + s;
+  const at = (k: number): Pt => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k + Math.sin(k * Math.PI) * sag];
+  ctx.strokeStyle = "rgba(40,30,20,0.85)";
+  ctx.lineWidth = 0.6;
+  ctx.beginPath();
+  for (let k = 0; k <= 16; k++) ctx.lineTo(...at(k / 16));
+  ctx.stroke();
+  const n = 3 + s * 2;
+  for (let i = 1; i < n; i++) {
+    const [x, y] = at(i / n);
+    const twinkle = 0.65 + 0.35 * Math.sin(t / 420 + i * 1.7 + seed);
+    ctx.fillStyle = cols[(i + seed) % cols.length];
+    ctx.globalAlpha = glow > 0 ? 0.6 + 0.4 * twinkle : 0.9;
+    ctx.beginPath();
+    ctx.arc(x, y + 1.8, 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  if (glow > 0) lights.push([x0 + s / 2, y1 - 0.05, z, 18 + s * 6]);
+}
+
 /** Strings of coloured flags across the Town Hall square during a festival. */
 function bunting(ctx: Ctx, x0: number, y0: number, s: number, t: number) {
   const cols = ["#e0533a", "#f0c23a", "#4aa3df", "#6cc26a", "#d86fb0"];
@@ -495,6 +522,10 @@ function drawSpriteBuilding(ctx: Ctx, b: Building, L: Look): Light[] | null {
 
 export function drawBuilding(ctx: Ctx, b: Building, L: Look): Light[] {
   const lights = drawBuildingBody(ctx, b, L);
+  if (L.midwinter && b.level >= 1 && (b.type === "house" || b.type === "townhouse" || b.type === "manor" || b.type === "townhall")) {
+    const s = BUILDINGS[b.type].size;
+    lanterns(ctx, b.x, b.y + s, s, b.type === "townhall" ? 30 : 20, L.t, L.glow, lights, b.id % 5);
+  }
   const sp = specOf(b);
   if (sp) specSign(ctx, b, sp.icon);
   return lights;

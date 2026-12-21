@@ -9,6 +9,7 @@ import {
   isAlly, rivalOf, rivalScore, allyCost, peaceCost, allyDefence, ALLY_AT, ALLY_DEFENCE, CONTEST_MS,
   SEATS, SEAT_IDS, SKILLS, COUNCIL_TOWNHALL, COUNCIL_WAGE, eligible, councillorName, councillorIcon, councilWage, type Seat, type Councillor,
   wallDefence, isNight, nightLots, dealsTonight, catchChance, nightEdge, smuggleBlocker, SMUGGLER_TOWNHALL, CAUGHT_REPUTATION, factionFavour, frontRunner, FACTIONS, FACTION_IDS, backBlocker, backingCost, BACKING_FAVOUR, seasonAt, type Faction,
+  isMidwinter, midwinterGift, feastOrder, midwinterDaysLeft, FEAST_REPUTATION,
 } from "@/game";
 import { Cost, PANEL, ResIcon, fmt, fmtTime } from "./ui";
 
@@ -996,6 +997,42 @@ export function NightMarketCard({ state, now, onBuy }: { state: GameState; now: 
             })}
           </div>
         </>
+      )}
+    </aside>
+  );
+}
+
+/** The Midwinter festival (18 December to 2 January): a gift a day and a daily feast. Shown only while it runs. */
+export function MidwinterCard({ state, now, onGift, onFeast }: { state: GameState; now: number; onGift: () => void; onFeast: () => void }) {
+  const [open, setOpen] = useState(true);
+  if (!isMidwinter(now)) return null;
+  const gift = midwinterGift(state, now), feast = feastOrder(state, now);
+  const days = midwinterDaysLeft(now);
+  const ready = !!gift || !!feast;
+  return (
+    <aside className="pointer-events-auto w-full rounded-xl border border-emerald-300/40 bg-slate-950/85 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
+      <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between text-left">
+        <span className="text-sm font-semibold text-emerald-100">🎄 Midwinter festival</span>
+        <span className="text-[11px] tabular-nums text-stone-400">{days} day{days === 1 ? "" : "s"} left {open ? "▾" : ready ? "· ✨ ▸" : "▸"}</span>
+      </button>
+      {open && (
+        <div className="mt-2 space-y-2 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-stone-300">{gift ? <>🎁 Gift {gift.n + 1}: <span className="inline-flex flex-wrap items-center gap-1 align-middle"><Cost cost={gift.bag} have={PLENTY} /></span>{gift.reputation ? ` +${gift.reputation} ⭐` : ""}</> : "🎁 Today's gift is open. Another tomorrow."}</span>
+            {gift && <button onClick={onGift} className="shrink-0 rounded-lg bg-emerald-400 px-2.5 py-0.5 font-semibold text-slate-950 hover:bg-emerald-300">Open</button>}
+          </div>
+          {feast ? (
+            <div className="rounded-lg bg-white/5 p-2">
+              <div className="text-stone-200">🍖 Send to the Midwinter feast</div>
+              <div className="mt-1 flex flex-wrap items-center gap-1"><Cost cost={feast.wants} have={state.resources} /></div>
+              <div className="mt-1 flex items-center justify-between gap-2">
+                <span className="text-stone-400">{fmt(feast.coins)} coins, +{FEAST_REPUTATION} ⭐ and an hour of festival</span>
+                <button onClick={onFeast} disabled={!canAfford(state.resources, feast.wants)} className="shrink-0 rounded-lg bg-amber-400 px-2.5 py-0.5 font-semibold text-slate-950 hover:bg-amber-300 disabled:bg-white/10 disabled:text-stone-500">Send</button>
+              </div>
+            </div>
+          ) : <p className="text-stone-500">🍖 Today&apos;s feast is sent. Another tomorrow.</p>}
+          <p className="text-[10px] text-stone-500">While the festival lasts, the Midwinter Tree can go up in any season.</p>
+        </div>
       )}
     </aside>
   );

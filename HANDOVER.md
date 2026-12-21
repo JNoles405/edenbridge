@@ -425,6 +425,10 @@ Game.tsx's `apply` takes a Result, not a function.
   - Auction escrow: a bid's coins leave the bidder at once (`placeBid`). The Postgres `bid` is one CTE statement: it locks the row, raises the bid only if it beats `nextBid` (5% and at least 1 coin over, or the starting bid), and writes the beaten bid into `refunds` in the same statement. `settleAuctions` marks the buyer and seller sides separately (`buyer_settled` / `seller_settled`), so each is paid once. Beaten bids are paid back on the next settle, even while the lot is still running.
   - Relief: a plea stands for `PLEA_MS` (one day) and is allowed only while `distress()` holds: a building burning, a building flooded, or a raid lost within the last day. Each sender may relieve each town once a day (unique index), at most `RELIEF_MAX` goods, and gets +1 reputation.
 
+
+- **The Midwinter festival (`game/midwinter.ts`) follows the real calendar**, 18 December to 2 January UTC, whatever season the town is in. `midwinterYear(now)` is the year of the festival's December, or null outside it. `state.midwinter` stores that year, so a new festival starts the gift calendar over without any reset code. There is one gift a day (each 20% bigger than the last, +2 reputation every fourth) and one feast a day (bread and wood, plus fish or ale if the town makes them, scaled by Town Hall level, paid at 2.2× value, +2 reputation and half a festival). While it runs, the Midwinter Tree can be placed in any season (`midwinterTreeAllowed` in `checkPlacement`).
+- **Lanterns are drawn in `drawBuilding`, not `drawBuildingBody`.** The body has two paths, sprite and code-drawn fallback, and the sprite one returns early. An overlay hooked into only one path disappears whenever the other is used (in tests, or before sprites load). The renderer passes `midwinter` to buildings and to `drawSeasonFall`, which adds a light snow outside winter.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -634,6 +638,9 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Guild wars, auction house, disaster relief (server; off until accounts).** Three new tabs in the Neighbours panel. ⚔️ War: weekly guild standings from project gifts, with prizes for the top three guilds' givers. 🔨 Auction: put up goods for 6 hours; bids must beat the last by 5%; beaten bids come back. 🆘 Relief: a town on fire, flooded or just raided can call for help, and others send goods for a point of reputation. Owed prizes, auction returns and relief are collected when the panel opens. The new tables are in `db/social.sql`, which is safe to re-run (`if not exists`).
 
+
+- **Midwinter festival (18 Dec – 2 Jan, real dates).** A card with a daily gift calendar and a daily feast order. Lanterns on homes and the Town Hall, light snow, the Midwinter Tree in any season, a sleigh-bell sound, and the honour "Midwinter Feast" for 3 feasts.
+
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
 - **Clerk without keys makes its own.** In development, @clerk/nextjs "keyless" mode creates temporary keys and an unclaimed app. That is an account nobody asked for, so `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=1` is set in next.config.ts, and the provider, proxy and hooks mount only with real keys. Do not run `npx clerk init` for the same reason.
@@ -764,6 +771,9 @@ Dispatching `pointermove` at the canvas from a script did not show the ghost; a 
 - **To test anything tied to the clock in the dev pane,** move the page's clock (`const real = Date.now.bind(Date); Date.now = () => real() + ms`) only after blocking writes and taking the backup. The game advances by that much offline time, and saving it would age the owner's town. A reload restores the real clock.
 
 - **`Lot` is already exported by `game/smugglers.ts`** (the night market's lots). The auction's type is `AuctionLot`; `export *` from `index.ts` fails tsc with TS2308 on a clash.
+
+
+- **Pixel-counting a colour on the map fails in winter.** The season grade washes every colour, so an exact match (±18) found 0 lantern pixels even once they were drawn. Use ±40, or better, a unit test with a recording canvas (`render/midwinter.test.ts`). In this case the zero was also real: the lanterns were on the sprite path only (see section 5).
 
 ## 8. How things are verified
 
@@ -1078,6 +1088,11 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
   - relief needs a plea, is once a day per sender, is collected once, and the plea lapses after a day;
   - the game commands move goods and coins as stated.
 - **Not verified:** the Postgres SQL (no database yet; the CTE bid is untested against real Postgres) and the three tabs in a browser (the panel needs sign-in). Both wait on the owner's server setup.
+
+
+- `game/midwinter.test.ts` (4): the calendar edges (17 Dec no, 18 Dec yes, 2 Jan yes, 3 Jan no; 13 days left on 21 Dec); one gift a day, growing, starting over the next year; feast refused without goods, otherwise +2 reputation, festival time, once a day; the tree refused in summer outside the festival and allowed during it. `render/midwinter.test.ts` (2): a home gets 5 or more lantern fills and extra light during the festival and none without; a quarry gets none.
+- In the dev pane on 21 Dec 2026, on the owner's town: the card showed "13 days left" with a gift and a feast. 282 canvas pixels within ±40 of the lantern colours. Light snow is visible. Opening the gift (writes blocked) gave the toast "A Midwinter gift!" and "Today's gift is open"; the save was restored (36 buildings, no `midwinter` saved). The sleigh bells were not heard.
+- **Edited an existing test:** `features.test.ts` "midwinter tree" used T0 = 1 January, which is now inside the festival. It now steps past the festival before checking winter-only placement.
 
 ## 9. Outstanding
 
