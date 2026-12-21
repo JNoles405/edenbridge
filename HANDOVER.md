@@ -24,6 +24,7 @@ already been paid for. The README says what the game is; the design is in
 ## 3. How the work is run
 
 - `HANDOVER.md` and the Qoder entry are updated **in the same commit as the change they describe**.
+- **Push after each change** (owner's standing instruction, 2026-12-20): once a change passes tests, type check, lint and its browser check, commit and push to `main` without asking. Pushing deploys to the live site, so "verified first" still holds; check the Vercel deploy reaches READY afterwards.
 - Measure rather than reason: balance and production claims are checked with tests or by reading numbers off the running game.
 
 ## 4. Building, running, testing
