@@ -673,7 +673,7 @@ export default function Game() {
         };
         return CLOUD && cloud?.signedIn ? <WorldMapOnline {...props} /> : <WorldMap {...props} others={[]} me={null} />;
       })()}
-      {settingsOpen && <SettingsPanel prefs={prefs} onPrefs={(p) => { setPrefs(p); savePrefs(p); }} onClose={() => { setSettingsOpen(false); setAudio(sound.settings); }} />}
+      {settingsOpen && state && <SettingsPanel state={state} flash={flash} onLoad={(s) => { setSelectedId(null); setState(s); }} prefs={prefs} onPrefs={(p) => { setPrefs(p); savePrefs(p); }} onClose={() => { setSettingsOpen(false); setAudio(sound.settings); }} />}
 
       {newCity && (
         <NewCityDialog onCancel={() => setNewCity(false)} onStart={(island, difficulty) => {

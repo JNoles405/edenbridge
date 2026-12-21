@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BUILDINGS, newGame, place, type GameState } from "../game";
-import { MAX_SAVE_BYTES, memoryStore, saveCity, sqlStore, uploadProblem, type Sql } from "./cities";
+import { MAX_SAVE_BYTES, memoryStore, readSaveFile, saveCity, sqlStore, uploadProblem, type Sql } from "./cities";
 import { COMMANDS, runCommand } from "./commands";
 import { onSignIn } from "./sync";
 
@@ -102,5 +102,18 @@ describe("signing in on a device", () => {
   it("asks when this device has a city that was never synced, and never mixes accounts", () => {
     expect(onSignIn("u1", s, null, remote)).toEqual({ kind: "ask" });
     expect(onSignIn("u1", s, { owner: "u2", version: 9 }, remote)).toEqual({ kind: "take-remote" });
+  });
+});
+
+describe("save files", () => {
+  it("load a downloaded save, caught up to now, and refuse a broken one", () => {
+    const s = newGame(SEED, T0);
+    const r = readSaveFile(JSON.stringify(s), T0 + 3_600_000);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.state.buildings).toEqual(s.buildings);
+      expect(r.state.time).toBe(T0 + 3_600_000);
+    }
+    expect(readSaveFile("not a save", T0)).toEqual({ ok: false, error: "Save is not valid JSON" });
   });
 });

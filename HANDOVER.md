@@ -181,6 +181,12 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 - Rush: ×1.3 out and in, `fireChance` ×1.6, mood `RUSH_MOOD` (−1.5) per rushed building, capped at `RUSH_MOOD_CAP` (−8). Careful: ×0.8 out from ×0.6 in, offered only where the building has inputs (`paceChoices`).
 - Command `setPace(state, id, pace | null, now)`; server spec `setPace` with arg kind `pace` (null, "rush" or "careful").
 
+### Save files
+
+`readSaveFile(text, now)` (server/cities.ts, pure) checks a file with the same `uploadProblem` rules as a cloud upload, then `migrate` + `advance` to now. Settings has Download (a Blob of the state, `edenbridge-YYYY-MM-DD.json`) and Load a file (asks before replacing the city).
+
+Native `<select>` options get a dark background in globals.css (`color-scheme: dark`, `select option {…}`); without it the list was white text on white in Chrome/Windows.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -291,6 +297,8 @@ The player's town among its neighbours, markets and (later) other players' villa
 ### Workshop pace
 
 Rush / Steady / Careful per workshop, from the owner's question about tweaking production output.
+
+### Save export and import; readable drop-downs
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -457,6 +465,12 @@ The owner put a Pixabay mp3 and its licence certificate in the repo root during 
 
 - 2 tests (rush ×1.3 out and in, careful ×0.8 out with fewer inputs per item, rush fire ×1.6, mood −1.5 and the −8 cap, steady again, input untouched; careful refused without inputs, Town Hall refused, repeat refused); 132 in total.
 - Browser on the user's sawmill: Steady +40 planks/h from −80 wood; Careful +32 from −48; Rush +52 from −104; the pace row and its explanations show. (The save was written during this check and then restored from the backup taken just before it: seed 7, 36 buildings, no pace, seasonEpoch unchanged.)
+
+### Save files, verified
+
+- 1 test (a downloaded save loads with the same buildings and is caught up to now; a broken file is refused); 133 in total.
+- Browser: both buttons show in Settings; the select options measure rgb(15,23,42) behind rgb(231,229,228).
+- Not clicked: the download and the file picker (the test browser cannot pick a file).
 
 ## 9. Outstanding
 

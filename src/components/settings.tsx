@@ -3,7 +3,9 @@
 // Settings: music and sound (kept by the sound engine), and display choices
 // (kept here). Both are stored in this browser only.
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import type { GameState } from "@/game";
+import { readSaveFile } from "@/server/cities";
 import { TRACKS, sound, type AudioSettings, type Track } from "@/audio/sound";
 
 export interface Prefs {
@@ -53,7 +55,34 @@ function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange:
   );
 }
 
-export function SettingsPanel({ prefs, onPrefs, onClose }: { prefs: Prefs; onPrefs: (p: Prefs) => void; onClose: () => void }) {
+/** A file name for a save: the town's title and the date. */
+export const saveFileName = (now: number) => `edenbridge-${new Date(now).toISOString().slice(0, 10)}.json`;
+
+export function SettingsPanel({ prefs, onPrefs, onClose, state, onLoad, flash }: {
+  prefs: Prefs; onPrefs: (p: Prefs) => void; onClose: () => void;
+  state: GameState; onLoad: (s: GameState) => void; flash: (m: string, good?: boolean) => void;
+}) {
+  const file = useRef<HTMLInputElement>(null);
+  const download = () => {
+    const now = Date.now();
+    const url = URL.createObjectURL(new Blob([JSON.stringify(state)], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = saveFileName(now);
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    flash("💾 Save file downloaded", true);
+  };
+  const load = async (f: File | undefined) => {
+    if (!f) return;
+    const r = readSaveFile(await f.text(), Date.now());
+    if (file.current) file.current.value = "";
+    if (!r.ok) return flash(`Could not load that file: ${r.error}`);
+    if (!confirm(`Load this city (${r.state.buildings.length} buildings)? Your current city will be replaced.`)) return;
+    onLoad(r.state);
+    flash("📂 City loaded from the file", true);
+    onClose();
+  };
   const [audio, setAudio] = useState<AudioSettings>(sound.settings);
   const set = (s: Partial<AudioSettings>) => {
     sound.unlock();
@@ -91,6 +120,13 @@ export function SettingsPanel({ prefs, onPrefs, onClose }: { prefs: Prefs; onPre
         <div className="mt-2 space-y-2">
           <Toggle label="🌧️ Weather on the map" on={prefs.weatherFx} onChange={(v) => pref({ weatherFx: v })} />
           <Toggle label="🧑‍🌾 Villagers on the map" on={prefs.villagers} onChange={(v) => pref({ villagers: v })} />
+        </div>
+        <h3 className="mt-4 text-sm font-semibold text-stone-100">Save file</h3>
+        <p className="mt-1 text-[11px] text-stone-400">Keep a copy of your city, or move it to another browser or device.</p>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <button onClick={download} className="rounded-xl bg-white/10 py-2 text-sm hover:bg-white/20">💾 Download</button>
+          <button onClick={() => file.current?.click()} className="rounded-xl bg-white/10 py-2 text-sm hover:bg-white/20">📂 Load a file</button>
+          <input ref={file} type="file" accept=".json,application/json" className="hidden" onChange={(e) => void load(e.target.files?.[0])} />
         </div>
         <p className="mt-3 text-[11px] text-stone-500">Settings are kept in this browser.</p>
       </div>

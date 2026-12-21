@@ -6,7 +6,7 @@
 // Pure apart from the store it is given: no database driver or sign-in code
 // lives here, so the rules are tested without either.
 
-import { BUILDINGS, RESOURCES, migrate, type GameState } from "../game";
+import { BUILDINGS, RESOURCES, advance, migrate, type GameState } from "../game";
 
 /** Largest save accepted. A big late-game city is estimated at ~40 KB. */
 export const MAX_SAVE_BYTES = 256 * 1024;
@@ -126,4 +126,11 @@ export async function saveCity(store: CityStore, owner: string, req: SaveRequest
   if (problem) return { ok: false, error: problem };
   const r = await store.put(owner, JSON.parse(req.state), req.baseVersion, now);
   return r.ok ? r : { ok: false, error: "Saved from another device since", conflict: r.conflict };
+}
+
+/** A save file chosen by the player: checked like an upload, then caught up to now. */
+export function readSaveFile(text: string, now: number): { ok: true; state: GameState } | { ok: false; error: string } {
+  const problem = uploadProblem(text, now);
+  if (problem) return { ok: false, error: problem };
+  return { ok: true, state: advance(migrate(JSON.parse(text)), now) };
 }
