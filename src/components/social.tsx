@@ -10,9 +10,10 @@ import { useCallback, useEffect, useState } from "react";
 import {
   GIFT_MAX, GUILD_PROJECT_GOAL, giveGoods, giveProblem, guildTaxMult, projectValue, receiveGifts, type PlayerGift,
   BUILDINGS, HELPS_PER_DAY, RESOURCES, RESOURCE_META, collectSales, helpGiven, inviteRewards, postOffer, receiveHelp, refundOffer, setGuild, takeOffer,
-  welcomeGift, type BuildingType, type GameState, type GuildInfo, type MarketOffer, type OtherTown, type Resource, type Result,
+  welcomeGift, AUCTION_HOURS, RELIEF_MAX, WAR_PRIZES, auctionReturns, distress, nextBid, placeBid, putUpLot, receiveRelief, sendRelief, warPrize,
+  type AuctionReturns, type Relief, type BuildingType, type GameState, type GuildInfo, type MarketOffer, type OtherTown, type Resource, type Result,
 } from "@/game";
-import type { Profile, StoredOffer } from "@/server/social";
+import type { Plea, Profile, Standing, StoredLot, StoredOffer } from "@/server/social";
 import { PANEL, fmt } from "./ui";
 import { WorldMap } from "./worldmap";
 
@@ -55,7 +56,7 @@ export function InviteCatcher({ apply, flash }: { apply: (f: (s: GameState) => R
 /** The open panel's help action, for the visit modal. */
 export const helpRef: { current: ((owner: string) => Promise<void>) | null } = { current: null };
 
-type Tab = "towns" | "ranks" | "guild" | "market" | "invite";
+type Tab = "towns" | "ranks" | "guild" | "war" | "market" | "auction" | "relief" | "invite";
 type Rank = { rank: number; owner: string; name: string; title: string; residents: number; townhall: number };
 type MyGuild = GuildInfo & { progress?: number; goal?: number };
 
@@ -77,6 +78,13 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
   const [ranks, setRanks] = useState<Rank[] | null>(null);
   const [project, setProject] = useState<{ progress: number; goal: number } | null>(null);
   const [giftTo, setGiftTo] = useState<string | null>(null);
+  const [war, setWar] = useState<{ standings: Standing[]; last: Standing[] } | null>(null);
+  const [lots, setLots] = useState<StoredLot[]>([]);
+  const [myLots, setMyLots] = useState<StoredLot[]>([]);
+  const [bids, setBids] = useState<Record<number, number>>({});
+  const [pleas, setPleas] = useState<(Plea & { name: string })[]>([]);
+  const [lotForm, setLotForm] = useState({ good: "planks" as Resource, amount: 100, minBid: 100 });
+  const [relief, setRelief] = useState({ good: "wood" as Resource, amount: 100 });
   const [form, setForm] = useState({ give: "wood" as Resource, giveAmount: 100, want: "stone" as Resource, wantAmount: 100, gname: "", gtag: "", gift: "bread" as Resource, giftAmount: 50, pgood: "wood" as Resource, pamount: 200 });
   const fail = useCallback((r: Reply) => { if (!r.ok) flash(r.error); return r.ok; }, [flash]);
 
@@ -104,6 +112,21 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
       const list = sold.sold as MarketOffer[];
       if (apply((s) => collectSales(s, list, Date.now()))) flash(`💰 ${list.length} market ${list.length === 1 ? "sale" : "sales"} paid`, true);
     }
+    // Guild wars, the auction house and relief: collect what is owed, then list what is on.
+    const [prize, auction, rel] = await Promise.all([call({ action: "claimWar" }), call({ action: "settleAuctions" }), call({ action: "claimRelief" })]);
+    if (prize.ok && Number(prize.place) > 0 && apply((s) => warPrize(s, Number(prize.place), Number(prize.week), Date.now()))) flash(`⚔️ Your guild placed ${prize.place} in last week's guild war!`, true);
+    if (auction.ok) {
+      const r = auction as unknown as AuctionReturns;
+      if ((r.won.length || r.sold.length || r.unsold.length || r.refunds) && apply((s) => auctionReturns(s, r, Date.now()))) flash("🔨 The auction house settled up with you", true);
+    }
+    if (rel.ok && (rel.relief as Relief[]).length) {
+      const list = rel.relief as Relief[];
+      if (apply((s) => receiveRelief(s, list, Date.now()))) flash(`🆘 Relief arrived from ${list.length} ${list.length === 1 ? "town" : "towns"}`, true);
+    }
+    const [w, l, p] = await Promise.all([call({ action: "war" }), call({ action: "lots" }), call({ action: "pleas" })]);
+    if (w.ok) setWar({ standings: w.standings as Standing[], last: w.last as Standing[] });
+    if (l.ok) { setLots(l.lots as StoredLot[]); setMyLots(l.mine as StoredLot[]); }
+    if (p.ok) setPleas(p.pleas as (Plea & { name: string })[]);
   }, [apply, flash, state.guild]);
   // Refresh once when the panel opens.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -153,6 +176,26 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
       void refresh();
     }
   };
+  const postLot = async () => {
+    const check = putUpLot(state, lotForm, clock());
+    if (!check.ok) return flash(check.error);
+    if (fail(await call({ action: "postLot", ...lotForm })) && apply((s) => putUpLot(s, lotForm, Date.now()))) { flash(`🔨 Up for auction for ${AUCTION_HOURS} hours`, true); void refresh(); }
+  };
+  const bid = async (l: StoredLot) => {
+    const amount = bids[l.id] ?? nextBid(l);
+    const check = placeBid(state, l, amount, clock());
+    if (!check.ok) return flash(check.error);
+    if (fail(await call({ action: "bid", id: l.id, amount })) && apply((s) => placeBid(s, l, amount, Date.now()))) { flash(`🔨 You bid ${amount.toLocaleString("en")} coins`, true); void refresh(); }
+  };
+  const trouble = distress(state, clock());
+  const plead = async () => {
+    if (trouble && fail(await call({ action: "plea", kind: trouble.kind }))) { flash("🆘 Your call for help has gone out", true); void refresh(); }
+  };
+  const relieve = async (p: Plea & { name: string }) => {
+    const check = sendRelief(state, relief.good, relief.amount, p.name, clock());
+    if (!check.ok) return flash(check.error);
+    if (fail(await call({ action: "relieve", owner: p.owner, ...relief })) && apply((s) => sendRelief(s, relief.good, relief.amount, p.name, Date.now()))) flash(`🆘 Relief is on its way to ${p.name}`, true);
+  };
   const guildDo = async (body: Record<string, unknown>) => {
     const r = await call(body);
     if (fail(r)) { apply((s) => setGuild(s, (r.ok && (r.guild as GuildInfo)) || null, Date.now())); void refresh(); }
@@ -171,7 +214,7 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
         <h2 className="font-display text-2xl text-amber-100">Neighbours</h2>
         <button onClick={onClose} className="text-stone-400 hover:text-stone-100" aria-label="Close">✕</button>
       </div>
-      <div className="mt-2 flex flex-wrap gap-1">{tabBtn("towns", "🏘️ Towns")}{tabBtn("ranks", "🏆 Ranks")}{tabBtn("guild", "🛡️ Guild")}{tabBtn("market", "⚖️ Market")}{tabBtn("invite", "💌 Invite")}</div>
+      <div className="mt-2 flex flex-wrap gap-1">{tabBtn("towns", "🏘️ Towns")}{tabBtn("ranks", "🏆 Ranks")}{tabBtn("guild", "🛡️ Guild")}{tabBtn("war", "⚔️ War")}{tabBtn("market", "⚖️ Market")}{tabBtn("auction", "🔨 Auction")}{tabBtn("relief", "🆘 Relief")}{tabBtn("invite", "💌 Invite")}</div>
 
       {tab === "towns" && (
         <div className="mt-3 space-y-2">
@@ -283,6 +326,70 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
             <div key={o.id} className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-1.5 text-xs">
               <span>{o.giveAmount} {RESOURCE_META[o.give].label} for {o.wantAmount} {RESOURCE_META[o.want].label}</span>
               <button onClick={() => take(o)} className="rounded-lg bg-emerald-400/20 px-2 py-0.5 text-emerald-100 hover:bg-emerald-400/30">Take</button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === "war" && (
+        <div className="mt-3 space-y-2 text-xs">
+          <p className="text-stone-400">Each week, goods given to guild projects count as the guild&apos;s war score. Everyone who gave to a top-three guild claims a purse the next week: {WAR_PRIZES.map((p) => fmt(p.coins)).join(" / ")} coins per Town Hall level, and {WAR_PRIZES.map((p) => p.reputation).join(" / ")} reputation.</p>
+          {!state.guild && <p className="text-amber-200">Join or found a guild to fight in the war.</p>}
+          <div className="text-stone-300">This week</div>
+          {war?.standings.length ? war.standings.map((g, i) => (
+            <div key={g.guildId} className={`flex justify-between rounded-xl px-3 py-1.5 ${g.guildId === state.guild?.id ? "bg-amber-300/15 text-amber-100" : "bg-white/5"}`}>
+              <span>{["🥇", "🥈", "🥉"][i] ?? `${i + 1}.`} [{g.tag}] {g.name}</span><span className="tabular-nums">{fmt(g.score)}</span>
+            </div>
+          )) : <p className="text-stone-500">No guild has given anything yet this week.</p>}
+          {!!war?.last.length && <div className="text-stone-500">Last week: {war.last.map((g, i) => `${["🥇", "🥈", "🥉"][i]} ${g.name}`).join("  ")}</div>}
+        </div>
+      )}
+
+      {tab === "auction" && (
+        <div className="mt-3 space-y-2 text-xs">
+          <div className="rounded-xl bg-white/5 p-2">
+            <div className="mb-1 text-stone-300">Put goods up for {AUCTION_HOURS} hours. The highest bid wins; with no bids, they come back.</div>
+            <div className="flex flex-wrap items-center gap-1">
+              <input type="number" min={1} value={lotForm.amount} onChange={(e) => setLotForm({ ...lotForm, amount: Math.floor(+e.target.value) })} className={`${sel} w-16`} />
+              <select value={lotForm.good} onChange={(e) => setLotForm({ ...lotForm, good: e.target.value as Resource })} className={sel}>{goods.map((r) => <option key={r} value={r}>{RESOURCE_META[r].label}</option>)}</select>
+              from <input type="number" min={1} value={lotForm.minBid} onChange={(e) => setLotForm({ ...lotForm, minBid: Math.floor(+e.target.value) })} className={`${sel} w-20`} /> coins
+            </div>
+            <button onClick={postLot} className="mt-2 w-full rounded-lg bg-amber-400 py-1 font-semibold text-slate-950 hover:bg-amber-300">Put it up</button>
+          </div>
+          {myLots.filter((l) => l.endsAt > clock()).map((l) => (
+            <div key={l.id} className="rounded-xl bg-amber-300/10 px-3 py-1.5">Yours: {l.amount} {RESOURCE_META[l.good].label} · {l.highBid ? `high bid ${fmt(l.highBid)}` : "no bids yet"} · ends in {Math.max(1, Math.round((l.endsAt - clock()) / 60_000))} min</div>
+          ))}
+          {lots.filter((l) => l.seller !== owner).length === 0 && <p className="text-stone-400">No other lots right now.</p>}
+          {lots.filter((l) => l.seller !== owner).map((l) => (
+            <div key={l.id} className="flex flex-wrap items-center justify-between gap-1 rounded-xl bg-white/5 px-3 py-1.5">
+              <span>{l.amount} {RESOURCE_META[l.good].label} · {l.highBidder === owner ? "you lead at" : l.highBid ? "high bid" : "from"} {fmt(l.highBid || l.minBid)} · {Math.max(1, Math.round((l.endsAt - clock()) / 60_000))} min</span>
+              <span className="flex items-center gap-1">
+                <input type="number" min={nextBid(l)} value={bids[l.id] ?? nextBid(l)} onChange={(e) => setBids({ ...bids, [l.id]: Math.floor(+e.target.value) })} className={`${sel} w-20`} />
+                <button onClick={() => bid(l)} disabled={l.highBidder === owner} className="rounded-lg bg-emerald-400/20 px-2 py-0.5 text-emerald-100 hover:bg-emerald-400/30 disabled:opacity-40">Bid</button>
+              </span>
+            </div>
+          ))}
+          <p className="text-[10px] text-stone-500">A bid&apos;s coins are held at once. If someone bids higher, they come back the next time you open this panel.</p>
+        </div>
+      )}
+
+      {tab === "relief" && (
+        <div className="mt-3 space-y-2 text-xs">
+          {trouble ? (
+            <div className="rounded-xl bg-rose-500/15 p-2">
+              <div className="text-rose-100">{trouble.text}.</div>
+              <button onClick={plead} className="mt-1 w-full rounded-lg bg-rose-400 py-1 font-semibold text-slate-950 hover:bg-rose-300">Call on the neighbours for help</button>
+            </div>
+          ) : <p className="text-stone-400">When fire, flood or bandits strike, you can call on other towns for help here. Sending relief earns a point of reputation.</p>}
+          <div className="flex flex-wrap items-center gap-1">
+            Send <input type="number" min={1} max={RELIEF_MAX} value={relief.amount} onChange={(e) => setRelief({ ...relief, amount: Math.floor(+e.target.value) })} className={`${sel} w-16`} />
+            <select value={relief.good} onChange={(e) => setRelief({ ...relief, good: e.target.value as Resource })} className={sel}>{goods.map((r) => <option key={r} value={r}>{RESOURCE_META[r].label}</option>)}</select>
+          </div>
+          {pleas.length === 0 && <p className="text-stone-500">No town is calling for help right now.</p>}
+          {pleas.map((p) => (
+            <div key={p.owner} className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-1.5">
+              <span>{{ fire: "🔥", flood: "🌊", raid: "🗡️" }[p.kind]} {p.name}</span>
+              <button onClick={() => relieve(p)} className="rounded-lg bg-emerald-400/20 px-2 py-0.5 text-emerald-100 hover:bg-emerald-400/30">Send relief</button>
             </div>
           ))}
         </div>

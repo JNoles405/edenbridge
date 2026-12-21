@@ -40,6 +40,7 @@ export * from "./land";
 export * from "./weather";
 export * from "./difficulty";
 export * from "./social";
+export * from "./rivalry";
 export * from "./world";
 export * from "./pace";
 export * from "./dilemmas";

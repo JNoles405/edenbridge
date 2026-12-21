@@ -75,3 +75,66 @@ create unique index if not exists gifts_one_a_day on gifts (sender, day);
 create index if not exists gifts_recipient on gifts (recipient, claimed);
 
 create index if not exists profiles_residents on profiles (residents desc);
+
+-- Guild wars: goods given to a guild project also count, by week, towards the
+-- guild war. The top three guilds' givers each claim a prize once.
+create table if not exists war_gifts (
+  id       serial primary key,
+  owner_id text not null,
+  guild_id integer not null,
+  week     integer not null,
+  value    integer not null
+);
+create index if not exists war_gifts_week on war_gifts (week, guild_id);
+create index if not exists war_gifts_owner on war_gifts (owner_id, week);
+create table if not exists war_claims (
+  owner_id text not null,
+  week     integer not null,
+  primary key (owner_id, week)
+);
+
+-- The auction house. A bid's coins leave the bidder's town at once; a beaten
+-- bid is written to refunds in the same statement and paid back on settling.
+create table if not exists lots (
+  id             serial primary key,
+  seller         text not null,
+  good           text not null,
+  amount         integer not null,
+  min_bid        integer not null,
+  ends_at        timestamptz not null,
+  high_bid       integer not null default 0,
+  high_bidder    text,
+  buyer_settled  boolean not null default false,
+  seller_settled boolean not null default false
+);
+create index if not exists lots_open on lots (ends_at);
+create index if not exists lots_seller on lots (seller, seller_settled);
+create index if not exists lots_bidder on lots (high_bidder, buyer_settled);
+create table if not exists refunds (
+  id      serial primary key,
+  bidder  text not null,
+  amount  integer not null,
+  claimed boolean not null default false
+);
+create index if not exists refunds_bidder on refunds (bidder, claimed);
+
+-- Disaster relief: a town in trouble calls for help for a day; each sender may
+-- relieve each town once a day.
+create table if not exists pleas (
+  owner_id text primary key,
+  kind     text not null,
+  at       timestamptz not null,
+  until    timestamptz not null
+);
+create index if not exists pleas_until on pleas (until desc);
+create table if not exists relief (
+  id        serial primary key,
+  sender    text not null,
+  recipient text not null,
+  good      text not null,
+  amount    integer not null,
+  day       integer not null,
+  claimed   boolean not null default false
+);
+create unique index if not exists relief_once_a_day on relief (sender, recipient, day);
+create index if not exists relief_recipient on relief (recipient, claimed);

@@ -420,6 +420,11 @@ Game.tsx's `apply` takes a Result, not a function.
 - **Carts (`render/carts.ts`) are visual only.** For each active, connected producer (not homes) it finds the nearest active consumer of its first non-coin good, or else the warehouse or Town Hall. It routes a 4-connected road BFS between their road-door tiles and keeps the 14 shortest routes. Routes are cached on the `state.buildings` array reference, so they are recomputed only when the buildings change. Position is a pure function of `t` and the route (out laden, 2 s stop, back empty), so carts need no per-frame state. Drawn by day only, and hidden with the villagers setting.
 - **Sounds `horn`, `firework`, `gazette` (audio/sound.ts)** are synthesised like the rest. The horn plays where the "Bandits sighted" toast fires (the existing raid effect in Game.tsx; a second `seenRaid` ref collided with it). Fireworks pop at random in the ambience loop while a festival runs and the sun is below 0.5. The gazette bell plays when `gazetteYears(state).length` grows, with a toast pointing to the Chronicle.
 
+- **Guild wars, the auction house and disaster relief** (game: `game/rivalry.ts`; server: actions in `server/social.ts`; tables at the end of `db/social.sql`). All three follow the social rule: the server keeps the shared record and makes each thing happen once, and the player's own game applies the coins and goods.
+  - War score is not a separate counter. Each guild-project gift also writes a `war_gifts` row (owner, guild, week, value), and standings are a sum by week. `claimWar` pays last week's top three only to players who gave to that guild that week, so joining a winning guild afterwards earns nothing. `war_claims` makes it once a week, and `state.warClaimed` guards the client too.
+  - Auction escrow: a bid's coins leave the bidder at once (`placeBid`). The Postgres `bid` is one CTE statement: it locks the row, raises the bid only if it beats `nextBid` (5% and at least 1 coin over, or the starting bid), and writes the beaten bid into `refunds` in the same statement. `settleAuctions` marks the buyer and seller sides separately (`buyer_settled` / `seller_settled`), so each is paid once. Beaten bids are paid back on the next settle, even while the lot is still running.
+  - Relief: a plea stands for `PLEA_MS` (one day) and is allowed only while `distress()` holds: a building burning, a building flooded, or a raid lost within the last day. Each sender may relieve each town once a day (unique index), at most `RELIEF_MAX` goods, and gets +1 reputation.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -627,6 +632,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Carts on the roads and new sounds.** Little handcarts now run along the roads by day from each working producer to the building that uses its goods (farm to bakery, woodcutter to sawmill), or to storage. They go out loaded in the goods' colour and come back empty. New sounds: a camp horn when bandits are sighted, fireworks over a festival after dusk, and the crier's bell with a toast when a year's gazette is printed.
 
+- **Guild wars, auction house, disaster relief (server; off until accounts).** Three new tabs in the Neighbours panel. ⚔️ War: weekly guild standings from project gifts, with prizes for the top three guilds' givers. 🔨 Auction: put up goods for 6 hours; bids must beat the last by 5%; beaten bids come back. 🆘 Relief: a town on fire, flooded or just raided can call for help, and others send goods for a point of reputation. Owed prizes, auction returns and relief are collected when the panel opens. The new tables are in `db/social.sql`, which is safe to re-run (`if not exists`).
+
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
 - **Clerk without keys makes its own.** In development, @clerk/nextjs "keyless" mode creates temporary keys and an unclaimed app. That is an account nobody asked for, so `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=1` is set in next.config.ts, and the provider, proxy and hooks mount only with real keys. Do not run `npx clerk init` for the same reason.
@@ -755,6 +762,8 @@ Dispatching `pointermove` at the canvas from a script did not show the ghost; a 
 - **New sickness sources break old sickness tests.** The winter-sickness test town in game.test.ts is six cottages shoulder to shoulder. Under district health that is a crowded street, so sickness never cleared in spring. The fix was to give that test town wells and drains, so it still measures only the cold. Any test town of packed homes now needs the same, or it will see year-round illness.
 
 - **To test anything tied to the clock in the dev pane,** move the page's clock (`const real = Date.now.bind(Date); Date.now = () => real() + ms`) only after blocking writes and taking the backup. The game advances by that much offline time, and saving it would age the owner's town. A reload restores the real clock.
+
+- **`Lot` is already exported by `game/smugglers.ts`** (the night market's lots). The auction's type is `AuctionLot`; `export *` from `index.ts` fails tsc with TS2308 on a clash.
 
 ## 8. How things are verified
 
@@ -1061,6 +1070,14 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Night market on the owner's town in the dev pane. With writes blocked and `Date.now` moved 18 minutes on, the card showed "3 lots" and opened to wool, ale and cloth with "until dawn (5m 30s)" and 12%. Buying the ale gave "+150 ale from the smuggler, and nobody saw", the button read "Bought", and the odds rose to 20%. After restoring: 36 buildings, ale 0, no `smuggler` saved, clock back to real. `smugglers.test.ts` (5): night window and edges; three distinct, deterministic lots; closed by day and below Town Hall 2; each lot once a night, a caught deal costs reputation and goods, a clean one delivers, and the caught rate over 180 deals is between 10% and 32%; odds rise within a night and reset the next.
 
 - Carts: the owner's layout run through `cartRoutes` in a scratch test (deleted afterwards) gave 4 routes: grain farm→bakery 12 tiles, planks sawmill→store 6, stone 3, bread 2. In the dev pane the page rendered with no console errors. At this pane's size I could not pick out the carts by eye; that check is still open. `render/carts.test.ts` (2): a wood route exists, is all road tiles, moves one tile per step, and is cached; a cart is both laden and empty over two minutes and stays within a tile of its path. The sounds were not heard: the pane has no audio check. tsc only proves the calls are wired.
+
+- `server/rivalry.test.ts` (7 tests), against the memory store:
+  - war standings rank 4 guilds by the week's gifts; last week's 1st and 3rd givers are paid once; 4th place and a member who joined afterwards get nothing;
+  - the prize is coins by Town Hall level plus reputation, once;
+  - auction: own-lot and under-start bids are refused; 100 then 105 accepted, 104 refused; the beaten 100 is refunded while the lot runs; after the end, the buyer gets the goods and the seller 105, each once; unbid lots come back; at most 3 open lots; no coin lots;
+  - relief needs a plea, is once a day per sender, is collected once, and the plea lapses after a day;
+  - the game commands move goods and coins as stated.
+- **Not verified:** the Postgres SQL (no database yet; the CTE bid is untested against real Postgres) and the three tabs in a browser (the panel needs sign-in). Both wait on the owner's server setup.
 
 ## 9. Outstanding
 

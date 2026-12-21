@@ -173,6 +173,8 @@ export interface GameState {
   raid?: Raid;
   lastRaid?: RaidResult;
   raidsHeld?: number;
+  /** The last guild war week whose prize was claimed (see rivalry.ts). */
+  warClaimed?: number;
   /** Caravans on the road to distant markets, and the last one home (see caravans.ts). */
   caravans?: Caravan[];
   caravanSeq?: number;

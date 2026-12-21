@@ -8,6 +8,7 @@
 // each thing happens once: an offer is taken by one buyer, a help counted once
 // a day, an invite rewarded once.
 
+import { AUCTION_MS, MAX_OPEN_LOTS, PLEA_MS, RELIEF_MAX, WAR_PRIZES, lotProblem, nextBid, weekOf, type AuctionLot, type DistressKind } from "../game";
 import { BUILDINGS, GIFT_MAX, GUILD_MAX_LEVEL, GUILD_PROJECT_GOAL, MAX_OFFER, projectValue, RESOURCES, GUILD_MAX_MEMBERS, HELPS_PER_DAY, analyze, offerProblem, titleOf, DAY_MS, type GameState, type MarketOffer, type Resource } from "../game";
 import type { CityStore, Sql } from "./cities";
 
@@ -26,6 +27,11 @@ export interface StoredGift { id: number; sender: string; recipient: string; goo
 export interface Help { helper: string; target: string; day: number; claimed: boolean }
 export interface StoredOffer extends MarketOffer { createdAt: number; taker: string | null; takenAt: number | null; settled: boolean; cancelled: boolean }
 export interface Invite { inviter: string; invitee: string; at: number; rewarded: boolean }
+export interface WarGift { owner: string; guildId: number; week: number; value: number }
+export interface Standing { guildId: number; name: string; tag: string; score: number }
+export interface StoredLot extends AuctionLot { buyerSettled: boolean; sellerSettled: boolean }
+export interface Plea { owner: string; kind: DistressKind; at: number; until: number }
+export interface StoredRelief { id: number; sender: string; recipient: string; good: Resource; amount: number; day: number; claimed: boolean }
 
 /** Where the shared records live. Each method is one statement in Postgres. */
 export interface SocialStore {
@@ -69,6 +75,31 @@ export interface SocialStore {
   addInvite(i: Invite): Promise<boolean>;
   /** Mark the inviter's unrewarded invites rewarded; returns how many. */
   rewardInvites(inviter: string): Promise<number>;
+
+  /** Count goods given to a guild project towards that week's guild war. */
+  addWarGift(g: WarGift): Promise<void>;
+  /** Guilds by war score in a week, highest first. */
+  standings(week: number, limit: number): Promise<Standing[]>;
+  /** The guild this player gave to in a week, or null if they gave nothing. */
+  warGuildOf(owner: string, week: number): Promise<number | null>;
+  /** Record a prize claim; false if already claimed for that week. */
+  claimWar(owner: string, week: number): Promise<boolean>;
+
+  addLot(l: Omit<StoredLot, "id">): Promise<StoredLot>;
+  openLots(now: number, limit: number): Promise<StoredLot[]>;
+  /** A seller's lots not yet settled. */
+  myLots(seller: string): Promise<StoredLot[]>;
+  /** Raise the high bid if `amount` beats it and the lot is open; the bid it beat is owed back. Succeeds for one bidder at a time. */
+  bid(id: number, bidder: string, amount: number, now: number): Promise<StoredLot | null>;
+  /** What `owner` is owed from ended lots and outbid bids, now marked settled. */
+  settleAuctions(owner: string, now: number): Promise<{ won: StoredLot[]; sold: StoredLot[]; unsold: StoredLot[]; refunds: number }>;
+
+  putPlea(p: Plea): Promise<void>;
+  pleas(except: string, now: number, limit: number): Promise<Plea[]>;
+  plea(owner: string, now: number): Promise<Plea | null>;
+  /** Record relief; false if this sender already relieved this town today. */
+  addRelief(r: Omit<StoredRelief, "id" | "claimed">): Promise<boolean>;
+  claimRelief(recipient: string): Promise<StoredRelief[]>;
 }
 
 export const MAX_OPEN_OFFERS = 5;
@@ -236,7 +267,9 @@ export async function socialAction(store: SocialStore, cities: CityStore, owner:
       if (!(amount >= 1 && amount <= MAX_OFFER)) return no(`Between 1 and ${MAX_OFFER}`);
       const me = await store.profile(owner);
       if (!me?.guildId) return no("Join a guild first");
-      const g = await store.contribute(me.guildId, projectValue(good as Resource, amount), GUILD_PROJECT_GOAL, GUILD_MAX_LEVEL);
+      const value = projectValue(good as Resource, amount);
+      const g = await store.contribute(me.guildId, value, GUILD_PROJECT_GOAL, GUILD_MAX_LEVEL);
+      if (g) await store.addWarGift({ owner, guildId: me.guildId, week: weekOf(now), value });
       return g ? { ok: true, guild: { id: g.id, name: g.name, tag: g.tag, level: g.level, progress: g.progress } } : no("No such guild");
     }
 
@@ -250,6 +283,79 @@ export async function socialAction(store: SocialStore, cities: CityStore, owner:
 
     case "claimInvites":
       return { ok: true, friends: await store.rewardInvites(owner) };
+
+    case "war": {
+      const week = weekOf(now);
+      return { ok: true, week, standings: await store.standings(week, 20), last: (await store.standings(week - 1, 3)) };
+    }
+
+    case "claimWar": {
+      // Last week's prize, for a member who gave to one of its top three guilds.
+      const week = weekOf(now) - 1;
+      const guild = await store.warGuildOf(owner, week);
+      if (guild === null) return { ok: true, place: 0 };
+      const place = (await store.standings(week, WAR_PRIZES.length)).findIndex((x) => x.guildId === guild) + 1;
+      if (!place) return { ok: true, place: 0 };
+      if (!(await store.claimWar(owner, week))) return { ok: true, place: 0 };
+      return { ok: true, place, week };
+    }
+
+    case "lots":
+      return { ok: true, lots: await store.openLots(now, 50), mine: await store.myLots(owner) };
+
+    case "postLot": {
+      const l = { good: body.good as Resource, amount: int(body.amount), minBid: int(body.minBid) };
+      const why = lotProblem(l);
+      if (why) return no(why);
+      if (!(await store.profile(owner))) return no("Save your city first");
+      if ((await store.myLots(owner)).filter((x) => x.endsAt > now).length >= MAX_OPEN_LOTS) return no(`At most ${MAX_OPEN_LOTS} lots at once`);
+      const lot = await store.addLot({ ...l, seller: owner, endsAt: now + AUCTION_MS, highBid: 0, highBidder: null, buyerSettled: false, sellerSettled: false });
+      return { ok: true, lot };
+    }
+
+    case "bid": {
+      const id = int(body.id), amount = int(body.amount);
+      if (Number.isNaN(id) || Number.isNaN(amount)) return no("Which lot, and how much?");
+      const lot = await store.bid(id, owner, amount, now);
+      return lot ? { ok: true, lot } : no("Someone bid higher, or the auction has ended");
+    }
+
+    case "settleAuctions": {
+      const r = await store.settleAuctions(owner, now);
+      return { ok: true, ...r };
+    }
+
+    case "plea": {
+      const kind = body.kind;
+      if (kind !== "fire" && kind !== "flood" && kind !== "raid") return no("What has happened?");
+      if (!(await store.profile(owner))) return no("Save your city first");
+      if (await store.plea(owner, now)) return no("Your call for help still stands");
+      await store.putPlea({ owner, kind, at: now, until: now + PLEA_MS });
+      return { ok: true };
+    }
+
+    case "pleas": {
+      const list = await store.pleas(owner, now, 30);
+      const named = await Promise.all(list.map(async (p) => ({ ...p, name: (await store.profile(p.owner))?.name ?? "A town" })));
+      return { ok: true, pleas: named };
+    }
+
+    case "relieve": {
+      const to = str(body.owner, 64), good = body.good, amount = int(body.amount);
+      if (!to || to === owner) return no("Send relief to another town");
+      if (!(RESOURCES as readonly string[]).includes(good as string) || good === "coins") return no("Unknown goods");
+      if (!(amount >= 1 && amount <= RELIEF_MAX)) return no(`Between 1 and ${RELIEF_MAX}`);
+      if (!(await store.plea(to, now))) return no("That town has not called for help");
+      if (!(await store.addRelief({ sender: owner, recipient: to, good: good as Resource, amount, day }))) return no("You have relieved that town today");
+      return { ok: true };
+    }
+
+    case "claimRelief": {
+      const list = await store.claimRelief(owner);
+      const names = new Map<string, string>();
+      for (const r of list) if (!names.has(r.sender)) names.set(r.sender, (await store.profile(r.sender))?.name ?? "a neighbour");
+      return { ok: true, relief: list.map((r) => ({ id: r.id, sender: r.sender, senderName: names.get(r.sender), good: r.good, amount: r.amount })) };
+    }
 
     default:
       return no("Unknown action");
@@ -265,6 +371,8 @@ export async function updateProfile(store: SocialStore, owner: string, s: GameSt
 /** A store in memory: for tests and local development only. */
 export function memorySocialStore(): SocialStore {
   const profiles = new Map<string, Profile>(), guilds: Guild[] = [], helps: Help[] = [], offers: StoredOffer[] = [], invites: Invite[] = [], gifts: StoredGift[] = [];
+  const warGifts: WarGift[] = [], warClaims = new Set<string>(), lots: StoredLot[] = [], refunds: { bidder: string; amount: number; claimed: boolean }[] = [];
+  const pleas = new Map<string, Plea>(), reliefs: StoredRelief[] = [];
   const copy = <T>(v: T) => structuredClone(v);
   return {
     async putProfile(p) { profiles.set(p.owner, copy(p)); },
@@ -342,6 +450,49 @@ export function memorySocialStore(): SocialStore {
       for (const i of due) i.rewarded = true;
       return due.length;
     },
+    async addWarGift(g) { warGifts.push(copy(g)); },
+    async standings(week, limit) {
+      const score = new Map<number, number>();
+      for (const g of warGifts) if (g.week === week) score.set(g.guildId, (score.get(g.guildId) ?? 0) + g.value);
+      return [...score].map(([guildId, sc]) => { const g = guilds.find((x) => x.id === guildId); return { guildId, name: g?.name ?? "?", tag: g?.tag ?? "?", score: sc }; })
+        .sort((a, b) => b.score - a.score || a.guildId - b.guildId).slice(0, limit);
+    },
+    async warGuildOf(owner, week) { return warGifts.findLast((g) => g.owner === owner && g.week === week)?.guildId ?? null; },
+    async claimWar(owner, week) { const k = `${owner}|${week}`; if (warClaims.has(k)) return false; warClaims.add(k); return true; },
+    async addLot(l) { const row = { ...copy(l), id: lots.length + 1 }; lots.push(row); return copy(row); },
+    async openLots(now, limit) { return copy(lots.filter((l) => l.endsAt > now).sort((a, b) => a.endsAt - b.endsAt).slice(0, limit)); },
+    async myLots(seller) { return copy(lots.filter((l) => l.seller === seller && !l.sellerSettled)); },
+    async bid(id, bidder, amount, now) {
+      const l = lots.find((x) => x.id === id);
+      if (!l || l.endsAt <= now || l.seller === bidder || amount < nextBid(l)) return null;
+      if (l.highBidder) refunds.push({ bidder: l.highBidder, amount: l.highBid, claimed: false });
+      l.highBid = amount;
+      l.highBidder = bidder;
+      return copy(l);
+    },
+    async settleAuctions(owner, now) {
+      const ended = lots.filter((l) => l.endsAt <= now);
+      const won = ended.filter((l) => l.highBidder === owner && !l.buyerSettled);
+      const mine = ended.filter((l) => l.seller === owner && !l.sellerSettled);
+      for (const l of won) l.buyerSettled = true;
+      for (const l of mine) l.sellerSettled = true;
+      const back = refunds.filter((r) => r.bidder === owner && !r.claimed);
+      for (const r of back) r.claimed = true;
+      return copy({ won, sold: mine.filter((l) => l.highBidder), unsold: mine.filter((l) => !l.highBidder), refunds: back.reduce((a, r) => a + r.amount, 0) });
+    },
+    async putPlea(p) { pleas.set(p.owner, copy(p)); },
+    async pleas(except, now, limit) { return copy([...pleas.values()].filter((p) => p.owner !== except && p.until > now).sort((a, b) => b.at - a.at).slice(0, limit)); },
+    async plea(owner, now) { const p = pleas.get(owner); return p && p.until > now ? copy(p) : null; },
+    async addRelief(r) {
+      if (reliefs.some((x) => x.sender === r.sender && x.recipient === r.recipient && x.day === r.day)) return false;
+      reliefs.push({ ...copy(r), id: reliefs.length + 1, claimed: false });
+      return true;
+    },
+    async claimRelief(recipient) {
+      const due = reliefs.filter((r) => r.recipient === recipient && !r.claimed);
+      for (const r of due) r.claimed = true;
+      return copy(due);
+    },
   };
 }
 
@@ -363,6 +514,11 @@ export function sqlSocialStore(sql: Sql): SocialStore {
   const guild = (r: Record<string, unknown>): Guild => ({ id: Number(r.id), name: r.name as string, tag: r.tag as string, createdBy: r.created_by as string, createdAt: ts(r.created_at), level: Number(r.level ?? 0), progress: Number(r.progress ?? 0) });
   const gift = (r: Record<string, unknown>): StoredGift => ({ id: Number(r.id), sender: r.sender as string, recipient: r.recipient as string, good: r.good as Resource, amount: Number(r.amount), day: Number(r.day), claimed: !!r.claimed });
   const iso = (t: number) => new Date(t).toISOString();
+  const lot = (r: Record<string, unknown>): StoredLot => ({
+    id: Number(r.id), seller: r.seller as string, good: r.good as Resource, amount: Number(r.amount), minBid: Number(r.min_bid), endsAt: ts(r.ends_at),
+    highBid: Number(r.high_bid), highBidder: (r.high_bidder as string) ?? null, buyerSettled: !!r.buyer_settled, sellerSettled: !!r.seller_settled,
+  });
+  const plea = (r: Record<string, unknown>): Plea => ({ owner: r.owner_id as string, kind: r.kind as DistressKind, at: ts(r.at), until: ts(r.until) });
   return {
     async putProfile(p) {
       await sql`insert into profiles (owner_id, name, title, residents, townhall, guild_id, updated_at)
@@ -430,5 +586,54 @@ export function sqlSocialStore(sql: Sql): SocialStore {
       return r.length > 0;
     },
     async rewardInvites(inviter) { return (await sql`update invites set rewarded = true where inviter = ${inviter} and not rewarded returning invitee`).length; },
+    async addWarGift(g) { await sql`insert into war_gifts (owner_id, guild_id, week, value) values (${g.owner}, ${g.guildId}, ${g.week}, ${g.value})`; },
+    async standings(week, limit) {
+      const r = await sql`select w.guild_id, g.name, g.tag, sum(w.value) as score from war_gifts w join guilds g on g.id = w.guild_id
+                          where w.week = ${week} group by w.guild_id, g.name, g.tag order by score desc, w.guild_id limit ${limit}`;
+      return r.map((x) => ({ guildId: Number(x.guild_id), name: x.name as string, tag: x.tag as string, score: Number(x.score) }));
+    },
+    async warGuildOf(owner, week) {
+      const r = await sql`select guild_id from war_gifts where owner_id = ${owner} and week = ${week} order by id desc limit 1`;
+      return r.length ? Number(r[0].guild_id) : null;
+    },
+    async claimWar(owner, week) { return (await sql`insert into war_claims (owner_id, week) values (${owner}, ${week}) on conflict do nothing returning week`).length > 0; },
+    async addLot(l) {
+      const r = await sql`insert into lots (seller, good, amount, min_bid, ends_at) values (${l.seller}, ${l.good}, ${l.amount}, ${l.minBid}, ${iso(l.endsAt)}) returning *`;
+      return lot(r[0]);
+    },
+    async openLots(now, limit) { return (await sql`select * from lots where ends_at > ${iso(now)} order by ends_at limit ${limit}`).map(lot); },
+    async myLots(seller) { return (await sql`select * from lots where seller = ${seller} and not seller_settled order by ends_at`).map(lot); },
+    async bid(id, bidder, amount, now) {
+      // One statement: the raise, and the beaten bid owed back, happen together or not at all.
+      const r = await sql`with old as (select id, high_bid, high_bidder from lots where id = ${id} for update),
+          up as (update lots l set high_bid = ${amount}, high_bidder = ${bidder} from old
+                 where l.id = old.id and l.ends_at > ${iso(now)} and l.seller <> ${bidder}
+                   and ${amount} >= case when old.high_bid = 0 then l.min_bid else greatest(old.high_bid + 1, ceil(old.high_bid * 1.05)) end
+                 returning l.*),
+          back as (insert into refunds (bidder, amount) select old.high_bidder, old.high_bid from old, up where old.high_bidder is not null)
+        select * from up`;
+      return r.length ? lot(r[0]) : null;
+    },
+    async settleAuctions(owner, now) {
+      const won = (await sql`update lots set buyer_settled = true where high_bidder = ${owner} and not buyer_settled and ends_at <= ${iso(now)} returning *`).map(lot);
+      const mine = (await sql`update lots set seller_settled = true where seller = ${owner} and not seller_settled and ends_at <= ${iso(now)} returning *`).map(lot);
+      const back = await sql`update refunds set claimed = true where bidder = ${owner} and not claimed returning amount`;
+      return { won, sold: mine.filter((l) => l.highBidder), unsold: mine.filter((l) => !l.highBidder), refunds: back.reduce((a, x) => a + Number(x.amount), 0) };
+    },
+    async putPlea(p) {
+      await sql`insert into pleas (owner_id, kind, at, until) values (${p.owner}, ${p.kind}, ${iso(p.at)}, ${iso(p.until)})
+                on conflict (owner_id) do update set kind = excluded.kind, at = excluded.at, until = excluded.until`;
+    },
+    async pleas(except, now, limit) { return (await sql`select * from pleas where owner_id <> ${except} and until > ${iso(now)} order by at desc limit ${limit}`).map(plea); },
+    async plea(owner, now) { const r = await sql`select * from pleas where owner_id = ${owner} and until > ${iso(now)}`; return r.length ? plea(r[0]) : null; },
+    async addRelief(x) {
+      return (await sql`insert into relief (sender, recipient, good, amount, day) values (${x.sender}, ${x.recipient}, ${x.good}, ${x.amount}, ${x.day})
+                        on conflict do nothing returning id`).length > 0;
+    },
+    async claimRelief(recipient) {
+      return (await sql`update relief set claimed = true where recipient = ${recipient} and not claimed returning *`).map((x) => ({
+        id: Number(x.id), sender: x.sender as string, recipient: x.recipient as string, good: x.good as Resource, amount: Number(x.amount), day: Number(x.day), claimed: true,
+      }));
+    },
   };
 }
