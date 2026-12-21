@@ -88,7 +88,7 @@ export function spriteKey(b: Pick<Building, "id" | "type">): string | null {
   switch (b.type) {
     case "house": return hash(b.id, 17) > 0.5 ? "house_b" : "house_a";
     case "townhall": case "woodcutter": case "quarry": case "bakery":
-    case "sawmill": case "warehouse": case "fountain": case "well": return b.type;
+    case "sawmill": case "warehouse": case "fountain": case "well": case "herbalist": return b.type;
     default: return null;
   }
 }
@@ -157,6 +157,7 @@ export function drawBuilding(ctx: Ctx, b: Building, L: Look): Light[] {
       if (glow > 0) lights.push([x0 + 1.5, y1 - 0.2, 14, 70], [x1 - 0.2, y0 + 1.5, 14, 60]);
       break;
     }
+    case "herbalist": // looks like a cottage until its sprite loads
     case "house": {
       const h = 15 + Math.min(lvl, 6) * 2;
       const wall = lvl >= 5 ? "#efe7d8" : lvl >= 3 ? "#f2e2bf" : "#e9d3a8";

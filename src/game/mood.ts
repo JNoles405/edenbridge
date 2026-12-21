@@ -2,7 +2,7 @@ import {
   BUILDINGS, CONTENTMENT_BASE, CONTENTMENT_START, CONTENTMENT_TAU_MS, CONTENT_FED, CONTENT_HARMONY_CAP, CONTENT_HARMONY_PER,
   CONTENT_HUNGER, CONTENT_IDLE, CONTENT_PER_STRIKE, FESTIVAL_BONUS, FESTIVAL_BREAD_PER_RESIDENT, FESTIVAL_COINS,
   FESTIVAL_COINS_PER_RESIDENT, IDLE_GRACE, MOOD_BEST, MOOD_STEADY, MOOD_WORST, STRIKE_AFTER_MS, STRIKE_BELOW,
-  STRIKE_ENDS_AT, STRIKE_PAY_PER_WORKER, CONTENT_PER_FIRE, CONTENT_COLD, CONTENT_HEAT, CONTENT_SPRING, HEAT_SHADE, levelScale, type ResourceBag,
+  STRIKE_ENDS_AT, STRIKE_PAY_PER_WORKER, CONTENT_PER_FIRE, CONTENT_SICK, CONTENT_COLD, CONTENT_HEAT, CONTENT_SPRING, HEAT_SHADE, levelScale, type ResourceBag,
 } from "./config";
 import { seasonAt, seasonOutput } from "./seasons";
 // Types only: sim imports this module, so a runtime import back would be circular.
@@ -70,6 +70,7 @@ export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, w
   if (idle > 0 && a.residents > 0) out.push({ label: "No work", value: CONTENT_IDLE * idle / a.residents });
   const strikes = s.buildings.filter((b) => b.strike).length;
   if (strikes) out.push({ label: strikes > 1 ? `${strikes} strikes` : "A strike", value: CONTENT_PER_STRIKE * strikes });
+  if (a.sick > 0 && a.residents > 0) out.push({ label: `Sickness (${a.sick} ill)`, value: CONTENT_SICK * a.sick / a.residents });
   const fires = s.buildings.filter((b) => b.fire).length;
   if (fires) out.push({ label: fires > 1 ? `${fires} fires` : "A fire", value: CONTENT_PER_FIRE * fires });
   if ((s.festivalUntil ?? 0) > t) out.push({ label: "Festival", value: FESTIVAL_BONUS });

@@ -620,3 +620,65 @@ describe("fire", () => {
     expect(offline.resources.coins).toBeCloseTo(online.resources.coins, 6);
   });
 });
+
+describe("winter sickness", () => {
+  /** Six level-2 cottages, a quarry with the biggest crew, optionally a herbalist; the calendar starts at winter. */
+  function coldTown(herbalist: boolean, wood = 0): GameState {
+    const s = newGame(5, T0);
+    let id = s.nextId;
+    const bs: Building[] = [];
+    for (let i = 0; i < 6; i++) bs.push({ id: id++, type: "house", level: 2, x: CENTER - 6 + i * 2, y: CENTER - 3 });
+    bs.push({ id: id++, type: "quarry", level: 3, x: CENTER, y: CENTER + 4, workers: 99 });
+    if (herbalist) bs.push({ id: id++, type: "herbalist", level: 1, x: CENTER + 4, y: CENTER, workers: 9 });
+    return { ...s, seasonEpoch: T0 - 6 * HOUR, buildings: [...s.buildings, ...bs], nextId: id, resources: { ...s.resources, bread: 1e5, wood } };
+  }
+  /** Sick counts every 10 minutes for `minutes`. */
+  function sickness(s: GameState, minutes: number) {
+    const out: number[] = [];
+    for (let m = 10; m <= minutes; m += 10) {
+      s = advance(s, T0 + m * 60_000);
+      const a = analyze(s);
+      // The sick never work: everyone staffed is healthy.
+      const staffed = [...a.reports.values()].reduce((n, r) => n + r.staffed, 0);
+      expect(staffed + a.sick).toBeLessThanOrEqual(a.residents);
+      out.push(s.sick ?? 0);
+    }
+    return { out, s };
+  }
+
+  it("a cold winter makes residents ill; they cannot work, and it lowers the mood", () => {
+    const { out, s } = sickness(coldTown(false), 110);
+    expect(Math.max(...out)).toBeGreaterThan(2);
+    const a = analyze(s);
+    expect(moodFactors(s, a, 1, s.time, 0).find((f) => f.label.startsWith("Sickness"))?.value).toBeCloseTo(-20 * a.sick / a.residents);
+  });
+
+  it("warm homes stay healthy, and nobody falls ill outside winter", () => {
+    expect(sickness(coldTown(false, 1e5), 110).out.every((n) => n === 0)).toBe(true);
+    const autumn = { ...coldTown(false), seasonEpoch: T0 - 4 * HOUR };
+    expect(sickness(autumn, 110).out.every((n) => n === 0)).toBe(true);
+  });
+
+  it("a herbalist gets the sick back to work faster", () => {
+    const without = sickness(coldTown(false), 180).out.reduce((n, x) => n + x, 0);
+    const withHerbs = sickness(coldTown(true), 180).out.reduce((n, x) => n + x, 0);
+    expect(withHerbs).toBeLessThan(without * 0.75);
+  });
+
+  it("sickness clears in spring", () => {
+    const { s } = sickness(coldTown(false), 120 + 120);
+    expect(s.sick).toBeUndefined();
+  });
+
+  it("the same town falls ill the same way online and offline", () => {
+    const s0 = coldTown(true);
+    let online = s0;
+    for (let t = 1; t <= 150; t++) online = advance(online, T0 + t * 60_000);
+    const offline = advance(s0, T0 + 150 * 60_000);
+    expect(offline.sick).toBeGreaterThan(0);
+    expect(offline.sick).toBe(online.sick);
+    expect(offline.contentment!).toBeCloseTo(online.contentment!, 6);
+    expect(offline.resources.stone).toBeCloseTo(online.resources.stone, 6);
+    expect(offline.buildings.map((b) => b.strike?.since)).toEqual(online.buildings.map((b) => b.strike?.since));
+  });
+});

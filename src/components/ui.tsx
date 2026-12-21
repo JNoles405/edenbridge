@@ -2,7 +2,7 @@
 
 import {
   BUILDINGS, BUILD_ORDER, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildSeconds, canAfford,
-  FIRE_RISK, FIREWOOD_PER_HOUSE, SEASONS, wellCovers, SEASON_META, breadMult, levelScale, seasonAt, seasonOutput,
+  FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, SEASONS, wellCovers, SEASON_META, breadMult, levelScale, seasonAt, seasonOutput,
   STRIKE_BELOW, contentmentOf, festivalCost, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
   upgradeBlocker, upgradeCost, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag,
@@ -90,11 +90,12 @@ export function TopBar({ state, analysis, rates, onMenu, ordersOpen, onOrders, m
           {strikes > 0 && <span className="ml-1 text-xs">· ✊{strikes}</span>}
           {fires > 0 && <span className="ml-1 text-xs">· 🔥{fires}</span>}
         </button>
-        <div title={`${analysis.residents} residents · ${analysis.idle} idle · ${vacancies} empty jobs. Select a workplace to assign workers.`}
+        <div title={`${analysis.residents} residents · ${analysis.idle} idle · ${analysis.sick} ill · ${vacancies} empty jobs. Select a workplace to assign workers.`}
           className={`rounded-xl px-2 py-1 text-sm tabular-nums ${tone}`}>
           👥 {analysis.residents}
           {analysis.idle > 0 && <span className="ml-1 text-xs">· {analysis.idle} idle</span>}
           {analysis.idle === 0 && vacancies > 0 && <span className="ml-1 text-xs">· {vacancies} jobs empty</span>}
+          {analysis.sick > 0 && <span className="ml-1 text-xs">· 🤒{analysis.sick}</span>}
         </div>
         <div title="Builders busy" className="rounded-xl bg-white/5 px-2 py-1 text-sm text-stone-200">
           🔨 {analysis.buildersBusy}/{MAX_BUILDERS}
@@ -210,7 +211,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
         </div>
       )}
 
-      {(flows.length > 0 || def.likes || building.type === "house" || FIRE_RISK[building.type]) && (
+      {(flows.length > 0 || def.likes || building.type === "house" || (FIRE_RISK[building.type] && rep.active)) && (
         <div className="mt-3 space-y-1.5 rounded-xl bg-white/5 p-3 text-sm">
           {flows.map(({ r, v }) => (
             <div key={r + v} className="flex justify-between">
@@ -244,6 +245,18 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
               <span>Harmony {Math.round(rep.harmony)}</span><span className="tabular-nums">×{harmonyMult(rep.harmony).toFixed(2)} taxes</span>
             </div>
           )}
+        </div>
+      )}
+
+      {def.heals && rep.active && (
+        <div className="mt-3 rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-100">
+          <div className="flex justify-between">
+            <span>🌿 Tends up to</span><span className="tabular-nums">{Math.floor(careCapacity(state, analysis))} ill</span>
+          </div>
+          <div className="mt-1 flex justify-between text-emerald-200/70">
+            <span>Ill in town now</span><span className="tabular-nums">{analysis.sick}</span>
+          </div>
+          <p className="mt-1 text-xs text-emerald-200/60">Tended residents recover about four times as fast. Warm homes in winter keep people from falling ill.</p>
         </div>
       )}
 
@@ -288,7 +301,7 @@ function Workers({ building, jobs, staffed, striking, idle, onAssign }: {
         <button aria-label="Remove a worker" className={btn} disabled={assigned === 0} onClick={() => onAssign(assigned - 1)}>−</button>
         <div className="flex flex-1 flex-wrap gap-1">
           {Array.from({ length: jobs }, (_, i) => (
-            <span key={i} title={i < staffed ? "Working" : i < assigned ? "Assigned, but no resident to fill it" : "Empty job"}
+            <span key={i} title={i < staffed ? "Working" : i < assigned ? "Assigned, but nobody to fill it (too few residents, or they are ill)" : "Empty job"}
               className={`h-4 w-4 rounded-full ${i < staffed ? "bg-emerald-400" : i < assigned ? "bg-rose-400/70" : "bg-white/15"}`} />
           ))}
         </div>

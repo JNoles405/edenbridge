@@ -336,6 +336,11 @@
       "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_well_blue.gltf",
       "tiles": 1,
       "fill": 0.82
+    },
+    "herbalist": {
+      "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/green/building_home_B_green.gltf",
+      "tiles": 2,
+      "fill": 0.8
     }
   }
 }

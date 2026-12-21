@@ -30,7 +30,8 @@ export type BuildingType =
   | "warehouse"
   | "garden"
   | "fountain"
-  | "well";
+  | "well"
+  | "herbalist";
 
 /** Per-hour rates at level 1; scaled by `levelScale(level)`. */
 export interface BuildingDef {
@@ -53,6 +54,8 @@ export interface BuildingDef {
   harmonyRadius?: number;
   /** A well puts out fires in buildings within this many tiles (Chebyshev). */
   douses?: number;
+  /** Sick residents a full crew tends at level 1 (scaled by level and staffing); they recover faster. */
+  heals?: number;
   /** Terrain that boosts output when within radius 2 of the footprint. */
   likes?: Terrain;
   needsRoad: boolean;
@@ -120,10 +123,15 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     size: 1, maxLevel: 1, unlockAt: 1, cost: { coins: 50, stone: 20 }, buildSeconds: 15,
     douses: 3, needsRoad: false,
   },
+  herbalist: {
+    type: "herbalist", name: "Herbalist", blurb: "Tends the sick: with a full crew, nurses up to 6 ill residents back to work four times as fast. Winter is sickness season.",
+    size: 2, maxLevel: 10, unlockAt: 1, cost: { coins: 120, wood: 60, stone: 20 }, buildSeconds: 45,
+    workers: 2, heals: 6, needsRoad: true,
+  },
 };
 
 export const BUILD_ORDER: BuildingType[] = [
-  "road", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well",
+  "road", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist",
 ];
 
 /** Output/consumption/residents/storage multiplier at a level. */
@@ -235,7 +243,7 @@ export const SEASON_META: Record<Season, { label: string; icon: string; blurb: s
   spring: { label: "Spring", icon: "🌱", blurb: "Farms ×1.2. Fresh air lifts the mood." },
   summer: { label: "Summer", icon: "☀️", blurb: "Farms ×1.4. Heat troubles homes without gardens or fountains nearby, and wooden buildings can catch fire: build wells." },
   autumn: { label: "Autumn", icon: "🍂", blurb: "Woodcutters ×1.2. Stock up bread and wood for winter." },
-  winter: { label: "Winter", icon: "❄️", blurb: "Farms lie fallow. Cottages burn wood and eat 30% more bread, or residents go cold." },
+  winter: { label: "Winter", icon: "❄️", blurb: "Farms lie fallow. Cottages burn wood and eat 30% more bread, or residents go cold and fall ill." },
 };
 /** Output multiplier per season (spring, summer, autumn, winter) for the buildings seasons touch. */
 export const SEASON_OUTPUT: Partial<Record<BuildingType, readonly [number, number, number, number]>> = {
@@ -270,7 +278,7 @@ export const FIRE_TICK_MS = 10 * 60 * 1000;
 export const FIRE_CHANCE = 0.006;
 /** Relative fire risk by building type; types not listed never burn. */
 export const FIRE_RISK: Partial<Record<BuildingType, number>> = {
-  house: 1, woodcutter: 1, farm: 1, warehouse: 1, sawmill: 1.5, bakery: 2,
+  house: 1, woodcutter: 1, farm: 1, warehouse: 1, herbalist: 1, sawmill: 1.5, bakery: 2,
 };
 /** Each neighbouring building within one tile adds this much risk, up to FIRE_CROWD_CAP extra. */
 export const FIRE_CROWD = 0.2;
@@ -282,3 +290,20 @@ export const FIRE_BURN_MS = 30 * 60 * 1000;
 /** A fire within reach of a well is out after this long, with no damage. */
 export const FIRE_DOUSE_MS = 5 * 60 * 1000;
 export const CONTENT_PER_FIRE = -4;
+
+// ---------------------------------------------------------------------------
+// Winter sickness. On each town tick (FIRE_TICK_MS, from seasonEpoch) in
+// winter, a share of the healthy residents falls ill in proportion to how cold
+// the homes are (1 - warm). The sick cannot work. Each tick a share of the
+// sick recover, more of them when a staffed herbalist tends them. Counts are
+// whole residents, rounded with a seeded roll so offline equals online.
+// ---------------------------------------------------------------------------
+
+/** Share of healthy residents who fall ill per tick when no home is warm. */
+export const SICK_CATCH = 0.04;
+/** Share of untended sick who recover per tick (about an hour ill on average). */
+export const SICK_RECOVER = 0.15;
+/** Share of tended sick (within the herbalists' care) who recover per tick. */
+export const SICK_RECOVER_TENDED = 0.6;
+/** Mood when the whole town is ill; scales with the share ill. */
+export const CONTENT_SICK = -20;

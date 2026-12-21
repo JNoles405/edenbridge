@@ -5,6 +5,7 @@ import {
 import { outputMult, stepMood } from "./mood";
 import { breadMult, firewoodNeed, nextSeasonChange, seasonAt } from "./seasons";
 import { fireSeason, nextFireTick, resolveFires, type Fire } from "./fire";
+import { resolveSickness, sicknessSeason } from "./sickness";
 import { ordersDue, refreshOrders, type OrderSlot } from "./orders";
 import { CENTER, generateTerrain, terrainAt, type TerrainMap } from "./terrain";
 
@@ -56,6 +57,8 @@ export interface GameState {
   seasonEpoch?: number;
   /** Share of the winter firewood need met in the last step (for the HUD). */
   warm?: number;
+  /** Residents ill with winter sickness: they cannot work (see sickness.ts). */
+  sick?: number;
 }
 
 export const MAX_BUILDERS = 2;
@@ -106,6 +109,8 @@ export interface Analysis {
   assigned: number;
   /** Residents with no job, free to assign. */
   idle: number;
+  /** Residents too ill to work (counted in residents, never staffed). */
+  sick: number;
   /** Share of active jobs filled, 0..1 (HUD summary). */
   workforce: number;
   storage: number;
@@ -205,7 +210,9 @@ export function analyze(state: GameState, terrain: TerrainMap = generateTerrain(
   // Assigned workers turn up in building order until the residents run out
   // (a demolished cottage can leave more assignments than people).
   const staffedById = new Map<number, number>();
-  let present = residents, staffedTotal = 0;
+  // The sick stay home: the last workplaces in building order go short.
+  const sick = Math.min(residents, state.sick ?? 0);
+  let present = residents - sick, staffedTotal = 0;
   for (const { b, active } of pre) {
     if (!BUILDINGS[b.type].workers) continue;
     const n = active ? Math.min(b.workers ?? 0, jobsAt(b.type, b.level), present) : 0;
@@ -246,7 +253,7 @@ export function analyze(state: GameState, terrain: TerrainMap = generateTerrain(
   }
 
   return {
-    occupancy, reports, residents, workersNeeded, assigned, idle, workforce, storage, townhallLevel, buildersBusy,
+    occupancy, reports, residents, workersNeeded, assigned, idle, sick, workforce, storage, townhallLevel, buildersBusy,
   };
 }
 
@@ -317,7 +324,8 @@ export function advance(state: GameState, now: number): GameState {
     // Seasons change output and needs, so a season change ends a span too.
     let nextEvent = Math.min(now, nextSeasonChange(s, t));
     // Fires start and spread on fire ticks, and burn out at their own times.
-    if (fireSeason(s, t)) nextEvent = Math.min(nextEvent, nextFireTick(s, t));
+    // Fires and sickness both move on town ticks.
+    if (fireSeason(s, t) || sicknessSeason(s, t)) nextEvent = Math.min(nextEvent, nextFireTick(s, t));
     for (const b of s.buildings) if (b.fire && b.fire.endsAt > t) nextEvent = Math.min(nextEvent, b.fire.endsAt);
     for (const b of s.buildings) if (b.construction && b.construction.endsAt > t) nextEvent = Math.min(nextEvent, b.construction.endsAt);
     const span = nextEvent - t;
@@ -337,6 +345,7 @@ export function advance(state: GameState, now: number): GameState {
       }
     }
     resolveFires(s, t);
+    resolveSickness(s, analyze(s), t);
     // A finished workplace takes on idle residents, up to its new job count.
     if (finished.some((b) => BUILDINGS[b.type].workers)) {
       let idle = analyze(s).idle;
