@@ -542,6 +542,12 @@ Detail tiles showed hard lines: scenery near an edge was cut off (the neighbour 
 
 After a code change, the first `location.reload()` in the dev pane is often followed by a second, automatic reload (the dev server's full refresh), which cuts off a running browser script. The storage patch is lost with it. Before testing, re-apply the patch and check the save and the backup, rather than assuming the first page is still loaded. The backup in `eden.backup` is what makes this safe.
 
+### A save that would not load was replaced by a new town (fixed; cost the owner's dev-pane save)
+
+`load()` in Game.tsx caught any error from `migrate` / `advance` as "corrupt save" and started a new game, which the autosave effect then wrote over the real save. It happened for real: during an edit, the dev server hot-reloaded while sim.ts used `SMOKE` before its import line was added, `analyze` threw, and the owner's 36-building town was overwritten with a fresh one. It was recovered from a copy in the session log. The same would happen to every player after a deploy with a load-time bug.
+
+Now: if a save exists but will not load, nothing is saved. The raw save is copied to `edenbridge.save.rescue.<time>` (once; React's dev double-run is de-duplicated), and `BrokenSave` offers Try again, Download the save, or Start a new town (the copy stays). **Never reintroduce a code path that writes `edenbridge.save.v1` after a failed load.** When editing several files that depend on each other while the dev pane has a save open, make the edits in one write (or protect the save first), because each intermediate state is served.
+
 ## 8. How things are verified
 
 - Server groundwork (2026-12-21). Tests: real saves accepted; bad JSON, an unknown version, a save an hour in the future, negative coins, an unknown building type and an oversized save refused; versions 1 then 2, a stale version-1 save refused with the current version returned, a second first-upload refused, accounts kept apart; the Postgres store issues an insert-if-absent for a first save, an update guarded by `version = expected` after, and reads the row on a conflict; a command over the network gives exactly the browser's result; unknown commands, `toString`, `__proto__`, fractional, missing and huge arguments refused without throwing; every building type passes the argument check; the five sign-in cases. On the dev server: GET and PUT /api/city both answer 503 "Cloud saves are not set up yet". **Not tested**: the SQL against a real Neon database.
@@ -735,6 +741,10 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - 3 tests: recipes and `makesFine`; `printStudyMult` at 0, 3 and 10+10 levels, and level 0; old saves get glass and books. 156 in total.
 - Browser: all three placed on a protected copy of the owner's save. Seen in their colours, with the advisor's no-road warning. Save restored (36 buildings, no backup, not patched).
 - Not seen: the furnace, glints and paper line while working (the test buildings had no road, so they stood idle).
+
+### Save protection, verified
+
+- Browser: a save with `buildings: null` showed "Your town would not load". 4 s later the save key still held the broken save (not replaced), and a rescue copy existed. The owner's town was then restored from the recovered copy: seed 7, Town Hall 4, 36 buildings, coins caught up from 1,003,384 to 1,003,457.
 
 ## 9. Outstanding
 

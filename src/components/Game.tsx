@@ -23,10 +23,15 @@ const ZOOM_MIN = 0.35, ZOOM_MAX = 2.6;
 /** Phone-width screen: only one side panel fits, so opening one closes the other. */
 const narrow = () => window.matchMedia("(max-width: 639px)").matches;
 
-function load(): { state: GameState; away: { seconds: number; gains: ResourceBag } | null } {
+/** Where a save that would not load is kept, so it is never overwritten by a new town. */
+const RESCUE_PREFIX = "edenbridge.save.rescue.";
+
+type Loaded = { state: GameState; away: { seconds: number; gains: ResourceBag } | null } | { broken: string };
+
+function load(): Loaded {
   const now = Date.now();
+  const raw = localStorage.getItem(SAVE_KEY);
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
     if (raw) {
       const saved = JSON.parse(raw) as GameState;
       if (saved.version === 1) {
@@ -37,10 +42,43 @@ function load(): { state: GameState; away: { seconds: number; gains: ResourceBag
         return { state, away: seconds > 60 ? { seconds, gains } : null };
       }
     }
-  } catch {
-    // Corrupt save: fall through to a new game.
+  } catch (e) {
+    // The save would not load: perhaps it is damaged, perhaps this version of
+    // the game has a bug. Either way, never start a new town over it. Keep a
+    // copy aside and let the player decide (see BrokenSave).
+    console.error("Edenbridge: the save would not load", e);
+    if (raw) {
+      const kept = Object.keys(localStorage).some((k) => k.startsWith(RESCUE_PREFIX) && localStorage.getItem(k) === raw);
+      try { if (!kept) localStorage.setItem(RESCUE_PREFIX + now, raw); } catch { /* storage full: the save itself is still there */ }
+      return { broken: raw };
+    }
   }
   return { state: newGame(Math.floor(Math.random() * 2 ** 31), now), away: null };
+}
+
+/** Shown instead of the town when the save would not load. The save stays where it is, and a copy is kept aside. */
+function BrokenSave({ raw, onNew }: { raw: string; onNew: () => void }) {
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([raw], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "edenbridge-save.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  return (
+    <div className="absolute inset-0 grid place-items-center bg-slate-950/90 p-4">
+      <div className="max-w-sm rounded-2xl bg-slate-900 p-5 text-sm text-stone-200 shadow-xl ring-1 ring-white/10">
+        <h2 className="font-display text-xl text-amber-100">Your town would not load</h2>
+        <p className="mt-2 text-stone-300">Something went wrong reading your save. It is safe: nothing has been changed, and a copy is kept aside. A newer version of the game may fix it.</p>
+        <div className="mt-4 flex flex-col gap-2">
+          <button onClick={() => location.reload()} className="rounded-xl bg-amber-400/30 py-2 font-semibold text-amber-50 hover:bg-amber-400/40">Try again</button>
+          <button onClick={download} className="rounded-xl bg-white/10 py-2 hover:bg-white/15">Download the save</button>
+          <button onClick={onNew} className="rounded-xl py-2 text-stone-400 hover:bg-white/5">Start a new town (the old save stays kept aside)</button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 /** Buildings that clink and clatter in the soundscape. */
@@ -50,6 +88,8 @@ type Mode = { kind: "none" } | { kind: "build"; type: BuildingType } | { kind: "
 
 export default function Game() {
   const [state, setState] = useState<GameState | null>(null);
+  /** The raw save, when it would not load: nothing is saved until the player chooses. */
+  const [broken, setBroken] = useState<string | null>(null);
   const [away, setAway] = useState<{ seconds: number; gains: ResourceBag } | null>(null);
   const [mode, setMode] = useState<Mode>({ kind: "none" });
   const [newCity, setNewCity] = useState(false);
@@ -98,10 +138,12 @@ export default function Game() {
   // Load once on the client (localStorage is not available during SSR).
   useEffect(() => {
     const l = load();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hydration from localStorage
+    /* eslint-disable react-hooks/set-state-in-effect -- one-time hydration from localStorage */
+    if ("broken" in l) { setBroken(l.broken); return; }
     setState(l.state);
     setAway(l.away);
     setNow(Date.now());
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
   // Clock: settle the simulation once a second and save.
@@ -550,7 +592,13 @@ export default function Game() {
         onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}
         onPointerCancel={onPointerCancel} onPointerLeave={() => setHover(null)} onWheel={onWheel} onContextMenu={(e) => e.preventDefault()} />
 
-      {!state && <div className="absolute inset-0 grid place-items-center font-display text-3xl text-amber-100">Edenbridge</div>}
+      {!state && !broken && <div className="absolute inset-0 grid place-items-center font-display text-3xl text-amber-100">Edenbridge</div>}
+      {broken && <BrokenSave raw={broken} onNew={() => {
+        const fresh = newGame(Math.floor(Math.random() * 2 ** 31), Date.now());
+        setBroken(null);
+        setState(fresh);
+        setNow(Date.now());
+      }} />}
 
       {state && analysis && rates && (
         <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3">
