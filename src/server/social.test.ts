@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HELP_COINS, HELPS_PER_DAY, analyze, collectSales, guildTaxMult, inviteRewards, newGame, postOffer, receiveHelp, refundOffer, takeOffer, welcomeGift, type MarketOffer } from "../game";
+import { DAY_MS, GIFT_MAX, GUILD_PROJECT_GOAL, HELP_COINS, HELPS_PER_DAY, analyze, giveGoods, projectValue, receiveGifts, type PlayerGift, collectSales, guildTaxMult, inviteRewards, newGame, postOffer, receiveHelp, refundOffer, takeOffer, welcomeGift, type MarketOffer } from "../game";
 import { memoryStore } from "./cities";
 import { memorySocialStore, socialAction, updateProfile, visitView } from "./social";
 
@@ -125,5 +125,53 @@ describe("social: what it does to a city", () => {
     expect(guildTaxMult(s)).toBe(1);
     expect(guildTaxMult({ ...s, guild: { id: 1, name: "x", tag: "X", members: 6 } })).toBeCloseTo(1.1);
     expect(guildTaxMult({ ...s, guild: { id: 1, name: "x", tag: "X", members: 99 } })).toBeCloseTo(1.2);
+  });
+});
+
+describe("social: ranks, gifts and guild projects", () => {
+  it("ranks towns by residents", async () => {
+    const { store, act } = await world(3);
+    const p = (await store.profile("u2"))!;
+    await store.putProfile({ ...p, residents: 999 });
+    const r = await act("u1", { action: "leaderboard" });
+    expect(r.ok && (r.top as { owner: string; rank: number }[])[0]).toMatchObject({ owner: "u2", rank: 1 });
+  });
+
+  it("sends one gift a day, refuses coins and big gifts, and delivers each gift once", async () => {
+    const { act } = await world(2);
+    expect(await act("u1", { action: "gift", owner: "u1", good: "bread", amount: 10 })).toMatchObject({ ok: false });
+    expect(await act("u1", { action: "gift", owner: "u2", good: "coins", amount: 10 })).toEqual({ ok: false, error: "Unknown goods" });
+    expect(await act("u1", { action: "gift", owner: "u2", good: "bread", amount: GIFT_MAX + 1 })).toMatchObject({ ok: false });
+    expect(await act("u1", { action: "gift", owner: "u2", good: "bread", amount: 40 })).toEqual({ ok: true });
+    expect(await act("u1", { action: "gift", owner: "u2", good: "wood", amount: 40 })).toEqual({ ok: false, error: "You have sent today's gift already" });
+    expect(await act("u1", { action: "gift", owner: "u2", good: "wood", amount: 40 }, T0 + DAY_MS + 1)).toEqual({ ok: true });
+    const got = await act("u2", { action: "claimGifts" });
+    expect(got.ok && (got.gifts as PlayerGift[]).map((g) => [g.good, g.amount, g.senderName])).toEqual([["bread", 40, "Town 1"], ["wood", 40, "Town 1"]]);
+    const again = await act("u2", { action: "claimGifts" });
+    expect(again.ok && again.gifts).toEqual([]);
+    // In the cities: the sender's goods leave, the receiver's arrive.
+    const s1 = newGame(1, T0), s2 = newGame(2, T0);
+    const sent = giveGoods(s1, "bread", 40, "Town 2", T0, GIFT_MAX);
+    expect(sent.ok && sent.state.resources.bread).toBeCloseTo(s1.resources.bread - 40, 5);
+    expect(giveGoods(s1, "bread", 1e6, "Town 2", T0, GIFT_MAX).ok).toBe(false);
+    const recv = receiveGifts(s2, (got.ok ? got.gifts : []) as PlayerGift[], T0);
+    expect(recv.ok && recv.state.resources.wood).toBeGreaterThan(s2.resources.wood);
+  });
+
+  it("fills the guild project at trade value and levels the guild up, which raises taxes", async () => {
+    const { act } = await world(2);
+    expect(await act("u1", { action: "contribute", good: "wood", amount: 10 })).toEqual({ ok: false, error: "Join a guild first" });
+    const made = await act("u1", { action: "createGuild", name: "Oakmen", tag: "OAK" });
+    expect(made.ok).toBe(true);
+    const need = Math.ceil(GUILD_PROJECT_GOAL / projectValue("tools", 1));
+    const r = await act("u1", { action: "contribute", good: "tools", amount: need + 1 });
+    expect(r.ok && r.guild).toMatchObject({ level: 1 });
+    const g = r.ok ? (r.guild as { progress: number }) : { progress: -1 };
+    expect(g.progress).toBe(projectValue("tools", need + 1) - GUILD_PROJECT_GOAL);
+    const mine = await act("u1", { action: "myGuild" });
+    expect(mine.ok && mine.guild).toMatchObject({ level: 1, goal: GUILD_PROJECT_GOAL });
+    const s = newGame(1, T0);
+    s.guild = { id: 1, name: "Oakmen", tag: "OAK", members: 1, level: 1 };
+    expect(guildTaxMult(s)).toBeCloseTo(1.03, 5);
   });
 });

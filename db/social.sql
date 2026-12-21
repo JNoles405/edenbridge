@@ -55,3 +55,23 @@ create table if not exists invites (
   rewarded boolean not null default false
 );
 create index if not exists invites_inviter on invites (inviter, rewarded);
+
+-- Guild projects: members pour goods (counted at their trade value) into the
+-- guild's project; each time it fills, the guild goes up a level.
+alter table guilds add column if not exists level integer not null default 0;
+alter table guilds add column if not exists progress integer not null default 0;
+
+-- Gifts between players: one a day from each sender.
+create table if not exists gifts (
+  id        serial primary key,
+  sender    text not null,
+  recipient text not null,
+  good      text not null,
+  amount    integer not null,
+  day       integer not null,
+  claimed   boolean not null default false
+);
+create unique index if not exists gifts_one_a_day on gifts (sender, day);
+create index if not exists gifts_recipient on gifts (recipient, claimed);
+
+create index if not exists profiles_residents on profiles (residents desc);

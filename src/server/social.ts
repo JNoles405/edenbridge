@@ -8,7 +8,7 @@
 // each thing happens once: an offer is taken by one buyer, a help counted once
 // a day, an invite rewarded once.
 
-import { BUILDINGS, GUILD_MAX_MEMBERS, HELPS_PER_DAY, analyze, offerProblem, titleOf, DAY_MS, type GameState, type MarketOffer, type Resource } from "../game";
+import { BUILDINGS, GIFT_MAX, GUILD_MAX_LEVEL, GUILD_PROJECT_GOAL, MAX_OFFER, projectValue, RESOURCES, GUILD_MAX_MEMBERS, HELPS_PER_DAY, analyze, offerProblem, titleOf, DAY_MS, type GameState, type MarketOffer, type Resource } from "../game";
 import type { CityStore, Sql } from "./cities";
 
 export interface Profile {
@@ -21,7 +21,8 @@ export interface Profile {
   updatedAt: number;
 }
 
-export interface Guild { id: number; name: string; tag: string; createdBy: string; createdAt: number }
+export interface Guild { id: number; name: string; tag: string; createdBy: string; createdAt: number; level: number; progress: number }
+export interface StoredGift { id: number; sender: string; recipient: string; good: Resource; amount: number; day: number; claimed: boolean }
 export interface Help { helper: string; target: string; day: number; claimed: boolean }
 export interface StoredOffer extends MarketOffer { createdAt: number; taker: string | null; takenAt: number | null; settled: boolean; cancelled: boolean }
 export interface Invite { inviter: string; invitee: string; at: number; rewarded: boolean }
@@ -40,7 +41,15 @@ export interface SocialStore {
   /** Mark every unclaimed help to `target` claimed; returns how many. */
   claimHelps(target: string): Promise<number>;
 
-  createGuild(g: Omit<Guild, "id">): Promise<Guild | null>; // null: the name is taken
+  createGuild(g: Omit<Guild, "id" | "level" | "progress">): Promise<Guild | null>;
+  /** Add to a guild's project; a full project raises the level (at most `maxLevel`) and carries the rest over. */
+  contribute(id: number, value: number, goal: number, maxLevel: number): Promise<Guild | null>;
+  /** Towns with the most residents. */
+  top(limit: number): Promise<Profile[]>;
+  /** Record a gift; false if this sender already gave one today. */
+  addGift(g: Omit<StoredGift, "id" | "claimed">): Promise<boolean>;
+  /** Mark the recipient's unclaimed gifts claimed and return them. */
+  claimGifts(recipient: string): Promise<StoredGift[]>; // null: the name is taken
   guild(id: number): Promise<Guild | null>;
   guilds(limit: number): Promise<(Guild & { members: number })[]>;
   members(guildId: number): Promise<Profile[]>;
@@ -167,7 +176,7 @@ export async function socialAction(store: SocialStore, cities: CityStore, owner:
       const g = me?.guildId ? await store.guild(me.guildId) : null;
       if (!g) return { ok: true, guild: null };
       const members = await store.members(g.id);
-      return { ok: true, guild: { id: g.id, name: g.name, tag: g.tag, members: members.length }, members };
+      return { ok: true, guild: { id: g.id, name: g.name, tag: g.tag, members: members.length, level: g.level, progress: g.progress, goal: GUILD_PROJECT_GOAL }, members };
     }
 
     case "offers":
@@ -199,6 +208,38 @@ export async function socialAction(store: SocialStore, cities: CityStore, owner:
     case "settle":
       return { ok: true, sold: await store.settle(owner) };
 
+    case "leaderboard": {
+      const top = await store.top(50);
+      return { ok: true, top: top.map((p, i) => ({ rank: i + 1, owner: p.owner, name: p.name, title: p.title, residents: p.residents, townhall: p.townhall })) };
+    }
+
+    case "gift": {
+      const to = str(body.owner, 64), good = body.good, amount = int(body.amount);
+      if (!to || to === owner) return no("Send gifts to another player's town");
+      if (!(RESOURCES as readonly string[]).includes(good as string) || good === "coins") return no("Unknown goods");
+      if (!(amount >= 1 && amount <= GIFT_MAX)) return no(`Between 1 and ${GIFT_MAX}`);
+      if (!(await store.profile(to))) return no("No such town");
+      if (!(await store.addGift({ sender: owner, recipient: to, good: good as Resource, amount, day }))) return no("You have sent today's gift already");
+      return { ok: true };
+    }
+
+    case "claimGifts": {
+      const gifts = await store.claimGifts(owner);
+      const names = new Map<string, string>();
+      for (const g of gifts) if (!names.has(g.sender)) names.set(g.sender, (await store.profile(g.sender))?.name ?? "a friend");
+      return { ok: true, gifts: gifts.map((g) => ({ id: g.id, sender: g.sender, senderName: names.get(g.sender), good: g.good, amount: g.amount })) };
+    }
+
+    case "contribute": {
+      const good = body.good, amount = int(body.amount);
+      if (!(RESOURCES as readonly string[]).includes(good as string)) return no("Unknown goods");
+      if (!(amount >= 1 && amount <= MAX_OFFER)) return no(`Between 1 and ${MAX_OFFER}`);
+      const me = await store.profile(owner);
+      if (!me?.guildId) return no("Join a guild first");
+      const g = await store.contribute(me.guildId, projectValue(good as Resource, amount), GUILD_PROJECT_GOAL, GUILD_MAX_LEVEL);
+      return g ? { ok: true, guild: { id: g.id, name: g.name, tag: g.tag, level: g.level, progress: g.progress } } : no("No such guild");
+    }
+
     case "acceptInvite": {
       const inviter = str(body.inviter, 64);
       if (!inviter || inviter === owner) return no("Not a friend's invite");
@@ -223,7 +264,7 @@ export async function updateProfile(store: SocialStore, owner: string, s: GameSt
 
 /** A store in memory: for tests and local development only. */
 export function memorySocialStore(): SocialStore {
-  const profiles = new Map<string, Profile>(), guilds: Guild[] = [], helps: Help[] = [], offers: StoredOffer[] = [], invites: Invite[] = [];
+  const profiles = new Map<string, Profile>(), guilds: Guild[] = [], helps: Help[] = [], offers: StoredOffer[] = [], invites: Invite[] = [], gifts: StoredGift[] = [];
   const copy = <T>(v: T) => structuredClone(v);
   return {
     async putProfile(p) { profiles.set(p.owner, copy(p)); },
@@ -243,11 +284,30 @@ export function memorySocialStore(): SocialStore {
     },
     async createGuild(g) {
       if (guilds.some((x) => x.name.toLowerCase() === g.name.toLowerCase())) return null;
-      const row = { ...g, id: guilds.length + 1 };
+      const row = { ...g, id: guilds.length + 1, level: 0, progress: 0 };
       guilds.push(row);
       return copy(row);
     },
     async guild(id) { return copy(guilds.find((g) => g.id === id) ?? null); },
+    async contribute(id, value, goal, maxLevel) {
+      const g = guilds.find((x) => x.id === id);
+      if (!g) return null;
+      g.progress += value;
+      while (g.progress >= goal && g.level < maxLevel) { g.progress -= goal; g.level++; }
+      if (g.level >= maxLevel) g.progress = Math.min(g.progress, goal);
+      return copy(g);
+    },
+    async top(limit) { return copy([...profiles.values()].sort((a, b) => b.residents - a.residents || b.townhall - a.townhall).slice(0, limit)); },
+    async addGift(g) {
+      if (gifts.some((x) => x.sender === g.sender && x.day === g.day)) return false;
+      gifts.push({ ...copy(g), id: gifts.length + 1, claimed: false });
+      return true;
+    },
+    async claimGifts(recipient) {
+      const due = gifts.filter((g) => g.recipient === recipient && !g.claimed);
+      for (const g of due) g.claimed = true;
+      return copy(due);
+    },
     async guilds(limit) { return copy(guilds.slice(0, limit).map((g) => ({ ...g, members: [...profiles.values()].filter((p) => p.guildId === g.id).length }))); },
     async members(id) { return copy([...profiles.values()].filter((p) => p.guildId === id)); },
     async setGuild(owner, id) { const p = profiles.get(owner); if (p) p.guildId = id; },
@@ -300,7 +360,8 @@ export function sqlSocialStore(sql: Sql): SocialStore {
     wantAmount: Number(r.want_amount), createdAt: ts(r.created_at), taker: (r.taker as string) ?? null, takenAt: r.taken_at ? ts(r.taken_at) : null,
     settled: !!r.settled, cancelled: !!r.cancelled,
   });
-  const guild = (r: Record<string, unknown>): Guild => ({ id: Number(r.id), name: r.name as string, tag: r.tag as string, createdBy: r.created_by as string, createdAt: ts(r.created_at) });
+  const guild = (r: Record<string, unknown>): Guild => ({ id: Number(r.id), name: r.name as string, tag: r.tag as string, createdBy: r.created_by as string, createdAt: ts(r.created_at), level: Number(r.level ?? 0), progress: Number(r.progress ?? 0) });
+  const gift = (r: Record<string, unknown>): StoredGift => ({ id: Number(r.id), sender: r.sender as string, recipient: r.recipient as string, good: r.good as Resource, amount: Number(r.amount), day: Number(r.day), claimed: !!r.claimed });
   const iso = (t: number) => new Date(t).toISOString();
   return {
     async putProfile(p) {
@@ -324,6 +385,21 @@ export function sqlSocialStore(sql: Sql): SocialStore {
       return r.length ? guild(r[0]) : null;
     },
     async guild(id) { const r = await sql`select * from guilds where id = ${id}`; return r.length ? guild(r[0]) : null; },
+    async contribute(id, value, goal, maxLevel) {
+      // One statement, so two members giving at once both count.
+      const r = await sql`update guilds set
+          level = least(${maxLevel}, level + (progress + ${value}) / ${goal}),
+          progress = case when level + (progress + ${value}) / ${goal} >= ${maxLevel} then least(${goal}, progress + ${value}) else (progress + ${value}) % ${goal} end
+        where id = ${id} returning *`;
+      return r.length ? guild(r[0]) : null;
+    },
+    async top(limit) { return (await sql`select * from profiles order by residents desc, townhall desc limit ${limit}`).map(profile); },
+    async addGift(g) {
+      const r = await sql`insert into gifts (sender, recipient, good, amount, day) values (${g.sender}, ${g.recipient}, ${g.good}, ${g.amount}, ${g.day})
+                          on conflict do nothing returning id`;
+      return r.length > 0;
+    },
+    async claimGifts(recipient) { return (await sql`update gifts set claimed = true where recipient = ${recipient} and not claimed returning *`).map(gift); },
     async guilds(limit) {
       const r = await sql`select g.*, (select count(*) from profiles p where p.guild_id = g.id) as members from guilds g order by g.id limit ${limit}`;
       return r.map((x) => ({ ...guild(x), members: Number(x.members) }));

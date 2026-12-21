@@ -4,7 +4,7 @@
 // phase 1 the server trusts each player's own save, so every command here
 // checks what it can: amounts, goods in store, storage.
 
-import { RESOURCES, type Resource } from "./config";
+import { ORDER_VALUE, RESOURCES, type Resource } from "./config";
 import { chronicle } from "./chronicle";
 import { advance, analyze, type GameState } from "./sim";
 import type { Result } from "./commands";
@@ -39,10 +39,25 @@ export interface GuildInfo {
   name: string;
   tag: string;
   members: number;
+  /** Guild level from finished projects (missing: 0). */
+  level?: number;
 }
 
+/** A guild project needs this much trade value of goods to finish a level. */
+export const GUILD_PROJECT_GOAL = 20_000;
+/** Each guild level adds this to every member's taxes. */
+export const GUILD_LEVEL_TAX = 0.03;
+export const GUILD_MAX_LEVEL = 10;
+/** Most a player may give in one gift, and one gift a day. */
+export const GIFT_MAX = 500;
+
+export interface PlayerGift { id: number; sender: string; senderName?: string; good: Resource; amount: number }
+
 export const guildTaxMult = (s: GameState) =>
-  1 + Math.min(GUILD_TAX_CAP, GUILD_TAX_PER_MEMBER * Math.max(0, (s.guild?.members ?? 1) - 1));
+  1 + Math.min(GUILD_TAX_CAP, GUILD_TAX_PER_MEMBER * Math.max(0, (s.guild?.members ?? 1) - 1)) + GUILD_LEVEL_TAX * Math.min(GUILD_MAX_LEVEL, s.guild?.level ?? 0);
+
+/** Trade value of goods given to a guild project. */
+export const projectValue = (good: Resource, amount: number) => Math.round(amount * (ORDER_VALUE[good] ?? 1));
 
 const isGood = (r: unknown): r is Resource => typeof r === "string" && (RESOURCES as readonly string[]).includes(r);
 const okAmount = (n: unknown) => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= MAX_OFFER;
@@ -108,6 +123,36 @@ export function receiveHelp(state: GameState, helpers: number, now: number): Res
   const coins = helpers * HELP_COINS * analyze(next).townhallLevel;
   next.resources.coins += coins;
   chronicle(next, now, `${helpers} ${helpers === 1 ? "neighbour" : "neighbours"} lent a hand: ${coins.toLocaleString("en")} coins.`);
+  return { ok: true, state: next };
+}
+
+/** Why goods cannot be given (a gift or a guild contribution), or null. */
+export function giveProblem(s: GameState, good: unknown, amount: unknown, max = MAX_OFFER): string | null {
+  if (!isGood(good) || good === "coins" && max === GIFT_MAX) return "Unknown goods";
+  if (!Number.isInteger(amount) || (amount as number) < 1 || (amount as number) > max) return `Between 1 and ${max.toLocaleString("en")}`;
+  if (s.resources[good] < (amount as number)) return "Not enough goods";
+  return null;
+}
+
+/** Hand goods over (to a friend, or to the guild's project): they leave this town. */
+export function giveGoods(state: GameState, good: Resource, amount: number, to: string, now: number, max = MAX_OFFER): Result {
+  const s = advance(state, now);
+  const why = giveProblem(s, good, amount, max);
+  if (why) return { ok: false, error: why };
+  const next = structuredClone(s);
+  next.resources[good] -= amount;
+  chronicle(next, now, `The town sent ${amount.toLocaleString("en")} ${good} to ${to}.`);
+  return { ok: true, state: next };
+}
+
+/** Gifts from friends arrive. */
+export function receiveGifts(state: GameState, gifts: PlayerGift[], now: number): Result {
+  if (!gifts.length) return { ok: false, error: "No gifts" };
+  const next = structuredClone(advance(state, now));
+  for (const g of gifts) {
+    receive(next, g.good, g.amount);
+    chronicle(next, now, `A gift came from ${g.senderName ?? "a friend"}: ${g.amount.toLocaleString("en")} ${g.good}.`);
+  }
   return { ok: true, state: next };
 }
 

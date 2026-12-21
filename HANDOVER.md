@@ -244,6 +244,14 @@ Signed out with accounts not set up (`CLOUD` false), the menu shows an "Accounts
 - `public/sw.js`: pages network-first with the last copy as a fallback; `/_next/static`, `/sprites`, `/music`, `/fx` cache-first; `/api/*` never cached. Cache name `edenbridge-v1` — bump it to drop old caches.
 - Registered from Game.tsx only when `NODE_ENV === "production"`: in dev it would serve stale hot-reloaded files.
 
+### Ranks, gifts, guild projects (server/social.ts, game/social.ts)
+
+- Actions: `leaderboard` (top 50 by residents), `gift` (owner, good, amount ≤ `GIFT_MAX` 500, no coins; one per sender per day — unique index `gifts_one_a_day`), `claimGifts` (marks claimed, returns with sender names), `contribute` (good, amount ≤ `MAX_OFFER`; adds `projectValue` = amount × `ORDER_VALUE`, coins count 1).
+- Guild level: `GUILD_PROJECT_GOAL` 20,000 per level, at most `GUILD_MAX_LEVEL` 10; the overflow carries over. The SQL update is one statement so two members giving at once both count. `GuildInfo.level` is synced into the save by the Neighbours panel; `guildTaxMult` adds `GUILD_LEVEL_TAX` 3% per level.
+- Game commands: `giveGoods` (gift or contribution leaves the town; checked by `giveProblem`), `receiveGifts`.
+- **db/social.sql must be re-run** after this change: it adds `guilds.level`, `guilds.progress`, the `gifts` table and an index (all `if not exists`).
+- As with the market, the server trusts the client to have the goods; the client checks first with `giveProblem`.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -382,6 +390,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 ### First-time hints
 
 ### Phone install (PWA)
+
+### Ranks, gifts and guild projects (off until accounts)
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -614,6 +624,11 @@ Browser: opening Research the first time showed its hint and stored `["research"
 - Dev: /manifest.webmanifest returns name Edenbridge, 3 icons, standalone; the icons and /sw.js return 200. `npm run build` lists the manifest route.
 - Not tested: installing on a real phone, and opening offline.
 
+### Ranks, gifts, guild projects, verified
+
+- 3 server tests: ranking; gift rules (self, coins, too big, one a day, next day allowed, claimed once, sender names) and the city side; guild project at trade value with overflow, level reported by myGuild, +3% taxes. 147 in total.
+- Browser: the game still loads with the user's 36-building save. The Neighbours panel itself is not reachable without accounts, so the new tab, gift row and project bar have **not** been seen in a browser.
+
 ## 9. Outstanding
 
 - **Owner, for cloud saves (option A chosen 2026-12-21):** steps 1 to 3 of docs/SERVER_SETUP.md (create the Neon database through Vercel on the Free plan and run db/schema.sql; create the Clerk app; put the keys in Vercel's environment variables), then redeploy (the public key is baked in at build time). The packages are installed and the code is wired. Also still open: confirm the Vercel plan (Hobby is non-commercial only) and whether the game will ever be commercial. Nothing in Neon or Clerk has been created.
@@ -638,6 +653,8 @@ Browser: opening Research the first time showed its hint and stored `["research"
 - Balance of the new goods (townhouse taxes, luxury use, tools prices) is untested in play. Orders already ask for the new goods once the town makes them (they are priced in `ORDER_VALUE`), but no trade route or study uses them yet.
 
 - Social features need the owner's server setup (docs/SERVER_SETUP.md steps 1–3) plus running db/social.sql in Neon, then a real two-account test.
+
+- Re-run `db/social.sql` when setting up Neon (it now has the gifts table and guild levels), then check the Ranks tab, gifts and the guild project in the Neighbours panel with two accounts.
 
 ## 10. Code conventions
 

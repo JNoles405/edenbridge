@@ -8,6 +8,7 @@
 import { useAuth } from "@clerk/nextjs";
 import { useCallback, useEffect, useState } from "react";
 import {
+  GIFT_MAX, GUILD_PROJECT_GOAL, giveGoods, giveProblem, guildTaxMult, projectValue, receiveGifts, type PlayerGift,
   BUILDINGS, HELPS_PER_DAY, RESOURCES, RESOURCE_META, collectSales, helpGiven, inviteRewards, postOffer, receiveHelp, refundOffer, setGuild, takeOffer,
   welcomeGift, type BuildingType, type GameState, type GuildInfo, type MarketOffer, type OtherTown, type Resource, type Result,
 } from "@/game";
@@ -54,7 +55,9 @@ export function InviteCatcher({ apply, flash }: { apply: (f: (s: GameState) => R
 /** The open panel's help action, for the visit modal. */
 export const helpRef: { current: ((owner: string) => Promise<void>) | null } = { current: null };
 
-type Tab = "towns" | "guild" | "market" | "invite";
+type Tab = "towns" | "ranks" | "guild" | "market" | "invite";
+type Rank = { rank: number; owner: string; name: string; title: string; residents: number; townhall: number };
+type MyGuild = GuildInfo & { progress?: number; goal?: number };
 
 export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
   state: GameState;
@@ -71,21 +74,31 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
   const [offers, setOffers] = useState<StoredOffer[]>([]);
   const [mine, setMine] = useState<StoredOffer[]>([]);
   const [helped, setHelped] = useState<Set<string>>(new Set());
-  const [form, setForm] = useState({ give: "wood" as Resource, giveAmount: 100, want: "stone" as Resource, wantAmount: 100, gname: "", gtag: "" });
+  const [ranks, setRanks] = useState<Rank[] | null>(null);
+  const [project, setProject] = useState<{ progress: number; goal: number } | null>(null);
+  const [giftTo, setGiftTo] = useState<string | null>(null);
+  const [form, setForm] = useState({ give: "wood" as Resource, giveAmount: 100, want: "stone" as Resource, wantAmount: 100, gname: "", gtag: "", gift: "bread" as Resource, giftAmount: 50, pgood: "wood" as Resource, pamount: 200 });
   const fail = useCallback((r: Reply) => { if (!r.ok) flash(r.error); return r.ok; }, [flash]);
 
   const refresh = useCallback(async () => {
-    const [t, g, m, o] = await Promise.all([call({ action: "towns" }), call({ action: "guilds" }), call({ action: "myGuild" }), call({ action: "offers" })]);
+    const [t, g, m, o, lb] = await Promise.all([call({ action: "towns" }), call({ action: "guilds" }), call({ action: "myGuild" }), call({ action: "offers" }), call({ action: "leaderboard" })]);
+    if (lb.ok) setRanks(lb.top as Rank[]);
     if (t.ok) setTowns(t.towns as Profile[]);
     if (g.ok) setGuilds(g.guilds as (GuildInfo & { members: number })[]);
     if (m.ok) {
       setMembers((m.members as Profile[]) ?? []);
-      const info = (m.guild as GuildInfo | null) ?? null;
-      if ((info?.id ?? null) !== (state.guild?.id ?? null) || (info && info.members !== state.guild?.members)) apply((s) => setGuild(s, info, Date.now()));
+      const full = (m.guild as MyGuild | null) ?? null;
+      setProject(full ? { progress: full.progress ?? 0, goal: full.goal ?? GUILD_PROJECT_GOAL } : null);
+      const info: GuildInfo | null = full && { id: full.id, name: full.name, tag: full.tag, members: full.members, level: full.level ?? 0 };
+      if ((info?.id ?? null) !== (state.guild?.id ?? null) || (info && (info.members !== state.guild?.members || info.level !== (state.guild?.level ?? 0)))) apply((s) => setGuild(s, info, Date.now()));
     }
     if (o.ok) { setOffers(o.offers as StoredOffer[]); setMine(o.mine as StoredOffer[]); }
     // Collect what came in while away: help from neighbours, and payment for sales.
-    const [h, sold] = await Promise.all([call({ action: "claimHelps" }), call({ action: "settle" })]);
+    const [h, sold, gifts] = await Promise.all([call({ action: "claimHelps" }), call({ action: "settle" }), call({ action: "claimGifts" })]);
+    if (gifts.ok && (gifts.gifts as PlayerGift[]).length) {
+      const list = gifts.gifts as PlayerGift[];
+      if (apply((s) => receiveGifts(s, list, Date.now()))) flash(`🎁 ${list.length} ${list.length === 1 ? "gift" : "gifts"} from friends`, true);
+    }
     if (h.ok && Number(h.helpers) > 0 && apply((s) => receiveHelp(s, Number(h.helpers), Date.now()))) flash(`🤝 ${h.helpers} neighbours lent a hand`, true);
     if (sold.ok && (sold.sold as MarketOffer[]).length) {
       const list = sold.sold as MarketOffer[];
@@ -119,6 +132,27 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
   const cancel = async (o: StoredOffer) => {
     if (fail(await call({ action: "cancelOffer", id: o.id }))) { apply((s) => refundOffer(s, o, Date.now())); void refresh(); }
   };
+  const sendGift = async (to: Profile) => {
+    const why = giveProblem(state, form.gift, form.giftAmount, GIFT_MAX);
+    if (why) return flash(why);
+    if (fail(await call({ action: "gift", owner: to.owner, good: form.gift, amount: form.giftAmount }))) {
+      apply((s) => giveGoods(s, form.gift, form.giftAmount, to.name, Date.now(), GIFT_MAX));
+      flash(`🎁 Sent to ${to.name}`, true);
+      setGiftTo(null);
+    }
+  };
+  const contribute = async () => {
+    const why = giveProblem(state, form.pgood, form.pamount);
+    if (why) return flash(why);
+    const r = await call({ action: "contribute", good: form.pgood, amount: form.pamount });
+    if (fail(r) && r.ok) {
+      const g = r.guild as { level: number; progress: number };
+      apply((s) => giveGoods(s, form.pgood, form.pamount, "the guild project", Date.now()));
+      const before = state.guild?.level ?? 0;
+      flash(g.level > before ? `🛡️ The guild reached level ${g.level}!` : `🛡️ +${projectValue(form.pgood, form.pamount).toLocaleString("en")} to the guild project`, true);
+      void refresh();
+    }
+  };
   const guildDo = async (body: Record<string, unknown>) => {
     const r = await call(body);
     if (fail(r)) { apply((s) => setGuild(s, (r.ok && (r.guild as GuildInfo)) || null, Date.now())); void refresh(); }
@@ -137,7 +171,7 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
         <h2 className="font-display text-2xl text-amber-100">Neighbours</h2>
         <button onClick={onClose} className="text-stone-400 hover:text-stone-100" aria-label="Close">✕</button>
       </div>
-      <div className="mt-2 flex flex-wrap gap-1">{tabBtn("towns", "🏘️ Towns")}{tabBtn("guild", "🛡️ Guild")}{tabBtn("market", "⚖️ Market")}{tabBtn("invite", "💌 Invite")}</div>
+      <div className="mt-2 flex flex-wrap gap-1">{tabBtn("towns", "🏘️ Towns")}{tabBtn("ranks", "🏆 Ranks")}{tabBtn("guild", "🛡️ Guild")}{tabBtn("market", "⚖️ Market")}{tabBtn("invite", "💌 Invite")}</div>
 
       {tab === "towns" && (
         <div className="mt-3 space-y-2">
@@ -145,7 +179,7 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
           {towns === null && <p className="text-xs text-stone-400">Loading…</p>}
           {towns?.length === 0 && <p className="text-xs text-stone-400">No other towns yet. Send a friend your invite link.</p>}
           {towns?.map((t) => (
-            <div key={t.owner} className="flex items-center justify-between gap-2 rounded-xl bg-white/5 px-3 py-2">
+            <div key={t.owner} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/5 px-3 py-2">
               <div className="min-w-0">
                 <div className="truncate text-sm text-amber-100">{t.name}</div>
                 <div className="text-[11px] text-stone-400">{t.title} · {fmt(t.residents)} residents · Town Hall {t.townhall}</div>
@@ -153,8 +187,32 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
               <div className="flex shrink-0 gap-1">
                 <button onClick={() => onVisit(t.owner)} className="rounded-lg bg-white/10 px-2 py-1 text-xs hover:bg-white/20">Visit</button>
                 <button disabled={helped.has(t.owner)} onClick={() => help(t.owner)} className="rounded-lg bg-emerald-400/20 px-2 py-1 text-xs text-emerald-100 hover:bg-emerald-400/30 disabled:opacity-40">🤝 Help</button>
+                <button onClick={() => setGiftTo(giftTo === t.owner ? null : t.owner)} aria-label="Send a gift" className="rounded-lg bg-pink-400/20 px-2 py-1 text-xs text-pink-100 hover:bg-pink-400/30">🎁</button>
               </div>
+              {giftTo === t.owner && (
+                <div className="flex w-full flex-wrap items-center gap-1 text-xs">
+                  <input type="number" min={1} max={GIFT_MAX} value={form.giftAmount} onChange={(e) => setForm({ ...form, giftAmount: Math.floor(+e.target.value) })} className={`${sel} w-16`} />
+                  <select value={form.gift} onChange={(e) => setForm({ ...form, gift: e.target.value as Resource })} className={sel}>{goods.map((r) => <option key={r} value={r}>{RESOURCE_META[r].label}</option>)}</select>
+                  <button onClick={() => sendGift(t)} className="rounded-lg bg-pink-400/80 px-2 py-0.5 font-semibold text-slate-950 hover:bg-pink-300">Send</button>
+                  <span className="text-[10px] text-stone-500">one gift a day, up to {GIFT_MAX}</span>
+                </div>
+              )}
             </div>
+          ))}
+        </div>
+      )}
+
+      {tab === "ranks" && (
+        <div className="mt-3 space-y-1">
+          <p className="text-[11px] text-stone-400">The largest towns by residents.</p>
+          {ranks === null && <p className="text-xs text-stone-400">Loading…</p>}
+          {ranks?.map((r) => (
+            <button key={r.owner} onClick={() => r.owner !== owner && onVisit(r.owner)}
+              className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-xs ${r.owner === owner ? "bg-amber-300/20 text-amber-100" : "bg-white/5 hover:bg-white/10"}`}>
+              <span className="w-6 text-right tabular-nums text-stone-400">{r.rank <= 3 ? ["🥇", "🥈", "🥉"][r.rank - 1] : r.rank}</span>
+              <span className="min-w-0 flex-1 truncate">{r.name} <span className="text-stone-500">· {r.title}</span></span>
+              <span className="tabular-nums">{fmt(r.residents)}</span>
+            </button>
           ))}
         </div>
       )}
@@ -165,8 +223,21 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
             <>
               <div className="rounded-xl bg-amber-300/10 px-3 py-2">
                 <div className="text-amber-100">[{state.guild.tag}] {state.guild.name}</div>
-                <div className="text-[11px] text-stone-400">{state.guild.members} members · taxes +{Math.round(Math.min(20, 2 * (state.guild.members - 1)))}%</div>
+                <div className="text-[11px] text-stone-400">Level {state.guild.level ?? 0} · {state.guild.members} members · taxes +{Math.round((guildTaxMult(state) - 1) * 100)}%</div>
               </div>
+              {project && (
+                <div className="rounded-xl bg-white/5 p-2 text-xs">
+                  <div className="flex justify-between text-stone-300"><span>🏗️ Guild project</span><span className="tabular-nums">{fmt(project.progress)} / {fmt(project.goal)}</span></div>
+                  <div className="mt-1 h-1.5 rounded-full bg-white/10"><div className="h-full rounded-full bg-amber-300" style={{ width: `${Math.min(100, (project.progress / project.goal) * 100)}%` }} /></div>
+                  <p className="mt-1 text-[10px] text-stone-500">Goods count at their trade value. Each finished project raises the guild a level: +3% taxes for every member.</p>
+                  <div className="mt-1 flex flex-wrap items-center gap-1">
+                    <input type="number" min={1} value={form.pamount} onChange={(e) => setForm({ ...form, pamount: Math.floor(+e.target.value) })} className={`${sel} w-16`} />
+                    <select value={form.pgood} onChange={(e) => setForm({ ...form, pgood: e.target.value as Resource })} className={sel}>{RESOURCES.map((r) => <option key={r} value={r}>{RESOURCE_META[r].label}</option>)}</select>
+                    <span className="text-stone-400">= {fmt(projectValue(form.pgood, form.pamount || 0))}</span>
+                    <button onClick={contribute} className="ml-auto rounded-lg bg-amber-400 px-2 py-0.5 font-semibold text-slate-950 hover:bg-amber-300">Give</button>
+                  </div>
+                </div>
+              )}
               {members.map((m) => <div key={m.owner} className="text-xs text-stone-300">{m.name} · {m.title}</div>)}
               <button onClick={() => guildDo({ action: "leaveGuild" })} className="w-full rounded-xl bg-rose-500/20 py-1.5 text-xs text-rose-200 hover:bg-rose-500/30">Leave the guild</button>
             </>
