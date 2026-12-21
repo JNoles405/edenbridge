@@ -20,10 +20,10 @@ interface TerrainInfo {
   falls: { x: number; y: number; side: "left" | "right" }[];
 }
 
-const infoCache = new Map<number, TerrainInfo>();
+const infoCache = new Map<TerrainMap, TerrainInfo>();
 
 export function terrainInfo(seed: number, t: TerrainMap): TerrainInfo {
-  const hit = infoCache.get(seed);
+  const hit = infoCache.get(t);
   if (hit) return hit;
   const n = MAP_SIZE;
   const at = (x: number, y: number) => (x < 0 || y < 0 || x >= n || y >= n ? undefined : t[y * n + x]);
@@ -79,20 +79,20 @@ export function terrainInfo(seed: number, t: TerrainMap): TerrainInfo {
       if (x === n - 1) falls.push({ x, y, side: "right" });
     }
   const info = { depth, beach, shore, falls };
-  infoCache.set(seed, info);
+  infoCache.set(t, info);
   return info;
 }
 
 const GRASS = ["#86bb4f", "#80b44b", "#8cc155", "#7aad46", "#83b84d"];
 const WATER = ["", "#5ab4dc", "#469fcf", "#3a8cc0", "#2f7ab0"];
 
-let cache: { key: string; canvas: HTMLCanvasElement; scale: number } | null = null;
+let cache: { key: string; canvas: HTMLCanvasElement; scale: number; t: TerrainMap } | null = null;
 
 /** Textured ground for the whole map, drawn once per seed. */
 export function groundCanvas(seed: number, t: TerrainMap) {
   const scale = typeof window !== "undefined" && window.devicePixelRatio >= 2 ? 1.5 : 1;
   const key = `${seed}:${scale}`;
-  if (cache?.key === key) return cache;
+  if (cache?.key === key && cache.t === t) return cache;
   const info = terrainInfo(seed, t);
   const n = MAP_SIZE;
   const c = document.createElement("canvas");
@@ -164,7 +164,7 @@ export function groundCanvas(seed: number, t: TerrainMap) {
   // Wet sand line along the shore.
   for (const s of info.shore) line(ctx, s.a, s.b, "rgba(240,230,190,0.55)", 2);
 
-  cache = { key, canvas: c, scale };
+  cache = { key, canvas: c, scale, t };
   return cache;
 }
 

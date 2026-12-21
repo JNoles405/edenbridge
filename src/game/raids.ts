@@ -9,6 +9,7 @@
 import { RESOURCES, levelScale, type Resource, type ResourceBag } from "./config";
 import { roll } from "./fire";
 import { seasonEpoch } from "./seasons";
+import { DIFFICULTY } from "./difficulty";
 import { jobsAt, type Analysis, type GameState } from "./sim";
 
 export const RAID_FROM_LEVEL = 3;
@@ -66,9 +67,10 @@ export const defenceOf = (s: GameState) => towerDefence(s) + (s.raid?.militia ??
 export function raidFor(s: GameState, a: Analysis, t: number): Raid | null {
   if (a.townhallLevel < RAID_FROM_LEVEL || a.residents === 0) return null;
   const slot = Math.round((t - seasonEpoch(s)) / RAID_TICK_MS);
-  if (roll(s.seed, slot, 41) >= RAID_CHANCE) return null;
+  const d = DIFFICULTY[s.difficulty ?? "normal"];
+  if (roll(s.seed, slot, 41) >= RAID_CHANCE * d.raids) return null;
   const base = 10 + a.residents * 0.3 + a.townhallLevel * 6;
-  const strength = Math.round(base * (0.8 + 0.4 * roll(s.seed, slot, 43)));
+  const strength = Math.round(base * d.raids * (0.8 + 0.4 * roll(s.seed, slot, 43)));
   return { at: t + RAID_WARN_MS, strength };
 }
 

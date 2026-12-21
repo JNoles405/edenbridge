@@ -474,3 +474,43 @@ describe("weather", () => {
     expect(lightningTarget(s, strike + 60_000, s.buildings)).toBeNull();
   });
 });
+
+describe("new-game options", () => {
+  it("islands differ the way their blurbs say, and every one leaves the town site clear", async () => {
+    const { generateTerrain, ISLANDS, MAP_SIZE } = await import("./index");
+    const count = (island: keyof typeof ISLANDS, kind: string) => {
+      let n = 0;
+      for (let seed = 1; seed <= 20; seed++) n += generateTerrain(seed, island).filter((t) => t === kind).length;
+      return n / 20;
+    };
+    expect(count("wildwood", "forest")).toBeGreaterThan(count("river", "forest") * 1.4);
+    expect(count("highlands", "rock")).toBeGreaterThan(count("river", "rock") * 1.5);
+    expect(count("lakeland", "water")).toBeGreaterThan(count("river", "water") + 40);
+    for (const island of Object.keys(ISLANDS) as (keyof typeof ISLANDS)[]) {
+      const t = generateTerrain(5, island);
+      for (let y = CENTER - 3; y <= CENTER + 5; y++) for (let x = CENTER - 3; x <= CENTER + 5; x++) expect(t[y * MAP_SIZE + x]).toBe("grass");
+    }
+    // The default is the river valley, as before.
+    expect(generateTerrain(5)).toBe(generateTerrain(5, "river"));
+  });
+
+  it("difficulty sets the starting goods, and how often fires and bandits come", async () => {
+    const { newGame, fireChance, raidFor, analyze, RAID_TICK_MS, START_RESOURCES } = await import("./index");
+    const easy = newGame(9, T0, { difficulty: "easy" }), normal = newGame(9, T0), hard = newGame(9, T0, { difficulty: "hard", island: "highlands" });
+    expect(easy.resources.coins).toBe(START_RESOURCES.coins * 2);
+    expect(normal.resources.coins).toBe(START_RESOURCES.coins);
+    expect(hard.resources.coins).toBe(Math.round(START_RESOURCES.coins * 0.6));
+    expect(hard.island).toBe("highlands");
+    expect(normal.difficulty).toBeUndefined();
+    const house = { id: 99, type: "house" as const, level: 1, x: 5, y: 5 };
+    expect(fireChance(hard, house) / fireChance(normal, house)).toBeCloseTo(1.5);
+    const raids = (s: GameState) => {
+      const t = structuredClone(s);
+      t.buildings.find((b) => b.type === "townhall")!.level = 3;
+      t.buildings.push({ id: 500, type: "house", level: 3, x: CENTER + 4, y: CENTER });
+      return Array.from({ length: 300 }, (_, i) => raidFor(t, analyze(t), t.seasonEpoch! + (i + 1) * RAID_TICK_MS)).filter(Boolean).length;
+    };
+    expect(raids(easy)).toBeLessThan(raids(normal));
+    expect(raids(hard)).toBeGreaterThan(raids(normal));
+  });
+});

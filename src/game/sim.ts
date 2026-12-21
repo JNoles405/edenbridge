@@ -8,7 +8,8 @@ import { fireSeason, gap, nextFireTick, resolveFires, type Fire } from "./fire";
 import { resolveSickness, sicknessSeason } from "./sickness";
 import { floodSeason, resolveFloods, type Flood } from "./floods";
 import { ordersDue, refreshOrders, type Fair, type OrderSlot } from "./orders";
-import { CENTER, generateTerrain, terrainAt, type TerrainMap } from "./terrain";
+import { CENTER, terrainOf, terrainAt, type Island, type TerrainMap } from "./terrain";
+import { DIFFICULTY, type Difficulty } from "./difficulty";
 import { type Research, resolveResearch, storageMult } from "./research";
 import { nextVisitTick, resolveVisitors, type Visitor } from "./visitors";
 import { chronicle, type ChronicleEntry } from "./chronicle";
@@ -109,6 +110,9 @@ export interface GameState {
   farthest?: boolean;
   /** The last lightning strike (see weather.ts), for the UI. */
   lightning?: { id: number; at: number };
+  /** The island the town was founded on, and how hard the game is (missing: river valley, normal). */
+  island?: Island;
+  difficulty?: Difficulty;
   /** Plots the town owns (see land.ts). Missing in old saves: landOf() derives it. */
   land?: number[];
   /** The daily gift streak (see daily.ts). */
@@ -121,7 +125,7 @@ export interface GameState {
 
 export const MAX_BUILDERS = 2;
 
-export function newGame(seed: number, now: number): GameState {
+export function newGame(seed: number, now: number, opts: { island?: Island; difficulty?: Difficulty } = {}): GameState {
   const buildings: Building[] = [{ id: 1, type: "townhall", level: 1, x: CENTER, y: CENTER }];
   let id = 2;
   // A starter road ring around the town hall.
@@ -130,7 +134,11 @@ export function newGame(seed: number, now: number): GameState {
       if (!buildings.some((b) => b.x === x && b.y === y)) buildings.push({ id: id++, type: "road", level: 1, x, y });
     }
   }
-  const s: GameState = { version: 1, seed, time: now, resources: { ...START_RESOURCES }, buildings, nextId: id, contentment: CONTENTMENT_START, seasonEpoch: now };
+  const k = DIFFICULTY[opts.difficulty ?? "normal"].start;
+  const resources = Object.fromEntries(Object.entries(START_RESOURCES).map(([r, v]) => [r, Math.round(v * k)])) as GameState["resources"];
+  const s: GameState = { version: 1, seed, time: now, resources, buildings, nextId: id, contentment: CONTENTMENT_START, seasonEpoch: now };
+  if (opts.island && opts.island !== "river") s.island = opts.island;
+  if (opts.difficulty && opts.difficulty !== "normal") s.difficulty = opts.difficulty;
   refreshOrders(s, analyze(s), now);
   return s;
 }
@@ -192,7 +200,7 @@ export function footprint(b: { type: BuildingType; x: number; y: number }) {
   return tiles;
 }
 
-export function analyze(state: GameState, terrain: TerrainMap = generateTerrain(state.seed)): Analysis {
+export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)): Analysis {
   const n = MAP_SIZE;
   const occupancy = new Int32Array(n * n);
   const byId = new Map<number, Building>();

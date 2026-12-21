@@ -1,7 +1,7 @@
 import { BARD_MS, BUILDINGS, FESTIVAL_MS, MAP_SIZE, ORDER_REFILL_MS, buildSeconds, upgradeCost, type BuildingType, type Resource, type ResourceBag } from "./config";
 import { MAX_BUILDERS, advance, analyze, footprint, jobsAt, type GameState } from "./sim";
 import { festivalCost, strikePay } from "./mood";
-import { generateTerrain, terrainAt } from "./terrain";
+import { terrainOf, terrainAt } from "./terrain";
 import { riverside } from "./floods";
 import { TECHS, researchBlocker, type TechId } from "./research";
 import { currentGoal, goalMet } from "./goals";
@@ -34,7 +34,7 @@ function pay(state: GameState, cost: ResourceBag) {
 
 export function checkPlacement(state: GameState, type: BuildingType, x: number, y: number): string | null {
   const def = BUILDINGS[type];
-  const terrain = generateTerrain(state.seed);
+  const terrain = terrainOf(state);
   const a = analyze(state, terrain);
   if (a.townhallLevel < def.unlockAt) return `Needs Town Hall level ${def.unlockAt}`;
   if (def.limit && state.buildings.filter((b) => b.type === type).length >= def.limit) return "Limit reached";

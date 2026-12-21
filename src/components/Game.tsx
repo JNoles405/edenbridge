@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, generateTerrain, move,
+  BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   netRates, newGame, seasonAt, setShift, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
-import { AwayModal, BuildInfo, BuildMenu, Inspector, MoodPanel, OrdersBoard, TopBar, fmt } from "./ui";
+import { AwayModal, BuildInfo, BuildMenu, Inspector, MoodPanel, NewCityDialog, OrdersBoard, TopBar, fmt } from "./ui";
 import { sound, type AudioSettings } from "@/audio/sound";
 import { daylight } from "@/render/daylight";
 import { CLOUD, CloudMenu, CloudSync, type CloudStatus } from "./cloud";
@@ -45,6 +45,7 @@ export default function Game() {
   const [state, setState] = useState<GameState | null>(null);
   const [away, setAway] = useState<{ seconds: number; gains: ResourceBag } | null>(null);
   const [mode, setMode] = useState<Mode>({ kind: "none" });
+  const [newCity, setNewCity] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [hover, setHover] = useState<{ x: number; y: number } | null>(null);
   const [toast, setToast] = useState<{ msg: string; good: boolean } | null>(null);
@@ -86,7 +87,7 @@ export default function Game() {
     if (state) localStorage.setItem(SAVE_KEY, JSON.stringify(state));
   }, [state]);
 
-  const terrain = useMemo(() => (state ? generateTerrain(state.seed) : null), [state]);
+  const terrain = useMemo(() => (state ? terrainOf(state) : null), [state]);
   const analysis = useMemo(() => (state ? analyze(state) : null), [state]);
   const rates = useMemo(() => (state && analysis ? netRates(state, analysis) : null), [state, analysis]);
 
@@ -632,15 +633,17 @@ export default function Game() {
             onClick={() => { setSelectedId(null); setMode({ kind: "land" }); setMenuOpen(false); }}>🗺️ Buy land</button>
           <p className="mb-2 text-stone-400">{cloud?.signedIn ? "Your city is saved in this browser and in the cloud." : "Your city is saved in this browser."}</p>
           <button className="w-full rounded-xl bg-rose-500/20 py-2 text-rose-200 hover:bg-rose-500/30"
-            onClick={() => {
-              if (confirm("Start a new city? Your current city will be lost.")) {
-                localStorage.removeItem(SAVE_KEY);
-                setState(newGame(Math.floor(Math.random() * 2 ** 31), Date.now()));
-                setSelectedId(null);
-                setMenuOpen(false);
-              }
-            }}>Start a new city</button>
+            onClick={() => { setNewCity(true); setMenuOpen(false); }}>Start a new city</button>
         </div>
+      )}
+
+      {newCity && (
+        <NewCityDialog onCancel={() => setNewCity(false)} onStart={(island, difficulty) => {
+          localStorage.removeItem(SAVE_KEY);
+          setState(newGame(Math.floor(Math.random() * 2 ** 31), Date.now(), { island, difficulty }));
+          setSelectedId(null);
+          setNewCity(false);
+        }} />
       )}
 
       {CLOUD && <CloudSync state={state} replace={setState} flash={flash} onStatus={setCloud} />}

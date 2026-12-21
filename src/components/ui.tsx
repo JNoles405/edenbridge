@@ -5,7 +5,7 @@ import {
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildSeconds, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoost, hasTech, TECHS,
   STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, festivalCost, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
-  titleOf, isWonder, wonderEffect, upgradeBlocker, upgradeCost, BASIC_RESOURCES, LUXURIES, LUX_BASE, LUX_EACH, isHome, type Analysis, type Building, type BuildingType, type GameState, type Resource,
+  titleOf, ISLANDS, DIFFICULTY, type Island, type Difficulty, isWonder, wonderEffect, upgradeBlocker, upgradeCost, BASIC_RESOURCES, LUXURIES, LUX_BASE, LUX_EACH, isHome, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
 } from "@/game";
 
@@ -744,6 +744,43 @@ function SchoolCard({ state, now, onCourse, onCancel }: { state: GameState; now:
       </ul>
       <div className="mt-2 flex items-center gap-2 text-xs text-stone-400">Each course costs <Cost cost={COURSE_COST} have={state.resources} /></div>
       <p className="mt-1 text-xs text-stone-500">A crew whose every job is held by skilled residents works {Math.round(SKILL_BONUS * 100)}% faster.</p>
+    </div>
+  );
+}
+
+/** Found a new city: pick the island and the difficulty. The current city is lost. */
+export function NewCityDialog({ onStart, onCancel }: { onStart: (island: Island, difficulty: Difficulty) => void; onCancel: () => void }) {
+  const [island, setIsland] = useState<Island>("river");
+  const [difficulty, setDifficulty] = useState<Difficulty>("normal");
+  const pick = (on: boolean) => `rounded-xl p-2 text-left ring-1 transition ${on ? "bg-amber-300/20 ring-amber-200/60" : "bg-white/5 ring-white/10 hover:bg-white/10"}`;
+  return (
+    <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm">
+      <div className="max-h-full w-full max-w-lg overflow-y-auto rounded-2xl border border-white/10 bg-slate-950/95 p-4 text-stone-200 shadow-2xl">
+        <h2 className="font-display text-2xl text-amber-100">Found a new city</h2>
+        <p className="text-xs text-rose-200">Your current city will be lost.</p>
+        <h3 className="mt-3 text-sm font-semibold text-stone-100">Island</h3>
+        <div className="mt-1 grid grid-cols-2 gap-2">
+          {(Object.keys(ISLANDS) as Island[]).map((k) => (
+            <button key={k} onClick={() => setIsland(k)} aria-pressed={island === k} className={pick(island === k)}>
+              <span className="text-sm font-medium text-amber-100">{ISLANDS[k].icon} {ISLANDS[k].name}</span>
+              <span className="block text-[11px] text-stone-400">{ISLANDS[k].blurb}</span>
+            </button>
+          ))}
+        </div>
+        <h3 className="mt-3 text-sm font-semibold text-stone-100">Difficulty</h3>
+        <div className="mt-1 grid grid-cols-3 gap-2">
+          {(Object.keys(DIFFICULTY) as Difficulty[]).map((k) => (
+            <button key={k} onClick={() => setDifficulty(k)} aria-pressed={difficulty === k} className={pick(difficulty === k)}>
+              <span className="text-sm font-medium text-amber-100">{DIFFICULTY[k].icon} {DIFFICULTY[k].name}</span>
+              <span className="block text-[11px] text-stone-400">{DIFFICULTY[k].blurb}</span>
+            </button>
+          ))}
+        </div>
+        <div className="mt-4 flex gap-2">
+          <button onClick={onCancel} className="flex-1 rounded-xl bg-white/10 py-2 text-stone-100 hover:bg-white/20">Keep my city</button>
+          <button onClick={() => onStart(island, difficulty)} className="flex-1 rounded-xl bg-amber-400 py-2 font-semibold text-slate-950 hover:bg-amber-300">Found the city</button>
+        </div>
+      </div>
     </div>
   );
 }

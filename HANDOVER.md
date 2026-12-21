@@ -138,6 +138,13 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 - Effects: `weatherMult` inside `outputMult` (rain ×1.15 for `RAIN_CROPS`, storm ×0.75 for `OUTDOOR`); `rainy` stops new summer fires in `resolveFires`; `lightningTarget` (only at the storm's `startsAt`, chance 0.4, salts 71/73) ignites one flammable building in `resolveFires` and records `s.lightning` for the toast. `advance()` splits time at `nextWeatherChange`.
 - Render: `drawWeather` after `drawSeasonFall`, in screen space: grey overlay, slanted streaks, random flashes in storms plus one when `lightning.at` is under 400 ms old. Sound: `rain` in the scene is 0.6 for rain, 1 for storms (the audio already plays thunder above 0.8). The season chip shows the weather icon and its effect in the tooltip; the season card in the mood panel says it in words.
 
+### Islands and difficulty (terrain.ts, difficulty.ts)
+
+- `generateTerrain(seed, island = "river")`, cached per `seed:island`. Always go through `terrainOf(state)` in game code (analyze's default, checkPlacement, floods, Game.tsx), or a Highlands town would be checked against river-valley terrain. Islands change the forest and rock thresholds, where rock may lie, and the number of ponds (0–3); ponds never touch the town site.
+- `DIFFICULTY`: `start` multiplies `START_RESOURCES` in `newGame(seed, now, { island, difficulty })`; `fire` multiplies `fireChance`; `raids` multiplies both `RAID_CHANCE` and raid strength. Defaults (`river`, `normal`) are not written into the state, so old saves are unchanged.
+- terrainArt caches the ground canvas and shore info by the terrain array itself, not the seed.
+- UI: `NewCityDialog` (ui.tsx) replaces the old confirm().
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -225,6 +232,10 @@ Adds a reason to spend stone and planks late, and a choice of direction (towards
 
 Replaced the `rain: 0` placeholder with real weather. Effects are small and short so they colour a session rather than dominate it; lightning gives wells a second reason to exist outside summer.
 
+### New-game options
+
+Island type and difficulty, chosen when founding a city.
+
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
 - **Clerk without keys makes its own.** In development, @clerk/nextjs "keyless" mode creates temporary keys and an unclaimed app. That is an account nobody asked for, so `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=1` is set in next.config.ts, and the provider, proxy and hooks mount only with real keys. Do not run `npx clerk init` for the same reason.
@@ -284,6 +295,10 @@ The world transform scales everything, so a 12 px label is unreadable zoomed out
 ### Season tests and weather
 
 Output now depends on the weather, so tests that compare rates between seasons must divide by `weatherMult(s, type, t)` (done in the seasons and fishery tests). To look at a given weather in the browser, shift a save copy's `seasonEpoch` by whole years (8 h) so the season stays the same and the slot changes; find the offset with a throwaway vitest that throws its result (console.log from vitest was not shown through the grep).
+
+### Testing "Start a new city" in the browser deletes the save
+
+It calls `localStorage.removeItem(SAVE_KEY)`, which the usual `setItem` patch does not stop. Patch `removeItem` too (`Storage.prototype._rm = ...removeItem; ...removeItem = function(){}`) and restore with `_set`/`_rm`.
 
 ## 8. How things are verified
 
@@ -345,6 +360,12 @@ Output now depends on the weather, so tests that compare rates between seasons m
 - 2 tests (slots and season tables over 2000 slots, rain and storm multipliers, a lightning fire and `lightning.at`, no strike mid-storm); 117 in total.
 - Browser, on a save copy shifted into a summer storm: grey sky and rain drawn, the chip tooltip read "Weather: Storm (Outdoor work 25% slower; lightning may strike), 1h 31m more". Save restored (epoch unchanged).
 - Not seen: a real lightning strike's flash and toast, the rain sound, snow weather.
+
+### New-game options, verified
+
+- 2 tests (each island's terrain over 20 seeds: Wildwood >1.4× forest, Highlands >1.5× rock, Lakeland +40 water tiles; the town site clear on every island; difficulty start goods, fire ×1.5, raids fewer on Gentle and more on Harsh); 119 in total.
+- Browser, with setItem and removeItem paused: the dialog shows four islands and three levels; founding Wildwood/Harsh gave 360 coins, 180 wood, 90 stone and a forest-heavy island. Save restored (seed 7, 36 buildings).
+- Not seen: Highlands and Lakeland in the browser.
 
 ## 9. Outstanding
 

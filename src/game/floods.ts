@@ -1,7 +1,7 @@
 import { BUILDINGS, FIRE_TICK_MS, FLOOD_CHANCE, FLOOD_MS, SEASON_MS } from "./config";
 import { gap, roll } from "./fire";
 import { seasonAt, seasonEpoch } from "./seasons";
-import { generateTerrain, terrainAt } from "./terrain";
+import { terrainOf, terrainAt } from "./terrain";
 // Types only: sim imports this module, so a runtime import back would be circular.
 import type { Building, GameState } from "./sim";
 import { leveeBonus } from "./research";
@@ -17,7 +17,7 @@ export const floodSeason = (s: GameState, t: number) => seasonAt(s, t).season ==
 /** Water within one tile of the footprint. Roads and levees never flood. */
 export function riverside(s: GameState, b: Building) {
   if (b.type === "road" || BUILDINGS[b.type].holds) return false;
-  const terrain = generateTerrain(s.seed);
+  const terrain = terrainOf(s);
   const size = BUILDINGS[b.type].size;
   for (let y = b.y - 1; y <= b.y + size; y++)
     for (let x = b.x - 1; x <= b.x + size; x++) if (terrainAt(terrain, x, y) === "water") return true;

@@ -33,11 +33,22 @@ const CLEAR_RADIUS = 6;
 
 export type TerrainMap = Terrain[]; // index y * MAP_SIZE + x
 
-const cache = new Map<number, TerrainMap>();
+const cache = new Map<string, TerrainMap>();
 
-export function generateTerrain(seed: number): TerrainMap {
-  const hit = cache.get(seed);
+/** The kinds of island a new town can be founded on. */
+export type Island = "river" | "wildwood" | "highlands" | "lakeland";
+export const ISLANDS: Record<Island, { icon: string; name: string; blurb: string; forest: number; rock: number; rockAnywhere: boolean; ponds: number }> = {
+  river: { icon: "🏞️", name: "River valley", blurb: "Balanced: a river, woods, some rock and a pond.", forest: 0.62, rock: 0.7, rockAnywhere: false, ponds: 1 },
+  wildwood: { icon: "🌲", name: "Wildwood", blurb: "Deep forest all around: wood is easy, open ground and stone are scarce.", forest: 0.5, rock: 0.78, rockAnywhere: false, ponds: 1 },
+  highlands: { icon: "⛰️", name: "Highlands", blurb: "Rocky hills on both banks: stone and iron come easily, farmland is short.", forest: 0.68, rock: 0.6, rockAnywhere: true, ponds: 0 },
+  lakeland: { icon: "💧", name: "Lakeland", blurb: "Lakes and meadows: fine for fish and farms, but floods reach further.", forest: 0.66, rock: 0.74, rockAnywhere: false, ponds: 3 },
+};
+
+export function generateTerrain(seed: number, island: Island = "river"): TerrainMap {
+  const key = `${seed}:${island}`;
+  const hit = cache.get(key);
   if (hit) return hit;
+  const kind = ISLANDS[island] ?? ISLANDS.river;
   const n = MAP_SIZE;
   const forest = valueNoise(seed ^ 0x1234, n, 7);
   const rocks = valueNoise(seed ^ 0x9876, n, 5);
@@ -51,21 +62,26 @@ export function generateTerrain(seed: number): TerrainMap {
       const dc = Math.max(Math.abs(x - CENTER - 1), Math.abs(y - CENTER - 1));
       if (Math.abs(x - cx) < 1.6) map[i] = "water";
       else if (dc <= CLEAR_RADIUS) map[i] = "grass";
-      else if (forest(x, y) > 0.62) map[i] = "forest";
-      else if (rocks(x, y) > 0.7 && x > cx + 4) map[i] = "rock";
+      else if (forest(x, y) > kind.forest) map[i] = "forest";
+      else if (rocks(x, y) > kind.rock && (kind.rockAnywhere ? Math.abs(x - cx) > 3 : x > cx + 4)) map[i] = "rock";
     }
   }
-  // A pond in the lower right for farms on that side.
+  // Ponds: the first in the lower right for farms on that side; Lakeland has more, away from the town.
   const pr = rng(seed ^ 0xabc);
-  const px = 34 + Math.floor(pr() * 6), py = 32 + Math.floor(pr() * 6);
-  for (let y = py - 3; y <= py + 3; y++)
-    for (let x = px - 4; x <= px + 4; x++) {
-      if (x < 0 || y < 0 || x >= n || y >= n) continue;
-      if (((x - px) / 4.2) ** 2 + ((y - py) / 3.2) ** 2 <= 1) map[y * n + x] = "water";
-    }
-  cache.set(seed, map);
+  const spots: [number, number][] = [[34 + Math.floor(pr() * 6), 32 + Math.floor(pr() * 6)], [33 + Math.floor(pr() * 6), 8 + Math.floor(pr() * 6)], [10 + Math.floor(pr() * 6), 36 + Math.floor(pr() * 6)]];
+  for (const [px, py] of spots.slice(0, kind.ponds))
+    for (let y = py - 3; y <= py + 3; y++)
+      for (let x = px - 4; x <= px + 4; x++) {
+        if (x < 0 || y < 0 || x >= n || y >= n) continue;
+        if (Math.max(Math.abs(x - CENTER - 1), Math.abs(y - CENTER - 1)) <= CLEAR_RADIUS) continue;
+        if (((x - px) / 4.2) ** 2 + ((y - py) / 3.2) ** 2 <= 1) map[y * n + x] = "water";
+      }
+  cache.set(key, map);
   return map;
 }
 
 export const terrainAt = (map: TerrainMap, x: number, y: number): Terrain | undefined =>
   x < 0 || y < 0 || x >= MAP_SIZE || y >= MAP_SIZE ? undefined : map[y * MAP_SIZE + x];
+
+/** The terrain of this town's island. */
+export const terrainOf = (s: { seed: number; island?: Island }) => generateTerrain(s.seed, s.island);

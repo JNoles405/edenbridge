@@ -46,6 +46,7 @@ Play the live build at https://edenbridge-xi.vercel.app (deployed from `main`).
 - 🏛️ **Wonders** (Wonders tab): three great monuments, one of each per town, raised to level 5 at great cost. The Hanging Gardens (Town Hall 4) add +3 mood per level, the Sun Colossus (Town Hall 5) +8% taxes per level, and the Star Observatory (Town Hall 5) makes studies 8% faster per level.
 - 🗺️ **Land** (Edenbridge menu, Buy land): the island is split into 6×6 plots. A town starts with the middle 4×4 plots; land outside is shaded. Buy plots one at a time next to land you own; each costs more than the last, and the Town Hall allows 3 plots per level.
 - ⛈️ **Weather**: the sky changes every two hours (shown next to the season). Rain waters the fields (+15% for farms, hop gardens and sheep) and keeps summer fires from starting; storms slow outdoor work by 25% and their lightning may set a building alight as they begin; winter brings snow instead of storms. Rain streaks, a grey sky and lightning flashes are drawn on the map, and the rain and thunder sounds follow the weather.
+- 🏝️ **New-game options** (Edenbridge menu, Start a new city): choose the island (River valley, Wildwood, Highlands or Lakeland) and the difficulty (Gentle, Steady or Harsh: starting goods, and how often fires and bandits come).
 - Esc or right-click leaves build mode.
 
 ## Credits
