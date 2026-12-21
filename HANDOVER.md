@@ -168,6 +168,13 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 - Display prefs (`edenbridge.prefs.v1`): `weatherFx`, `villagers`; passed to `drawFrame` as `weatherFx` / `villagers` (undefined means on).
 - The menu's two audio toggles were replaced by one "⚙️ Settings" button.
 
+### World map (src/game/world.ts, src/components/worldmap.tsx)
+
+- `worldPlaces(state, townhall, others, me)`: home at (0,0); the seed's three neighbours 9–12 units out; markets at `tripMs` hours × `UNITS_PER_HOUR` (4); other players at `worldSpot(owner)` (an FNV hash into a 400-unit world that wraps), shown relative to `worldSpot(me)`.
+- `caravanPositions`: out to the market over the first half of the trip, back over the second.
+- The map is an SVG with a viewBox (drag to pan, wheel or +/− to zoom). Scenery is seeded and kept 5 units clear of places. Tapping a market or neighbour opens the Trade panel; a player opens `VisitModal`.
+- Signed in, `WorldMapOnline` (social.tsx) fetches `towns` and the account id; otherwise the map shows the game's own places only.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -270,6 +277,10 @@ The bakery's baked sails were removed and replaced with code-drawn sails that tu
 ### Settings panel and recorded music
 
 Volumes for master, music, effects and ambience; a choice of track; weather and villagers on the map can be switched off. The owner's Pixabay track is the default music.
+
+### World map
+
+The player's town among its neighbours, markets and (later) other players' villages.
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -421,6 +432,12 @@ The owner put a Pixabay mp3 and its licence certificate in the repo root during 
 
 - Browser on the user's save: the panel shows four sliders, the track list (Medieval Castle Loop chosen), and two display switches; a real click turned villagers off (stored `villagers:false`) and the map showed none; the mp3 was fetched (200). The display setting was removed again afterwards.
 - Not checked: hearing the track (no audio in the test browser), or that the loop is seamless.
+
+### World map, verified
+
+- 3 tests (places are the same each time, markets at trip-proportional distances and locked by Town Hall, players at fixed wrapped spots, caravan position at a quarter and half of the trip); 130 in total.
+- Browser on the user's save: map opened from the menu; zoomed out it shows all four markets with Sunreach locked; tapping Saltmere then "Send a caravan" opened the Trade panel.
+- Not seen: other players on the map (needs accounts), or a caravan marker on the road (the user's save has none out).
 
 ## 9. Outstanding
 

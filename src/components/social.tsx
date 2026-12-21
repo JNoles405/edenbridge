@@ -9,10 +9,11 @@ import { useAuth } from "@clerk/nextjs";
 import { useCallback, useEffect, useState } from "react";
 import {
   BUILDINGS, HELPS_PER_DAY, RESOURCES, RESOURCE_META, collectSales, helpGiven, inviteRewards, postOffer, receiveHelp, refundOffer, setGuild, takeOffer,
-  welcomeGift, type BuildingType, type GameState, type GuildInfo, type MarketOffer, type Resource, type Result,
+  welcomeGift, type BuildingType, type GameState, type GuildInfo, type MarketOffer, type OtherTown, type Resource, type Result,
 } from "@/game";
 import type { Profile, StoredOffer } from "@/server/social";
 import { PANEL, fmt } from "./ui";
+import { WorldMap } from "./worldmap";
 
 type Reply = { ok: true; [k: string]: unknown } | { ok: false; error: string };
 async function call(body: Record<string, unknown>): Promise<Reply> {
@@ -266,4 +267,14 @@ export function VisitModal({ owner, onClose, onHelp }: { owner: string; onClose:
       </div>
     </div>
   );
+}
+
+/** The world map with other players' villages (signed in). */
+export function WorldMapOnline(props: Omit<Parameters<typeof WorldMap>[0], "others" | "me">) {
+  const me = useAuth().userId ?? null;
+  const [others, setOthers] = useState<OtherTown[]>([]);
+  useEffect(() => {
+    void call({ action: "towns" }).then((r) => { if (r.ok) setOthers(r.towns as OtherTown[]); });
+  }, []);
+  return <WorldMap {...props} others={others} me={me} />;
 }

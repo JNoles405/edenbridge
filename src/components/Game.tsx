@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
-  netRates, newGame, seasonAt, setShift, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
+  netRates, newGame, seasonAt, setShift, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
@@ -12,7 +12,8 @@ import { sound, type AudioSettings } from "@/audio/sound";
 import { daylight } from "@/render/daylight";
 import { CLOUD, CloudMenu, CloudSync, type CloudStatus } from "./cloud";
 import { DEFAULT_PREFS, SettingsPanel, loadPrefs, savePrefs, type Prefs } from "./settings";
-import { InviteCatcher, NeighboursPanel, VisitModal, catchInvite, helpRef } from "./social";
+import { InviteCatcher, NeighboursPanel, VisitModal, WorldMapOnline, catchInvite, helpRef } from "./social";
+import { WorldMap } from "./worldmap";
 import { BridgesPanel, ChroniclePanel, DailyCard, RaidCard, HonoursPanel, GoalCard, ResearchPanel, VisitorCard } from "./research";
 
 const SAVE_KEY = "edenbridge.save.v1";
@@ -67,6 +68,7 @@ export default function Game() {
   const [audio, setAudio] = useState<AudioSettings | null>(null);
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [worldOpen, setWorldOpen] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const camera = useRef<Camera>({ ...centerOn(CENTER + 1.5, CENTER + 1.5), zoom: 1.1 });
@@ -649,6 +651,8 @@ export default function Game() {
               onClick={() => { toggleLeft("neighbours"); setMenuOpen(false); }}>🏘️ Neighbours</button>
           )}
           <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
+            onClick={() => { setWorldOpen(true); setMenuOpen(false); }}>🧭 World map</button>
+          <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
             onClick={() => { setSelectedId(null); setMode({ kind: "land" }); setMenuOpen(false); }}>🗺️ Buy land</button>
           <p className="mb-2 text-stone-400">{cloud?.signedIn ? "Your city is saved in this browser and in the cloud." : "Your city is saved in this browser."}</p>
           <button className="w-full rounded-xl bg-rose-500/20 py-2 text-rose-200 hover:bg-rose-500/30"
@@ -656,6 +660,18 @@ export default function Game() {
         </div>
       )}
 
+      {worldOpen && state && analysis && (() => {
+        const props = {
+          state, townhall: analysis.townhallLevel, now,
+          onClose: () => setWorldOpen(false),
+          onPlace: (p: Place) => {
+            setWorldOpen(false);
+            if (p.kind === "player") setVisiting(String(p.id));
+            else { setSelectedId(null); setLeft("bridges"); }
+          },
+        };
+        return CLOUD && cloud?.signedIn ? <WorldMapOnline {...props} /> : <WorldMap {...props} others={[]} me={null} />;
+      })()}
       {settingsOpen && <SettingsPanel prefs={prefs} onPrefs={(p) => { setPrefs(p); savePrefs(p); }} onClose={() => { setSettingsOpen(false); setAudio(sound.settings); }} />}
 
       {newCity && (

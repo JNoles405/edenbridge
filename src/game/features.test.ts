@@ -514,3 +514,45 @@ describe("new-game options", () => {
     expect(raids(hard)).toBeGreaterThan(raids(normal));
   });
 });
+
+describe("world map", () => {
+  it("places the town, three neighbours and the markets, the same way every time", async () => {
+    const { worldPlaces, newGame, MARKETS, UNITS_PER_HOUR } = await import("./index");
+    const s = newGame(7, T0);
+    const a = worldPlaces(s, 3), b = worldPlaces(s, 3);
+    expect(a).toEqual(b);
+    expect(a[0]).toMatchObject({ kind: "home", x: 0, y: 0 });
+    expect(a.filter((p) => p.kind === "neighbour")).toHaveLength(3);
+    const markets = a.filter((p) => p.kind === "market");
+    expect(markets).toHaveLength(MARKETS.length);
+    // Farther markets are farther away, in proportion to the trip.
+    for (const p of markets) {
+      const m = MARKETS.find((x) => x.id === p.id)!;
+      expect(Math.hypot(p.x, p.y)).toBeCloseTo((m.tripMs / 3_600_000) * UNITS_PER_HOUR, 5);
+      expect(p.locked).toBe(m.unlockAt > 3);
+    }
+  });
+
+  it("puts other players at fixed spots relative to you, wrapping round the world", async () => {
+    const { worldPlaces, worldSpot, newGame, WORLD_SIZE } = await import("./index");
+    const s = newGame(7, T0);
+    const others = [{ owner: "user_a", name: "A", title: "Hamlet", residents: 4 }, { owner: "user_b", name: "B", title: "Town", residents: 40 }];
+    const p = worldPlaces(s, 3, others, "user_me").filter((x) => x.kind === "player");
+    expect(p).toHaveLength(2);
+    for (const q of p) { expect(Math.abs(q.x)).toBeLessThanOrEqual(WORLD_SIZE / 2); expect(Math.abs(q.y)).toBeLessThanOrEqual(WORLD_SIZE / 2); }
+    expect(worldSpot("user_a")).toEqual(worldSpot("user_a"));
+    expect(worldSpot("user_a")).not.toEqual(worldSpot("user_b"));
+  });
+
+  it("shows a caravan halfway out at a quarter of its trip, and at the market at half", async () => {
+    const { worldPlaces, caravanPositions, newGame } = await import("./index");
+    const s = newGame(7, T0);
+    s.caravans = [{ id: 1, market: 1, good: "wood", amount: 100, coins: 100, departs: T0, returns: T0 + 4_000, guarded: false }];
+    const places = worldPlaces(s, 3), m = places.find((p) => p.kind === "market" && p.id === 1)!;
+    const [q] = caravanPositions(s, places, T0 + 1_000);
+    expect(q.x).toBeCloseTo(m.x / 2);
+    expect(q.heading).toBe("out");
+    const [h] = caravanPositions(s, places, T0 + 2_000);
+    expect(h.x).toBeCloseTo(m.x);
+  });
+});
