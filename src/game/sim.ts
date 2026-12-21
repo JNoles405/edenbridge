@@ -5,6 +5,7 @@ import {
 import { outputMult, stepMood } from "./mood";
 import type { Legacy } from "./legacy";
 import type { FolkId, FolkState } from "./townsfolk";
+import type { Expedition } from "./expeditions";
 import { breadMult, firewoodNeed, nextSeasonChange, seasonAt } from "./seasons";
 import { fireSeason, gap, nextFireTick, resolveFires, type Fire } from "./fire";
 import { resolveSickness, sicknessSeason } from "./sickness";
@@ -111,6 +112,12 @@ export interface GameState {
   legacy?: Legacy;
   /** Named townsfolk's stories (townsfolk.ts). */
   folk?: Partial<Record<FolkId, FolkState>>;
+  /** The party out on an expedition, if any (expeditions.ts). */
+  expedition?: Expedition;
+  expeditionSeq?: number;
+  /** Map fragments found, toward a ruin; and ruins found. */
+  fragments?: number;
+  ruins?: number;
   /** The town's path, chosen once at Town Hall 5 (see paths.ts). */
   path?: TownPath;
   /** Neighbour requests and friendship, by neighbour id (see quests.ts). */

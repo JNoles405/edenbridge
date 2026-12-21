@@ -869,3 +869,37 @@ describe("townsfolk", () => {
     expect(folkMood({ ...s, folk: { ada: { step: 3, next: 0 } } })).toBe(5);
   });
 });
+
+describe("expeditions", () => {
+  it("sends one party at a time, settles on return, and leads to a ruin after three map pieces", async () => {
+    const { startExpedition, returnExpedition, expeditionFind, EXPEDITIONS, FRAGMENTS_FOR_RUIN, RUIN_REWARD } = await import("./index");
+    const s = town([]);
+    expect(startExpedition(s, "scouts", T0)).toEqual({ ok: false, error: "Needs Town Hall level 2" });
+    s.buildings.find((b) => b.type === "townhall")!.level = 2;
+    s.resources.bread = 100;
+    const out = ok(startExpedition(s, "scouts", T0));
+    expect(out.resources.coins).toBe(s.resources.coins - (EXPEDITIONS.scouts.cost.coins ?? 0));
+    expect(startExpedition(out, "trek", T0 + 1)).toEqual({ ok: false, error: "A party is already out" });
+    expect(returnExpedition(out, T0 + HOUR)).toMatchObject({ ok: false, error: "They are not back yet" });
+    const back = returnExpedition(out, T0 + 2 * HOUR);
+    expect(back.ok && back.state.expedition).toBeUndefined();
+    expect(back.find).toEqual(expeditionFind(out.seed, out.expedition!, 0));
+    // Over many rolls every kind of find turns up, treks more often rare.
+    const kinds = (k: "scouts" | "trek") => {
+      const n: Record<string, number> = {};
+      for (let i = 1; i <= 2000; i++) { const f = expeditionFind(7, { kind: k, n: i, from: 0, back: 0 }, 0).kind; n[f] = (n[f] ?? 0) + 1; }
+      return n;
+    };
+    const sc = kinds("scouts"), tr = kinds("trek");
+    expect(Object.keys(sc).sort()).toEqual(["fragment", "goods", "rare", "tale"]);
+    expect(tr.rare).toBeGreaterThan(sc.rare * 1.2);
+    // The last fragment finds the ruin.
+    let seq = 0, found = false;
+    while (!found && seq < 500) { seq++; const f = expeditionFind(s.seed, { kind: "trek", n: seq, from: 0, back: 0 }, FRAGMENTS_FOR_RUIN - 1); found = f.kind === "fragment" && f.ruin; }
+    const last = { ...structuredClone(out), fragments: FRAGMENTS_FOR_RUIN - 1, expedition: { kind: "trek" as const, n: seq, from: T0, back: T0 } };
+    const r = ok(returnExpedition(last, T0 + 1));
+    expect(r.fragments).toBe(0);
+    expect(r.ruins).toBe(1);
+    expect(r.resources.fine - last.resources.fine).toBeCloseTo(RUIN_REWARD.fine, 3);
+  });
+});

@@ -275,6 +275,12 @@ Food is judged by `netRates`, which assumes full input supply: a bakery keeping 
 
 mood.ts imports townsfolk.ts and townsfolk.ts imports mood.ts: safe only because neither uses the other at module top level. Keep it that way.
 
+### Expeditions (game/expeditions.ts)
+
+`startExpedition(state, kind, now)` (Town Hall 2, one at a time, pays `cost`) sets `expedition = { kind, n, from, back }`. Nothing happens in `advance()`: `returnExpedition(state, now)` after `back` settles `expeditionFind(seed, e, fragments)`, a pure roll (`roll(seed, n, 4441/4442)`): scouts 50% goods / 25% rare / 15% map fragment / 10% tale; trek 30 / 35 / 25 / 10 with bigger amounts. The third fragment (`FRAGMENTS_FOR_RUIN`) is a ruin: `RUIN_REWARD` + 3 reputation, fragments reset, `ruins` + 1. Server commands `startExpedition` (arg kind `expedition`) and `returnExpedition`.
+
+Game.tsx's `apply` takes a Result, not a function.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -424,6 +430,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 ### Townsfolk
 
+### Expeditions
+
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
 - **Clerk without keys makes its own.** In development, @clerk/nextjs "keyless" mode creates temporary keys and an unclaimed app. That is an account nobody asked for, so `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=1` is set in next.config.ts, and the provider, proxy and hooks mount only with real keys. Do not run `npx clerk init` for the same reason.
@@ -509,6 +517,10 @@ The service worker serves sprites and music cache-first. Replacing a sprite unde
 ### World map tile seams
 
 Detail tiles showed hard lines: scenery near an edge was cut off (the neighbour never drew the overflow), and drawing a scaled canvas with smoothing blends its edge pixels with transparency. Fixed by drawing each tile with a `PAD` (24 px) border of real ground, placing scenery on one world-wide jittered grid (so both tiles draw the same tree at the same spot), drawing only the inside (`drawImage(t, PAD, PAD, TILE_PX, TILE_PX, ...)`) and snapping both tile edges to whole pixels. Keep PAD even (the ground is drawn in 2x2 blocks) and at least as large as the biggest scenery sprite.
+
+### The dev pane reloads itself twice after an edit
+
+After a code change, the first `location.reload()` in the dev pane is often followed by a second, automatic reload (the dev server's full refresh), which cuts off a running browser script. The storage patch is lost with it. Before testing, re-apply the patch and check the save and the backup, rather than assuming the first page is still loaded. The backup in `eden.backup` is what makes this safe.
 
 ## 8. How things are verified
 
@@ -686,6 +698,11 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - 1 test: Bram's three steps (goods, the wait, a needs-two-farms condition), the farm perk measured at ×1.1 through `outputMult`, the chronicle, nothing after the end, Ada locked below Town Hall 2, Ada's +5 mood.
 - Browser with storage writes blocked: the owner's Town Hall 4 town shows Old Bram's card; Help took 30 planks (9,949 → 9,919) and Sister Ada came up next. Nothing was stored; reloaded after.
+
+### Expeditions, verified
+
+- 1 test: Town Hall 2 needed; cost paid; one party at a time; not back early; the find matches `expeditionFind`; over 2,000 rolls every kind appears and treks find rare goods > 1.2× as often; the last fragment finds the ruin (fragments 0, ruins 1, fine + 20).
+- Browser, protected copy of the owner's save with scouts due back: the teal "is back!" card showed; "Hear what they found" gave "a scrap of an old map (1 of 3)". Save restored (36 buildings, no expedition, no fragments, no backup, not patched).
 
 ## 9. Outstanding
 

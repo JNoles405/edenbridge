@@ -32,3 +32,4 @@ export * from "./paths";
 export * from "./legacy";
 export * from "./advisor";
 export * from "./townsfolk";
+export * from "./expeditions";

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import {
-  ACHIEVEMENTS, MARKETS, MAX_CARAVANS, caravanBlocker, caravanLoad, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, STEWARD, type GoalShow, type Advice, type AdviceFix, FOLK, folkBlocker, folkStep, folkWaiting, type FolkId, goalMet, hasTech, researchBlocker, seasonAdvice,
+  ACHIEVEMENTS, MARKETS, MAX_CARAVANS, caravanBlocker, caravanLoad, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, STEWARD, type GoalShow, type Advice, type AdviceFix, FOLK, folkBlocker, folkStep, folkWaiting, type FolkId, EXPEDITIONS, EXPEDITION_TOWNHALL, FRAGMENTS_FOR_RUIN, expeditionBlocker, type ExpeditionKind, goalMet, hasTech, researchBlocker, seasonAdvice,
   RESOURCES, DILEMMA_META, FINE_VALUE, PATHS, PATH_TOWNHALL, type TownPath, questsOf, friendshipOf, MAX_FRIENDSHIP, FRIEND_ROUTE_BONUS, canChoose, type Option, type Resource, type Analysis, type GameState, type TechId,
 } from "@/game";
 import { Cost, PANEL, ResIcon, fmt, fmtTime } from "./ui";
@@ -583,6 +583,50 @@ export function FolkCard({ state, now, onHelp }: { state: GameState; now: number
         <span className="text-[10px] text-stone-500">Step {(state.folk?.[id]?.step ?? 0) + 1} of {f.steps.length} · then: {f.perk.text.split(": ")[1]}</span>
         <button disabled={!!why} title={why ?? ""} onClick={() => onHelp(id)} className="shrink-0 rounded-lg bg-violet-400/80 px-2.5 py-1 text-xs font-semibold text-slate-950 hover:bg-violet-300 disabled:bg-white/10 disabled:text-stone-500">Help</button>
       </div>
+    </div>
+  );
+}
+
+/** Expeditions (expeditions.ts): send a party out, then hear them out. */
+export function ExpeditionCard({ state, analysis, now, onSend, onReturn }: {
+  state: GameState; analysis: Analysis; now: number; onSend: (k: ExpeditionKind) => void; onReturn: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  if (analysis.townhallLevel < EXPEDITION_TOWNHALL) return null;
+  const e = state.expedition;
+  const frag = state.fragments ?? 0;
+  if (e && now >= e.back) {
+    return (
+      <div className="pointer-events-auto w-full rounded-xl border border-teal-300/50 bg-teal-950/85 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
+        <div className="text-sm font-semibold text-stone-100">{EXPEDITIONS[e.kind].icon} The {EXPEDITIONS[e.kind].name.toLowerCase()} is back!</div>
+        <button onClick={onReturn} className="mt-1.5 w-full rounded-lg bg-teal-400/80 py-1 text-xs font-semibold text-slate-950 hover:bg-teal-300">Hear what they found</button>
+      </div>
+    );
+  }
+  return (
+    <div className="pointer-events-auto w-full rounded-xl border border-white/10 bg-slate-950/75 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
+      <button onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between text-left">
+        <span className="text-xs font-semibold text-stone-100">🗺️ Expeditions</span>
+        <span className="text-[11px] text-stone-400">{e ? `back in ${fmtTime((e.back - now) / 1000)}` : frag ? `map ${frag}/${FRAGMENTS_FOR_RUIN} ${open ? "▾" : "▸"}` : open ? "▾" : "▸"}</span>
+      </button>
+      {open && !e && (
+        <div className="mt-1.5 space-y-1.5">
+          {(Object.keys(EXPEDITIONS) as ExpeditionKind[]).map((k) => {
+            const x = EXPEDITIONS[k], why = expeditionBlocker(state, k);
+            return (
+              <div key={k} className="rounded-lg bg-white/5 px-2 py-1.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-stone-100">{x.icon} {x.name}</span>
+                  <button disabled={!!why} title={why ?? ""} onClick={() => onSend(k)} className="rounded-md bg-teal-400/80 px-2 py-0.5 text-[11px] font-semibold text-slate-950 hover:bg-teal-300 disabled:bg-white/10 disabled:text-stone-500">Send</button>
+                </div>
+                <p className="mt-0.5 text-[11px] text-stone-400">{x.blurb}</p>
+                <div className="mt-0.5"><Cost cost={x.cost} have={state.resources} /></div>
+              </div>
+            );
+          })}
+          <p className="text-[10px] text-stone-500">Old map pieces: {frag}/{FRAGMENTS_FOR_RUIN}. The last one leads to a lost ruin.{state.ruins ? ` Ruins found: ${state.ruins}.` : ""}</p>
+        </div>
+      )}
     </div>
   );
 }
