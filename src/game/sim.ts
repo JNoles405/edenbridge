@@ -106,6 +106,8 @@ export interface GameState {
   lastCaravan?: CaravanResult;
   /** A caravan came home safe from the farthest market. */
   farthest?: boolean;
+  /** Plots the town owns (see land.ts). Missing in old saves: landOf() derives it. */
+  land?: number[];
   /** The daily gift streak (see daily.ts). */
   daily?: Daily;
   /** Skilled workers and the course under way (see school.ts). */

@@ -13,6 +13,7 @@ import { resolveHonours } from "./achievements";
 import { dayOf, giftFor, nextClaim } from "./daily";
 import { militiaCost, militiaSize } from "./raids";
 import { wonderStudyMult } from "./wonders";
+import { landBlocker, landCost, landOf, plotOf } from "./land";
 import { caravanBlocker, guardCost, marketById, marketPrice } from "./caravans";
 import { COURSE_COST, COURSE_MS, TRADES, courseBlocker, courseSeats, tradeJobs, type Trade } from "./school";
 
@@ -37,10 +38,12 @@ export function checkPlacement(state: GameState, type: BuildingType, x: number, 
   const a = analyze(state, terrain);
   if (a.townhallLevel < def.unlockAt) return `Needs Town Hall level ${def.unlockAt}`;
   if (def.limit && state.buildings.filter((b) => b.type === type).length >= def.limit) return "Limit reached";
+  const own = new Set(landOf(state));
   for (const [tx, ty] of footprint({ type, x, y })) {
     if (tx < 0 || ty < 0 || tx >= MAP_SIZE || ty >= MAP_SIZE) return "Out of bounds";
     const t = terrainAt(terrain, tx, ty);
     if (t !== "grass") return `Blocked by ${t}`;
+    if (!own.has(plotOf(tx, ty))) return "Outside your land: buy that plot first";
     if (a.occupancy[ty * MAP_SIZE + tx]) return "Tile occupied";
   }
   if (def.onWater && !riverside(state, { id: 0, type, level: 1, x, y })) return "Must be built on the riverbank";
@@ -109,7 +112,7 @@ export function move(state: GameState, id: number, x: number, y: number, now: nu
   const s = advance(state, now);
   const b = s.buildings.find((v) => v.id === id);
   if (!b) return { ok: false, error: "No such building" };
-  const without = { ...s, buildings: s.buildings.filter((v) => v.id !== id) };
+  const without = { ...s, land: landOf(s), buildings: s.buildings.filter((v) => v.id !== id) };
   const err = checkPlacement(without, b.type, x, y);
   if (err) return { ok: false, error: err };
   const next = structuredClone(s);
@@ -402,3 +405,18 @@ export function sendCaravan(state: GameState, marketId: number, good: Resource, 
   return { ok: true, state: next };
 }
 
+
+/** Buy a plot of land next to the town's own. */
+export function buyLand(state: GameState, plot: number, now: number): Result {
+  const s = advance(state, now);
+  const a = analyze(s);
+  const why = landBlocker(s, a.townhallLevel, plot);
+  if (why) return { ok: false, error: why };
+  const cost = landCost(s);
+  if (!canAfford(s.resources, cost)) return { ok: false, error: "Not enough resources" };
+  const next = structuredClone(s);
+  pay(next, cost);
+  next.land = [...landOf(s), plot].sort((x, y) => x - y);
+  chronicle(next, now, "The town bought a new plot of land.");
+  return { ok: true, state: next };
+}

@@ -124,6 +124,14 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 - Sprites `gardens`, `colossus`, `observatory` in models.json (green well with trees, yellow castle, blue tower and church); 62 sprites baked.
 - Achievement `wonder`: any wonder at level 5.
 
+### Land (src/game/land.ts)
+
+- `PLOT` 6 tiles, `PLOTS` 8 per side; plot id = `py * PLOTS + px`. A new town owns plots 2..5 in both directions (tiles 12..35). `state.land` is missing in old saves and in new games: `landOf()` then derives the start plots plus every plot a building touches, so no existing building ends up outside. `buyLand` writes the full list.
+- `checkPlacement` refuses tiles outside owned land after the terrain check (so water still says "Blocked by water"). `move` passes `land: landOf(s)` with the building removed, or a derived land would shrink.
+- `landCost`: coins 600·1.45ⁿ, stone 150·1.3ⁿ, planks 80·1.3ⁿ (n = plots bought). `landBlocker`: adjacency by edge, cap `PLOTS_PER_LEVEL` 3 × Town Hall level.
+- UI: mode `{ kind: "land" }` from the menu's "🗺️ Buy land"; a tap buys the plot under it. The renderer shades unowned plots, outlines buyable ones in gold, and draws price tags after the object layer (so trees do not cover them) at `12 / min(1, zoom)` px so they stay readable zoomed out.
+- Achievement `landlord` (22 plots owned, i.e. 6 bought).
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -203,6 +211,10 @@ Added from the Torn / Kings of Chaos list: a timed, risky trade with price swing
 
 Added as long-term coin and goods sinks with permanent rewards, one of each so they stay special. Bonuses are flat per level and kept modest because they stack with research and luxuries.
 
+### Land expansion
+
+Adds a reason to spend stone and planks late, and a choice of direction (towards rock, forest or the river).
+
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
 - **Clerk without keys makes its own.** In development, @clerk/nextjs "keyless" mode creates temporary keys and an unclaimed app. That is an account nobody asked for, so `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=1` is set in next.config.ts, and the provider, proxy and hooks mount only with real keys. Do not run `npx clerk init` for the same reason.
@@ -255,6 +267,10 @@ Added as long-term coin and goods sinks with permanent rewards, one of each so t
 
 `advance()` steps time in slices, so coins across a caravan's return differ from the takings by a few hundred-thousandths. Compare with `toBeCloseTo(x, 0)`. Also an achievement may be written to the chronicle after the caravan line, so look for the line with `some`, not `at(-1)`.
 
+### Text on the canvas shrinks with zoom
+
+The world transform scales everything, so a 12 px label is unreadable zoomed out. Scale the font by `1 / min(1, camera.zoom)`. And anything drawn in the ground pass is covered by trees and buildings later: draw labels after `objs` are drawn.
+
 ## 8. How things are verified
 
 - Server groundwork (2026-12-21). Tests: real saves accepted; bad JSON, an unknown version, a save an hour in the future, negative coins, an unknown building type and an oversized save refused; versions 1 then 2, a stale version-1 save refused with the current version returned, a second first-upload refused, accounts kept apart; the Postgres store issues an insert-if-absent for a first save, an update guarded by `version = expected` after, and reads the row on a conflict; a command over the network gives exactly the browser's result; unknown commands, `toString`, `__proto__`, fractional, missing and huge arguments refused without throwing; every building type passes the argument check; the five sign-in cases. On the dev server: GET and PUT /api/city both answer 503 "Cloud saves are not set up yet". **Not tested**: the SQL against a real Neon database.
@@ -303,6 +319,12 @@ Added as long-term coin and goods sinks with permanent rewards, one of each so t
 - 3 tests (one per town and TH gate, each bonus incl. fire switching it off, taxes really rise); 113 in total.
 - Browser, on a copy of the save with all three added: the sprites draw on the map and the Wonders tab lists them (Colossus and Observatory locked at TH4). Save restored.
 - Not seen: the "Wonder" bonus line in the building panel (clicks kept landing on other buildings); building one through the normal place flow.
+
+### Land, verified
+
+- 2 tests (start land, refusal outside, buying, price rising, adjacency, old-save derivation, the Town Hall cap); 115 in total.
+- Browser, on a copy of the save: land mode shades the outer ring and shows 16 gold plots tagged 600 / 150 / 80; tapping one paid 150 stone and 80 planks and showed the toast. Save restored (36 buildings, no `land` key).
+- Not seen: a red ghost when placing outside the land (covered by the placement test).
 
 ## 9. Outstanding
 

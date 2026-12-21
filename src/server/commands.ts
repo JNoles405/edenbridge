@@ -5,7 +5,7 @@
 
 import {
   BUILDINGS, TECHS, acceptVisitor, assignWorkers, buildBridge, cancelResearch, claimGoal, declineOrder, deliverFair,
-  demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, settleStrike, startResearch, upgrade,
+  demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, settleStrike, startResearch, upgrade,
   type BuildingType, type GameState, type Result, type TechId,
 } from "../game";
 
@@ -49,6 +49,7 @@ export const COMMANDS: Record<string, Spec> = {
   setShift: spec<[number, boolean]>(["int", "bool"], (s, [id, on], n) => setShift(s, id, on, n)),
   claimDaily: spec<[]>([], (s, _, n) => claimDaily(s, n)),
   callMilitia: spec<[]>([], (s, _, n) => callMilitia(s, n)),
+  buyLand: spec<[number]>(["int"], (s, [p], n) => buyLand(s, p, n)),
   sendCaravan: spec<[number, Resource, number, boolean]>(["int", "resource", "int", "bool"], (s, [m, g, amt, gd], n) => sendCaravan(s, m, g, amt, gd, n)),
   startCourse: spec<[Trade]>(["trade"], (s, [t], n) => startCourse(s, t, n)),
   cancelCourse: spec<[]>([], (s, _, n) => cancelCourse(s, n)),

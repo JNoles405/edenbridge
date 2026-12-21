@@ -399,3 +399,34 @@ describe("wonders", () => {
     expect(gain(grand)).toBeGreaterThan(gain(plain));
   });
 });
+
+describe("land", () => {
+  it("a new town owns the middle plots; building outside needs bought land", async () => {
+    const { landOf, startPlots, place, buyLand, plotOf, landCost, PLOT } = await import("./index");
+    const s = town([]);
+    for (const r of Object.keys(s.resources) as (keyof GameState["resources"])[]) s.resources[r] = 50_000;
+    expect(landOf(s)).toEqual(startPlots());
+    // A garden just west of the starting land (column 1 of plots).
+    const gx = 2 * PLOT - 1, gy = CENTER;
+    const before = place(s, "garden", gx, gy, T0);
+    if (before.ok) throw new Error("should be refused");
+    expect(["Outside your land: buy that plot first", "Blocked by water", "Blocked by forest", "Blocked by rock"]).toContain(before.error);
+    const cost = landCost(s);
+    const s1 = ok(buyLand(s, plotOf(gx, gy), T0));
+    expect(s1.land).toContain(plotOf(gx, gy));
+    expect(s1.resources.coins).toBe(50_000 - cost.coins!);
+    expect(landCost(s1).coins!).toBeGreaterThan(cost.coins!);
+    expect(buyLand(s1, plotOf(gx, gy), T0)).toEqual({ ok: false, error: "You already own that land" });
+    expect(buyLand(s1, plotOf(0, 0), T0)).toEqual({ ok: false, error: "Buy land next to land you own" });
+  });
+
+  it("old saves keep every plot a building stands on; the Town Hall caps purchases", async () => {
+    const { landOf, plotOf, buyLand, buyablePlots, PLOTS_PER_LEVEL } = await import("./index");
+    const s = town([{ type: "garden", level: 1, x: 1, y: 1 }]);
+    expect(landOf(s)).toContain(plotOf(1, 1));
+    let t = town([]);
+    for (const r of Object.keys(t.resources) as (keyof GameState["resources"])[]) t.resources[r] = 1e7;
+    for (let i = 0; i < PLOTS_PER_LEVEL; i++) t = ok(buyLand(t, buyablePlots(t)[0], T0));
+    expect(buyLand(t, buyablePlots(t)[0], T0)).toEqual({ ok: false, error: "Raise the Town Hall to buy more land (3 plots per level)" });
+  });
+});

@@ -4,7 +4,7 @@
 // grade -> night tint + lights -> fireflies -> cloud bodies -> birds -> output
 // popups -> falling snow/leaves/petals -> vignette -> intro reveal.
 
-import { BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap } from "@/game";
+import { PLOT, PLOTS, buyablePlots, landOf, plotXY, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
 import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
 import { drawBuilding, drawLamp, drawRoad, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
@@ -34,6 +34,8 @@ export interface FrameInput {
   ghost: Ghost | null;
   selectedId: number | null;
   movingId: number | null;
+  /** Show which plots can be bought, with the price. */
+  landMode?: { price: string } | null;
 }
 
 export function screenToTile(cam: Camera, w: number, h: number, sx: number, sy: number) {
@@ -138,6 +140,20 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   ctx.drawImage(g.canvas, -ORIGIN_X, -PAD_TOP, g.canvas.width / g.scale, g.canvas.height / g.scale);
   drawWater(ctx, f.state.seed, f.terrain, t, visible);
   drawSeasonGround(ctx);
+
+  // Land the town does not own lies under a shadow; in land mode, the plots for sale glow.
+  const tags: [number, number][] = [];
+  {
+    const own = new Set(landOf(f.state));
+    const sale = f.landMode ? new Set(buyablePlots(f.state)) : null;
+    for (let p = 0; p < PLOTS * PLOTS; p++) {
+      if (own.has(p)) continue;
+      const { px, py } = plotXY(p);
+      const forSale = sale?.has(p);
+      poly(ctx, tileDiamond(px * PLOT, py * PLOT, PLOT), forSale ? "rgba(250,210,90,0.22)" : "rgba(8,12,22,0.34)", forSale ? "rgba(255,225,120,0.9)" : undefined, 1.5);
+      if (forSale && f.landMode) tags.push(P(px * PLOT + PLOT / 2, py * PLOT + PLOT / 2));
+    }
+  }
 
   // Roads and ground highlights.
   for (const b of f.state.buildings) if (b.type === "road" && b.id !== f.movingId && visible(...P(b.x + 0.5, b.y + 0.5))) drawRoad(ctx, b);
@@ -320,6 +336,20 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   for (const o of objs) o.draw();
 
   drawParticles(ctx, dt);
+  // Price tags on plots for sale, above everything on the ground.
+  for (const [cx, cy] of f.landMode ? tags : []) {
+    const k = 1 / Math.min(1, f.camera.zoom);
+    ctx.font = `600 ${Math.round(12 * k)}px system-ui, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const w = ctx.measureText(f.landMode!.price).width + 14 * k;
+    ctx.fillStyle = "rgba(15,20,32,0.85)";
+    ctx.beginPath();
+    ctx.roundRect(cx - w / 2, cy - 10 * k, w, 20 * k, 10 * k);
+    ctx.fill();
+    ctx.fillStyle = "#fde68a";
+    ctx.fillText(f.landMode!.price, cx, cy + 0.5);
+  }
   // Cloud shadows fall only on the island, not on the sky around it.
   ctx.save();
   ctx.beginPath();
