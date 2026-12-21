@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, generateTerrain, move,
-  netRates, newGame, place, upgrade, upgradeCost, canAfford, startResearch, cancelResearch, TECHS,
+  netRates, newGame, place, upgrade, upgradeCost, canAfford, startResearch, cancelResearch, TECHS, claimGoal, currentGoal,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
 import { AwayModal, BuildMenu, Inspector, MoodPanel, OrdersBoard, TopBar, fmt } from "./ui";
-import { ResearchPanel } from "./research";
+import { GoalCard, ResearchPanel } from "./research";
 
 const SAVE_KEY = "edenbridge.save.v1";
 const ZOOM_MIN = 0.35, ZOOM_MAX = 2.6;
@@ -375,6 +375,10 @@ export default function Game() {
               <MoodPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
                 onFestival={() => { if (apply(holdFestival(state, Date.now()))) flash("Festival! The town celebrates for two hours", true); }}
                 onSelect={(id) => { setSelectedId(id); if (narrow()) setLeft(null); }} />
+            )}
+            {left === null && !(selected && narrow()) && (
+              <GoalCard state={state} analysis={analysis} now={now}
+                onClaim={() => { const g = currentGoal(state); if (g && apply(claimGoal(state, Date.now()))) flash(`🎯 Goal done: ${g.title}. Reward collected!`, true); }} />
             )}
             {left === "research" && (
               <ResearchPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}

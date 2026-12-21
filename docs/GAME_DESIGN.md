@@ -68,7 +68,7 @@ All three owner questions are answered: 2-hour seasons, fire damages but never d
 ## More ideas to raise the fun
 
 - **Events and visitors:** a travelling merchant with rare goods, a bard who throws a free festival, wolves at the forest edge, a royal inspector who pays a bonus when the town is content. Short, optional, readable at a glance.
-- **Quests and a guided first hour:** "Build 3 cottages", "Keep everyone fed for an hour", with rewards; teaches one system at a time.
+- **Quests and a guided first hour** (built: 13 goals in `src/game/goals.ts`, plus season warnings): "Build 3 cottages", "Keep everyone fed for an hour", with rewards; teaches one system at a time.
 - **Districts:** buildings of a kind near each other get a bonus (a craftsmen's quarter), so layout matters more.
 - **Research at the Town Hall** (built): a tech tree of 14 studies in three tiers, see `src/game/research.ts`.
 - **Shifts** (table above): a night shift for more output at a mood cost.

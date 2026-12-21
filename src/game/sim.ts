@@ -67,6 +67,8 @@ export interface GameState {
   seasonEpoch?: number;
   /** Share of the winter firewood need met in the last step (for the HUD). */
   warm?: number;
+  /** Index of the guided goal the town is working on (see goals.ts); past the end when all are done. */
+  goal?: number;
   /** The tech tree: finished studies and the one under way (see research.ts). */
   research?: Research;
   /** Residents ill with winter sickness: they cannot work (see sickness.ts). */

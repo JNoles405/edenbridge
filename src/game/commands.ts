@@ -4,6 +4,7 @@ import { festivalCost, strikePay } from "./mood";
 import { generateTerrain, terrainAt } from "./terrain";
 import { riverside } from "./floods";
 import { TECHS, researchBlocker, type TechId } from "./research";
+import { currentGoal, goalMet } from "./goals";
 
 /**
  * Every player action is a command: (state, args, now) -> result.
@@ -213,5 +214,19 @@ export function cancelResearch(state: GameState, now: number): Result {
     next.resources[r] = r === "coins" ? next.resources[r] + back : Math.max(next.resources[r], Math.min(cap, next.resources[r] + back));
   }
   next.research = { done: next.research!.done };
+  return { ok: true, state: next };
+}
+
+/** Claim the reward for the current guided goal and move on to the next. */
+export function claimGoal(state: GameState, now: number): Result {
+  const s = advance(state, now);
+  const g = currentGoal(s);
+  if (!g) return { ok: false, error: "Every goal is done" };
+  const a = analyze(s);
+  if (!goalMet(s, a)) return { ok: false, error: "Not done yet" };
+  const next = structuredClone(s);
+  for (const [r, v] of Object.entries(g.reward) as [Resource, number][])
+    next.resources[r] = r === "coins" ? next.resources[r] + v : Math.max(next.resources[r], Math.min(a.storage, next.resources[r] + v));
+  next.goal = (next.goal ?? 0) + 1;
   return { ok: true, state: next };
 }

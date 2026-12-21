@@ -9,3 +9,4 @@ export * from "./fire";
 export * from "./sickness";
 export * from "./floods";
 export * from "./research";
+export * from "./goals";

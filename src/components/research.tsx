@@ -1,7 +1,11 @@
 "use client";
 
-import { TECHS, TECH_ORDER, canAfford, hasTech, researchBlocker, type Analysis, type GameState, type TechId } from "@/game";
-import { Cost, PANEL, fmtTime } from "./ui";
+import { useState } from "react";
+import {
+  GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, goalMet, hasTech, researchBlocker, seasonAdvice,
+  type Analysis, type GameState, type TechId,
+} from "@/game";
+import { Cost, PANEL, fmt, fmtTime } from "./ui";
 
 const TIER_NAME = ["", "I", "II", "III"];
 
@@ -78,6 +82,54 @@ export function ResearchPanel({ state, analysis, now, onStudy, onCancel, onClose
           </section>
         ))}
       </div>
+    </aside>
+  );
+}
+
+/**
+ * The current guided goal, and a warning about the season to come. Sits in
+ * the left column when no other panel is open; folds down to one line.
+ */
+export function GoalCard({ state, analysis, now, onClaim }: {
+  state: GameState; analysis: Analysis; now: number; onClaim: () => void;
+}) {
+  const [folded, setFolded] = useState(false);
+  const g = currentGoal(state);
+  const advice = seasonAdvice(state, now, firewoodNeed(state, analysis, 3));
+  if (!g && !advice) return null;
+  const [have, want] = g ? g.progress(state, analysis) : [0, 1];
+  const met = g ? goalMet(state, analysis) : false;
+  return (
+    <aside className="pointer-events-auto w-full max-w-full space-y-2 sm:w-72">
+      {advice && (
+        <div className="rounded-xl border border-amber-300/30 bg-amber-950/80 px-3 py-2 text-xs text-amber-100 shadow-xl backdrop-blur-md">{advice}</div>
+      )}
+      {g && (
+        <div className={`rounded-xl border bg-slate-950/80 px-3 py-2 shadow-xl backdrop-blur-md ${met ? "border-emerald-400/50" : "border-white/10"}`}>
+          <button onClick={() => setFolded((v) => !v)} className="flex w-full items-center justify-between gap-2 text-left">
+            <span className="text-sm font-semibold text-amber-100">🎯 {g.title}</span>
+            <span className="shrink-0 text-[11px] tabular-nums text-stone-400">{goalIndex(state) + 1}/{GOALS.length} {folded ? "▸" : "▾"}</span>
+          </button>
+          {!folded && (
+            <>
+              <p className="mt-1 text-xs text-stone-300">{g.hint}</p>
+              <div className="mt-2 flex items-center gap-2">
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
+                  <div className={`h-full rounded-full ${met ? "bg-emerald-400" : "bg-amber-300"}`} style={{ width: `${(have / want) * 100}%` }} />
+                </div>
+                <span className="text-[11px] tabular-nums text-stone-400">{fmt(have)}/{fmt(want)}</span>
+              </div>
+              <div className="mt-2 flex items-center justify-between gap-2 text-xs">
+                <span className="flex items-center gap-1 text-stone-400">Reward <Cost cost={g.reward} have={{ coins: Infinity, wood: Infinity, stone: Infinity, grain: Infinity, planks: Infinity, bread: Infinity, fish: Infinity }} /></span>
+                <button disabled={!met} onClick={onClaim}
+                  className="rounded-lg bg-emerald-500/90 px-2.5 py-1 font-semibold text-white transition hover:bg-emerald-400 disabled:bg-white/10 disabled:text-stone-500">
+                  Claim
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
     </aside>
   );
 }

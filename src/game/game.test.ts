@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   BUILDINGS, MAP_SIZE, ORDER_LIFETIME_MS, ORDER_REFILL_MS, ORDER_SLOTS, START_RESOURCES, advance, declineOrder, fulfilOrder, grossOutput, analyze, assignWorkers, migrate, generateTerrain, netRates, newGame, place, upgrade,
   deliverFair, FAIR_PREMIUM, FAIR_REPUTATION, ORDER_VALUE, type Resource,
+  claimGoal, currentGoal, goalMet, GOALS, seasonAdvice,
   startResearch, cancelResearch, TECHS, hasTech, firewoodNeed, careCapacity,
   seasonOutput, checkPlacement, terrainAt, riverside, leveeHolds, SILT_MULT, FLOOD_MS, outputMult, type BuildingType,
   CENTER, CONTENTMENT_START, SEASON_MS, seasonAt, upgradeBlocker, wellCovers, type Building, festivalCost, holdFestival, moodFactors, moodTarget, settleStrike, workMult, type GameState,
@@ -1046,5 +1047,54 @@ describe("research", () => {
     const winterT = T0 + 6 * HOUR + 1;
     expect(outputMult(base, fish, winterT) / workMult(CONTENTMENT_START)).toBeCloseTo(seasonOutput("fishery", winter), 6);
     expect(outputMult(all, fish, winterT) / workMult(CONTENTMENT_START)).toBeCloseTo(1.25, 6);
+  });
+});
+
+describe("guided goals", () => {
+  it("start with cottages, pay out when met, and move on one at a time", () => {
+    const s0 = newGame(SEED, T0);
+    expect(currentGoal(s0)!.title).toBe("Build 2 cottages");
+    expect(goalMet(s0, analyze(s0))).toBe(false);
+    expect(claimGoal(s0, T0)).toEqual({ ok: false, error: "Not done yet" });
+    let id = s0.nextId;
+    const homes: Building[] = [
+      { id: id++, type: "house", level: 1, x: CENTER, y: CENTER - 3 },
+      { id: id++, type: "house", level: 1, x: CENTER + 2, y: CENTER - 3 },
+    ];
+    const s1 = { ...s0, buildings: [...s0.buildings, ...homes], nextId: id };
+    expect(goalMet(s1, analyze(s1))).toBe(true);
+    const r = claimGoal(s1, T0);
+    if (!r.ok) throw new Error(r.error);
+    expect(r.state.goal).toBe(1);
+    expect(r.state.resources.coins).toBe(s1.resources.coins + 100);
+    expect(s1.goal).toBeUndefined();
+    expect(currentGoal(r.state)!.title).toBe("Staff a woodcutter");
+    expect(claimGoal(r.state, T0)).toEqual({ ok: false, error: "Not done yet" });
+    const end = { ...s1, goal: GOALS.length };
+    expect(currentGoal(end)).toBeUndefined();
+    expect(claimGoal(end, T0)).toEqual({ ok: false, error: "Every goal is done" });
+  });
+
+  it("every goal's progress can be read on a new town", () => {
+    const s0 = newGame(SEED, T0), a = analyze(s0);
+    for (const g of GOALS) {
+      const [have, want] = g.progress(s0, a);
+      expect(have).toBeGreaterThanOrEqual(0);
+      expect(want).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("season warnings", () => {
+  it("warn in the last half hour of a season, and only when something needs doing", () => {
+    const s0 = newGame(SEED, T0);
+    const lateSpring = T0 + 2 * HOUR - 20 * 60_000;
+    expect(seasonAdvice(s0, T0 + HOUR, 0)).toBeNull();
+    expect(seasonAdvice(s0, lateSpring, 0)).toMatch(/^☀️ Summer in 20 min/);
+    const withWell = { ...s0, buildings: [...s0.buildings, { id: 999, type: "well" as const, level: 1, x: CENTER - 5, y: CENTER - 5 }] };
+    expect(seasonAdvice(withWell, lateSpring, 0)).toBeNull();
+    const lateAutumn = T0 + 6 * HOUR - 10 * 60_000;
+    expect(seasonAdvice({ ...s0, resources: { ...s0.resources, wood: 10 } }, lateAutumn, 8)).toMatch(/your wood lasts 1\.3 h/);
+    expect(seasonAdvice({ ...s0, resources: { ...s0.resources, wood: 100 } }, lateAutumn, 8)).toBeNull();
   });
 });
