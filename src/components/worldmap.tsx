@@ -9,7 +9,7 @@
 
 import { drawCrest } from "@/render/crest";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { parseCrest, WORLD_SIZE, biomeAt, caravanPositions, worldHeight, worldPlaces, type Biome, type GameState, type OtherTown, type Place } from "@/game";
+import { convoyPositions, type Convoy, parseCrest, WORLD_SIZE, biomeAt, caravanPositions, worldHeight, worldPlaces, type Biome, type GameState, type OtherTown, type Place } from "@/game";
 
 const BASE_PX = 800; // overview image size; 5 world units a pixel
 const TILE = 64; // detail tile size in world units
@@ -21,6 +21,8 @@ const MAX_TILES = 120;
 // no seams between tiles.
 const PAD = 24;
 const CLUSTER_PX = 34;
+/** The colour of a caravan's load on the map. */
+const RESOURCE_TINT: Partial<Record<string, string>> = { wood: "#8a5a2b", stone: "#a8a29e", planks: "#d6a25c", grain: "#e8c35a", bread: "#c98a3c", fish: "#7fb3c8", fine: "#c084fc", iron: "#6b7280", tools: "#9ca3af", wool: "#f5f5f4", cloth: "#93c5fd", hops: "#84cc16", ale: "#d97706" };
 
 type RGB = [number, number, number];
 const COLOR: Record<Biome, RGB> = {
@@ -261,6 +263,13 @@ function village(ctx: CanvasRenderingContext2D, p: Place, x: number, y: number, 
     ctx.lineTo(x + 6 * u, y - 25.5 * u);
     ctx.lineTo(x, y - 24 * u);
     ctx.fill();
+  } else if (p.kind === "hall") {
+    // A guild hall: a long hall with a tall gable and the guild's banner.
+    house(x, y + 1 * u, 16 * u, 7 * u, "#6b2c91");
+    tower(x - 9 * u, y + 2 * u, 4 * u, 9 * u);
+    tower(x + 9 * u, y + 2 * u, 4 * u, 9 * u);
+    ctx.fillStyle = "#e8b923";
+    ctx.fillRect(x - 1 * u, y - 14 * u, 5 * u, 4 * u);
   } else if (p.kind === "market") {
     ctx.fillStyle = "#a9a294";
     ctx.beginPath();
@@ -298,12 +307,14 @@ function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number
 type View = { cx: number; cy: number; scale: number };
 type Drawn = { p: Place; x: number; y: number } | { cluster: Place[]; x: number; y: number };
 
-export function WorldMap({ state, townhall, now, others, me, onPlace, onClose }: {
+export function WorldMap({ state, townhall, now, others, me, halls, convoys, onPlace, onClose }: {
   state: GameState; townhall: number; now: number;
   others: OtherTown[]; me: string | null;
+  /** Guild halls and player caravans (convoys.ts): only with accounts. */
+  halls?: Place[]; convoys?: Pick<Convoy, "id" | "sender" | "recipient" | "sentAt" | "arriveAt" | "good">[];
   onPlace: (p: Place) => void; onClose: () => void;
 }) {
-  const places = useMemo(() => worldPlaces(state, townhall, others, me), [state, townhall, others, me]);
+  const places = useMemo(() => [...worldPlaces(state, townhall, others, me), ...(halls ?? [])], [state, townhall, others, me, halls]);
   const home = places[0];
   const canvas = useRef<HTMLCanvasElement>(null);
   const view = useRef<View>({ cx: home.x, cy: home.y, scale: 6 });
@@ -313,8 +324,8 @@ export function WorldMap({ state, townhall, now, others, me, onPlace, onClose }:
   const [query, setQuery] = useState("");
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef<{ moved: boolean; dist: number } | null>(null);
-  const live = useRef({ places, state, now });
-  useEffect(() => { live.current = { places, state, now }; }, [places, state, now]);
+  const live = useRef({ places, state, now, convoys });
+  useEffect(() => { live.current = { places, state, now, convoys }; }, [places, state, now, convoys]);
 
   // The render loop.
   useEffect(() => {
@@ -368,7 +379,7 @@ export function WorldMap({ state, townhall, now, others, me, onPlace, onClose }:
             }
           }
       }
-      const { places: ps, state: st, now: nw } = live.current;
+      const { places: ps, state: st, now: nw, convoys: cvs } = live.current;
       // Roads to linked places.
       const [hx, hy] = toScreen(ps[0].x, ps[0].y);
       ctx.setLineDash([6, 5]);
@@ -393,6 +404,25 @@ export function WorldMap({ state, townhall, now, others, me, onPlace, onClose }:
         ctx.fill();
         ctx.fillStyle = "#2c2c2c";
         for (const dx of [-3, 3]) { ctx.beginPath(); ctx.arc(x + dx, y - 0.5, 1.6, 0, Math.PI * 2); ctx.fill(); }
+      }
+      // Player caravans on the road between towns: a faint track and a wagon with its load.
+      for (const cv of convoyPositions(cvs ?? [], Date.now())) {
+        const [ax, ay] = toScreen(cv.from[0], cv.from[1]), [bx, by] = toScreen(cv.to[0], cv.to[1]);
+        ctx.setLineDash([3, 6]);
+        ctx.strokeStyle = "rgba(240,194,58,0.45)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(bx, by);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        const [x, y] = toScreen(cv.x, cv.y);
+        ctx.fillStyle = "#6b4a2e";
+        ctx.fillRect(x - 6, y - 6, 12, 5);
+        ctx.fillStyle = RESOURCE_TINT[cv.good] ?? "#d8c8a8";
+        ctx.fillRect(x - 5, y - 10, 10, 4);
+        ctx.fillStyle = "#2c2c2c";
+        for (const dx of [-4, 4]) { ctx.beginPath(); ctx.arc(x + dx, y - 0.5, 1.8, 0, Math.PI * 2); ctx.fill(); }
       }
       // Places, merged into clusters where they crowd.
       const out: Drawn[] = [];
@@ -435,7 +465,7 @@ export function WorldMap({ state, townhall, now, others, me, onPlace, onClose }:
       for (const d of out)
         if (!("cluster" in d) && (v.scale > 0.9 || d.p.kind === "home"))
           label(ctx, `${d.p.name}${d.p.locked ? " 🔒" : ""}`, d.x, d.y + size * 0.45 + 8,
-            d.p.kind === "home" ? "#fde68a" : d.p.kind === "player" ? "#bae6fd" : d.p.locked ? "#a8a29e" : "#fef3c7");
+            d.p.kind === "home" ? "#fde68a" : d.p.kind === "player" ? "#bae6fd" : d.p.kind === "hall" ? "#e9d5ff" : d.p.locked ? "#a8a29e" : "#fef3c7");
       // Crests last of all, at each town's upper right, so no label covers them.
       for (const d of out) {
         if ("cluster" in d) continue;

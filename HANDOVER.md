@@ -446,6 +446,9 @@ Game.tsx's `apply` takes a Result, not a function.
 - **Town crest (`game/crest.ts`, `render/crest.ts`, `components/crest.tsx`)**: a crest is six base-36 digits (shape, field, second tincture, division, charge, charge tincture) in `state.crest`. `parseCrest` rejects anything else; `crestOf` falls back to `defaultCrest(seed)`, so every town has one. There is one canvas drawer (`drawCrest`) used by the top-bar badge, the designer preview (`CrestBadge` is a small canvas), guild member lists and the world map, so a crest looks the same everywhere. The charge is an emoji on a roundel of its tincture, so it reads on any field. **Server**: `profileOf` puts `crest` on the public profile only if `parseCrest` accepts it, and the SQL row mapper checks it again on read, so another player's bad code never reaches the page. `db/social.sql` adds the column with `alter table profiles add column if not exists crest text` (re-run it on Neon). `OtherTown.crest` goes into `worldPlaces`.
 - On the world map, crests are drawn **after** the labels, at each town's upper right. Drawn above the town, before the labels, a neighbour's label covered the home crest completely.
 
+- **Player caravans (`game/convoys.ts`, server actions `convoy`, `convoys`, `claimConvoys`)**: up to `CONVOY_MAX` (1,000) of one good to another player's town, `CONVOYS_PER_DAY` (3) per sender each UTC day. The journey takes `convoyHours(from, to)`: the world distance between the two `worldSpot`s at `UNITS_PER_HOUR`, rounded to quarter hours and clamped to 0.25–12 hours. Like gifts, the server only records the caravan; the sender's client takes the goods (`giveGoods(..., CONVOY_MAX)`), and the recipient's refresh claims arrived ones (`receiveGifts`). The SQL insert checks the daily cap in the same statement. `convoys` returns the player's own caravans (with names) plus every caravan on the road, for the map, which draws them with `convoyPositions`. Table: `convoys` in db/social.sql.
+- **Guild halls (`guildHalls`)** are computed on the client from the `towns` (which carry `guildId`) and `guilds` actions, plus the player's own town. Each stands near the middle of its members' towns (`landNear`, a little north) as a new place kind, `hall`. There is no server state for them.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -672,6 +675,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 - **Timelapse.** Photo mode has "▶ Timelapse", which replays the town being built, building by building in the order they went up.
 
 - **Town crest designer.** Menu → 🛡️ Town crest: choose a shield shape, colours, a division and a charge. The crest shows by the town's name, on the world map and in guild lists, and every town starts with one from its seed.
+
+- **Player caravans and guild halls (accounts only).** Send a caravan of up to 1,000 goods to another player's town, three a day; it travels for as long as the road is long and can be seen on the world map. Each guild's hall stands on the world map in the middle of its members' towns.
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -1146,6 +1151,9 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - `game/crest.test.ts` (4): codes round-trip; empty, short, long, out-of-range, non-string and HTML-ish codes are refused; seed crests for 49 seeds are valid, with the second colour and charge colour differing from the field and a charge always present; `setCrest` sets a crest without changing the input; a junk code falls back to the seed crest; `profileOf` keeps a valid code and nulls an invalid one; `worldPlaces` carries the home crest and a valid player crest, and drops an invalid one.
 - Dev pane (1280×800), owner's town: the 30-pixel badge by the name has 140 gold and 112 red pixels; the designer shows the seed crest (gold and red per bend, 🌾 on green), and the preview changed to banner, quarterly and lion (then Cancel, not saved); the world map crest was measured as above. Not checked: guild member lists (need accounts) and the SQL column on Neon.
+
+- `server/convoys.test.ts` (4), on the memory store: a caravan takes `convoyHours`, shows on the road halfway, cannot be claimed early, is claimed once on arrival and then leaves the road; sending to yourself, to an unknown town, coins, over 1,000, fractions and a fourth caravan in a day are refused, and the next day is allowed; positions move along the straight road and vanish outside the trip; halls are made only for guilds with members, with the right name and member count, near their towns' middle.
+- The offline world map still draws every place and the home crest (fillText recorded in the dev pane). **Not checked**: the Neighbours caravan form, halls and moving wagons in a browser, and the SQL. All need accounts (SERVER_SETUP steps 1–3, then re-run db/social.sql).
 
 ## 9. Outstanding
 

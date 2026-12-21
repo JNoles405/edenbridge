@@ -9,7 +9,7 @@
 // a day, an invite rewarded once.
 
 import { AUCTION_MS, MAX_OPEN_LOTS, PLEA_MS, RELIEF_MAX, WAR_PRIZES, lotProblem, nextBid, weekOf, type AuctionLot, type DistressKind } from "../game";
-import { parseCrest, BUILDINGS, GIFT_MAX, GUILD_MAX_LEVEL, GUILD_PROJECT_GOAL, MAX_OFFER, projectValue, RESOURCES, GUILD_MAX_MEMBERS, HELPS_PER_DAY, analyze, offerProblem, titleOf, DAY_MS, type GameState, type MarketOffer, type Resource } from "../game";
+import { CONVOYS_PER_DAY, convoyHours, convoyProblem, type Convoy, parseCrest, BUILDINGS, GIFT_MAX, GUILD_MAX_LEVEL, GUILD_PROJECT_GOAL, MAX_OFFER, projectValue, RESOURCES, GUILD_MAX_MEMBERS, HELPS_PER_DAY, analyze, offerProblem, titleOf, DAY_MS, type GameState, type MarketOffer, type Resource } from "../game";
 import type { CityStore, Sql } from "./cities";
 
 export interface Profile {
@@ -58,6 +58,14 @@ export interface SocialStore {
   addGift(g: Omit<StoredGift, "id" | "claimed">): Promise<boolean>;
   /** Mark the recipient's unclaimed gifts claimed and return them. */
   claimGifts(recipient: string): Promise<StoredGift[]>; // null: the name is taken
+  /** Record a caravan; false if the sender has sent CONVOYS_PER_DAY today already. */
+  addConvoy(c: Omit<Convoy, "id" | "claimed"> & { day: number }, perDay: number): Promise<Convoy | null>;
+  /** Caravans to or from a player still on the road, or arrived and unclaimed. */
+  convoysOf(owner: string, now: number): Promise<Convoy[]>;
+  /** Every caravan on the road now (for the world map), newest first. */
+  convoysOnRoad(now: number, limit: number): Promise<Convoy[]>;
+  /** Mark a player's arrived caravans claimed and return them. */
+  claimConvoys(recipient: string, now: number): Promise<Convoy[]>;
   guild(id: number): Promise<Guild | null>;
   guilds(limit: number): Promise<(Guild & { members: number })[]>;
   members(guildId: number): Promise<Profile[]>;
@@ -257,6 +265,32 @@ export async function socialAction(store: SocialStore, cities: CityStore, owner:
       return { ok: true };
     }
 
+    case "convoy": {
+      const to = str(body.owner, 64), good = body.good, amount = int(body.amount);
+      if (!to || to === owner) return no("Send caravans to another player's town");
+      const why = convoyProblem(good, amount);
+      if (why) return no(why);
+      if (!(await store.profile(to))) return no("No such town");
+      const hours = convoyHours(owner, to);
+      const c = await store.addConvoy({ sender: owner, recipient: to, good: good as Resource, amount, sentAt: now, arriveAt: now + hours * 3_600_000, day }, CONVOYS_PER_DAY);
+      return c ? { ok: true, convoy: c, hours } : no(`${CONVOYS_PER_DAY} caravans a day: the drivers are all out`);
+    }
+
+    case "convoys": {
+      const mine = await store.convoysOf(owner, now), road = await store.convoysOnRoad(now, 200);
+      const names = new Map<string, string>();
+      for (const c of mine) for (const o of [c.sender, c.recipient]) if (!names.has(o)) names.set(o, (await store.profile(o))?.name ?? "a town");
+      return { ok: true, mine: mine.map((c) => ({ ...c, senderName: names.get(c.sender), recipientName: names.get(c.recipient) })),
+        road: road.map(({ id, sender, recipient, sentAt, arriveAt, good }) => ({ id, sender, recipient, sentAt, arriveAt, good })) };
+    }
+
+    case "claimConvoys": {
+      const got = await store.claimConvoys(owner, now);
+      const names = new Map<string, string>();
+      for (const c of got) if (!names.has(c.sender)) names.set(c.sender, (await store.profile(c.sender))?.name ?? "a friend");
+      return { ok: true, convoys: got.map((c) => ({ id: c.id, sender: c.sender, senderName: names.get(c.sender), good: c.good, amount: c.amount })) };
+    }
+
     case "claimGifts": {
       const gifts = await store.claimGifts(owner);
       const names = new Map<string, string>();
@@ -376,6 +410,7 @@ export function memorySocialStore(): SocialStore {
   const profiles = new Map<string, Profile>(), guilds: Guild[] = [], helps: Help[] = [], offers: StoredOffer[] = [], invites: Invite[] = [], gifts: StoredGift[] = [];
   const warGifts: WarGift[] = [], warClaims = new Set<string>(), lots: StoredLot[] = [], refunds: { bidder: string; amount: number; claimed: boolean }[] = [];
   const pleas = new Map<string, Plea>(), reliefs: StoredRelief[] = [];
+  const convoys: (Convoy & { day: number })[] = [];
   const copy = <T>(v: T) => structuredClone(v);
   return {
     async putProfile(p) { profiles.set(p.owner, copy(p)); },
@@ -413,6 +448,26 @@ export function memorySocialStore(): SocialStore {
       if (gifts.some((x) => x.sender === g.sender && x.day === g.day)) return false;
       gifts.push({ ...copy(g), id: gifts.length + 1, claimed: false });
       return true;
+    },
+    async addConvoy(c, perDay) {
+      if (convoys.filter((x) => x.sender === c.sender && x.day === c.day).length >= perDay) return null;
+      const row = { ...copy(c), id: convoys.length + 1, claimed: false };
+      convoys.push(row);
+      const { day: _day, ...out } = row;
+      void _day;
+      return copy(out);
+    },
+    async convoysOf(owner, now) {
+      return copy(convoys.filter((c) => (c.sender === owner || c.recipient === owner) && (c.arriveAt > now || (c.recipient === owner && !c.claimed)))
+        .map(({ day: _d, ...c }) => (void _d, c)));
+    },
+    async convoysOnRoad(now, limit) {
+      return copy(convoys.filter((c) => c.sentAt <= now && c.arriveAt > now).sort((a, b) => b.sentAt - a.sentAt).slice(0, limit).map(({ day: _d, ...c }) => (void _d, c)));
+    },
+    async claimConvoys(recipient, now) {
+      const due = convoys.filter((c) => c.recipient === recipient && !c.claimed && c.arriveAt <= now);
+      for (const c of due) c.claimed = true;
+      return copy(due.map(({ day: _d, ...c }) => (void _d, c)));
     },
     async claimGifts(recipient) {
       const due = gifts.filter((g) => g.recipient === recipient && !g.claimed);
@@ -516,6 +571,8 @@ export function sqlSocialStore(sql: Sql): SocialStore {
     settled: !!r.settled, cancelled: !!r.cancelled,
   });
   const guild = (r: Record<string, unknown>): Guild => ({ id: Number(r.id), name: r.name as string, tag: r.tag as string, createdBy: r.created_by as string, createdAt: ts(r.created_at), level: Number(r.level ?? 0), progress: Number(r.progress ?? 0) });
+  const convoy = (r: Record<string, unknown>): Convoy => ({ id: Number(r.id), sender: r.sender as string, recipient: r.recipient as string, good: r.good as Resource,
+    amount: Number(r.amount), sentAt: ts(r.sent_at), arriveAt: ts(r.arrive_at), claimed: !!r.claimed });
   const gift = (r: Record<string, unknown>): StoredGift => ({ id: Number(r.id), sender: r.sender as string, recipient: r.recipient as string, good: r.good as Resource, amount: Number(r.amount), day: Number(r.day), claimed: !!r.claimed });
   const iso = (t: number) => new Date(t).toISOString();
   const lot = (r: Record<string, unknown>): StoredLot => ({
@@ -560,6 +617,24 @@ export function sqlSocialStore(sql: Sql): SocialStore {
       return r.length > 0;
     },
     async claimGifts(recipient) { return (await sql`update gifts set claimed = true where recipient = ${recipient} and not claimed returning *`).map(gift); },
+    async addConvoy(c, perDay) {
+      // The day's cap is checked in the same statement as the insert.
+      const r = await sql`insert into convoys (sender, recipient, good, amount, sent_at, arrive_at, day)
+                          select ${c.sender}, ${c.recipient}, ${c.good}, ${c.amount}, ${iso(c.sentAt)}, ${iso(c.arriveAt)}, ${c.day}
+                          where (select count(*) from convoys where sender = ${c.sender} and day = ${c.day}) < ${perDay}
+                          returning *`;
+      return r.length ? convoy(r[0]) : null;
+    },
+    async convoysOf(owner, now) {
+      return (await sql`select * from convoys where (sender = ${owner} or recipient = ${owner})
+                         and (arrive_at > ${iso(now)} or (recipient = ${owner} and not claimed)) order by sent_at desc limit 50`).map(convoy);
+    },
+    async convoysOnRoad(now, limit) {
+      return (await sql`select * from convoys where sent_at <= ${iso(now)} and arrive_at > ${iso(now)} order by sent_at desc limit ${limit}`).map(convoy);
+    },
+    async claimConvoys(recipient, now) {
+      return (await sql`update convoys set claimed = true where recipient = ${recipient} and not claimed and arrive_at <= ${iso(now)} returning *`).map(convoy);
+    },
     async guilds(limit) {
       const r = await sql`select g.*, (select count(*) from profiles p where p.guild_id = g.id) as members from guilds g order by g.id limit ${limit}`;
       return r.map((x) => ({ ...guild(x), members: Number(x.members) }));

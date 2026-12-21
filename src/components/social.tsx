@@ -7,15 +7,15 @@
 
 import { CrestBadge } from "./crest";
 import { useAuth } from "@clerk/nextjs";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  GIFT_MAX, GUILD_PROJECT_GOAL, giveGoods, giveProblem, guildTaxMult, projectValue, receiveGifts, type PlayerGift,
+  CONVOY_MAX, CONVOYS_PER_DAY, convoyHours, guildHalls, type Convoy, GIFT_MAX, GUILD_PROJECT_GOAL, giveGoods, giveProblem, guildTaxMult, projectValue, receiveGifts, type PlayerGift,
   BUILDINGS, HELPS_PER_DAY, RESOURCES, RESOURCE_META, collectSales, helpGiven, inviteRewards, postOffer, receiveHelp, refundOffer, setGuild, takeOffer,
   welcomeGift, AUCTION_HOURS, RELIEF_MAX, WAR_PRIZES, auctionReturns, distress, nextBid, placeBid, putUpLot, receiveRelief, sendRelief, warPrize,
   type AuctionReturns, type Relief, type BuildingType, type GameState, type GuildInfo, type MarketOffer, type OtherTown, type Resource, type Result,
 } from "@/game";
 import type { Plea, Profile, Standing, StoredLot, StoredOffer } from "@/server/social";
-import { PANEL, fmt } from "./ui";
+import { PANEL, fmt, fmtTime } from "./ui";
 import { WorldMap } from "./worldmap";
 
 type Reply = { ok: true; [k: string]: unknown } | { ok: false; error: string };
@@ -79,6 +79,9 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
   const [ranks, setRanks] = useState<Rank[] | null>(null);
   const [project, setProject] = useState<{ progress: number; goal: number } | null>(null);
   const [giftTo, setGiftTo] = useState<string | null>(null);
+  const [caravanTo, setCaravanTo] = useState<string | null>(null);
+  const me = useAuth().userId ?? null;
+  const [road, setRoad] = useState<(Convoy & { senderName?: string; recipientName?: string })[]>([]);
   const [war, setWar] = useState<{ standings: Standing[]; last: Standing[] } | null>(null);
   const [lots, setLots] = useState<StoredLot[]>([]);
   const [myLots, setMyLots] = useState<StoredLot[]>([]);
@@ -86,7 +89,7 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
   const [pleas, setPleas] = useState<(Plea & { name: string })[]>([]);
   const [lotForm, setLotForm] = useState({ good: "planks" as Resource, amount: 100, minBid: 100 });
   const [relief, setRelief] = useState({ good: "wood" as Resource, amount: 100 });
-  const [form, setForm] = useState({ give: "wood" as Resource, giveAmount: 100, want: "stone" as Resource, wantAmount: 100, gname: "", gtag: "", gift: "bread" as Resource, giftAmount: 50, pgood: "wood" as Resource, pamount: 200 });
+  const [form, setForm] = useState({ give: "wood" as Resource, giveAmount: 100, want: "stone" as Resource, wantAmount: 100, gname: "", gtag: "", gift: "bread" as Resource, giftAmount: 50, cgood: "planks" as Resource, camount: 300, pgood: "wood" as Resource, pamount: 200 });
   const fail = useCallback((r: Reply) => { if (!r.ok) flash(r.error); return r.ok; }, [flash]);
 
   const refresh = useCallback(async () => {
@@ -103,7 +106,12 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
     }
     if (o.ok) { setOffers(o.offers as StoredOffer[]); setMine(o.mine as StoredOffer[]); }
     // Collect what came in while away: help from neighbours, and payment for sales.
-    const [h, sold, gifts] = await Promise.all([call({ action: "claimHelps" }), call({ action: "settle" }), call({ action: "claimGifts" })]);
+    const [h, sold, gifts, arrived, onRoad] = await Promise.all([call({ action: "claimHelps" }), call({ action: "settle" }), call({ action: "claimGifts" }), call({ action: "claimConvoys" }), call({ action: "convoys" })]);
+    if (arrived.ok && (arrived.convoys as PlayerGift[]).length) {
+      const list = arrived.convoys as PlayerGift[];
+      if (apply((s) => receiveGifts(s, list, Date.now()))) flash(`🐪 ${list.length} ${list.length === 1 ? "caravan" : "caravans"} arrived from friends`, true);
+    }
+    if (onRoad.ok) setRoad(onRoad.mine as typeof road);
     if (gifts.ok && (gifts.gifts as PlayerGift[]).length) {
       const list = gifts.gifts as PlayerGift[];
       if (apply((s) => receiveGifts(s, list, Date.now()))) flash(`🎁 ${list.length} ${list.length === 1 ? "gift" : "gifts"} from friends`, true);
@@ -165,6 +173,17 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
       setGiftTo(null);
     }
   };
+  const sendConvoy = async (to: Profile) => {
+    const why = giveProblem(state, form.cgood, form.camount, CONVOY_MAX);
+    if (why) return flash(why);
+    const r = await call({ action: "convoy", owner: to.owner, good: form.cgood, amount: form.camount });
+    if (fail(r)) {
+      apply((s) => giveGoods(s, form.cgood, form.camount, to.name, Date.now(), CONVOY_MAX));
+      flash(`🐪 The caravan sets out for ${to.name}: ${r.ok ? Number(r.hours) : "?"} hours on the road`, true);
+      setCaravanTo(null);
+      void refresh();
+    }
+  };
   const contribute = async () => {
     const why = giveProblem(state, form.pgood, form.pamount);
     if (why) return flash(why);
@@ -222,6 +241,13 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
           <p className="text-[11px] text-stone-400">Visit other towns and lend a hand: up to {HELPS_PER_DAY} towns a day. Each help earns you a little, and them more.</p>
           {towns === null && <p className="text-xs text-stone-400">Loading…</p>}
           {towns?.length === 0 && <p className="text-xs text-stone-400">No other towns yet. Send a friend your invite link.</p>}
+          {road.length > 0 && (
+            <div className="rounded-xl bg-amber-400/10 px-3 py-2 text-xs text-amber-100">
+              {road.map((c) => (
+                <div key={c.id}>🐪 {c.amount} {RESOURCE_META[c.good].label.toLowerCase()} {c.sender === me ? `to ${c.recipientName}` : `from ${c.senderName}`} · {c.arriveAt > state.time ? `arrives in ${fmtTime((c.arriveAt - state.time) / 1000)}` : "arrived"}</div>
+              ))}
+            </div>
+          )}
           {towns?.map((t) => (
             <div key={t.owner} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/5 px-3 py-2">
               <div className="min-w-0">
@@ -232,7 +258,16 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
                 <button onClick={() => onVisit(t.owner)} className="rounded-lg bg-white/10 px-2 py-1 text-xs hover:bg-white/20">Visit</button>
                 <button disabled={helped.has(t.owner)} onClick={() => help(t.owner)} className="rounded-lg bg-emerald-400/20 px-2 py-1 text-xs text-emerald-100 hover:bg-emerald-400/30 disabled:opacity-40">🤝 Help</button>
                 <button onClick={() => setGiftTo(giftTo === t.owner ? null : t.owner)} aria-label="Send a gift" className="rounded-lg bg-pink-400/20 px-2 py-1 text-xs text-pink-100 hover:bg-pink-400/30">🎁</button>
+                <button onClick={() => setCaravanTo(caravanTo === t.owner ? null : t.owner)} aria-label="Send a caravan" className="rounded-lg bg-amber-400/20 px-2 py-1 text-xs text-amber-100 hover:bg-amber-400/30">🐪</button>
               </div>
+              {caravanTo === t.owner && (
+                <div className="flex w-full flex-wrap items-center gap-1 text-xs">
+                  <input type="number" min={1} max={CONVOY_MAX} value={form.camount} onChange={(e) => setForm({ ...form, camount: Math.floor(+e.target.value) })} className={`${sel} w-16`} />
+                  <select value={form.cgood} onChange={(e) => setForm({ ...form, cgood: e.target.value as Resource })} className={sel}>{goods.map((r) => <option key={r} value={r}>{RESOURCE_META[r].label}</option>)}</select>
+                  <button onClick={() => sendConvoy(t)} className="rounded-lg bg-amber-400/80 px-2 py-0.5 font-semibold text-slate-950 hover:bg-amber-300">Send</button>
+                  <span className="text-[10px] text-stone-500">{CONVOYS_PER_DAY} a day, up to {CONVOY_MAX}{me ? ` · ${convoyHours(me, t.owner)} h on the road` : ""}</span>
+                </div>
+              )}
               {giftTo === t.owner && (
                 <div className="flex w-full flex-wrap items-center gap-1 text-xs">
                   <input type="number" min={1} max={GIFT_MAX} value={form.giftAmount} onChange={(e) => setForm({ ...form, giftAmount: Math.floor(+e.target.value) })} className={`${sel} w-16`} />
@@ -451,9 +486,15 @@ export function VisitModal({ owner, onClose, onHelp }: { owner: string; onClose:
 /** The world map with other players' villages (signed in). */
 export function WorldMapOnline(props: Omit<Parameters<typeof WorldMap>[0], "others" | "me">) {
   const me = useAuth().userId ?? null;
-  const [others, setOthers] = useState<OtherTown[]>([]);
+  const [others, setOthers] = useState<(OtherTown & { guildId?: number | null })[]>([]);
+  const [guilds, setGuilds] = useState<{ id: number; name: string; tag: string; level?: number }[]>([]);
+  const [road, setRoad] = useState<Pick<Convoy, "id" | "sender" | "recipient" | "sentAt" | "arriveAt" | "good">[]>([]);
   useEffect(() => {
     void call({ action: "towns" }).then((r) => { if (r.ok) setOthers(r.towns as OtherTown[]); });
+    void call({ action: "guilds" }).then((r) => { if (r.ok) setGuilds(r.guilds as typeof guilds); });
+    void call({ action: "convoys" }).then((r) => { if (r.ok) setRoad(r.road as typeof road); });
   }, []);
-  return <WorldMap {...props} others={others} me={me} />;
+  // The player's own town counts towards its guild's hall too.
+  const halls = useMemo(() => guildHalls([...others, ...(me ? [{ owner: me, guildId: props.state.guild?.id ?? null }] : [])], guilds), [others, guilds, me, props.state.guild?.id]);
+  return <WorldMap {...props} others={others} me={me} halls={halls} convoys={road} />;
 }

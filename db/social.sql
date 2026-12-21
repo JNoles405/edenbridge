@@ -140,3 +140,20 @@ create table if not exists relief (
 );
 create unique index if not exists relief_once_a_day on relief (sender, recipient, day);
 create index if not exists relief_recipient on relief (recipient, claimed);
+
+-- Player caravans (src/game/convoys.ts): goods on the road between two towns,
+-- arriving after the journey; CONVOYS_PER_DAY from each sender a day.
+create table if not exists convoys (
+  id        serial primary key,
+  sender    text not null,
+  recipient text not null,
+  good      text not null,
+  amount    integer not null,
+  sent_at   timestamptz not null,
+  arrive_at timestamptz not null,
+  day       integer not null,
+  claimed   boolean not null default false
+);
+create index if not exists convoys_sender_day on convoys (sender, day);
+create index if not exists convoys_recipient on convoys (recipient, claimed);
+create index if not exists convoys_road on convoys (arrive_at);

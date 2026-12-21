@@ -13,7 +13,7 @@ import { MARKETS, marketById } from "./caravans";
 import { roll } from "./fire";
 import type { GameState } from "./sim";
 
-export type PlaceKind = "home" | "neighbour" | "market" | "player";
+export type PlaceKind = "home" | "neighbour" | "market" | "player" | "hall";
 
 export interface Place {
   key: string;
