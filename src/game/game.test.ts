@@ -447,15 +447,23 @@ describe("seasons", () => {
     expect(spring.wood - winter.wood).toBeCloseTo(4); // and burns 4 wood an hour
     const a = analyze(s);
     expect(moodFactors(s, a, 1, T0 + 7 * HOUR, 1)).toContainEqual({ label: "Warm hearths", value: 0 });
-    expect(moodFactors(s, a, 1, T0 + 7 * HOUR, 0)).toContainEqual({ label: "Cold (0% warm)", value: -30 });
+    expect(moodFactors(s, a, 1, T0 + 7 * HOUR, 0)).toContainEqual({ label: "Cold (0% warm)", value: -40 });
     expect(moodFactors(s, a, 1, T0 + HOUR, 0).some((f) => f.label.startsWith("Cold"))).toBe(false);
-    // Through a winter with no wood the town is cold but, fed, does not strike over it alone.
+    // Winter is harsh: through a winter with no wood, even a fed town strikes over the cold alone.
     // (The woodcutter becomes a quarry: its crew stays busy, but no wood reaches the hearths.)
     const cold = { ...at(s, T0 + 6 * HOUR), buildings: s.buildings.map((b) => (b.type === "woodcutter" ? { ...b, type: "quarry" as const } : b)), resources: { ...s.resources, wood: 0 } };
     const w = advance(cold, T0 + 8 * HOUR - 1);
     expect(w.warm).toBeLessThan(0.5);
-    expect(w.contentment!).toBeGreaterThan(25);
-    expect(w.buildings.some((b) => b.strike)).toBe(false);
+    expect(w.fed).toBe(1);
+    expect(w.contentment!).toBeLessThan(25);
+    const struck = w.buildings.filter((b) => b.strike);
+    expect(struck.length).toBeGreaterThan(0);
+    // The same town with wood in store stays warm and works through the winter.
+    const warm = advance({ ...cold, resources: { ...cold.resources, wood: 900 } }, T0 + 8 * HOUR - 1);
+    expect(warm.warm).toBe(1);
+    expect(warm.buildings.some((b) => b.strike)).toBe(false);
+    // Record when the cold town walked out, for the handover.
+    expect((struck[0].strike!.since - (T0 + 6 * HOUR)) / 60_000).toBeLessThan(120);
   });
 
   it("hearths get wood before a sawmill does", () => {

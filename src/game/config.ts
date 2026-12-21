@@ -245,8 +245,12 @@ export const SEASON_OUTPUT: Partial<Record<BuildingType, readonly [number, numbe
 export const WINTER_BREAD = 1.3;
 /** Wood a level-1 cottage burns per hour in winter; scaled by levelScale. */
 export const FIREWOOD_PER_HOUSE = 4;
-/** Mood when no home is warm; scales with the share left cold. Not enough on its own to cause strikes. */
-export const CONTENT_COLD = -30;
+/**
+ * Mood when no home is warm; scales with the share left cold. Harsh by the
+ * owner's choice: a fed town with nothing else wrong settles at 20, below
+ * STRIKE_BELOW, so a winter without wood ends in strikes.
+ */
+export const CONTENT_COLD = -40;
 /** Mood in summer when no home is shaded; harmony at home of HEAT_SHADE or more cancels it. */
 export const CONTENT_HEAT = -10;
 export const HEAT_SHADE = 25;
