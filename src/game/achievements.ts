@@ -88,6 +88,8 @@ export function resolveHonours(s: GameState, a: Analysis, t: number): { title?: 
     s.title = title;
     gained.title = title;
   }
+  // A weekly challenge town (challenge.ts) earns no honours: it is a timed puzzle, not the player's town.
+  if (s.challenge) return gained;
   const got = new Set(s.achievements ?? []);
   for (const ach of ACHIEVEMENTS) {
     if (got.has(ach.id) || !ach.met(s, a)) continue;

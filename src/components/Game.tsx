@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, buySmuggled, gazetteYears, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
+  BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, buySmuggled, gazetteYears, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
@@ -16,9 +16,16 @@ import { InviteCatcher, NeighboursPanel, VisitModal, WorldMapOnline, catchInvite
 import { WorldMap } from "./worldmap";
 import { FirstHint } from "./hints";
 import { sendNotices } from "./notify";
-import { AdvisorCard, ExpeditionCard, FolkCard, BridgesPanel, ChroniclePanel, DailyCard, DilemmaCard, PathCard, RaidCard, HonoursPanel, GoalCard, ResearchPanel, VisitorCard, LawsPanel, CouncilPanel, CampsCard, NightMarketCard, MidwinterCard, StoryCard } from "./research";
+import { AdvisorCard, ExpeditionCard, FolkCard, BridgesPanel, ChroniclePanel, DailyCard, DilemmaCard, PathCard, RaidCard, HonoursPanel, GoalCard, ResearchPanel, VisitorCard, LawsPanel, CouncilPanel, CampsCard, NightMarketCard, MidwinterCard, StoryCard, ChallengeCard } from "./research";
 
 const SAVE_KEY = "edenbridge.save.v1";
+/** The weekly challenge town saves here, never under SAVE_KEY (challenge.ts). */
+const CHALLENGE_KEY = "edenbridge.challenge.v1";
+/** The best challenge time: { week, ms }. */
+const CHALLENGE_BEST_KEY = "edenbridge.challenge.best";
+const challengeBest = (week: number): number | null => {
+  try { const b = JSON.parse(localStorage.getItem(CHALLENGE_BEST_KEY) ?? "null") as { week: number; ms: number } | null; return b && b.week === week ? b.ms : null; } catch { return null; }
+};
 const ZOOM_MIN = 0.35, ZOOM_MAX = 2.6;
 const UNDO_MS = 30_000;
 
@@ -168,6 +175,41 @@ export default function Game() {
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const camera = useRef<Camera>({ ...centerOn(CENTER + 1.5, CENTER + 1.5), zoom: 1.1 });
+  // What the announcement effects below saw last. They are all reset when the town itself changes
+  // (another seed, or into or out of a weekly challenge town), so the new town's old events are not announced again.
+  const noticed = useRef<GameState | null>(null);
+  const seenLevels = useRef<Map<number, number> | null>(null);
+  const seenHonours = useRef<{ title: number; got: number } | null>(null);
+  const seenRaid = useRef<{ at?: number; fought?: number } | null>(null);
+  const seenCaravan = useRef<number | null | undefined>(undefined);
+  const seenGazette = useRef<number | undefined>(undefined);
+  const seenBolt = useRef<number | null | undefined>(undefined);
+  const seenFires = useRef<Set<string> | null>(null);
+  const seenFair = useRef<number | null | undefined>(undefined);
+  const seenStudies = useRef<number | null>(null);
+  const seenSkilled = useRef<number | null>(null);
+  const seenVisitor = useRef<number | null | undefined>(undefined);
+  const seenFloods = useRef<Set<string> | null>(null);
+  const seenTown = useRef<string | null>(null);
+  useEffect(() => {
+    const key = state ? `${state.seed}:${state.challenge?.week ?? "home"}` : null;
+    if (seenTown.current !== null && key !== seenTown.current) {
+      noticed.current = null;
+      seenLevels.current = null;
+      seenHonours.current = null;
+      seenRaid.current = null;
+      seenCaravan.current = undefined;
+      seenGazette.current = undefined;
+      seenBolt.current = undefined;
+      seenFires.current = null;
+      seenFair.current = undefined;
+      seenStudies.current = null;
+      seenSkilled.current = null;
+      seenVisitor.current = undefined;
+      seenFloods.current = null;
+    }
+    seenTown.current = key;
+  }, [state]);
 
   // Load once on the client (localStorage is not available during SSR).
   useEffect(() => {
@@ -190,7 +232,8 @@ export default function Game() {
     return () => clearInterval(id);
   }, []);
   useEffect(() => {
-    if (state) localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    // The key comes from the state itself, so a challenge town can never be written over the player's own town.
+    if (state) localStorage.setItem(state.challenge ? CHALLENGE_KEY : SAVE_KEY, JSON.stringify(state));
   }, [state]);
 
   const terrain = useMemo(() => (state ? terrainOf(state) : null), [state]);
@@ -204,6 +247,33 @@ export default function Game() {
     setToast(t);
     setTimeout(() => setToast((m) => (m === t ? null : m)), 2200);
   }, []);
+  // A challenge met: keep the best time for the week.
+  const challengeDone = state?.challenge?.doneAt;
+  useEffect(() => {
+    if (!state?.challenge?.doneAt) return;
+    const ms = state.challenge.doneAt - state.challenge.startedAt, best = challengeBest(state.challenge.week);
+    if (best === null || ms < best) localStorage.setItem(CHALLENGE_BEST_KEY, JSON.stringify({ week: state.challenge.week, ms }));
+    sound.play("fanfare");
+    flash(`🏁 Challenge met in ${fmtTime(ms / 1000)}!`, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [challengeDone]);
+  const enterChallenge = () => {
+    const t = Date.now();
+    let town: GameState | null = null;
+    try {
+      const raw = localStorage.getItem(CHALLENGE_KEY);
+      const saved = raw ? migrate(JSON.parse(raw) as GameState) : null;
+      if (saved && challengeCurrent(saved, t)) town = advance(saved, t);
+    } catch { /* a broken challenge town is simply started again */ }
+    setSelectedId(null);
+    setMode({ kind: "none" });
+    setState(town ?? newChallengeTown(t));
+    flash(town ? "🏁 Back to the challenge town" : "🏁 A new challenge town: good luck!", true);
+  };
+  const leaveChallenge = () => {
+    const l = load();
+    if ("state" in l) { setSelectedId(null); setMode({ kind: "none" }); setState(l.state); flash("🏠 Home again", true); }
+  };
 
   // Sound: browsers allow audio only after the player touches the page.
   useEffect(() => {
@@ -232,7 +302,6 @@ export default function Game() {
     });
   }, [state, analysis]);
   // Notifications while the game is in the background (settings: prefs.notify).
-  const noticed = useRef<GameState | null>(null);
   useEffect(() => {
     if (!state) return;
     const prev = noticed.current;
@@ -240,7 +309,6 @@ export default function Game() {
     if (prev && prefs.notify && prev.seed === state.seed) void sendNotices(notices(prev, state));
   }, [state, prefs.notify]);
   // A thunk for each new building, a bell for each one finished.
-  const seenLevels = useRef<Map<number, number> | null>(null);
   useEffect(() => {
     if (!state) return;
     const before = seenLevels.current;
@@ -257,7 +325,6 @@ export default function Game() {
   }, [state]);
 
   // Announce new titles and achievements (not ones already in the save on load).
-  const seenHonours = useRef<{ title: number; got: number } | null>(null);
   useEffect(() => {
     if (!state) return;
     const now = { title: state.title ?? 0, got: state.achievements?.length ?? 0 };
@@ -275,7 +342,6 @@ export default function Game() {
   }, [state, flash]);
 
   // Say when bandits are sighted and how the fight went (not for ones already in the save on load).
-  const seenRaid = useRef<{ at?: number; fought?: number } | null>(null);
   useEffect(() => {
     if (!state) return;
     const now = { at: state.raid?.at, fought: state.lastRaid?.at };
@@ -299,7 +365,6 @@ export default function Game() {
   }, [state, flash]);
 
   // Say when a caravan comes home (not for ones already home when the page loads).
-  const seenCaravan = useRef<number | null | undefined>(undefined);
   useEffect(() => {
     if (!state) return;
     const id = state.lastCaravan?.id ?? null;
@@ -312,7 +377,6 @@ export default function Game() {
   }, [state, flash]);
 
   // The crier rings when a year's gazette is printed (not for ones already out on load).
-  const seenGazette = useRef<number | undefined>(undefined);
   useEffect(() => {
     if (!state) return;
     const n = gazetteYears(state).length, before = seenGazette.current;
@@ -323,7 +387,6 @@ export default function Game() {
   }, [state, flash]);
 
   // Say when lightning strikes (not for a strike already in the save on load).
-  const seenBolt = useRef<number | null | undefined>(undefined);
   useEffect(() => {
     if (!state) return;
     const at = state.lightning?.at ?? null, before = seenBolt.current;
@@ -335,7 +398,6 @@ export default function Game() {
   }, [state, flash]);
 
   // Say when a fire breaks out (not for fires already burning when the page loads).
-  const seenFires = useRef<Set<string> | null>(null);
   useEffect(() => {
     if (!state) return;
     const now = new Set(state.buildings.filter((b) => b.fire).map((b) => `${b.id}:${b.fire!.since}`));
@@ -350,7 +412,6 @@ export default function Game() {
   }, [state, flash]);
 
   // Announce the harvest fair when it opens (not one already open in the save on load).
-  const seenFair = useRef<number | null | undefined>(undefined);
   useEffect(() => {
     if (!state) return;
     const id = state.fair?.order?.id ?? null;
@@ -360,7 +421,6 @@ export default function Game() {
   }, [state, flash]);
 
   // Announce a finished study (not ones already finished in the save on load).
-  const seenStudies = useRef<number | null>(null);
   useEffect(() => {
     if (!state) return;
     const done = state.research?.done ?? [];
@@ -370,7 +430,6 @@ export default function Game() {
   }, [state, flash]);
 
   // Announce a finished course (by the total of skilled residents; not on load).
-  const seenSkilled = useRef<number | null>(null);
   useEffect(() => {
     if (!state) return;
     const n = Object.values(state.school?.skilled ?? {}).reduce((x, y) => x + (y ?? 0), 0);
@@ -380,7 +439,6 @@ export default function Game() {
   }, [state, flash]);
 
   // Announce a visitor when they arrive (not one already there in the save on load).
-  const seenVisitor = useRef<number | null | undefined>(undefined);
   useEffect(() => {
     if (!state) return;
     const at = state.visitor?.arrivedAt ?? null;
@@ -393,7 +451,6 @@ export default function Game() {
   }, [state, flash]);
 
   // Tell the player when the river rises (not for floods already in the save on load).
-  const seenFloods = useRef<Set<string> | null>(null);
   useEffect(() => {
     if (!state) return;
     const now = new Set(state.buildings.filter((b) => b.flood).map((b) => `${b.id}:${b.flood!.since}`));
@@ -780,6 +837,7 @@ export default function Game() {
               <MidwinterCard state={state} now={now}
                 onGift={() => { if (apply(openMidwinterGift(state, Date.now()))) { sound.play("bells"); flash("🎁 A Midwinter gift!", true); } }}
                 onFeast={() => { if (apply(sendFeast(state, Date.now()))) { sound.play("bells"); flash("🍖 The feast is sent: songs in the hall tonight!", true); } }} />
+              <ChallengeCard state={state} analysis={analysis} now={now} best={state.challenge ? challengeBest(state.challenge.week) : null} onLeave={leaveChallenge} />
               <StoryCard state={state} analysis={analysis}
                 onStage={() => { if (apply(completeStage(state, Date.now()))) { sound.play("place"); flash("📜 The story goes on…", true); } }}
                 onEnding={(i) => { const c = openChapter(state); if (c && apply(chooseEnding(state, i, Date.now()))) { sound.play("fanfare"); flash(`📜 ${c.title}: ${c.endings[i].perkText}`, true); } }} />
@@ -911,7 +969,9 @@ export default function Game() {
           )}
           <button className="mb-2 w-full rounded-xl bg-sky-400/15 py-2 text-sky-100 hover:bg-sky-400/25"
             onClick={() => { setSettingsOpen(true); setMenuOpen(false); }}>⚙️ Settings{audio && !audio.music && !audio.sound ? " (muted)" : ""}</button>
-          {analysis && analysis.townhallLevel >= LEGACY_TOWNHALL && (
+          <button className="mb-2 w-full rounded-xl bg-sky-400/15 py-2 text-sky-100 hover:bg-sky-400/25"
+            onClick={() => { setMenuOpen(false); if (state?.challenge) leaveChallenge(); else enterChallenge(); }}>{state?.challenge ? "🏠 Back to my town" : "🏁 Weekly challenge town"}</button>
+          {!state?.challenge && analysis && analysis.townhallLevel >= LEGACY_TOWNHALL && (
             <button className="mb-2 w-full rounded-xl bg-emerald-400/20 py-2 text-emerald-100 hover:bg-emerald-400/30"
               onClick={() => { setDaughter(true); setMenuOpen(false); }}>🌱 Found a daughter town</button>
           )}
@@ -938,8 +998,8 @@ export default function Game() {
           <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
             onClick={() => { setSelectedId(null); setMode({ kind: "explore" }); setMenuOpen(false); }}>🧭 Explore land</button>
           <p className="mb-2 text-stone-400">{cloud?.signedIn ? "Your city is saved in this browser and in the cloud." : "Your city is saved in this browser."}</p>
-          <button className="w-full rounded-xl bg-rose-500/20 py-2 text-rose-200 hover:bg-rose-500/30"
-            onClick={() => { setNewCity(true); setMenuOpen(false); }}>Start a new city</button>
+          {!state?.challenge && <button className="w-full rounded-xl bg-rose-500/20 py-2 text-rose-200 hover:bg-rose-500/30"
+            onClick={() => { setNewCity(true); setMenuOpen(false); }}>Start a new city</button>}
         </div>
       )}
 
@@ -982,7 +1042,7 @@ export default function Game() {
 
       {visiting && <VisitModal owner={visiting} onClose={() => setVisiting(null)} onHelp={(o) => void helpRef.current?.(o)} />}
       {CLOUD && cloud?.signedIn && <InviteCatcher apply={applyWith} flash={flash} />}
-      {CLOUD && <CloudSync state={state} replace={setState} flash={flash} onStatus={setCloud} />}
+      {CLOUD && <CloudSync state={state?.challenge ? null : state} replace={setState} flash={flash} onStatus={setCloud} />}
       {away && <AwayModal seconds={away.seconds} gains={away.gains} onClose={() => setAway(null)} />}
     </div>
   );

@@ -9,7 +9,7 @@ import {
   isAlly, rivalOf, rivalScore, allyCost, peaceCost, allyDefence, ALLY_AT, ALLY_DEFENCE, CONTEST_MS,
   SEATS, SEAT_IDS, COUNCIL_TOWNHALL, RANKS, rankOf, skillOf, servedHours, hoursToNextRank, COUNCIL_WAGE, eligible, councillorName, councillorIcon, councilWage, type Seat, type Councillor,
   wallDefence, isNight, nightLots, dealsTonight, catchChance, nightEdge, smuggleBlocker, SMUGGLER_TOWNHALL, CAUGHT_REPUTATION, factionFavour, frontRunner, FACTIONS, FACTION_IDS, backBlocker, backingCost, BACKING_FAVOUR, seasonAt, type Faction,
-  isMidwinter, midwinterGift, feastOrder, midwinterDaysLeft, FEAST_REPUTATION, openChapter, storyOf, stageBlocker,
+  isMidwinter, midwinterGift, feastOrder, midwinterDaysLeft, FEAST_REPUTATION, openChapter, storyOf, stageBlocker, CHALLENGE_GOALS, challengeProgress, challengeTime, challengeCurrent,
 } from "@/game";
 import { Cost, PANEL, ResIcon, fmt, fmtTime } from "./ui";
 
@@ -1094,6 +1094,34 @@ export function StoryCard({ state, analysis, onStage, onEnding }: { state: GameS
           )}
         </div>
       )}
+    </aside>
+  );
+}
+
+/** The weekly challenge town's goal, clock and best time (challenge.ts). Shown only in a challenge town. */
+export function ChallengeCard({ state, analysis, now, best, onLeave }: { state: GameState; analysis: Analysis; now: number; best: number | null; onLeave: () => void }) {
+  const c = state.challenge;
+  if (!c) return null;
+  const g = CHALLENGE_GOALS[c.goal];
+  const [have, want] = challengeProgress(state, analysis);
+  const took = challengeTime(state);
+  const over = !challengeCurrent(state, now);
+  return (
+    <aside className="pointer-events-auto w-full rounded-xl border border-sky-300/50 bg-slate-950/85 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-semibold text-sky-100">🏁 Weekly challenge</span>
+        <span className="text-[11px] tabular-nums text-stone-400">{over ? "this week is over" : `ends in ${fmtTime((weekEndsAt(now) - now) / 1000)}`}</span>
+      </div>
+      <div className="mt-1.5 text-xs text-stone-200">{g.icon} {g.text}</div>
+      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
+        <div className={`h-full rounded-full ${took !== null ? "bg-emerald-400" : "bg-sky-400"}`} style={{ width: `${Math.round((have / want) * 100)}%` }} />
+      </div>
+      <div className="mt-1 flex items-center justify-between text-[11px] tabular-nums">
+        <span className="text-stone-400">{have.toLocaleString("en")} / {want.toLocaleString("en")}</span>
+        <span className={took !== null ? "font-semibold text-emerald-300" : "text-stone-300"}>{took !== null ? `✅ Done in ${fmtTime(took / 1000)}` : `⏱️ ${fmtTime((now - c.startedAt) / 1000)}`}</span>
+      </div>
+      {best !== null && <div className="mt-0.5 text-[11px] text-amber-200">🏆 Your best this week: {fmtTime(best / 1000)}</div>}
+      <button onClick={onLeave} className="mt-2 w-full rounded-lg bg-white/10 py-1 text-xs text-stone-100 hover:bg-white/20">🏠 Back to my town</button>
     </aside>
   );
 }

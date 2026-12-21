@@ -438,6 +438,9 @@ Game.tsx's `apply` takes a Result, not a function.
 
 - **Heirlooms (`game/heirlooms.ts`)**: founding a daughter town (`foundDaughterTown(..., heirloom?)`) can carry one of six heirlooms. Each is a story-style `Perk` (output, mood or defence). They add up in `legacy.heirlooms` across generations, and the same heirloom cannot be taken twice. The perk maths is shared with story chapters through `perksOutputMult`, `perksMood` and `perksDefence` in story.ts, and is wired into `outputMult`, `moodFactors` ("Family heirlooms") and `defenceOf`. The heirloom argument is optional, so old callers and old saves are unchanged.
 
+- **Weekly challenge town (`game/challenge.ts`)**: a separate town on a map shared by everyone for the week. The seed, island and goal come from `weekOf(now)` via `roll`. The goal is one of four (60 residents, Town Hall 3, hold 8,000 coins, 20 buildings), and the clock runs from `startedAt` to `doneAt`, which `resolveChallenge` sets at the end of `advance()`. The town starts with `CHALLENGE_PURSE`, `goal = 999` (no guided goals, so no story chapters either), and earns no achievements (`resolveHonours` returns early). **Its save key comes from the state itself**: Game.tsx writes `state.challenge ? CHALLENGE_KEY : SAVE_KEY`, so no ordering of React updates can write a challenge town over the player's own town. Entering reads `edenbridge.challenge.v1` (or starts a new town if the week has changed); leaving calls `load()` on the main key. The best time per week is kept in `edenbridge.challenge.best`. While in a challenge, the menu hides "Start a new city" (which deletes SAVE_KEY) and the daughter-town button, and CloudSync is given `null`.
+- **Announcement effects reset on a town switch.** Game.tsx's "seen last" refs (raid, honours, caravan, gazette, fires, floods, visitor and so on) are declared together near the top. An effect declared before all of them resets them when `seed:challenge-week` changes. Effects run in declaration order, so the reset lands before any announcement compares. Before this fix, switching towns replayed the other town's last raid as if it were new.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -658,6 +661,9 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Heirlooms.** Settlers founding a daughter town choose one family heirloom to carry (seed chest, millstone, founder's sword, town bell, merchants' ledger, weavers' loom), each a lasting perk. They add up over the generations.
 
+- **Weekly challenge town.** A separate small town on this week's shared map, with one goal to reach as fast as you can, a fuller starting purse and a best time. Open it from the menu; "Back to my town" returns to your own town untouched.
+- Fixed: switching to another town (challenge, daughter town, new city) no longer re-announces that town's old raid or other events.
+
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
 - **Clerk without keys makes its own.** In development, @clerk/nextjs "keyless" mode creates temporary keys and an unclaimed app. That is an account nobody asked for, so `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=1` is set in next.config.ts, and the provider, proxy and hooks mount only with real keys. Do not run `npx clerk init` for the same reason.
@@ -791,6 +797,8 @@ Dispatching `pointermove` at the canvas from a script did not show the ghost; a 
 
 
 - **Pixel-counting a colour on the map fails in winter.** The season grade washes every colour, so an exact match (±18) found 0 lantern pixels even once they were drawn. Use ±40, or better, a unit test with a recording canvas (`render/midwinter.test.ts`). In this case the zero was also real: the lanterns were on the sprite path only (see section 5).
+
+- **Switching the whole `state` replays old events.** The announcement effects compare against what they last saw, so a different town looks like a burst of new raids, honours and so on. In the first browser run, returning from a challenge town toasted "Bandits raided the stores and took 72,767 goods" from the owner's raid of two hours before. Fixed by resetting the refs on a town-key change (see Architecture). Any new "seen" ref must be added to that block.
 
 ## 8. How things are verified
 
@@ -1119,6 +1127,9 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - `game/story.test.ts` (4): chapters open at their Town Hall level only when the goals are done, or one level later otherwise; a goods stage takes exactly the goods; a needs stage refuses until it is met; an ending advances to the next chapter, writes the Chronicle, and gives bakeries ×1.1 in both `storyOutputMult` and `outputMult`; the mood and defence perks add up; nothing is open after the last chapter. In the dev pane the owner's town (Town Hall 4) shows "🌉 The Old Bridge, 1 of 3" with the stone and plank cost and Send enabled. Not pressed, to keep the owner's save.
 
 - `game/heirlooms.test.ts` (2): the chosen heirloom is kept, farms get ×1.15 and quarries ×1; there is a Chronicle line; the same heirloom is refused a second time; a second generation has both heirlooms and `defenceOf` rises by exactly 15 at Town Hall 1; founding without one still works; the bell gives +3 mood. **The dialog's heirloom picker was not seen in a browser**: it opens only at Town Hall 10, and the owner's town is at 4.
+
+- `game/challenge.test.ts` (4): the same seed, island and goal all week, a different seed each of six weeks, with more than one goal among them; the purse is added; no story chapter opens; the town is current this week and not next; a plain town is not a challenge; the goal time is recorded once (60,000 ms) and kept after the coins are spent; no achievements are earned.
+- Dev pane, with the owner's save backed up and writes blocked: the menu showed "🏁 Weekly challenge town"; the challenge town opened ("Challenge, week 51", 3,100 coins, goal "Put up 20 buildings", 0 / 20, clock running, ends in 148h); after the fix, no achievement toast; "Back to my town" showed "Home again" with no raid toast. The save was then restored and checked: 36 buildings, Midwinter gift unopened, no challenge marker, no backup, not patched.
 
 ## 9. Outstanding
 

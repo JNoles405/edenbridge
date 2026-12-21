@@ -22,6 +22,7 @@ import { resolveHonours } from "./achievements";
 import { TRADES, resolveSchool, type School } from "./school";
 import { resolveFamilies } from "./families";
 import { resolveCouncilXp } from "./council";
+import { resolveChallenge } from "./challenge";
 import { mayorTaxMult, resolveElection, type Faction } from "./factions";
 import type { Daily } from "./daily";
 import { wonderTaxMult } from "./wonders";
@@ -181,6 +182,8 @@ export interface GameState {
   /** Hours each councillor has served (see council.ts RANKS). */
   /** Story chapters: which is open, its stage, and the endings chosen (see story.ts). */
   story?: import("./story").Story;
+  /** Set only on a weekly challenge town (challenge.ts), which saves under its own key. */
+  challenge?: import("./challenge").Challenge;
   councilXp?: Partial<Record<import("./council").Councillor, number>>;
   /** This year's Midwinter festival: gifts opened and feasts sent (see midwinter.ts). */
   midwinter?: import("./midwinter").Midwinter;
@@ -638,6 +641,7 @@ export function advance(state: GameState, now: number): GameState {
   recordHistory(s, now);
   resolveFamilies(s, state.time, now);
   resolveCouncilXp(s, state.time, now);
+  resolveChallenge(s, now);
   resolveElection(s, state.time, now);
   return s;
 }
