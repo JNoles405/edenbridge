@@ -1292,3 +1292,45 @@ describe("exploring", () => {
     expect(siteMult({ ...s, explored: [p] }, { ...b, type: "quarry" })).toBe(1);
   });
 });
+
+describe("bandit camps", () => {
+  const th3 = () => {
+    const s = town([{ type: "house", level: 3, x: CENTER, y: CENTER - 3 }]);
+    s.buildings.find((b) => b.type === "townhall")!.level = 3;
+    s.resources.bread = 1000;
+    return s;
+  };
+  it("come and go with the clock, only from Town Hall 3, and make raids likelier", async () => {
+    const { campsAt, campRaidMult, CAMP_TICK_MS, CAMP_LIFE_MS } = await import("./index");
+    expect(campsAt(town([]), T0 + 5 * CAMP_TICK_MS)).toEqual([]);
+    const s = th3();
+    let t = T0, found = campsAt(s, t);
+    while (!found.length && t < T0 + 60 * CAMP_TICK_MS) found = campsAt(s, (t += CAMP_TICK_MS));
+    expect(found.length).toBeGreaterThan(0);
+    const c = found[0];
+    expect(campsAt(s, c.until - 1).some((x) => x.id === c.id)).toBe(true);
+    expect(campsAt(s, c.until).some((x) => x.id === c.id)).toBe(false);
+    expect(c.until - c.since).toBe(CAMP_LIFE_MS);
+    expect(campRaidMult(s, t)).toBeGreaterThan(1);
+  });
+
+  it("a strong enough force burns a camp for loot; a weak one loses its bread", async () => {
+    const { campsAt, attackCamp, attackForce, CAMP_TICK_MS } = await import("./index");
+    const s = th3();
+    let t = T0, found = campsAt(s, t);
+    while (!found.length) found = campsAt(s, (t += CAMP_TICK_MS));
+    const c = found[0];
+    const weak = ok(attackCamp(s, c.id, t));
+    expect(attackForce(s).force).toBeLessThan(c.strength);
+    expect(weak.lastCamp).toEqual({ id: c.id, won: false, coins: 0 });
+    expect(campsAt(weak, t).some((x) => x.id === c.id)).toBe(true);
+    // A town with a marshal-sized garrison: give it enough watchtowers.
+    const strong = { ...s, buildings: [...s.buildings, ...[0, 1, 2, 3].map((i) => ({ id: 900 + i, type: "watchtower" as const, x: CENTER - 6 + i * 2, y: CENTER + 4, level: 5, workers: 9 }))] };
+    expect(attackForce(strong).force).toBeGreaterThanOrEqual(c.strength);
+    const won = ok(attackCamp(strong, c.id, t));
+    expect(won.lastCamp!.won).toBe(true);
+    expect(won.resources.coins - strong.resources.coins).toBeGreaterThanOrEqual(6 * c.strength);
+    expect(campsAt(won, t).some((x) => x.id === c.id)).toBe(false);
+    expect(attackCamp(won, c.id, t).ok).toBe(false);
+  });
+});

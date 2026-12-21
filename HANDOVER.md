@@ -362,6 +362,15 @@ Game.tsx's `apply` takes a Result, not a function.
 - Render: unseen plots get a thicker fog (0.62 vs 0.34); in explore mode scoutable plots glow blue; the plot being scouted is outlined; known sites get an icon marker at the plot's centre (green disc when owned), sized to stay 11 px when zoomed out.
 - UI: menu → 🧭 Explore land (`Mode` `explore`); the bar says the cost, or how long until the scouts return. Server command `scout` (int).
 
+### Bandit camps (game/camps.ts)
+
+- Camps are worked out from the seed and the clock, like weather: every `CAMP_TICK_MS` (12 h, counted from `seasonEpoch`) tick `k` pitches a camp with chance `CAMP_CHANCE` 0.4 on an outer plot (`roll(seed,k,96)`), strength `(20 + 10 × Town Hall) × (0.8..1.3)`, standing `CAMP_LIFE_MS` (3 days). Only Town Hall ≥ 3, never on owned land. The camp id is the tick `k`; only cleared ids are stored (`state.campsCleared`, last 20).
+- Each standing camp multiplies the raid chance in `raidFor` by `1 + 0.5 × min(3, camps)` (`campRaidMult`).
+- `attackCamp(state, id, now)`: force = `towerDefence` (towers, armouries, council marshal) + `militiaSize`; it costs the militia's bread win or lose. Win if force ≥ strength: 6 coins per bandit, +2 reputation, the camp is cleared. `state.lastCamp` records the outcome for the toast. Server command `attackCamp` (int).
+- Notices: "A bandit camp" when a new camp id appears between two states, and "The scouts are back" (explore.ts) when `scouting` clears.
+- Render: three tents round a flickering fire and a black flag at the plot's centre. `window.edenCamps` (testing hook, like `edenPhase`) lists the camps with their CSS-pixel screen position.
+- UI: `CampsCard` in the left column, folded by default; Attack is green when the force would win, grey "(too strong)" otherwise.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -537,6 +546,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 ### Exploring: fog, scouts and sites
 
+### Bandit camps
+
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
 - **Clerk without keys makes its own.** In development, @clerk/nextjs "keyless" mode creates temporary keys and an unclaimed app. That is an account nobody asked for, so `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=1` is set in next.config.ts, and the provider, proxy and hooks mount only with real keys. Do not run `npx clerk init` for the same reason.
@@ -638,6 +649,10 @@ Now: if a save exists but will not load, nothing is saved. The raw save is copie
 A test town from `town()` has only the Town Hall's residents. A farm listed first took every worker and the smithy after it had none, so its output was 0 and a ratio of outputs was NaN. Give each workplace under test a town of its own, or check `staffed > 0` first.
 
 A throwaway test file that imported `features.test.ts` hung vitest for two minutes (it re-runs that file's suites): do not import a test file from another.
+
+### Finding something on the map in a browser check
+
+Panning by eye to a plot at the island's edge took five drags and still missed. The renderer now publishes `window.edenCamps[i].screen` (CSS px, from `ctx.getTransform()`): read it, drag by the difference, zoom. The first tent size (11 px half-width) was invisible at the default zoom; 26 px reads.
 
 ## 8. How things are verified
 
@@ -894,6 +909,12 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - 2 tests: a seed with a ruin beside the start; scouting refused far away and while a party is out; nothing known before `SCOUT_MS`, the plot known after, the treasure paid, more land in sight; a grove boosts a woodcutter only once known and not a quarry. 177 in total (the ruin test first expected exactly +2 reputation, but an achievement added 1 more in the same advance).
 - Browser, protected copy with 16 edge plots marked explored: thicker fog beyond the seen ring, site markers on the explored plots, the bar read "Tap a blue plot to scout it (2040 coins, 20 bread)". The blue scoutable plots were faint at 0.22 and are now 0.32 (not re-checked on screen). Save restored.
 - Not seen: a scouting party returning on screen, and the treasure toast (there is none: it is written to the chronicle).
+
+### Bandit camps, verified
+
+- 2 tests: no camps below Town Hall 3; a camp found by stepping 12 h ticks stands until exactly `until`; raids ×>1 while it stands; a weak force loses its bread and the camp stays; four level-5 watchtowers win, pay ≥ 6 × strength, clear it, and a second attack is refused. 179 in total.
+- Browser on the owner's town with writes blocked and the page clock 12 h ahead: the card "A bandit camp — raids ×1.5", 75 bandits against a force of 11, Attack greyed ("too strong", and the bread had run out in the simulated hours). Tents and fire seen on plot 41 after enlarging them. The black flag was not seen in the crop. Save unchanged.
+- Not seen: a winning attack on screen and its toast; the two new notices.
 
 ## 9. Outstanding
 

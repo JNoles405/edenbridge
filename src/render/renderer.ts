@@ -4,7 +4,7 @@
 // grade -> night tint + lights -> fireflies -> cloud bodies -> birds -> output
 // popups -> falling snow/leaves/petals -> vignette -> intro reveal.
 
-import { weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap } from "@/game";
+import { weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
 import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
 import { drawBuilding, drawLamp, drawRoad, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
@@ -369,6 +369,56 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   for (const o of objs) o.draw();
 
   drawParticles(ctx, dt);
+  // Bandit camps (camps.ts): three tents round a fire at the plot's centre.
+  const camps = campsAt(f.state, f.now);
+  // Testing hook (like window.edenPhase): where the camps are, in tiles and on screen.
+  (window as { edenCamps?: unknown }).edenCamps = camps.map((c) => {
+    const [x, y] = P(plotXY(c.plot).px * PLOT + PLOT / 2, plotXY(c.plot).py * PLOT + PLOT / 2);
+    const p = ctx.getTransform().transformPoint({ x, y });
+    return { ...c, screen: [Math.round(p.x / devicePixelRatio), Math.round(p.y / devicePixelRatio)] };
+  });
+  for (const c of camps) {
+    const { px, py } = plotXY(c.plot);
+    const cx0 = px * PLOT + PLOT / 2, cy0 = py * PLOT + PLOT / 2;
+    if (!visible(...P(cx0, cy0))) continue;
+    for (const [dx, dy, col] of [[-0.9, -0.3, "#8a5a3a"], [0.5, -0.9, "#6e4a36"], [0.3, 0.7, "#9a6a40"]] as [number, number, string][]) {
+      const [bx, by] = P(cx0 + dx, cy0 + dy), [tx, ty] = P(cx0 + dx, cy0 + dy, 40);
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(bx - 26, by);
+      ctx.lineTo(tx, ty);
+      ctx.lineTo(bx + 26, by);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "rgba(0,0,0,0.35)";
+      ctx.beginPath();
+      ctx.moveTo(bx - 5, by);
+      ctx.lineTo(tx, ty + 12);
+      ctx.lineTo(bx + 7, by);
+      ctx.fill();
+    }
+    const [fx, fy] = P(cx0, cy0);
+    const flick = 0.7 + 0.3 * Math.sin(t / 110 + c.id);
+    ctx.fillStyle = `rgba(255,150,40,${0.85 * flick})`;
+    ctx.beginPath();
+    ctx.ellipse(fx, fy - 6, 8, 13 * flick, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // A black flag on a pole, so the camp reads at a distance.
+    const [gx, gy] = P(cx0 + 1.4, cy0 - 0.2);
+    ctx.strokeStyle = "#3b2a1c";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(gx, gy);
+    ctx.lineTo(gx, gy - 70);
+    ctx.stroke();
+    const wave = Math.sin(t / 160 + c.id) * 4;
+    ctx.fillStyle = "#1c1917";
+    ctx.beginPath();
+    ctx.moveTo(gx, gy - 70);
+    ctx.quadraticCurveTo(gx + 16, gy - 66 + wave, gx + 32, gy - 62);
+    ctx.lineTo(gx, gy - 48);
+    ctx.fill();
+  }
   // Known sites (explore.ts): a marker at the plot's centre.
   for (const k of knownSites(f.state)) {
     const { px, py } = plotXY(k.plot);

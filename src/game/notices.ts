@@ -6,6 +6,7 @@
 import { BUILDINGS } from "./config";
 import { DISASTERS, omenAt } from "./omens";
 import { TECHS } from "./research";
+import { campsAt } from "./camps";
 import type { GameState } from "./sim";
 
 export interface Notice {
@@ -33,6 +34,10 @@ export function notices(prev: GameState, next: GameState): Notice[] {
   const exp = next.expedition;
   if (exp && exp.back <= next.time && exp.back > prev.time) out.push({ title: "🧭 The expedition is back", body: "Come and hear what they found.", tag: "expedition" });
   if (next.raid && !prev.raid) out.push({ title: "🗡️ Bandits sighted", body: `${next.raid.strength} bandits are on the road to ${name(next)}.`, tag: "raid" });
+  const known = new Set(campsAt(prev, prev.time).map((c) => c.id));
+  const pitched = campsAt(next, next.time).filter((c) => !known.has(c.id));
+  if (pitched.length && prev.time > 0) out.push({ title: "⛺ A bandit camp", body: `Bandits have pitched camp near ${name(next)}. Raids will come more often while it stands.`, tag: "camp" });
+  if (prev.scouting && !next.scouting) out.push({ title: "🧭 The scouts are back", body: "Come and see what they found.", tag: "scouts" });
   const o1 = omenAt(prev, prev.time), o2 = omenAt(next, next.time);
   if (o2 && o2.phase !== o1?.phase) {
     const d = DISASTERS[o2.kind];

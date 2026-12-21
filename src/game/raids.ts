@@ -13,6 +13,7 @@ import { DIFFICULTY } from "./difficulty";
 import { lawRaidMult } from "./laws";
 import { specOf } from "./specs";
 import { councilDefence } from "./council";
+import { campRaidMult } from "./camps";
 import { jobsAt, type Analysis, type GameState } from "./sim";
 
 export const RAID_FROM_LEVEL = 3;
@@ -77,7 +78,7 @@ export function raidFor(s: GameState, a: Analysis, t: number): Raid | null {
   if (a.townhallLevel < RAID_FROM_LEVEL || a.residents === 0) return null;
   const slot = Math.round((t - seasonEpoch(s)) / RAID_TICK_MS);
   const d = DIFFICULTY[s.difficulty ?? "normal"];
-  if (roll(s.seed, slot, 41) >= RAID_CHANCE * d.raids) return null;
+  if (roll(s.seed, slot, 41) >= RAID_CHANCE * d.raids * campRaidMult(s, t)) return null;
   const base = 10 + a.residents * 0.3 + a.townhallLevel * 6;
   const strength = Math.round(base * d.raids * lawRaidMult(s) * (0.8 + 0.4 * roll(s.seed, slot, 43)));
   return { at: t + RAID_WARN_MS, strength };

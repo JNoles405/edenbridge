@@ -105,6 +105,9 @@ export interface GameState {
   warm?: number;
   /** Bridges to neighbouring towns and their trade routes (see bridges.ts). */
   bridges?: BridgeState;
+  /** Bandit camps cleared (tick ids, see camps.ts) and the last attack's outcome, for the toast. */
+  campsCleared?: number[];
+  lastCamp?: { id: number; won: boolean; coins: number };
   /** Plots scouted (see explore.ts), and the party out now. */
   explored?: number[];
   scouting?: { plot: number; back: number };

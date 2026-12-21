@@ -5,6 +5,7 @@ import {
   ACHIEVEMENTS, MARKETS, MAX_CARAVANS, caravanBlocker, caravanLoad, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, STEWARD, type GoalShow, type Advice, type AdviceFix, FOLK, folkBlocker, folkStep, folkWaiting, type FolkId, EXPEDITIONS, EXPEDITION_TOWNHALL, FRAGMENTS_FOR_RUIN, expeditionBlocker, type ExpeditionKind, goalMet, hasTech, researchBlocker, seasonAdvice,
   RESOURCES, DILEMMA_META, FINE_VALUE, PATHS, PATH_TOWNHALL, type TownPath, questsOf, friendshipOf, MAX_FRIENDSHIP, FRIEND_ROUTE_BONUS, canChoose, type Option, type Resource, type Analysis, type GameState, type TechId,
   weeklyChallenges, weeklyReward, weekEndsAt, type Metric, LAWS, LAW_IDS, lawBlocker, lawsOf, nextLawAt, type LawId,
+  campsAt, attackForce, CAMP_RAID,
   SEATS, SEAT_IDS, SKILLS, COUNCIL_TOWNHALL, COUNCIL_WAGE, eligible, councillorName, councillorIcon, councilWage, type Seat, type Councillor,
 } from "@/game";
 import { Cost, PANEL, ResIcon, fmt, fmtTime } from "./ui";
@@ -124,6 +125,39 @@ export function RaidCard({ state, analysis, now, onMilitia }: {
           <span className="flex items-center gap-1 text-stone-300">+{size} defenders for <Cost cost={cost} have={state.resources} /></span>
           <button onClick={onMilitia} disabled={!canAfford(state.resources, cost)}
             className="shrink-0 rounded-lg bg-rose-400 px-3 py-1 font-semibold text-slate-950 hover:bg-rose-300 disabled:opacity-40">Call the militia</button>
+        </div>
+      )}
+    </aside>
+  );
+}
+
+/** Bandit camps standing near the town, each with an Attack button (see game/camps.ts). */
+export function CampsCard({ state, now, onAttack }: { state: GameState; now: number; onAttack: (id: number) => void }) {
+  const camps = campsAt(state, now);
+  const [open, setOpen] = useState(false);
+  if (!camps.length) return null;
+  const { force, bread } = attackForce(state);
+  return (
+    <aside className="pointer-events-auto w-full rounded-xl border border-amber-500/40 bg-slate-950/85 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
+      <button onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between text-left">
+        <span className="text-sm font-semibold text-amber-100">⛺ {camps.length === 1 ? "A bandit camp" : `${camps.length} bandit camps`}</span>
+        <span className="text-[11px] text-stone-400">raids ×{(1 + CAMP_RAID * Math.min(3, camps.length)).toFixed(1)} {open ? "▾" : "▸"}</span>
+      </button>
+      {open && (
+        <div className="mt-2 space-y-1.5">
+          {camps.map((c) => {
+            const win = force >= c.strength;
+            return (
+              <div key={c.id} className="flex items-center justify-between gap-2 text-xs">
+                <span className="text-stone-300">{c.strength} bandits · leaves in {fmtTime((c.until - now) / 1000)}</span>
+                <button onClick={() => onAttack(c.id)} disabled={state.resources.bread < bread} title={`Your force: ${force}. Costs ${bread} bread.`}
+                  className={`shrink-0 rounded-lg px-2.5 py-1 font-semibold disabled:opacity-40 ${win ? "bg-emerald-400 text-slate-950 hover:bg-emerald-300" : "bg-white/10 text-stone-200 hover:bg-white/20"}`}>
+                  {win ? "Attack" : "Attack (too strong)"}
+                </button>
+              </div>
+            );
+          })}
+          <p className="text-[11px] text-stone-400">Your force is {force} (watchtowers, armouries, the marshal and the militia), for {bread} bread. Win for loot and reputation; lose and the bread is gone.</p>
         </div>
       )}
     </aside>
