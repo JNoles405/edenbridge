@@ -1,0 +1,47 @@
+"use client";
+
+// First-time hints: the first time a panel opens, a short note says what it is
+// for. Each is shown once per browser (edenbridge.hints.v1), and Settings can
+// show them all again.
+
+import { useEffect, useState } from "react";
+
+const KEY = "edenbridge.hints.v1";
+
+export const HINTS: Record<string, { title: string; text: string }> = {
+  orders: { title: "Orders", text: "Merchants want goods for a good price. Fill an order when you have the goods; a new one comes after a while. Decline the ones you can't meet." },
+  mood: { title: "Mood", text: "Mood is the town's happiness. High mood speeds up every workplace; low mood slows them and can end in strikes. Each line shows what helps or hurts." },
+  research: { title: "Research", text: "Scholars study one idea at a time. Each finished study is a lasting bonus. Some need others first." },
+  chronicle: { title: "Chronicle", text: "The town's history: fires, festivals, caravans, choices. Nothing to do here, just a record." },
+  bridges: { title: "Trade", text: "Build a bridge to a neighbour and goods flow every hour. Neighbours also send requests: deliver them for coins and friendship. Fine goods are sold here too." },
+  honours: { title: "Honours", text: "Titles and achievements. Each one pays coins and reputation once, and reputation raises what traders pay." },
+  neighbours: { title: "Neighbours", text: "Other players' towns. Visit them, lend a hand each day, join a guild, or trade on the player market." },
+  inspect: { title: "Buildings", text: "This panel shows what a building makes and needs. Workplaces need workers: use + and − to staff them. Upgrade for more output." },
+  world: { title: "The wide world", text: "Every player's town has a spot on this continent. Tap a town to visit or trade; tap a numbered circle to zoom into a crowd." },
+};
+
+const read = (): string[] => {
+  try { return JSON.parse(localStorage.getItem(KEY) ?? "[]"); } catch { return []; }
+};
+
+export const resetHints = () => localStorage.removeItem(KEY);
+
+/** Shows the hint for `id` once, the first time it is passed. */
+export function FirstHint({ id }: { id: string | null }) {
+  const [shown, setShown] = useState<string | null>(null);
+  useEffect(() => {
+    if (!id || !HINTS[id] || read().includes(id)) return;
+    localStorage.setItem(KEY, JSON.stringify([...read(), id]));
+    const t = setTimeout(() => setShown(id), 0);
+    return () => clearTimeout(t);
+  }, [id]);
+  if (!shown) return null;
+  const h = HINTS[shown];
+  return (
+    <div className="pointer-events-auto absolute left-1/2 top-24 z-30 w-[min(22rem,92vw)] -translate-x-1/2 rounded-xl border border-amber-200/40 bg-slate-950/95 p-3 text-sm text-stone-200 shadow-2xl sm:top-20">
+      <div className="font-semibold text-amber-100">💡 {h.title}</div>
+      <p className="mt-1 text-xs text-stone-300">{h.text}</p>
+      <button onClick={() => setShown(null)} className="mt-2 w-full rounded-lg bg-amber-400/90 py-1 text-xs font-semibold text-slate-950 hover:bg-amber-300">Got it</button>
+    </div>
+  );
+}

@@ -4,6 +4,7 @@
 // (kept here). Both are stored in this browser only.
 
 import { useRef, useState } from "react";
+import { resetHints } from "./hints";
 import { NAME_MAX, nameProblem, type GameState } from "@/game";
 import { readSaveFile } from "@/server/cities";
 import { TRACKS, sound, type AudioSettings, type Track } from "@/audio/sound";
@@ -138,6 +139,7 @@ export function SettingsPanel({ prefs, onPrefs, onClose, state, onLoad, flash, o
           <button onClick={() => file.current?.click()} className="rounded-xl bg-white/10 py-2 text-sm hover:bg-white/20">📂 Load a file</button>
           <input ref={file} type="file" accept=".json,application/json" className="hidden" onChange={(e) => void load(e.target.files?.[0])} />
         </div>
+        <button onClick={() => { resetHints(); flash("💡 Hints will show again", true); }} className="mt-3 w-full rounded-xl bg-white/5 py-1.5 text-xs text-stone-300 hover:bg-white/10">💡 Show the first-time hints again</button>
         <p className="mt-3 text-[11px] text-stone-500">Settings are kept in this browser.</p>
       </div>
     </div>

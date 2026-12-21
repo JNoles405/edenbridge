@@ -234,6 +234,10 @@ Besides the windmill sails, `drawSpriteBuilding` draws: `sawBlade` (bench + upri
 
 Signed out with accounts not set up (`CLOUD` false), the menu shows an "Accounts are coming" note where the sign-in button will be.
 
+### First-time hints (components/hints.tsx)
+
+`<FirstHint id>` in Game.tsx gets the open panel's id (`left`, `world`, or `inspect` for a selected workplace). The first time an id with a `HINTS` entry arrives, it is recorded in `edenbridge.hints.v1` and shown until "Got it". Settings has "Show the first-time hints again" (`resetHints`). Browser-only; not part of the save.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -368,6 +372,8 @@ At the owner's request: a much bigger shared world for many players, painted ter
 ### Town names; sign-in note
 
 At the owner's request (log in, save, name the town). The logging-in half is already built (Clerk + cloud saves) and waits on the owner's account setup.
+
+### First-time hints
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -586,6 +592,10 @@ Browser with `edenPhase` 0.85: after 10 s the roads were empty except a lantern-
 
 - 1 test (name trimmed and collapsed; chronicle on naming and renaming; map label; same name refused; too short, too long and `<script>` refused; input untouched); 144 in total.
 - Browser: the menu shows the accounts note; Settings shows the name field with Save disabled while empty. Not clicked: renaming the user's own town, or the new-city name field.
+
+### First-time hints, verified
+
+Browser: opening Research the first time showed its hint and stored `["research"]`; closing and opening again showed nothing. The test entry was removed afterwards so the owner still gets the hint.
 
 ## 9. Outstanding
 
