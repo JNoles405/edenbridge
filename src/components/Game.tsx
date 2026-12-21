@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, generateTerrain, move,
-  netRates, newGame, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
+  netRates, newGame, seasonAt, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
 import { AwayModal, BuildInfo, BuildMenu, Inspector, MoodPanel, OrdersBoard, TopBar, fmt } from "./ui";
+import { sound, type AudioSettings } from "@/audio/sound";
+import { daylight } from "@/render/daylight";
 import { CLOUD, CloudMenu, CloudSync, type CloudStatus } from "./cloud";
 import { BridgesPanel, ChroniclePanel, GoalCard, ResearchPanel, VisitorCard } from "./research";
 
@@ -57,6 +59,7 @@ export default function Game() {
   // The info card shown while placing a building; ✕ hides it until another building is picked.
   const [infoHidden, setInfoHidden] = useState(false);
   const [cloud, setCloud] = useState<CloudStatus | null>(null);
+  const [audio, setAudio] = useState<AudioSettings | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const camera = useRef<Camera>({ ...centerOn(CENTER + 1.5, CENTER + 1.5), zoom: 1.1 });
@@ -88,10 +91,50 @@ export default function Game() {
   const rates = useMemo(() => (state && analysis ? netRates(state, analysis) : null), [state, analysis]);
 
   const flash = useCallback((msg: string, good = false) => {
+    sound.play(good ? "chime" : "error");
     const t = { msg, good };
     setToast(t);
     setTimeout(() => setToast((m) => (m === t ? null : m)), 2200);
   }, []);
+
+  // Sound: browsers allow audio only after the player touches the page.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read the saved audio settings once on the client
+    setAudio(sound.settings);
+    const unlock = () => sound.unlock();
+    window.addEventListener("pointerdown", unlock);
+    window.addEventListener("keydown", unlock);
+    return () => { window.removeEventListener("pointerdown", unlock); window.removeEventListener("keydown", unlock); };
+  }, []);
+  // The soundscape follows the town: season, daylight, fires, rain, work.
+  useEffect(() => {
+    if (!state || !analysis) return;
+    const t = Date.now();
+    sound.setScene({
+      season: seasonAt(state, t).season,
+      sun: daylight(t).sun,
+      fires: state.buildings.filter((b) => b.fire).length,
+      rain: 0,
+      woodcutters: state.buildings.filter((b) => b.type === "woodcutter" && (analysis.reports.get(b.id)?.staffed ?? 0) > 0).length,
+      sites: state.buildings.filter((b) => b.construction && b.type !== "road").length,
+    });
+  }, [state, analysis]);
+  // A thunk for each new building, a bell for each one finished.
+  const seenLevels = useRef<Map<number, number> | null>(null);
+  useEffect(() => {
+    if (!state) return;
+    const before = seenLevels.current;
+    seenLevels.current = new Map(state.buildings.map((b) => [b.id, b.level]));
+    if (!before) return;
+    let placed = false, done = false;
+    for (const b of state.buildings) {
+      const l = before.get(b.id);
+      if (l === undefined) placed = true;
+      else if (b.level > l) done = true;
+    }
+    if (done) sound.play("complete");
+    else if (placed) sound.play("place");
+  }, [state]);
 
   // Say when a fire breaks out (not for fires already burning when the page loads).
   const seenFires = useRef<Set<string> | null>(null);
@@ -418,11 +461,11 @@ export default function Game() {
                 onDecline={(i) => apply(declineOrder(state, i, Date.now()))}
                 onFair={() => {
                   const o = state.fair?.order;
-                  if (o && apply(deliverFair(state, Date.now()))) flash(`The harvest fair! +${fmt(o.coins)} coins, +${o.reputation} reputation, and the town celebrates`, true);
+                  if (o && apply(deliverFair(state, Date.now()))) { sound.play("coin"); flash(`The harvest fair! +${fmt(o.coins)} coins, +${o.reputation} reputation, and the town celebrates`, true); }
                 }}
                 onDeliver={(i) => {
                   const o = state.orders?.[i]?.order;
-                  if (o && apply(fulfilOrder(state, i, Date.now()))) flash(`Delivered: +${fmt(o.coins)} coins, +${o.reputation} reputation`, true);
+                  if (o && apply(fulfilOrder(state, i, Date.now()))) { sound.play("coin"); flash(`Delivered: +${fmt(o.coins)} coins, +${o.reputation} reputation`, true); }
                 }} />
             )}
             {mode.kind === "build" && !infoHidden && (
@@ -479,6 +522,14 @@ export default function Game() {
       {menuOpen && (
         <div className="absolute left-3 top-16 z-10 w-64 rounded-2xl border border-white/10 bg-slate-950/90 p-3 text-sm text-stone-200 shadow-2xl backdrop-blur">
           {CLOUD && <CloudMenu status={cloud} now={now} />}
+          {audio && (
+            <div className="mb-2 grid grid-cols-2 gap-2">
+              <button className={`rounded-xl py-2 ${audio.music ? "bg-sky-400/20 text-sky-100" : "bg-white/5 text-stone-400"}`}
+                onClick={() => { sound.unlock(); sound.setSettings({ music: !audio.music }); setAudio(sound.settings); }}>{audio.music ? "🎵 Music on" : "🎵 Music off"}</button>
+              <button className={`rounded-xl py-2 ${audio.sound ? "bg-sky-400/20 text-sky-100" : "bg-white/5 text-stone-400"}`}
+                onClick={() => { sound.unlock(); sound.setSettings({ sound: !audio.sound }); setAudio(sound.settings); }}>{audio.sound ? "🔊 Sounds on" : "🔇 Sounds off"}</button>
+            </div>
+          )}
           <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
             onClick={() => { toggleLeft("chronicle"); setMenuOpen(false); }}>📖 Town chronicle</button>
           <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"

@@ -1,0 +1,365 @@
+// Sound and music, made in the browser with the Web Audio API: no audio files
+// to download or license. Everything is synthesised from oscillators and
+// filtered noise. The game tells this module what the scene is (season, time of
+// day, fires, rain, work going on) about once a second, and asks for one-shot
+// sounds when something happens. Browsers only allow audio after the player
+// has touched the page, so nothing plays until unlock() is called from a gesture.
+
+import type { Season } from "@/game";
+
+export type Sfx = "place" | "complete" | "coin" | "chime" | "error" | "click" | "chop" | "hammer" | "thunder" | "fanfare";
+
+export interface Scene {
+  season: Season;
+  /** 0 at night .. 1 at noon. */
+  sun: number;
+  /** Buildings on fire. */
+  fires: number;
+  /** 0..1: none, drizzle, downpour. */
+  rain: number;
+  /** Woodcutters at work, construction sites, for the work sounds. */
+  woodcutters: number;
+  sites: number;
+}
+
+export interface AudioSettings { music: boolean; sound: boolean; volume: number }
+
+const SETTINGS_KEY = "edenbridge.audio.v1";
+const DEFAULTS: AudioSettings = { music: true, sound: true, volume: 0.7 };
+
+/** Pentatonic scales per season, as semitones above the root, and each season's root (MIDI). */
+const SCALES: Record<Season, { root: number; steps: number[]; tempo: number; chords: number[][] }> = {
+  // Bright major pentatonic, lively.
+  spring: { root: 60, steps: [0, 2, 4, 7, 9], tempo: 0.42, chords: [[0, 4, 7], [-3, 0, 4], [5, 9, 12], [7, 11, 14]] },
+  // Warm, a step higher, unhurried.
+  summer: { root: 62, steps: [0, 2, 4, 7, 9], tempo: 0.5, chords: [[0, 4, 7], [5, 9, 12], [-3, 0, 4], [7, 11, 14]] },
+  // Minor pentatonic, wistful.
+  autumn: { root: 57, steps: [0, 3, 5, 7, 10], tempo: 0.55, chords: [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [-5, -1, 2]] },
+  // Sparse and slow.
+  winter: { root: 52, steps: [0, 3, 5, 7, 10], tempo: 0.75, chords: [[0, 3, 7], [-4, 0, 3], [5, 8, 12], [-2, 2, 5]] },
+};
+
+const midi = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
+
+class Engine {
+  ctx: AudioContext | null = null;
+  master!: GainNode;
+  musicBus!: GainNode;
+  sfxBus!: GainNode;
+  ambBus!: GainNode;
+  echo!: DelayNode;
+  noise!: AudioBuffer;
+  settings: AudioSettings = DEFAULTS;
+  scene: Scene = { season: "spring", sun: 1, fires: 0, rain: 0, woodcutters: 0, sites: 0 };
+  /** Continuous layers: their gains are steered toward the scene. */
+  loops: Partial<Record<"wind" | "rain" | "fire" | "crickets", { gain: GainNode; stop: () => void }>> = {};
+  nextNote = 0;
+  bar = 0;
+  beat = 0;
+  timer: ReturnType<typeof setInterval> | null = null;
+
+  constructor() {
+    if (typeof window === "undefined") return;
+    try {
+      this.settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}") };
+    } catch {
+      this.settings = DEFAULTS;
+    }
+  }
+
+  /** Create the audio graph. Must be called from a user gesture (a tap or key press). */
+  unlock() {
+    if (typeof window === "undefined") return;
+    if (this.ctx) {
+      if (this.ctx.state === "suspended") void this.ctx.resume();
+      return;
+    }
+    const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctor) return;
+    const ctx = new Ctor();
+    this.ctx = ctx;
+    this.master = ctx.createGain();
+    this.master.connect(ctx.destination);
+    this.musicBus = ctx.createGain();
+    this.sfxBus = ctx.createGain();
+    this.ambBus = ctx.createGain();
+    // A soft echo gives the music and chimes some space.
+    this.echo = ctx.createDelay(1);
+    this.echo.delayTime.value = 0.36;
+    const fb = ctx.createGain();
+    fb.gain.value = 0.32;
+    const tone = ctx.createBiquadFilter();
+    tone.type = "lowpass";
+    tone.frequency.value = 2400;
+    this.echo.connect(tone).connect(fb).connect(this.echo);
+    tone.connect(this.master);
+    for (const bus of [this.musicBus, this.sfxBus, this.ambBus]) bus.connect(this.master);
+    // Two seconds of white noise, reused by every noisy sound.
+    this.noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const d = this.noise.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    this.applySettings();
+    this.loops.wind = this.noiseLoop("bandpass", 420, 0.6, 0.07);
+    this.loops.rain = this.noiseLoop("highpass", 1800, 0.4, 0.05);
+    this.loops.fire = this.crackleLoop();
+    this.loops.crickets = this.cricketLoop();
+    this.nextNote = ctx.currentTime + 0.5;
+    this.timer = setInterval(() => this.tick(), 120);
+  }
+
+  get ready() {
+    return !!this.ctx && this.ctx.state === "running";
+  }
+
+  setSettings(s: Partial<AudioSettings>) {
+    this.settings = { ...this.settings, ...s };
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings));
+    } catch {
+      // Storage full or blocked: the setting lasts for this visit.
+    }
+    this.applySettings();
+  }
+
+  private applySettings() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime, { music, sound, volume } = this.settings;
+    this.master.gain.setTargetAtTime(volume, t, 0.1);
+    this.musicBus.gain.setTargetAtTime(music ? 0.32 : 0, t, 0.3);
+    this.sfxBus.gain.setTargetAtTime(sound ? 0.8 : 0, t, 0.05);
+    this.ambBus.gain.setTargetAtTime(sound ? 0.6 : 0, t, 0.3);
+  }
+
+  setScene(s: Scene) {
+    this.scene = s;
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime, winter = s.season === "winter";
+    // Wind is always there, stronger in winter and in storms.
+    this.loops.wind?.gain.gain.setTargetAtTime(0.05 + (winter ? 0.08 : 0) + s.rain * 0.12, t, 1.5);
+    this.loops.rain?.gain.gain.setTargetAtTime(s.rain * 0.22, t, 1.5);
+    this.loops.fire?.gain.gain.setTargetAtTime(Math.min(1, s.fires * 0.5) * 0.5, t, 0.8);
+    // Crickets on summer and spring nights.
+    const crickets = !winter && s.season !== "autumn" ? Math.max(0, 0.4 - s.sun) * 0.25 * (1 - s.rain) : 0;
+    this.loops.crickets?.gain.gain.setTargetAtTime(crickets, t, 2);
+  }
+
+  // ------------------------------------------------------------ building blocks
+
+  private noiseLoop(type: BiquadFilterType, freq: number, q: number, level: number) {
+    const ctx = this.ctx!;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    src.loop = true;
+    const f = ctx.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = freq;
+    f.Q.value = q;
+    // A slow wobble so the wind gusts.
+    const lfo = ctx.createOscillator(), depth = ctx.createGain();
+    lfo.frequency.value = 0.09;
+    depth.gain.value = freq * 0.4;
+    lfo.connect(depth).connect(f.frequency);
+    const gain = ctx.createGain();
+    gain.gain.value = level * 0;
+    src.connect(f).connect(gain).connect(this.ambBus);
+    src.start();
+    lfo.start();
+    return { gain, stop: () => { src.stop(); lfo.stop(); } };
+  }
+
+  private crackleLoop() {
+    // Fire: brown-ish rumble plus random pops (scheduled in tick()).
+    const ctx = this.ctx!;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    src.loop = true;
+    const f = ctx.createBiquadFilter();
+    f.type = "lowpass";
+    f.frequency.value = 500;
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    src.connect(f).connect(gain).connect(this.ambBus);
+    src.start();
+    return { gain, stop: () => src.stop() };
+  }
+
+  private cricketLoop() {
+    const ctx = this.ctx!;
+    const osc = ctx.createOscillator();
+    osc.type = "square";
+    osc.frequency.value = 4400;
+    // Chirps: a fast tremolo, gated by a slower pulse.
+    const trem = ctx.createOscillator(), tremDepth = ctx.createGain();
+    trem.frequency.value = 32;
+    tremDepth.gain.value = 0.5;
+    const gate = ctx.createGain();
+    gate.gain.value = 0.5;
+    trem.connect(tremDepth).connect(gate.gain);
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = 4400;
+    bp.Q.value = 8;
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    osc.connect(gate).connect(bp).connect(gain).connect(this.ambBus);
+    osc.start();
+    trem.start();
+    return { gain, stop: () => { osc.stop(); trem.stop(); } };
+  }
+
+  /** A plucked or bell-like note. */
+  private note(freq: number, at: number, dur: number, level: number, bus: AudioNode, type: OscillatorType = "triangle", bright = 2200, echo = 0.35) {
+    const ctx = this.ctx!;
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.value = freq;
+    const f = ctx.createBiquadFilter();
+    f.type = "lowpass";
+    f.frequency.setValueAtTime(bright, at);
+    f.frequency.exponentialRampToValueAtTime(Math.max(200, bright / 4), at + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(level, at + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    osc.connect(f).connect(g).connect(bus);
+    if (echo > 0) {
+      const e = ctx.createGain();
+      e.gain.value = echo;
+      g.connect(e).connect(this.echo);
+    }
+    osc.start(at);
+    osc.stop(at + dur + 0.05);
+  }
+
+  /** A short burst of filtered noise: chops, knocks, pops, thunder. */
+  private burst(at: number, dur: number, level: number, type: BiquadFilterType, freq: number, bus: AudioNode, q = 1) {
+    const ctx = this.ctx!;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    const f = ctx.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = freq;
+    f.Q.value = q;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(level, at);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    src.connect(f).connect(g).connect(bus);
+    src.start(at, Math.random() * 1.5);
+    src.stop(at + dur + 0.05);
+  }
+
+  // ------------------------------------------------------------------ the music
+
+  /** Schedule music and ambient events a little ahead of time. */
+  private tick() {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== "running") return;
+    const now = ctx.currentTime, s = this.scene;
+    const sc = SCALES[s.season];
+    const night = s.sun < 0.15;
+    const beatLen = sc.tempo * (night ? 1.25 : 1);
+    while (this.nextNote < now + 0.4) {
+      const at = this.nextNote;
+      if (this.settings.music) this.playBeat(at, sc, night);
+      this.nextNote += beatLen;
+      this.beat++;
+      if (this.beat % 8 === 0) this.bar++;
+    }
+    if (!this.settings.sound) return;
+    // Birds by day (not in winter or rain).
+    if (s.sun > 0.3 && s.season !== "winter" && s.rain < 0.3 && Math.random() < 0.06) this.bird(now + Math.random() * 0.3);
+    // Work: axe chops from the woods, hammering at sites. Far off and quiet.
+    if (s.sun > 0.15 && s.woodcutters > 0 && Math.random() < Math.min(0.08, 0.015 * s.woodcutters)) this.play("chop", 0.35);
+    if (s.sites > 0 && Math.random() < 0.05 * Math.min(2, s.sites)) this.play("hammer", 0.3);
+    // Pops in a fire.
+    if (s.fires > 0 && Math.random() < 0.5) this.burst(now + Math.random() * 0.1, 0.04, 0.25, "bandpass", 1800 + Math.random() * 2000, this.ambBus, 2);
+    // Thunder in a downpour.
+    if (s.rain > 0.8 && Math.random() < 0.004) this.play("thunder");
+  }
+
+  private playBeat(at: number, sc: (typeof SCALES)[Season], night: boolean) {
+    const chord = sc.chords[this.bar % sc.chords.length];
+    const b = this.beat % 8;
+    // A low chord at the start of each bar.
+    if (b === 0) {
+      for (const n of chord) this.note(midi(sc.root - 12 + n), at, sc.tempo * 7, 0.05, this.musicBus, "sine", 900, 0.2);
+      this.note(midi(sc.root - 24 + chord[0]), at, sc.tempo * 6, 0.07, this.musicBus, "sine", 400, 0);
+    }
+    // A wandering melody, sparser at night and in winter.
+    const density = night ? 0.25 : sc.tempo > 0.6 ? 0.35 : 0.55;
+    if (Math.random() < density) {
+      const degree = Math.floor(Math.random() * sc.steps.length);
+      const octave = Math.random() < 0.3 ? 12 : 0;
+      this.note(midi(sc.root + sc.steps[degree] + octave), at, sc.tempo * 2.5, 0.07, this.musicBus, "triangle", 2600, 0.4);
+    }
+  }
+
+  private bird(at: number) {
+    const ctx = this.ctx!;
+    const base = 2600 + Math.random() * 1800, n = 1 + Math.floor(Math.random() * 4);
+    for (let i = 0; i < n; i++) {
+      const t0 = at + i * (0.09 + Math.random() * 0.05);
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(base, t0);
+      osc.frequency.exponentialRampToValueAtTime(base * (1.2 + Math.random() * 0.4), t0 + 0.05);
+      osc.frequency.exponentialRampToValueAtTime(base * 0.9, t0 + 0.08);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.025, t0 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.08);
+      osc.connect(g).connect(this.ambBus);
+      osc.start(t0);
+      osc.stop(t0 + 0.1);
+    }
+  }
+
+  // ----------------------------------------------------------------- one-shots
+
+  play(sfx: Sfx, level = 1) {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== "running" || !this.settings.sound) return;
+    const t = ctx.currentTime + 0.01, bus = this.sfxBus;
+    switch (sfx) {
+      case "click":
+        this.note(1200, t, 0.05, 0.05 * level, bus, "sine", 3000, 0);
+        break;
+      case "place":
+        // A wooden thunk.
+        this.burst(t, 0.12, 0.5 * level, "lowpass", 380, bus);
+        this.note(140, t, 0.15, 0.2 * level, bus, "sine", 600, 0);
+        break;
+      case "complete":
+        // A small bell: two bright partials.
+        for (const [m, d] of [[1, 1.6], [2.76, 0.9], [5.4, 0.5]] as const) this.note(880 * m, t, d, 0.06 * level / m, bus, "sine", 6000, 0.4);
+        break;
+      case "chime":
+        [0, 4, 7, 12].forEach((n, i) => this.note(midi(72 + n), t + i * 0.07, 0.6, 0.06 * level, bus, "triangle", 4000, 0.4));
+        break;
+      case "fanfare":
+        [0, 4, 7, 12, 7, 12, 16].forEach((n, i) => this.note(midi(67 + n), t + i * 0.11, i === 6 ? 1.2 : 0.3, 0.08 * level, bus, "sawtooth", 2400, 0.3));
+        break;
+      case "coin":
+        this.note(1975, t, 0.09, 0.06 * level, bus, "square", 5000, 0);
+        this.note(2637, t + 0.07, 0.35, 0.06 * level, bus, "square", 5000, 0.2);
+        break;
+      case "error":
+        this.note(220, t, 0.18, 0.08 * level, bus, "square", 900, 0);
+        this.note(185, t + 0.1, 0.22, 0.08 * level, bus, "square", 900, 0);
+        break;
+      case "chop":
+        this.burst(t, 0.07, 0.35 * level, "bandpass", 900 + Math.random() * 300, this.ambBus, 3);
+        break;
+      case "hammer":
+        this.burst(t, 0.05, 0.3 * level, "bandpass", 2200 + Math.random() * 600, this.ambBus, 6);
+        break;
+      case "thunder":
+        this.burst(t, 2.8, 0.8 * level, "lowpass", 160, this.ambBus);
+        this.burst(t + 0.15, 1.6, 0.5 * level, "lowpass", 320, this.ambBus);
+        break;
+    }
+  }
+}
+
+/** The one sound engine for the page. */
+export const sound = new Engine();

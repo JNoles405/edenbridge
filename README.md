@@ -35,6 +35,7 @@ Play the live build at https://edenbridge-xi.vercel.app (deployed from `main`).
 - 🙂 **Contentment** (top bar) shows the town's mood and what drives it. A miserable town works slower and its workplaces strike; feed it, give homes harmony, find work for idle hands, or hold a festival.
 - 📜 **Orders** (top bar) shows three requests for goods. Deliver them for coins and reputation; reputation raises what later orders pay. The badge counts orders you can fill now.
 - Workplaces need workers. New ones take idle residents when they finish building; use − and + (or Fill) in the building panel to move people between jobs. The 👥 counter shows how many residents are idle.
+- 🎵 **Sound and music** (Edenbridge menu): a soundtrack that changes with the seasons and the time of day, birds, crickets, wind, axes and hammers at work, crackling fires. All made in code; they start after your first tap.
 - Esc or right-click leaves build mode.
 
 ## Credits
