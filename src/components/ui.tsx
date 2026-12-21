@@ -53,7 +53,8 @@ export function TopBar({ state, analysis, rates, onMenu, ordersOpen, onOrders, m
   const strikes = state.buildings.filter((b) => b.strike).length;
   const fires = state.buildings.filter((b) => b.fire).length;
   const floods = state.buildings.filter((b) => b.flood).length;
-  const ready = (state.orders ?? []).filter((o) => o.order && canAfford(state.resources, o.order.wants)).length;
+  const fair = state.fair?.order;
+  const ready = (state.orders ?? []).filter((o) => o.order && canAfford(state.resources, o.order.wants)).length + (fair && canAfford(state.resources, fair.wants) ? 1 : 0);
   const vacancies = analysis.workersNeeded - Math.round(analysis.workforce * analysis.workersNeeded);
   const tone = analysis.idle > 0 ? "bg-amber-400/20 text-amber-100" : vacancies > 0 ? "bg-rose-500/20 text-rose-200" : "bg-white/5 text-stone-200";
   return (
@@ -77,9 +78,9 @@ export function TopBar({ state, analysis, rates, onMenu, ordersOpen, onOrders, m
       })}
       <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
         <button onClick={onOrders} aria-pressed={ordersOpen}
-          title={ready ? `${ready} order${ready > 1 ? "s" : ""} ready to deliver` : "Orders board"}
+          title={`${fair ? "The harvest fair is on! " : ""}${ready ? `${ready} order${ready > 1 ? "s" : ""} ready to deliver` : "Orders board"}`}
           className={`relative rounded-xl px-2.5 py-1 text-sm font-medium transition ${ordersOpen ? "bg-amber-300/25 text-amber-100" : "bg-white/5 text-stone-200 hover:bg-white/10"}`}>
-          📜<span className="hidden sm:inline"> Orders</span>
+          {fair ? "🍂" : "📜"}<span className="hidden sm:inline"> {fair ? "Fair" : "Orders"}</span>
           {ready > 0 && (
             <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-emerald-500 px-1 text-[11px] font-bold text-white shadow">{ready}</span>
           )}
@@ -363,9 +364,10 @@ export function AwayModal({ seconds, gains, onClose }: { seconds: number; gains:
   );
 }
 
-export function OrdersBoard({ state, now, onDeliver, onDecline, onClose }: {
-  state: GameState; now: number; onDeliver: (slot: number) => void; onDecline: (slot: number) => void; onClose: () => void;
+export function OrdersBoard({ state, now, onDeliver, onDecline, onFair, onClose }: {
+  state: GameState; now: number; onDeliver: (slot: number) => void; onDecline: (slot: number) => void; onFair: () => void; onClose: () => void;
 }) {
+  const fair = state.fair?.order;
   const rep = state.reputation ?? 0;
   const bonus = Math.round((reputationMult(rep) - 1) * 100);
   const maxed = rep * REPUTATION_BONUS >= REPUTATION_BONUS_CAP;
@@ -382,6 +384,37 @@ export function OrdersBoard({ state, now, onDeliver, onDecline, onClose }: {
       </div>
       <p className="mt-2 text-sm text-stone-300">Merchants and neighbours want your goods. Deliver before the order runs out.</p>
       <div className="mt-3 space-y-2">
+        {fair && (
+          <div className={`rounded-xl bg-gradient-to-br from-orange-500/25 to-amber-600/15 p-3 ring-1 ${canAfford(state.resources, fair.wants) ? "ring-emerald-400/50" : "ring-orange-300/40"}`}>
+            <div className="flex items-center justify-between">
+              <span className="font-display text-lg text-orange-100">🍂 Harvest fair</span>
+              <span className={`text-xs tabular-nums ${(fair.expiresAt - now) / 1000 < 1800 ? "text-rose-300" : "text-orange-200/80"}`}>⏳ {fmtTime((fair.expiresAt - now) / 1000)}</span>
+            </div>
+            <p className="mt-1 text-xs text-orange-100/70">Once a year, all autumn. Bring the harvest to the fair: it pays handsomely and the town celebrates. Mind the winter stores.</p>
+            <div className="mt-2 space-y-1">
+              {(Object.entries(fair.wants) as [Resource, number][]).map(([r, v]) => {
+                const have = state.resources[r];
+                return (
+                  <div key={r} className="flex items-center gap-2 text-sm">
+                    <ResIcon r={r} />
+                    <span className="flex-1">{RESOURCE_META[r].label}</span>
+                    <span className={`tabular-nums ${have >= v ? "text-emerald-300" : "text-rose-300"}`}>{fmt(Math.min(have, v))} / {fmt(v)}</span>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="mt-2 flex items-center justify-between border-t border-white/10 pt-2 text-sm">
+              <span className="flex items-center gap-1.5">
+                <ResIcon r="coins" /><span className="tabular-nums text-amber-200">{fmt(fair.coins)}</span>
+                <span className="text-xs text-stone-300">· +{fair.reputation} rep · 🎉 festival</span>
+              </span>
+              <button onClick={onFair} disabled={!canAfford(state.resources, fair.wants)}
+                className="rounded-lg bg-gradient-to-b from-orange-300 to-orange-500 px-3 py-1 text-xs font-semibold text-slate-900 shadow hover:brightness-110 disabled:cursor-not-allowed disabled:from-stone-600 disabled:to-stone-700 disabled:text-stone-400">
+                Deliver
+              </button>
+            </div>
+          </div>
+        )}
         {(state.orders ?? []).map(({ order, readyAt }, i) => {
           if (!order) {
             return (

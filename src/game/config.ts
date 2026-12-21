@@ -250,7 +250,7 @@ export const SEASON_MS = 2 * 60 * 60 * 1000;
 export const SEASON_META: Record<Season, { label: string; icon: string; blurb: string }> = {
   spring: { label: "Spring", icon: "🌱", blurb: "Farms ×1.2. Fresh air lifts the mood." },
   summer: { label: "Summer", icon: "☀️", blurb: "Farms ×1.4. Heat troubles homes without gardens or fountains nearby, and wooden buildings can catch fire: build wells." },
-  autumn: { label: "Autumn", icon: "🍂", blurb: "Woodcutters ×1.2. Stock up bread and wood for winter." },
+  autumn: { label: "Autumn", icon: "🍂", blurb: "Woodcutters ×1.2. The harvest fair comes to town. Stock up bread and wood for winter." },
   winter: { label: "Winter", icon: "❄️", blurb: "Farms lie fallow. Cottages burn wood and eat 30% more bread, or residents go cold and fall ill." },
 };
 /** Output multiplier per season (spring, summer, autumn, winter) for the buildings seasons touch. */
@@ -332,3 +332,18 @@ export const FLOOD_MS = 30 * 60_000;
 export const SILT_MULT = 1.3;
 /** Mood per flooded building. */
 export const CONTENT_PER_FLOOD = -2;
+
+// ---------------------------------------------------------------------------
+// The autumn harvest fair: once a year, when autumn begins, an extra order
+// for food appears beside the usual three. It lasts until autumn ends, pays
+// far more than an ordinary order, and delivering it throws a free festival.
+// ---------------------------------------------------------------------------
+
+/** The fair asks for this many hours of the town's food output (min..max). */
+export const FAIR_HOURS: [number, number] = [2, 3];
+/** The fair pays this multiple of the goods' value (ordinary orders: 1.4 to 1.9). */
+export const FAIR_PREMIUM = 3;
+/** Reputation for delivering the fair. */
+export const FAIR_REPUTATION = 5;
+/** What a town that grows no food yet is asked for. */
+export const FAIR_STARTER: ResourceBag = { grain: 40 };

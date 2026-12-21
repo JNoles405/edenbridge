@@ -1,8 +1,9 @@
 import {
-  ORDER_HOURS, ORDER_LIFETIME_MS, ORDER_PREMIUM, ORDER_SLOTS, ORDER_STARTER_AMOUNT, ORDER_STARTER_GOODS, ORDER_VALUE, REPUTATION_BONUS,
+  FAIR_HOURS, FAIR_PREMIUM, FAIR_REPUTATION, FAIR_STARTER, ORDER_HOURS, ORDER_LIFETIME_MS, ORDER_PREMIUM, ORDER_SLOTS, ORDER_STARTER_AMOUNT, ORDER_STARTER_GOODS, ORDER_VALUE, REPUTATION_BONUS,
   REPUTATION_BONUS_CAP, RESOURCES, type Resource, type ResourceBag,
 } from "./config";
 import type { Analysis, GameState } from "./sim";
+import { seasonAt } from "./seasons";
 import { rng } from "./terrain";
 
 export interface Order {
@@ -13,6 +14,14 @@ export interface Order {
   reputation: number;
   postedAt: number;
   expiresAt: number;
+}
+
+/** The autumn harvest fair of one year: open until autumn ends, or settled. */
+export interface Fair {
+  year: number;
+  order?: Order;
+  /** Delivered (the order is gone and will not come back this year). */
+  delivered?: boolean;
 }
 
 /** A place on the board: an open order, or empty until `readyAt`. */
@@ -73,9 +82,52 @@ export function makeOrder(s: GameState, a: Analysis, now: number): Order {
   };
 }
 
+/**
+ * The harvest fair's order for this year's autumn: food the town makes (grain
+ * and bread), a few hours' worth, at a high premium. Decided by the seed, the
+ * year and the town as it stands. Fair ids are negative so they never meet
+ * the board's.
+ */
+export function makeFair(s: GameState, a: Analysis, year: number, startsAt: number, endsAt: number): Order {
+  const r = rng((s.seed ^ Math.imul(year, 0x85ebca6b) ^ 0x5fa1) >>> 0);
+  const gross = grossOutput(a);
+  const wants: ResourceBag = {};
+  for (const k of ["grain", "bread"] as const) {
+    if (!gross[k]) continue;
+    const hours = FAIR_HOURS[0] + r() * (FAIR_HOURS[1] - FAIR_HOURS[0]);
+    wants[k] = Math.max(10, Math.min(round5(gross[k]! * hours), Math.floor((a.storage * 0.6) / 5) * 5));
+  }
+  if (Object.keys(wants).length === 0) Object.assign(wants, FAIR_STARTER);
+  const value = (Object.entries(wants) as [Resource, number][]).reduce((t, [k, v]) => t + v * (ORDER_VALUE[k] ?? 1), 0);
+  return {
+    id: -year,
+    wants,
+    coins: round5(value * FAIR_PREMIUM * reputationMult(s.reputation ?? 0)),
+    reputation: FAIR_REPUTATION,
+    postedAt: startsAt,
+    expiresAt: endsAt,
+  };
+}
+
+/** Whether the fair needs posting (autumn, not yet this year) or withdrawing (autumn over). */
+function fairDue(s: GameState, now: number) {
+  const season = seasonAt(s, now);
+  if (s.fair?.order && s.fair.order.expiresAt <= now) return true;
+  return season.season === "autumn" && s.fair?.year !== season.year;
+}
+
+/** Post this year's fair in autumn, and take it down when autumn ends. Mutates `s`. */
+export function refreshFair(s: GameState, a: Analysis, now: number) {
+  if (s.fair?.order && s.fair.order.expiresAt <= now) delete s.fair.order;
+  const season = seasonAt(s, now);
+  if (season.season === "autumn" && s.fair?.year !== season.year)
+    s.fair = { year: season.year, order: makeFair(s, a, season.year, season.startsAt, season.endsAt) };
+}
+
 /** True when some slot needs an order posted or withdrawn at `now`. */
 export function ordersDue(s: GameState, now: number) {
   if (!s.orders) return true;
+  if (fairDue(s, now)) return true;
   return s.orders.some((o) => (o.order ? o.order.expiresAt <= now : o.readyAt <= now));
 }
 
@@ -90,4 +142,5 @@ export function refreshOrders(s: GameState, a: Analysis, now: number) {
     }
     if (!slot.order && slot.readyAt <= now) slot.order = makeOrder(s, a, now);
   }
+  refreshFair(s, a, now);
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BUILDINGS, MAP_SIZE, ORDER_LIFETIME_MS, ORDER_REFILL_MS, ORDER_SLOTS, START_RESOURCES, advance, declineOrder, fulfilOrder, grossOutput, analyze, assignWorkers, migrate, generateTerrain, netRates, newGame, place, upgrade,
+  deliverFair, FAIR_PREMIUM, FAIR_REPUTATION, ORDER_VALUE, type Resource,
   terrainAt, riverside, leveeHolds, SILT_MULT, FLOOD_MS, outputMult, type BuildingType,
   CENTER, CONTENTMENT_START, SEASON_MS, seasonAt, upgradeBlocker, wellCovers, type Building, festivalCost, holdFestival, moodFactors, moodTarget, settleStrike, workMult, type GameState,
 } from "./index";
@@ -795,5 +796,81 @@ describe("spring floods", () => {
     expect(offline.resources.grain).toBeCloseTo(online.resources.grain, 6);
     expect(offline.contentment!).toBeCloseTo(online.contentment!, 6);
     expect(offline.buildings.some((b) => b.silt)).toBe(true);
+  });
+});
+
+describe("autumn harvest fair", () => {
+  /** A town with a farm and a bakery at work, bread and grain in store; spring starts at T0. */
+  function foodTown(): GameState {
+    const s0 = newGame(SEED, T0);
+    let id = s0.nextId;
+    const extra: Building[] = [
+      { id: id++, type: "farm", level: 2, x: CENTER + 4, y: CENTER - 1, workers: 9 },
+      { id: id++, type: "bakery", level: 2, x: CENTER - 3, y: CENTER - 1, workers: 9 },
+      { id: id++, type: "house", level: 3, x: CENTER, y: CENTER + 4 },
+      { id: id++, type: "house", level: 3, x: CENTER + 4, y: CENTER + 4 },
+    ];
+    return { ...s0, buildings: [...s0.buildings, ...extra], nextId: id, resources: { ...s0.resources, grain: 400, bread: 400, coins: 1000 } };
+  }
+  const autumn = T0 + 4 * HOUR;
+  const value = (wants: Partial<Record<Resource, number>>) =>
+    (Object.entries(wants) as [Resource, number][]).reduce((t, [k, v]) => t + v * (ORDER_VALUE[k] ?? 1), 0);
+
+  it("appears when autumn begins and only then, asking for the town's food", () => {
+    let s = foodTown();
+    for (let m = 10; m < 4 * 60; m += 10) {
+      s = advance(s, T0 + m * 60_000);
+      expect(s.fair).toBeUndefined();
+    }
+    s = advance(s, autumn + 60_000);
+    const o = s.fair!.order!;
+    expect(s.fair!.year).toBe(1);
+    expect(o.postedAt).toBe(autumn);
+    expect(o.expiresAt).toBe(autumn + SEASON_MS);
+    expect(Object.keys(o.wants).sort()).toEqual(["bread", "grain"]);
+    expect(o.reputation).toBe(FAIR_REPUTATION);
+  });
+
+  it("pays far better than any ordinary order", () => {
+    const s = advance(foodTown(), autumn + 60_000);
+    const fair = s.fair!.order!;
+    expect(fair.coins / value(fair.wants)).toBeGreaterThan(FAIR_PREMIUM * 0.95);
+    for (const slot of s.orders!) if (slot.order) expect(slot.order.coins / value(slot.order.wants)).toBeLessThan(fair.coins / value(fair.wants) * 0.7);
+  });
+
+  it("delivering it pays coins and reputation, throws a festival, and it does not come back that year", () => {
+    const s = advance(foodTown(), autumn + 60_000);
+    const o = s.fair!.order!;
+    const r = deliverFair(s, s.time);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const d = r.state;
+    expect(d.resources.coins).toBeCloseTo(s.resources.coins + o.coins, 6);
+    expect(d.resources.grain).toBeCloseTo(s.resources.grain - o.wants.grain!, 6);
+    expect(d.resources.bread).toBeCloseTo(s.resources.bread - o.wants.bread!, 6);
+    expect(d.reputation).toBe((s.reputation ?? 0) + FAIR_REPUTATION);
+    expect(d.festivalUntil).toBe(s.time + 2 * HOUR);
+    expect(d.fair).toEqual({ year: 1, delivered: true });
+    expect(deliverFair(d, d.time)).toEqual({ ok: false, error: "There is no fair on" });
+    const later = advance(d, autumn + SEASON_MS - 60_000);
+    expect(later.fair!.order).toBeUndefined();
+    // Next year's autumn brings a new one.
+    const next = advance(later, autumn + 4 * SEASON_MS + 60_000);
+    expect(next.fair!.year).toBe(2);
+    expect(next.fair!.order).toBeDefined();
+  });
+
+  it("cannot be delivered without the goods, and is gone when autumn ends", () => {
+    const s = advance(foodTown(), autumn + 60_000);
+    const poor = { ...s, resources: { ...s.resources, grain: 0 } };
+    expect(deliverFair(poor, s.time)).toEqual({ ok: false, error: "Not enough goods for the fair" });
+    const winter = advance(s, autumn + SEASON_MS + 60_000);
+    expect(winter.fair).toEqual({ year: 1 });
+  });
+
+  it("a town away for the whole autumn misses the fair", () => {
+    const s = advance(foodTown(), T0 + 3 * HOUR);
+    const back = advance(s, autumn + SEASON_MS + 60_000);
+    expect(back.fair?.order).toBeUndefined();
   });
 });

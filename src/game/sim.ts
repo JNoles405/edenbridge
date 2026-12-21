@@ -7,7 +7,7 @@ import { breadMult, firewoodNeed, nextSeasonChange, seasonAt } from "./seasons";
 import { fireSeason, nextFireTick, resolveFires, type Fire } from "./fire";
 import { resolveSickness, sicknessSeason } from "./sickness";
 import { floodSeason, resolveFloods, type Flood } from "./floods";
-import { ordersDue, refreshOrders, type OrderSlot } from "./orders";
+import { ordersDue, refreshOrders, type Fair, type OrderSlot } from "./orders";
 import { CENTER, generateTerrain, terrainAt, type TerrainMap } from "./terrain";
 
 export interface Construction {
@@ -46,6 +46,8 @@ export interface GameState {
   nextId: number;
   /** The orders board. Missing in old saves: advance() fills it. */
   orders?: OrderSlot[];
+  /** The autumn harvest fair (see orders.ts). */
+  fair?: Fair;
   /** Orders posted so far; seeds the next one. */
   orderSeq?: number;
   /** Earned by delivering orders; raises what orders pay. */

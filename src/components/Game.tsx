@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, generateTerrain, move,
+  BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, generateTerrain, move,
   netRates, newGame, place, upgrade, upgradeCost, canAfford,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
@@ -101,6 +101,16 @@ export default function Game() {
       const b = fresh[0];
       flash(`🔥 Fire at the ${BUILDINGS[b.type].name}!${b.fire!.doused ? " The well is close, so it will be out soon." : " Wells put fires out."}`);
     }
+  }, [state, flash]);
+
+  // Announce the harvest fair when it opens (not one already open in the save on load).
+  const seenFair = useRef<number | null | undefined>(undefined);
+  useEffect(() => {
+    if (!state) return;
+    const id = state.fair?.order?.id ?? null;
+    const before = seenFair.current;
+    seenFair.current = id;
+    if (before !== undefined && id !== null && id !== before) flash("🍂 The harvest fair has come to town! It wants your grain and bread. See the board.", true);
   }, [state, flash]);
 
   // Tell the player when the river rises (not for floods already in the save on load).
@@ -357,6 +367,10 @@ export default function Game() {
             {left === "orders" && (
               <OrdersBoard state={state} now={now} onClose={() => setLeft(null)}
                 onDecline={(i) => apply(declineOrder(state, i, Date.now()))}
+                onFair={() => {
+                  const o = state.fair?.order;
+                  if (o && apply(deliverFair(state, Date.now()))) flash(`The harvest fair! +${fmt(o.coins)} coins, +${o.reputation} reputation, and the town celebrates`, true);
+                }}
                 onDeliver={(i) => {
                   const o = state.orders?.[i]?.order;
                   if (o && apply(fulfilOrder(state, i, Date.now()))) flash(`Delivered: +${fmt(o.coins)} coins, +${o.reputation} reputation`, true);

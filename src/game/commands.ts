@@ -135,6 +135,21 @@ export function fulfilOrder(state: GameState, slot: number, now: number): Result
   return { ok: true, state: next };
 }
 
+/** Deliver the harvest fair: its goods for coins, reputation and a free festival. */
+export function deliverFair(state: GameState, now: number): Result {
+  const s = advance(state, now);
+  const o = s.fair?.order;
+  if (!o) return { ok: false, error: "There is no fair on" };
+  if (!canAfford(s.resources, o.wants)) return { ok: false, error: "Not enough goods for the fair" };
+  const next = structuredClone(s);
+  pay(next, o.wants);
+  next.resources.coins += o.coins;
+  next.reputation = (next.reputation ?? 0) + o.reputation;
+  next.festivalUntil = Math.max(next.festivalUntil ?? 0, now) + FESTIVAL_MS;
+  next.fair = { year: next.fair!.year, delivered: true };
+  return { ok: true, state: next };
+}
+
 /** Turn an order down. The slot gets a new one after the usual wait. */
 export function declineOrder(state: GameState, slot: number, now: number): Result {
   const s = advance(state, now);
