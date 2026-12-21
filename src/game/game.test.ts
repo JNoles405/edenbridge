@@ -1072,7 +1072,7 @@ describe("guided goals", () => {
     expect(r.state.goal).toBe(1);
     expect(r.state.resources.coins).toBe(s1.resources.coins + 100);
     expect(s1.goal).toBeUndefined();
-    expect(currentGoal(r.state)!.title).toBe("Staff a woodcutter");
+    expect(currentGoal(r.state)!.title).toBe("Feed the cottages");
     expect(claimGoal(r.state, T0)).toEqual({ ok: false, error: "Not done yet" });
     const end = { ...s1, goal: GOALS.length };
     expect(currentGoal(end)).toBeUndefined();

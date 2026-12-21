@@ -219,6 +219,9 @@ export function GoalCard({ state, analysis, now, onClaim, onShow }: {
               {goalIndex(state) === 0 && !state.buildings.some((b) => b.type === "house") && (
                 <p className="mt-1 text-xs text-amber-100/90">{STEWARD.icon} <b>{STEWARD.name}:</b> Welcome to {state.name ?? "Edenbridge"}! The land is yours to shape. I&apos;ll walk you through the first season, one task at a time.</p>
               )}
+              {goalIndex(state) === 0 && !state.buildings.some((b) => b.type === "house") && (
+                <p className="mt-1 text-[11px] text-stone-400">Drag to look around · scroll or pinch to zoom · tap a building to see what it needs · <b className="text-sky-200">👉 Show me</b> marks a good spot in gold.</p>
+              )}
               <p className="mt-1 text-xs text-stone-300">{goalIndex(state) < 6 && <span className="text-amber-100/80">{STEWARD.icon} </span>}{g.hint}</p>
               {g.show && !met && (
                 <button onClick={() => onShow(g.show!)} className="mt-1.5 rounded-lg bg-sky-400/20 px-2 py-0.5 text-[11px] text-sky-100 hover:bg-sky-400/30">👉 Show me</button>

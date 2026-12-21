@@ -10,6 +10,7 @@ export * from "./sickness";
 export * from "./floods";
 export * from "./research";
 export * from "./goals";
+export * from "./guide";
 export * from "./visitors";
 export * from "./chronicle";
 export * from "./bridges";

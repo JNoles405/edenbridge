@@ -399,6 +399,9 @@ Game.tsx's `apply` takes a Result, not a function.
 
 - **Balance bot (`src/sim/`).** `bot.ts` plays one hour at a time through the real commands (claims goals, settles strikes, staffs jobs, builds by priority, saves for the next Town Hall). `balance.run.test.ts` is skipped by `npm test` and runs only through `npm run balance` (which sets `BALANCE=1` via `scripts/balance.mjs`, so it works in Windows shells). It writes `docs/balance-runs.md`; `docs/BALANCE.md` holds the hand-written reading of the numbers. The bot lays roads only on grid lines every 4 tiles from `CENTER-1` (where the starter ring sits) and never places buildings on those lines.
 
+
+- **The steward's "Show me" (`game/guide.ts`, `suggestSpot`).** Scores every valid spot with one `analyze`; calling `checkPlacement` per spot would analyse thousands of times. The score favours touching a connected road, then liked terrain nearby, then nearness to the Town Hall. It returns `{x, y, road}`, where `road` is false when the spot still needs a road laid. Game.tsx keeps the suggestion in `suggest` state. The renderer draws it via `FrameInput.suggest` as a pulsing gold diamond with an arrow. The camera moves there through `panTo`, a ref the draw loop reads; changing `camera.current` inside `showFix` trips the React compiler's immutability lint. A tap anywhere inside the mark places the building exactly on it (`ghostAt`). After a placement the mark moves to the next good spot.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -587,6 +590,9 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 - **Balance simulator.** `npm run balance` plays seeds 7 and 42 on normal, plus seed 7 on easy and hard, for 14 days and writes `docs/balance-runs.md`. First findings are in `docs/BALANCE.md`: coins pile up unspent; Town Hall 6 needs about 4,900 wood and 4,900 stone against about 5,500 storage, plus tools; at Town Hall 1 the only food is fish; easy is barely faster than normal after day 1. No game numbers changed yet.
 - **blender-mcp set up (owner's request; no official Blender connector exists).** The add-on `addon.py` (v2.11, from github.com/ahujasid/blender-mcp) is installed and enabled in Blender 4.5 as `blender_mcp`. It was read first: telemetry is off by default, and it listens on localhost only. The MCP server is registered for this project (local scope) as `blender` → `uvx blender-mcp` with `DISABLE_TELEMETRY=true`. To use it: open Blender 4.5, press Connect in the sidebar's MCP tab, and start a new Claude Code session.
 
+
+- **Guided first session.** Goal 2 is now "Feed the cottages" (a fishery). Before, the steward asked for a farm (grain, which cottages can't eat until a bakery at Town Hall 2) and left food to goal 11, so a new town went hungry. The farm hint now says grain is for later. The welcome card lists the controls. "Show me" now marks a good spot in gold, moves the camera to it, and says when the spot still needs a road. Reordering shifts saved goal numbers by one: a town between goals 2 and 11 sees one goal it has already met and can claim it again (one extra small reward; nothing is skipped).
+
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
 - **Clerk without keys makes its own.** In development, @clerk/nextjs "keyless" mode creates temporary keys and an unclaimed app. That is an account nobody asked for, so `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=1` is set in next.config.ts, and the provider, proxy and hooks mount only with real keys. Do not run `npx clerk init` for the same reason.
@@ -703,6 +709,9 @@ Dispatching `pointermove` at the canvas from a script did not show the ghost; a 
 
 - **The balance bot boxes itself in unless roads keep a grid.** Free-form road growth and buildings hugging the roads left no frontage: 95 road tiles and no spot for anything. Fixed with the 4-tile grid, aligned to the starter ring at `CENTER-1` (a grid anchored at `MAP_SIZE/2` misses the ring and never grows). Fisheries need their own path-to-river search (`roadToWater`), or a town at Town Hall 1 starves.
 - **`console.log` from vitest tests doesn't reach the Bash tool's output here.** Write debug output to a file in the scratchpad instead.
+
+
+- **The middle of a 2×2 footprint is a tile corner.** The ghost's origin comes from the tapped tile (`off = floor((size-1)/2)` is 0 for size 2), so tapping the visual middle of a 2×2 mark lands one tile off and reports "Tile occupied". `ghostAt` snaps to the suggestion when the tap falls inside it.
 
 ## 8. How things are verified
 
@@ -991,6 +1000,9 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Not seen: the orange cross on a bad spot; Copy pressed in the inspector; undo of a move, a demolition or a road stroke.
 
 - Balance pass: about 1 minute for 4 towns × 14 days. Seed 42 on normal reaches Town Hall 6 on day 8.8. Seed 7 on normal stops at 5 (no reachable rock for a mine). `npm test`: 182 pass, 1 skipped (the balance run).
+
+
+- Guided session in the dev pane, on a fresh town with the owner's save backed up and restored: "Show me" for a cottage marked a spot beside the Town Hall ring and moved the camera there; tapping the middle built it (600 to 540 coins). The mark then moved on, and a second cottage went there. After claiming, goal 2 read "Feed the cottages". "Show me" moved to the river, marked a bank spot, and said it needs a road; the fishery placed there. `src/sim/guide.test.ts`: the food goal comes second; `suggestSpot` passes `checkPlacement` for six starter types on three seeds; the bot following the steward is hungry at most 2 of its first 24 hours.
 
 ## 9. Outstanding
 

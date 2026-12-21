@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
+  BUILDINGS, CENTER, suggestSpot, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
@@ -107,9 +107,21 @@ export default function Game() {
       return;
     }
     setSelectedId(null); setInfoHidden(false); setMode({ kind: "build", type: f.build });
-    flash(`Tap a green spot to place the ${BUILDINGS[f.build].name.toLowerCase()}`, true);
+    const spot = suggestSpot(state, f.build);
+    setSuggest(spot && { x: spot.x, y: spot.y, size: BUILDINGS[f.build].size, type: f.build });
+    if (spot) {
+      const c = centerOn(spot.x + BUILDINGS[f.build].size / 2, spot.y + BUILDINGS[f.build].size / 2);
+      panTo.current = c;
+    }
+    const name = BUILDINGS[f.build].name.toLowerCase();
+    flash(spot ? (spot.road ? `The gold mark is a good spot for the ${name}: tap it to build` : `The gold mark is a good spot for the ${name}. It needs a road: pick Road and drag one out from the town`) : `Tap a green spot to place the ${name}`, true);
   };
   const [visiting, setVisiting] = useState<string | null>(null);
+  // "Show me": the steward's suggested spot, shown while building that type.
+  // Where the draw loop should move the camera next frame (set by "Show me").
+  const panTo = useRef<{ x: number; y: number } | null>(null);
+  const [suggest, setSuggest] = useState<{ x: number; y: number; size: number; type: BuildingType } | null>(null);
+  const shownSuggest = suggest && mode.kind === "build" && mode.type === suggest.type ? suggest : null;
   useEffect(() => { if (CLOUD) catchInvite(); }, []);
   // Installable and offline-capable in production builds (public/sw.js). Not in dev: it would cache hot-reloaded files.
   useEffect(() => {
@@ -402,7 +414,10 @@ export default function Game() {
     const type = mode.kind === "build" ? mode.type : mode.kind === "move" ? state.buildings.find((b) => b.id === mode.id)?.type : undefined;
     if (!type) return null;
     const off = Math.floor((BUILDINGS[type].size - 1) / 2);
-    const x = hover.x - off, y = hover.y - off;
+    let x = hover.x - off, y = hover.y - off;
+    // A tap anywhere on the steward's gold mark builds exactly there (its middle is a tile corner).
+    const g = shownSuggest;
+    if (g && mode.kind === "build" && hover.x >= g.x && hover.x < g.x + g.size && hover.y >= g.y && hover.y < g.y + g.size) { x = g.x; y = g.y; }
     let valid: boolean;
     if (mode.kind === "move") {
       const without = { ...state, buildings: state.buildings.filter((b) => b.id !== mode.id) };
@@ -411,14 +426,14 @@ export default function Game() {
       valid = checkPlacement(state, type, x, y) === null && canAfford(state.resources, upgradeCost(type, 1));
     }
     return { type, x, y, valid };
-  }, [state, mode]);
+  }, [state, mode, shownSuggest]);
   const ghost = useMemo(() => ghostAt(hover), [ghostAt, hover]);
 
   // Render loop reads the latest values through a ref.
   const landPrice = state && mode.kind === "land" ? Object.entries(landCost(state)).map(([r, v]) => `${RESOURCE_META[r as Resource].icon} ${fmt(v as number)}`).join("  ") : null;
-  const frame = useRef({ state, analysis, terrain, ghost, hover, selectedId, movingId: null as number | null, landMode: null as { price: string } | null, exploreMode: false, prefs });
+  const frame = useRef({ state, analysis, terrain, ghost, hover, selectedId, movingId: null as number | null, landMode: null as { price: string } | null, exploreMode: false, prefs, suggest: null as { x: number; y: number; size: number } | null });
   useEffect(() => {
-    frame.current = { state, analysis, terrain, ghost, hover: photo ? null : hover, selectedId: photo ? null : selectedId, movingId: mode.kind === "move" ? mode.id : null, landMode: landPrice ? { price: landPrice } : null, exploreMode: mode.kind === "explore", prefs };
+    frame.current = { state, analysis, terrain, ghost, hover: photo ? null : hover, selectedId: photo ? null : selectedId, movingId: mode.kind === "move" ? mode.id : null, landMode: landPrice ? { price: landPrice } : null, exploreMode: mode.kind === "explore", prefs, suggest: shownSuggest };
   });
 
   useEffect(() => {
@@ -435,10 +450,11 @@ export default function Game() {
     window.addEventListener("resize", resize);
     const loop = () => {
       const f = frame.current;
+      if (panTo.current) { camera.current.x = panTo.current.x; camera.current.y = panTo.current.y; panTo.current = null; }
       if (f.state && f.analysis && f.terrain) {
         drawFrame(ctx, {
           state: f.state, analysis: f.analysis, terrain: f.terrain, now: Date.now(), camera: camera.current,
-          hover: f.hover, ghost: f.ghost, selectedId: f.selectedId, movingId: f.movingId, landMode: f.landMode, exploreMode: f.exploreMode, weatherFx: f.prefs.weatherFx, colourBlind: f.prefs.colourBlind, villagers: f.prefs.villagers,
+          hover: f.hover, ghost: f.ghost, selectedId: f.selectedId, movingId: f.movingId, landMode: f.landMode, exploreMode: f.exploreMode, suggest: f.suggest, weatherFx: f.prefs.weatherFx, colourBlind: f.prefs.colourBlind, villagers: f.prefs.villagers,
         });
       }
       raf = requestAnimationFrame(loop);
@@ -578,7 +594,15 @@ export default function Game() {
     const ghost = ghostAt(t);
     if (mode.kind === "build" && ghost) {
       // Build mode stays on after placing, so repeats are one click each.
-      if (apply(place(state, mode.type, ghost.x, ghost.y, Date.now()))) setUndo({ before: state, label: BUILDINGS[mode.type].name, at: Date.now() });
+      const r = place(state, mode.type, ghost.x, ghost.y, Date.now());
+      if (apply(r)) {
+        setUndo({ before: state, label: BUILDINGS[mode.type].name, at: Date.now() });
+        // The gold mark moves on to the next good spot, if the steward was showing one.
+        if (shownSuggest && r.ok) {
+          const next = suggestSpot(r.state, mode.type);
+          setSuggest(next && { x: next.x, y: next.y, size: BUILDINGS[mode.type].size, type: mode.type });
+        }
+      }
       return;
     }
     if (mode.kind === "move" && ghost) {

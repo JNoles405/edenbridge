@@ -45,6 +45,8 @@ export interface FrameInput {
   /** Blue/orange in place of green/red, and a cross on bad spots. */
   colourBlind?: boolean;
   villagers?: boolean;
+  /** The steward's suggested spot for "Show me" (guide.ts), drawn as a pulsing outline. */
+  suggest?: { x: number; y: number; size: number } | null;
 }
 
 export function screenToTile(cam: Camera, w: number, h: number, sx: number, sy: number) {
@@ -386,6 +388,32 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   objs.sort((a, b) => a.depth - b.depth);
   for (const o of objs) o.draw();
 
+  // The steward's suggested spot: a pulsing gold diamond round the footprint, with an arrow above.
+  if (f.suggest) {
+    const { x, y, size } = f.suggest, pulse = 0.55 + 0.45 * Math.sin(t / 220);
+    const c = [P(x, y), P(x + size, y), P(x + size, y + size), P(x, y + size)];
+    ctx.save();
+    ctx.strokeStyle = `rgba(252, 211, 77, ${pulse})`;
+    ctx.fillStyle = `rgba(252, 211, 77, ${0.12 * pulse})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    c.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    const [ax, ay] = P(x + size / 2, y + size / 2), bob = Math.sin(t / 300) * 4;
+    ctx.fillStyle = "#fcd34d";
+    ctx.strokeStyle = "rgba(0,0,0,0.5)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(ax, ay - 18 + bob);
+    ctx.lineTo(ax - 9, ay - 34 + bob);
+    ctx.lineTo(ax + 9, ay - 34 + bob);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
   // Fireworks while a festival runs (life.ts).
   if ((f.state.festivalUntil ?? 0) > f.now) drawFireworks(ctx, f.state, t, day.sun);
   drawParticles(ctx, dt);

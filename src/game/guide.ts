@@ -1,0 +1,45 @@
+// The steward's "Show me": a good spot for a building the guide asks for.
+// Scores every valid spot once, from one analysis (checkPlacement per spot would
+// re-analyse thousands of times): touching a connected road, the terrain the
+// building likes nearby, and close to the Town Hall. Pure: reads the state only.
+
+import { BUILDINGS, MAP_SIZE, type BuildingType } from "./config";
+import { riverside } from "./floods";
+import { landOf, plotOf } from "./land";
+import { analyze, type GameState } from "./sim";
+import { terrainAt, terrainOf } from "./terrain";
+
+export interface Suggestion { x: number; y: number; /** False when the spot has no road yet: the player must lay one. */ road: boolean }
+
+export function suggestSpot(s: GameState, type: BuildingType): Suggestion | null {
+  const def = BUILDINGS[type];
+  const terrain = terrainOf(s), a = analyze(s, terrain), n = def.size;
+  if (a.townhallLevel < def.unlockAt || type === "road") return null;
+  if (def.limit && s.buildings.filter((b) => b.type === type).length >= def.limit) return null;
+  const own = new Set(landOf(s));
+  const road = new Uint8Array(MAP_SIZE * MAP_SIZE);
+  for (const b of s.buildings) if (b.type === "road" && b.level > 0 && a.reports.get(b.id)?.connected !== false) road[b.y * MAP_SIZE + b.x] = 1;
+  const hall = s.buildings.find((b) => b.type === "townhall")!;
+  let best: (Suggestion & { score: number }) | null = null;
+  for (let y = 0; y + n <= MAP_SIZE; y++) for (let x = 0; x + n <= MAP_SIZE; x++) {
+    let ok = true;
+    for (let dy = 0; dy < n && ok; dy++) for (let dx = 0; dx < n && ok; dx++) {
+      const tx = x + dx, ty = y + dy;
+      if (terrainAt(terrain, tx, ty) !== "grass" || !own.has(plotOf(tx, ty)) || a.occupancy[ty * MAP_SIZE + tx]) ok = false;
+    }
+    if (!ok) continue;
+    if (def.onWater && !riverside(s, { id: 0, type, level: 1, x, y })) continue;
+    let touches = false;
+    for (let i = 0; i < n && !touches; i++) {
+      const edge = [[x + i, y - 1], [x + i, y + n], [x - 1, y + i], [x + n, y + i]];
+      touches = edge.some(([ex, ey]) => ex >= 0 && ey >= 0 && ex < MAP_SIZE && ey < MAP_SIZE && road[ey * MAP_SIZE + ex] === 1);
+    }
+    let liked = 0;
+    if (def.likes) for (let yy = y - 2; yy < y + n + 2; yy++) for (let xx = x - 2; xx < x + n + 2; xx++) if (terrainAt(terrain, xx, yy) === def.likes) liked++;
+    const dist = Math.abs(x + n / 2 - (hall.x + 1.5)) + Math.abs(y + n / 2 - (hall.y + 1.5));
+    // A road matters most for anything that needs one; then liked terrain; then nearness.
+    const score = (def.needsRoad && touches ? 100 : touches ? 10 : 0) + Math.min(12, liked) * 3 - dist;
+    if (!best || score > best.score) best = { x, y, road: touches || !def.needsRoad, score };
+  }
+  return best && { x: best.x, y: best.y, road: best.road };
+}
