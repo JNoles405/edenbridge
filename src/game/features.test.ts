@@ -1063,3 +1063,32 @@ describe("midwinter tree", () => {
     expect(checkPlacement(winter, "midwinter", CENTER + 4, CENTER + 4)).toBeNull();
   });
 });
+
+describe("world events", () => {
+  it("come from the date alone, change every two days, and none before they began", async () => {
+    const { worldEventAt, nextWorldEventChange, WORLD_EPOCH, WORLD_EVENT_MS } = await import("./index");
+    expect(worldEventAt(T0)).toBeNull();
+    expect(nextWorldEventChange(T0)).toBe(WORLD_EPOCH);
+    const seen = new Set<string>();
+    for (let k = 0; k < 40; k++) {
+      const t = WORLD_EPOCH + k * WORLD_EVENT_MS + 5;
+      const e = worldEventAt(t);
+      expect(worldEventAt(t + WORLD_EVENT_MS - 10)).toEqual(e);
+      if (e) { expect(e.endsAt).toBe(WORLD_EPOCH + (k + 1) * WORLD_EVENT_MS); seen.add(e.id); } else seen.add("quiet");
+      expect(nextWorldEventChange(t)).toBe(WORLD_EPOCH + (k + 1) * WORLD_EVENT_MS);
+    }
+    expect(seen.size).toBeGreaterThan(3);
+  });
+
+  it("raise the output of the trades they name", async () => {
+    const { worldEventAt, worldOutputMult, worldMood, WORLD_EVENTS, WORLD_EPOCH, WORLD_EVENT_MS } = await import("./index");
+    for (let k = 0; k < 40; k++) {
+      const t = WORLD_EPOCH + k * WORLD_EVENT_MS + 5, e = worldEventAt(t);
+      if (!e) continue;
+      const d = WORLD_EVENTS[e.id];
+      if (d.types) expect(worldOutputMult(d.types[0], t)).toBe(d.mult);
+      expect(worldOutputMult("house", t)).toBe(1);
+      expect(worldMood(t)).toBe(d.mood ?? 0);
+    }
+  });
+});

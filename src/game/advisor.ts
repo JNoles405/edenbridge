@@ -5,6 +5,7 @@ import { BUILDINGS, type BuildingType } from "./config";
 import type { GoalShow } from "./goals";
 import { contentmentOf } from "./mood";
 import { DISASTERS, omenAt, preparedness } from "./omens";
+import { WORLD_EVENTS, worldEventAt } from "./worldevents";
 import type { Analysis, GameState, netRates } from "./sim";
 
 export type AdviceFix = GoalShow | { id: number };
@@ -43,6 +44,10 @@ export function advise(s: GameState, a: Analysis, rates: ReturnType<typeof netRa
       ? { level: 1, icon: d.icon, text: `${d.name}, but the town was ready: little harm done.` }
       : { level: 3, icon: d.icon, text: `${d.struck} ${d.prepare} (${p.have} of ${p.need}.)`, fix: { build: d.fix }, fixLabel: label });
   }
+
+  // What the whole realm is living through.
+  const world = worldEventAt(s.time);
+  if (world) out.push({ level: 1, icon: WORLD_EVENTS[world.id].icon, text: `${WORLD_EVENTS[world.id].name}: ${WORLD_EVENTS[world.id].text} (for ${hm((world.endsAt - s.time) / 3_600_000)} more)` });
 
   // Food: bread and fish together.
   const food = s.resources.bread + s.resources.fish, foodRate = rates.bread + rates.fish;

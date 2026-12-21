@@ -313,6 +313,11 @@ Game.tsx's `apply` takes a Result, not a function.
 - Photo mode (menu → 📷): `photo` state in Game.tsx hides the whole overlay and clears hover and selection from the render frame. A slider sets `window.edenPhase` (the daylight.ts testing hook, now also a feature: deleted on exit or "Real time"). "Save picture" downloads `canvas.toDataURL("image/png")` (the canvas is not tainted: all sprites are same-origin). The coin bubbles over buildings are drawn on the canvas, so they stay in the picture.
 - buildings.ts `frontage`: sprite buildings with maxLevel > 1 get lantern posts either side of the front from level 5 (lit, with night lights) and flower boxes from level 8, on top of `levelLook`'s scale and pennants.
 
+### World events
+
+- game/worldevents.ts: every `WORLD_EVENT_MS` (48 h) from `WORLD_EPOCH` (2026-12-01; none before, which keeps the tests' January calendar calm), `roll(k, 91) < 0.3` is a quiet spell, otherwise `roll(k, 92)` picks one of 5 events. No seed: every town lives through the same one, with no server. Effects: `worldOutputMult` in `outputMult` (bumper: farm and hop garden ×1.25; iron rush: mine and smithy ×1.2; shoals: fishery ×1.3; timber: woodcutter and sawmill ×1.15), and `worldMood` as a mood factor (wedding +6). `nextWorldEventChange` splits `advance()` spans.
+- Shown as an icon on the season chip (details in its tooltip), a line in the Contentment panel, and a level-1 advisor note.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -473,6 +478,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 ### Weekly challenges and the midwinter tree
 
 ### Photo mode; lanterns and flower boxes as buildings level up
+
+### World events (shared by every town, from the date)
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -786,6 +793,12 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Browser, on the owner's save: photo mode hid the interface (only Real time, Save picture and Done remained), the slider set `edenPhase` to 0.8, and `toDataURL` gave a 2.46 MB PNG; Done cleared the phase. Save picture itself was not clicked (it would download a file). On a protected copy with cottages at levels 5 and 8 at dusk: lit lantern posts on each, and flower boxes on the level-8 ones. Save restored.
 - 165 tests; no new unit tests (rendering and UI only).
 
+### World events, verified
+
+- 2 tests: none before the epoch; the same event across each 48 h window, ending on the boundary; at least 4 kinds over 40 windows; outputs and mood as named. 167 in total.
+- Browser: today (21 Dec) and the next window are quiet, so nothing shows; correct. With storage writes blocked and `Date.now` moved 4 days ahead, the season chip showed 🌾 with "Across the realm: A bumper year…" in its tooltip. After a reload, the owner's save was unchanged: real timestamp, 36 buildings, no strikes.
+- First found: the open advisor lists only 6 items, so a level-1 world event was usually hidden. Hence the chip icon.
+
 ## 9. Outstanding
 
 - **Owner, for cloud saves (option A chosen 2026-12-21):** steps 1 to 3 of docs/SERVER_SETUP.md (create the Neon database through Vercel on the Free plan and run db/schema.sql; create the Clerk app; put the keys in Vercel's environment variables), then redeploy (the public key is baked in at build time). The packages are installed and the code is wired. Also still open: confirm the Vercel plan (Hobby is non-commercial only) and whether the game will ever be commercial. Nothing in Neon or Clerk has been created.
@@ -812,6 +825,10 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Social features need the owner's server setup (docs/SERVER_SETUP.md steps 1–3) plus running db/social.sql in Neon, then a real two-account test.
 
 - Re-run `db/social.sql` when setting up Neon (it now has the gifts table and guild levels), then check the Ranks tab, gifts and the guild project in the Neighbours panel with two accounts.
+
+### Guild halls, rivalries and visible player caravans: need accounts
+
+Planned with world events, but they need other players' towns, which means the server (docs/SERVER_SETUP.md steps 1–3, then db/schema.sql and db/social.sql). Not started: a guild hall building that unlocks guild projects at home, rivalries (two towns comparing a weekly score), and caravans between player towns drawn on the world map.
 
 ## 10. Code conventions
 

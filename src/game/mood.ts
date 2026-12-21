@@ -1,5 +1,6 @@
 import { wonderMood } from "./wonders";
 import { disasterMult } from "./omens";
+import { WORLD_EVENTS, worldEventAt, worldMood, worldOutputMult } from "./worldevents";
 import { weatherMult } from "./weather";
 import { rushMood } from "./pace";
 import { pathMood } from "./paths";
@@ -43,7 +44,7 @@ export function outputMult(s: GameState, b: Building, t = s.time) {
   const silt = b.silt !== undefined && t < b.silt ? SILT_MULT : 1;
   const wolves = b.type === "woodcutter" && wolvesAbout(s, t) ? WOLF_MULT : 1;
   const shift = b.nightShift ? NIGHT_SHIFT_MULT : 1;
-  return workMult(contentmentOf(s)) * techOutput(s, b.type, seasonAt(s, t).index) * silt * wolves * shift * skillMult(s, b.type) * weatherMult(s, b.type, t) * modifierMult(s, b.type, t) * legacyMult(s) * folkMult(s, b.type) * disasterMult(s, b.type, t);
+  return workMult(contentmentOf(s)) * techOutput(s, b.type, seasonAt(s, t).index) * silt * wolves * shift * skillMult(s, b.type) * weatherMult(s, b.type, t) * modifierMult(s, b.type, t) * legacyMult(s) * folkMult(s, b.type) * disasterMult(s, b.type, t) * worldOutputMult(b.type, t);
 }
 
 /**
@@ -59,6 +60,7 @@ export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, w
   if (wonderMood(s)) out.push({ label: "Hanging Gardens", value: wonderMood(s) });
   if (pathMood(s)) out.push({ label: "Path of Faith", value: pathMood(s) });
   if (folkMood(s)) out.push({ label: "Sister Ada's blessing", value: folkMood(s) });
+  if (worldMood(t)) out.push({ label: WORLD_EVENTS[worldEventAt(t)!.id].name, value: worldMood(t) });
   let homes = 0, harmonySum = 0, unshaded = 0, smoky = 0, breadNeeded = false;
   for (const b of s.buildings) {
     const r = a.reports.get(b.id);

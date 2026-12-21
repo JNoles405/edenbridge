@@ -19,6 +19,7 @@ export * from "./daily";
 export * from "./raids";
 export * from "./omens";
 export * from "./weekly";
+export * from "./worldevents";
 export * from "./caravans";
 export * from "./wonders";
 export * from "./land";

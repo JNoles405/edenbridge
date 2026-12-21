@@ -30,6 +30,7 @@ import { resolveQuests, type QuestSlot } from "./quests";
 import { nextDilemmaTick, resolveDilemmas, type Dilemma, type Modifier } from "./dilemmas";
 import { nextWeatherChange } from "./weather";
 import { nextOmenChange } from "./omens";
+import { nextWorldEventChange } from "./worldevents";
 import { rollWeek, type Weekly } from "./weekly";
 import { MARKETS, resolveCaravans, type Caravan, type CaravanResult } from "./caravans";
 import { RAID_WARN_MS, nextRaidTick, resolveRaids, type Raid, type RaidResult } from "./raids";
@@ -494,7 +495,7 @@ export function advance(state: GameState, now: number): GameState {
     for (const b of s.buildings) if (b.flood && b.flood.endsAt > t) nextEvent = Math.min(nextEvent, b.flood.endsAt);
     for (const b of s.buildings) if (b.construction && b.construction.endsAt > t) nextEvent = Math.min(nextEvent, b.construction.endsAt);
     // A disaster striking or ending changes output.
-    nextEvent = Math.min(nextEvent, nextOmenChange(s, t));
+    nextEvent = Math.min(nextEvent, nextOmenChange(s, t), nextWorldEventChange(t));
     // Visitors may arrive every half hour; wolves change output while they stay.
     nextEvent = Math.min(nextEvent, nextVisitTick(s, t));
     if (s.visitor && s.visitor.leavesAt > t) nextEvent = Math.min(nextEvent, s.visitor.leavesAt);
