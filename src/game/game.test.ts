@@ -7,6 +7,7 @@ import {
   startResearch, cancelResearch, TECHS, hasTech, firewoodNeed, careCapacity,
   seasonOutput, checkPlacement, terrainAt, riverside, leveeHolds, SILT_MULT, FLOOD_MS, outputMult, type BuildingType,
   CENTER, CONTENTMENT_START, SEASON_MS, seasonAt, upgradeBlocker, wellCovers, type Building, festivalCost, holdFestival, moodFactors, moodTarget, settleStrike, workMult, type GameState,
+  weatherMult,
 } from "./index";
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -436,13 +437,14 @@ describe("seasons", () => {
 
   it("farms follow the seasons and woodcutters gain in autumn", () => {
     const s = town();
-    const grain = (t: number) => netRates(at(s, t)).grain;
+    // Measured with the weather taken out (it changes every two hours, like a test season).
+    const grain = (t: number) => netRates(at(s, t)).grain / weatherMult(s, "farm", t);
     const spring = grain(T0 + 10 * 60_000);
     expect(spring).toBeGreaterThan(0);
     expect(grain(T0 + 3 * HOUR) / spring).toBeCloseTo(1.4 / 1.2);
     expect(grain(T0 + 5 * HOUR) / spring).toBeCloseTo(1 / 1.2);
     expect(grain(T0 + 7 * HOUR)).toBe(0);
-    const wood = (t: number) => netRates(at(s, t)).wood;
+    const wood = (t: number) => netRates(at(s, t)).wood / weatherMult(s, "woodcutter", t);
     expect(wood(T0 + 5 * HOUR) / wood(T0 + 10 * 60_000)).toBeCloseTo(1.2);
   });
 
@@ -924,7 +926,7 @@ describe("fishery and fish", () => {
     if (!town) throw new Error("no map with a working riverbank spot");
     const catchOver = (from: number) => {
       const st = advance({ ...town, time: from, resources: { ...town.resources, fish: 0 } }, from + HOUR);
-      return st.resources.fish;
+      return st.resources.fish / weatherMult(town!, "fishery", from);
     };
     // (Spring is measured by its rate: on the riverbank, a spring flood can stop the catch for a while.)
     const summer = catchOver(T0 + 2 * HOUR + 10 * 60_000), autumn = catchOver(T0 + 4 * HOUR + 10 * 60_000), winter = catchOver(T0 + 6 * HOUR + 10 * 60_000);

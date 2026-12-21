@@ -4,12 +4,13 @@
 // grade -> night tint + lights -> fireflies -> cloud bodies -> birds -> output
 // popups -> falling snow/leaves/petals -> vignette -> intro reveal.
 
-import { PLOT, PLOTS, buyablePlots, landOf, plotXY, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap } from "@/game";
+import { weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
 import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
 import { drawBuilding, drawLamp, drawRoad, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
 import { daylight, multiplyColor } from "./daylight";
 import { loadFx } from "./fx";
+import { drawWeather } from "./weather";
 import { drawSeasonFall, drawSeasonGround, seasonGrade, setScene } from "./seasonArt";
 import { P, TH, TW, hash, poly, tileDiamond, type Ctx } from "./draw";
 import {
@@ -401,6 +402,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   drawPopups(ctx, dt, z);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   drawSeasonFall(ctx, w, h, dt, t);
+  drawWeather(ctx, w, h, dt, t, weatherAt(f.state, f.now).kind, f.state.lightning?.at, f.now);
 
   // Vignette.
   ctx.setTransform(1, 0, 0, 1, 0, 0);

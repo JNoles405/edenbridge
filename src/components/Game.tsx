@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, generateTerrain, move,
-  netRates, newGame, seasonAt, setShift, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
+  netRates, newGame, seasonAt, setShift, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
@@ -114,7 +114,7 @@ export default function Game() {
       season: seasonAt(state, t).season,
       sun: daylight(t).sun,
       fires: state.buildings.filter((b) => b.fire).length,
-      rain: 0,
+      rain: { rain: 0.6, storm: 1, snow: 0, clear: 0, cloudy: 0 }[weatherAt(state, t).kind],
       woodcutters: state.buildings.filter((b) => b.type === "woodcutter" && (analysis.reports.get(b.id)?.staffed ?? 0) > 0).length,
       sites: state.buildings.filter((b) => b.construction && b.type !== "road").length,
     });
@@ -187,6 +187,18 @@ export default function Game() {
     const c = state.lastCaravan, m = MARKETS.find((x) => x.id === c.market);
     sound.play(c.robbed ? "thunder" : "fanfare");
     flash(c.robbed ? `🗡️ Robbers waylaid the caravan from ${m?.name}: only ${c.coins.toLocaleString("en")} coins came home` : `🐪 The caravan is home from ${m?.name} with ${c.coins.toLocaleString("en")} coins`, !c.robbed);
+  }, [state, flash]);
+
+  // Say when lightning strikes (not for a strike already in the save on load).
+  const seenBolt = useRef<number | null | undefined>(undefined);
+  useEffect(() => {
+    if (!state) return;
+    const at = state.lightning?.at ?? null, before = seenBolt.current;
+    seenBolt.current = at;
+    if (before === undefined || at === before || !state.lightning) return;
+    const b = state.buildings.find((x) => x.id === state.lightning!.id);
+    sound.play("thunder");
+    flash(`⚡ Lightning struck the ${b ? BUILDINGS[b.type].name.toLowerCase() : "town"}!`, false);
   }, [state, flash]);
 
   // Say when a fire breaks out (not for fires already burning when the page loads).

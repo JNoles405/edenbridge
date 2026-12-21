@@ -5,6 +5,7 @@ import { seasonAt, seasonEpoch } from "./seasons";
 // Types only: sim imports this module, so a runtime import back would be circular.
 import type { Building, GameState } from "./sim";
 import { wellBonus } from "./research";
+import { lightningTarget, rainy } from "./weather";
 
 export interface Fire {
   since: number;
@@ -87,13 +88,19 @@ export function resolveFires(s: GameState, t: number): Building[] {
     }
     delete b.fire;
   }
+  // A storm's lightning may strike as it begins.
+  const struck = lightningTarget(s, t, s.buildings.filter(flammable));
+  if (struck) {
+    ignite(s, struck as Building, t);
+    s.lightning = { id: struck.id, at: t };
+  }
   const since = t - seasonEpoch(s);
   if (since % FIRE_TICK_MS !== 0) return damaged;
   const slot = since / FIRE_TICK_MS;
   const sources = s.buildings.filter((b) => b.fire && !b.fire.doused);
   for (const src of sources)
     for (const n of neighbours(s, src)) if (flammable(n) && roll(s.seed, n.id, slot, src.id) < FIRE_SPREAD) ignite(s, n, t);
-  if (seasonAt(s, t).season === "summer") {
+  if (seasonAt(s, t).season === "summer" && !rainy(s, t)) {
     for (const b of s.buildings) if (flammable(b) && roll(s.seed, b.id, slot, 0) < fireChance(s, b)) ignite(s, b, t);
   }
   return damaged;

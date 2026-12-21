@@ -132,6 +132,12 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 - UI: mode `{ kind: "land" }` from the menu's "🗺️ Buy land"; a tap buys the plot under it. The renderer shades unowned plots, outlines buyable ones in gold, and draws price tags after the object layer (so trees do not cover them) at `12 / min(1, zoom)` px so they stay readable zoomed out.
 - Achievement `landlord` (22 plots owned, i.e. 6 bought).
 
+### Weather (src/game/weather.ts, src/render/weather.ts)
+
+- `weatherAt(s, t)`: slot = `WEATHER_MS` (2 h) from the season epoch, `roll(seed, slot, 67)` against a per-season table (winter has snow, never storms; summer never snow). With 2-hour seasons a weather slot lines up with a season, so each season has one weather.
+- Effects: `weatherMult` inside `outputMult` (rain ×1.15 for `RAIN_CROPS`, storm ×0.75 for `OUTDOOR`); `rainy` stops new summer fires in `resolveFires`; `lightningTarget` (only at the storm's `startsAt`, chance 0.4, salts 71/73) ignites one flammable building in `resolveFires` and records `s.lightning` for the toast. `advance()` splits time at `nextWeatherChange`.
+- Render: `drawWeather` after `drawSeasonFall`, in screen space: grey overlay, slanted streaks, random flashes in storms plus one when `lightning.at` is under 400 ms old. Sound: `rain` in the scene is 0.6 for rain, 1 for storms (the audio already plays thunder above 0.8). The season chip shows the weather icon and its effect in the tooltip; the season card in the mood panel says it in words.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -215,6 +221,10 @@ Added as long-term coin and goods sinks with permanent rewards, one of each so t
 
 Adds a reason to spend stone and planks late, and a choice of direction (towards rock, forest or the river).
 
+### Weather and storms
+
+Replaced the `rain: 0` placeholder with real weather. Effects are small and short so they colour a session rather than dominate it; lightning gives wells a second reason to exist outside summer.
+
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
 - **Clerk without keys makes its own.** In development, @clerk/nextjs "keyless" mode creates temporary keys and an unclaimed app. That is an account nobody asked for, so `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=1` is set in next.config.ts, and the provider, proxy and hooks mount only with real keys. Do not run `npx clerk init` for the same reason.
@@ -271,6 +281,10 @@ Adds a reason to spend stone and planks late, and a choice of direction (towards
 
 The world transform scales everything, so a 12 px label is unreadable zoomed out. Scale the font by `1 / min(1, camera.zoom)`. And anything drawn in the ground pass is covered by trees and buildings later: draw labels after `objs` are drawn.
 
+### Season tests and weather
+
+Output now depends on the weather, so tests that compare rates between seasons must divide by `weatherMult(s, type, t)` (done in the seasons and fishery tests). To look at a given weather in the browser, shift a save copy's `seasonEpoch` by whole years (8 h) so the season stays the same and the slot changes; find the offset with a throwaway vitest that throws its result (console.log from vitest was not shown through the grep).
+
 ## 8. How things are verified
 
 - Server groundwork (2026-12-21). Tests: real saves accepted; bad JSON, an unknown version, a save an hour in the future, negative coins, an unknown building type and an oversized save refused; versions 1 then 2, a stale version-1 save refused with the current version returned, a second first-upload refused, accounts kept apart; the Postgres store issues an insert-if-absent for a first save, an update guarded by `version = expected` after, and reads the row on a conflict; a command over the network gives exactly the browser's result; unknown commands, `toString`, `__proto__`, fractional, missing and huge arguments refused without throwing; every building type passes the argument check; the five sign-in cases. On the dev server: GET and PUT /api/city both answer 503 "Cloud saves are not set up yet". **Not tested**: the SQL against a real Neon database.
@@ -325,6 +339,12 @@ The world transform scales everything, so a 12 px label is unreadable zoomed out
 - 2 tests (start land, refusal outside, buying, price rising, adjacency, old-save derivation, the Town Hall cap); 115 in total.
 - Browser, on a copy of the save: land mode shades the outer ring and shows 16 gold plots tagged 600 / 150 / 80; tapping one paid 150 stone and 80 planks and showed the toast. Save restored (36 buildings, no `land` key).
 - Not seen: a red ghost when placing outside the land (covered by the placement test).
+
+### Weather, verified
+
+- 2 tests (slots and season tables over 2000 slots, rain and storm multipliers, a lightning fire and `lightning.at`, no strike mid-storm); 117 in total.
+- Browser, on a save copy shifted into a summer storm: grey sky and rain drawn, the chip tooltip read "Weather: Storm (Outdoor work 25% slower; lightning may strike), 1h 31m more". Save restored (epoch unchanged).
+- Not seen: a real lightning strike's flash and toast, the rain sound, snow weather.
 
 ## 9. Outstanding
 

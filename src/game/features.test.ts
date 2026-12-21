@@ -430,3 +430,47 @@ describe("land", () => {
     expect(buyLand(t, buyablePlots(t)[0], T0)).toEqual({ ok: false, error: "Raise the Town Hall to buy more land (3 plots per level)" });
   });
 });
+
+describe("weather", () => {
+  it("changes every two hours by the seed, with no storms in winter and no snow in summer", async () => {
+    const { weatherAt, WEATHER_MS, seasonAt } = await import("./index");
+    const s = town([]);
+    const seen: Record<string, Set<string>> = {};
+    for (let i = 0; i < 2000; i++) {
+      const t = s.seasonEpoch! + i * WEATHER_MS + 1;
+      const w = weatherAt(s, t);
+      expect(weatherAt(s, w.endsAt - 1).kind).toBe(w.kind);
+      (seen[seasonAt(s, w.startsAt).season] ??= new Set()).add(w.kind);
+    }
+    expect(seen.winter.has("storm")).toBe(false);
+    expect(seen.summer.has("snow")).toBe(false);
+    expect([...seen.spring].sort()).toEqual(["clear", "cloudy", "rain", "storm"]);
+  });
+
+  it("rain waters the fields, storms slow outdoor work, and lightning sets a fire as a storm begins", async () => {
+    const { weatherAt, weatherMult, lightningTarget, resolveFires, WEATHER_MS, RAIN_MULT, STORM_MULT } = await import("./index");
+    const s = town([{ type: "house", level: 2, x: CENTER + 4, y: CENTER }]);
+    const find = (k: string) => {
+      for (let i = 0; i < 5000; i++) { const t = s.seasonEpoch! + i * WEATHER_MS; if (weatherAt(s, t).kind === k) return t; }
+      throw new Error("no " + k);
+    };
+    const rain = find("rain");
+    expect(weatherMult(s, "farm", rain)).toBe(RAIN_MULT);
+    expect(weatherMult(s, "bakery", rain)).toBe(1);
+    const storm = find("storm");
+    expect(weatherMult(s, "quarry", storm)).toBe(STORM_MULT);
+    // Find a storm whose lightning strikes, and check a fire starts there.
+    let strike = -1;
+    for (let i = 0; i < 5000 && strike < 0; i++) {
+      const t = s.seasonEpoch! + i * WEATHER_MS;
+      if (lightningTarget(s, t, s.buildings.filter((b) => b.type === "house"))) strike = t;
+    }
+    expect(strike).toBeGreaterThan(0);
+    const s2 = structuredClone(s);
+    resolveFires(s2, strike);
+    expect(s2.buildings.some((b) => b.fire)).toBe(true);
+    expect(s2.lightning?.at).toBe(strike);
+    // Not mid-storm: only as it begins.
+    expect(lightningTarget(s, strike + 60_000, s.buildings)).toBeNull();
+  });
+});

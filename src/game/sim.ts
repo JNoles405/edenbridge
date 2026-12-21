@@ -18,6 +18,7 @@ import { resolveHonours } from "./achievements";
 import { TRADES, resolveSchool, type School } from "./school";
 import type { Daily } from "./daily";
 import { wonderTaxMult } from "./wonders";
+import { nextWeatherChange } from "./weather";
 import { MARKETS, resolveCaravans, type Caravan, type CaravanResult } from "./caravans";
 import { RAID_WARN_MS, nextRaidTick, resolveRaids, type Raid, type RaidResult } from "./raids";
 
@@ -106,6 +107,8 @@ export interface GameState {
   lastCaravan?: CaravanResult;
   /** A caravan came home safe from the farthest market. */
   farthest?: boolean;
+  /** The last lightning strike (see weather.ts), for the UI. */
+  lightning?: { id: number; at: number };
   /** Plots the town owns (see land.ts). Missing in old saves: landOf() derives it. */
   land?: number[];
   /** The daily gift streak (see daily.ts). */
@@ -429,6 +432,8 @@ export function advance(state: GameState, now: number): GameState {
     // Bandits may be sighted on a raid tick, and fight when they arrive.
     nextEvent = Math.min(nextEvent, nextRaidTick(s, t));
     if (s.raid && s.raid.at > t) nextEvent = Math.min(nextEvent, s.raid.at);
+    // The weather changes output, and a storm may strike as it begins.
+    nextEvent = Math.min(nextEvent, nextWeatherChange(s, t));
     // Caravans pay out when they come home.
     for (const c of s.caravans ?? []) if (c.returns > t) nextEvent = Math.min(nextEvent, c.returns);
     // A finished study changes rates from that moment.

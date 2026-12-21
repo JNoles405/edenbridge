@@ -3,7 +3,7 @@
 import { useState } from "react";
 import {
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildSeconds, canAfford,
-  FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, breadMult, levelScale, seasonAt, seasonFactor, techBoost, hasTech, TECHS,
+  FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoost, hasTech, TECHS,
   STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, festivalCost, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
   titleOf, isWonder, wonderEffect, upgradeBlocker, upgradeCost, BASIC_RESOURCES, LUXURIES, LUX_BASE, LUX_EACH, isHome, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
@@ -617,10 +617,11 @@ export function OrdersBoard({ state, now, onDeliver, onDecline, onFair, onClose 
 function SeasonChip({ state, onClick }: { state: GameState; onClick: () => void }) {
   const season = seasonAt(state, state.time), meta = SEASON_META[season.season];
   const left = (season.endsAt - state.time) / 1000;
+  const wx = weatherAt(state, state.time), wm = WEATHER_META[wx.kind];
   return (
-    <button onClick={onClick} title={`${meta.label}, year ${season.year}: ${meta.blurb} ${fmtTime(left)} left.`}
+    <button onClick={onClick} title={`${meta.label}, year ${season.year}: ${meta.blurb} ${fmtTime(left)} left. Weather: ${wm.name} (${wm.effect}), ${fmtTime((wx.endsAt - state.time) / 1000)} more.`}
       className="rounded-xl bg-white/5 px-2 py-1 text-sm text-stone-200 transition hover:bg-white/10">
-      {meta.icon}<span className="hidden sm:inline"> {meta.label}</span>
+      {meta.icon}{wx.kind !== "clear" && <span aria-label={wm.name}>{wm.icon}</span>}<span className="hidden sm:inline"> {meta.label}</span>
       <span className="ml-1 hidden text-[11px] tabular-nums text-stone-400 md:inline">{fmtTime(left)}</span>
     </button>
   );
@@ -659,6 +660,7 @@ export function MoodPanel({ state, analysis, now, onFestival, onSelect, onClose 
           <span className="text-xs text-stone-400">{SEASON_META[next].icon} {SEASON_META[next].label} in {fmtTime((season.endsAt - now) / 1000)}</span>
         </div>
         <p className="mt-1 text-xs text-stone-400">{SEASON_META[season.season].blurb}</p>
+        {(() => { const wx = weatherAt(state, now), wm = WEATHER_META[wx.kind]; return <p className="mt-1 text-xs text-sky-200">{wm.icon} {wm.name} for {fmtTime((wx.endsAt - now) / 1000)}: {wm.effect.toLowerCase()}.</p>; })()}
       </div>
       <div className="relative mt-3 h-2.5 rounded-full bg-gradient-to-r from-rose-500/70 via-stone-400/40 to-emerald-400/70">
         <div className="absolute top-1/2 h-4 w-1 -translate-y-1/2 rounded bg-white shadow" style={{ left: `calc(${mood}% - 2px)` }} title="Now" />
