@@ -47,6 +47,7 @@ Play the live build at https://edenbridge-xi.vercel.app (deployed from `main`).
 - 🗺️ **Land** (Edenbridge menu, Buy land): the island is split into 6×6 plots. A town starts with the middle 4×4 plots; land outside is shaded. Buy plots one at a time next to land you own; each costs more than the last, and the Town Hall allows 3 plots per level.
 - ⛈️ **Weather**: the sky changes every two hours (shown next to the season). Rain waters the fields (+15% for farms, hop gardens and sheep) and keeps summer fires from starting; storms slow outdoor work by 25% and their lightning may set a building alight as they begin; winter brings snow instead of storms. Rain streaks, a grey sky and lightning flashes are drawn on the map, and the rain and thunder sounds follow the weather.
 - 🏝️ **New-game options** (Edenbridge menu, Start a new city): choose the island (River valley, Wildwood, Highlands or Lakeland) and the difficulty (Gentle, Steady or Harsh: starting goods, and how often fires and bandits come).
+- 🏘️ **Neighbours** (needs sign-in, off until the server is set up): visit other towns, lend a hand (5 a day), guilds (+2% taxes per member, up to 20%), a player market, and invite links that bring a friend a welcome gift and you a settler.
 - Esc or right-click leaves build mode.
 
 ## Credits

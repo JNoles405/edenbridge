@@ -2,7 +2,8 @@
 // See docs/SERVER_PLAN.md (phase 1) and src/server/cities.ts.
 
 import { saveCity, type SaveRequest } from "@/server/cities";
-import { cityStore, currentOwner } from "@/server/setup";
+import { cityStore, currentOwner, socialStore } from "@/server/setup";
+import { updateProfile } from "@/server/social";
 
 const off = () => Response.json({ ok: false, error: "Cloud saves are not set up yet" }, { status: 503 });
 
@@ -26,5 +27,8 @@ export async function PUT(request: Request) {
     return Response.json({ ok: false, error: "Bad request" }, { status: 400 });
   }
   const r = await saveCity(store, owner, body, Date.now());
+  // Keep the public profile (name, title, size) in step; a failure here must not lose the save.
+  const social = socialStore();
+  if (r.ok && social) await updateProfile(social, owner, JSON.parse(body.state), null, Date.now()).catch(() => {});
   return Response.json(r, { status: r.ok ? 200 : "conflict" in r ? 409 : 400 });
 }

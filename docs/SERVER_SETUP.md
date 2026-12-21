@@ -23,7 +23,7 @@ Step 4 is code.
 2. This adds `DATABASE_URL` (and related variables) to the project's
    environment variables. Nothing needs copying by hand for the live site.
 3. In the Neon console that Vercel links to, open the **SQL editor** and run
-   [`db/schema.sql`](../db/schema.sql).
+   [`db/schema.sql`](../db/schema.sql), then [`db/social.sql`](../db/social.sql) (neighbours, guilds, market, invites).
 
 Check afterwards: the plan shows as Free, with no card needed.
 

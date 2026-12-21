@@ -6,6 +6,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { neon } from "@neondatabase/serverless";
 import { sqlStore, type CityStore, type Sql } from "./cities";
+import { sqlSocialStore, type SocialStore } from "./social";
 
 /** Sign-in is set up (both Clerk keys exist). */
 export const signInReady = () => !!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && !!process.env.CLERK_SECRET_KEY;
@@ -24,4 +25,13 @@ export function cityStore(): CityStore | null {
   if (!url || !signInReady()) return null;
   store ??= sqlStore(neon(url) as unknown as Sql);
   return store;
+}
+
+let social: SocialStore | null = null;
+/** The social store (db/social.sql), or null until the database and sign-in are configured. */
+export function socialStore(): SocialStore | null {
+  const url = process.env.DATABASE_URL;
+  if (!url || !signInReady()) return null;
+  social ??= sqlSocialStore(neon(url) as unknown as Sql);
+  return social;
 }

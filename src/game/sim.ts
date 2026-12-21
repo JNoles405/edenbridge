@@ -19,6 +19,7 @@ import { resolveHonours } from "./achievements";
 import { TRADES, resolveSchool, type School } from "./school";
 import type { Daily } from "./daily";
 import { wonderTaxMult } from "./wonders";
+import { guildTaxMult, type GuildInfo } from "./social";
 import { nextWeatherChange } from "./weather";
 import { MARKETS, resolveCaravans, type Caravan, type CaravanResult } from "./caravans";
 import { RAID_WARN_MS, nextRaidTick, resolveRaids, type Raid, type RaidResult } from "./raids";
@@ -108,6 +109,8 @@ export interface GameState {
   lastCaravan?: CaravanResult;
   /** A caravan came home safe from the farthest market. */
   farthest?: boolean;
+  /** The player's guild, as last told by the server (see social.ts). */
+  guild?: GuildInfo;
   /** The last lightning strike (see weather.ts), for the UI. */
   lightning?: { id: number; at: number };
   /** The island the town was founded on, and how hard the game is (missing: river valley, normal). */
@@ -400,7 +403,7 @@ function step(state: GameState, a: Analysis, res: Record<Resource, number>, t: n
   }
   if (Object.keys(luxury).length) state.luxury = luxury;
   // A burning cottage pays no taxes (m is 0).
-  const taxWonder = wonderTaxMult(state);
+  const taxWonder = wonderTaxMult(state) * guildTaxMult(state);
   for (const [r, m] of houses) {
     let lux = 1;
     if (LUXURIES.some((g) => r.consumes[g])) lux = LUX_BASE + LUXURIES.reduce((s, g) => s + (r.consumes[g] ? LUX_EACH * (luxury[g] ?? 0) : LUX_EACH), 0);

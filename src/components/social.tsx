@@ -1,0 +1,269 @@
+"use client";
+
+// Neighbours (docs/SERVER_PLAN.md, phase 3): other players' towns, helping
+// them, guilds, the player market and invite links. Shown only when signed in
+// (cloud saves on). The server keeps the shared record (src/server/social.ts);
+// what a city gains or pays is applied here with the game's own commands.
+
+import { useAuth } from "@clerk/nextjs";
+import { useCallback, useEffect, useState } from "react";
+import {
+  BUILDINGS, HELPS_PER_DAY, RESOURCES, RESOURCE_META, collectSales, helpGiven, inviteRewards, postOffer, receiveHelp, refundOffer, setGuild, takeOffer,
+  welcomeGift, type BuildingType, type GameState, type GuildInfo, type MarketOffer, type Resource, type Result,
+} from "@/game";
+import type { Profile, StoredOffer } from "@/server/social";
+import { PANEL, fmt } from "./ui";
+
+type Reply = { ok: true; [k: string]: unknown } | { ok: false; error: string };
+async function call(body: Record<string, unknown>): Promise<Reply> {
+  try {
+    const res = await fetch("/api/social", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    return await res.json();
+  } catch {
+    return { ok: false, error: "Could not reach the server" };
+  }
+}
+
+/** The time, outside render. */
+const clock = () => Date.now();
+
+const INVITE_KEY = "edenbridge.invite.v1";
+/** Remember a friend's invite from the address (?invite=…) until the player signs in. */
+export function catchInvite() {
+  const id = new URLSearchParams(location.search).get("invite");
+  if (id) localStorage.setItem(INVITE_KEY, id.slice(0, 64));
+}
+
+/** Once signed in: accept a remembered invite (the friend is rewarded later) and give the welcome gift. */
+export function InviteCatcher({ apply, flash }: { apply: (f: (s: GameState) => Result) => boolean; flash: (m: string, good?: boolean) => void }) {
+  useEffect(() => {
+    const inviter = localStorage.getItem(INVITE_KEY);
+    if (!inviter) return;
+    localStorage.removeItem(INVITE_KEY);
+    void call({ action: "acceptInvite", inviter }).then((r) => {
+      if (r.ok && apply((s) => welcomeGift(s, Date.now()))) flash("💌 You came on a friend's invite: a welcome gift has arrived", true);
+    });
+    void call({ action: "claimInvites" }).then((r) => {
+      if (r.ok && Number(r.friends) > 0) apply((s) => inviteRewards(s, Number(r.friends), Date.now()));
+    });
+  }, [apply, flash]);
+  return null;
+}
+
+/** The open panel's help action, for the visit modal. */
+export const helpRef: { current: ((owner: string) => Promise<void>) | null } = { current: null };
+
+type Tab = "towns" | "guild" | "market" | "invite";
+
+export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
+  state: GameState;
+  apply: (f: (s: GameState) => Result) => boolean;
+  flash: (m: string, good?: boolean) => void;
+  onVisit: (owner: string) => void;
+  onClose: () => void;
+}) {
+  const owner = useAuth().userId ?? "";
+  const [tab, setTab] = useState<Tab>("towns");
+  const [towns, setTowns] = useState<Profile[] | null>(null);
+  const [guilds, setGuilds] = useState<(GuildInfo & { members: number })[]>([]);
+  const [members, setMembers] = useState<Profile[]>([]);
+  const [offers, setOffers] = useState<StoredOffer[]>([]);
+  const [mine, setMine] = useState<StoredOffer[]>([]);
+  const [helped, setHelped] = useState<Set<string>>(new Set());
+  const [form, setForm] = useState({ give: "wood" as Resource, giveAmount: 100, want: "stone" as Resource, wantAmount: 100, gname: "", gtag: "" });
+  const fail = useCallback((r: Reply) => { if (!r.ok) flash(r.error); return r.ok; }, [flash]);
+
+  const refresh = useCallback(async () => {
+    const [t, g, m, o] = await Promise.all([call({ action: "towns" }), call({ action: "guilds" }), call({ action: "myGuild" }), call({ action: "offers" })]);
+    if (t.ok) setTowns(t.towns as Profile[]);
+    if (g.ok) setGuilds(g.guilds as (GuildInfo & { members: number })[]);
+    if (m.ok) {
+      setMembers((m.members as Profile[]) ?? []);
+      const info = (m.guild as GuildInfo | null) ?? null;
+      if ((info?.id ?? null) !== (state.guild?.id ?? null) || (info && info.members !== state.guild?.members)) apply((s) => setGuild(s, info, Date.now()));
+    }
+    if (o.ok) { setOffers(o.offers as StoredOffer[]); setMine(o.mine as StoredOffer[]); }
+    // Collect what came in while away: help from neighbours, and payment for sales.
+    const [h, sold] = await Promise.all([call({ action: "claimHelps" }), call({ action: "settle" })]);
+    if (h.ok && Number(h.helpers) > 0 && apply((s) => receiveHelp(s, Number(h.helpers), Date.now()))) flash(`🤝 ${h.helpers} neighbours lent a hand`, true);
+    if (sold.ok && (sold.sold as MarketOffer[]).length) {
+      const list = sold.sold as MarketOffer[];
+      if (apply((s) => collectSales(s, list, Date.now()))) flash(`💰 ${list.length} market ${list.length === 1 ? "sale" : "sales"} paid`, true);
+    }
+  }, [apply, flash, state.guild]);
+  // Refresh once when the panel opens.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { const id = setTimeout(() => void refresh(), 0); return () => clearTimeout(id); }, []);
+
+  const help = useCallback(async (target: string) => {
+    if (fail(await call({ action: "help", owner: target }))) {
+      setHelped((h) => new Set(h).add(target));
+      apply((s) => helpGiven(s, Date.now()));
+      flash("🤝 You lent a hand", true);
+    }
+  }, [apply, fail, flash]);
+  useEffect(() => { helpRef.current = help; }, [help]);
+  const post = async () => {
+    const o = { give: form.give, giveAmount: form.giveAmount, want: form.want, wantAmount: form.wantAmount };
+    const check = postOffer(state, o, clock());
+    if (!check.ok) return flash(check.error);
+    const r = await call({ action: "postOffer", ...o });
+    if (fail(r) && apply((s) => postOffer(s, o, Date.now()))) { flash("📜 Offer posted", true); void refresh(); }
+  };
+  const take = async (o: StoredOffer) => {
+    const check = takeOffer(state, o, clock());
+    if (!check.ok) return flash(check.error);
+    if (fail(await call({ action: "takeOffer", id: o.id }))) { apply((s) => takeOffer(s, o, Date.now())); void refresh(); }
+  };
+  const cancel = async (o: StoredOffer) => {
+    if (fail(await call({ action: "cancelOffer", id: o.id }))) { apply((s) => refundOffer(s, o, Date.now())); void refresh(); }
+  };
+  const guildDo = async (body: Record<string, unknown>) => {
+    const r = await call(body);
+    if (fail(r)) { apply((s) => setGuild(s, (r.ok && (r.guild as GuildInfo)) || null, Date.now())); void refresh(); }
+  };
+
+  const goods = RESOURCES.filter((r) => r !== "coins");
+  const link = typeof location !== "undefined" ? `${location.origin}/?invite=${encodeURIComponent(owner)}` : "";
+  const tabBtn = (t: Tab, label: string) => (
+    <button onClick={() => setTab(t)} className={`rounded-lg px-2 py-1 text-xs ${tab === t ? "bg-amber-300/25 text-amber-100" : "bg-white/5 text-stone-300 hover:bg-white/10"}`}>{label}</button>
+  );
+  const sel = "rounded bg-white/10 px-1 py-0.5 text-xs text-stone-100";
+
+  return (
+    <aside className={PANEL}>
+      <div className="flex items-start justify-between">
+        <h2 className="font-display text-2xl text-amber-100">Neighbours</h2>
+        <button onClick={onClose} className="text-stone-400 hover:text-stone-100" aria-label="Close">✕</button>
+      </div>
+      <div className="mt-2 flex flex-wrap gap-1">{tabBtn("towns", "🏘️ Towns")}{tabBtn("guild", "🛡️ Guild")}{tabBtn("market", "⚖️ Market")}{tabBtn("invite", "💌 Invite")}</div>
+
+      {tab === "towns" && (
+        <div className="mt-3 space-y-2">
+          <p className="text-[11px] text-stone-400">Visit other towns and lend a hand: up to {HELPS_PER_DAY} towns a day. Each help earns you a little, and them more.</p>
+          {towns === null && <p className="text-xs text-stone-400">Loading…</p>}
+          {towns?.length === 0 && <p className="text-xs text-stone-400">No other towns yet. Send a friend your invite link.</p>}
+          {towns?.map((t) => (
+            <div key={t.owner} className="flex items-center justify-between gap-2 rounded-xl bg-white/5 px-3 py-2">
+              <div className="min-w-0">
+                <div className="truncate text-sm text-amber-100">{t.name}</div>
+                <div className="text-[11px] text-stone-400">{t.title} · {fmt(t.residents)} residents · Town Hall {t.townhall}</div>
+              </div>
+              <div className="flex shrink-0 gap-1">
+                <button onClick={() => onVisit(t.owner)} className="rounded-lg bg-white/10 px-2 py-1 text-xs hover:bg-white/20">Visit</button>
+                <button disabled={helped.has(t.owner)} onClick={() => help(t.owner)} className="rounded-lg bg-emerald-400/20 px-2 py-1 text-xs text-emerald-100 hover:bg-emerald-400/30 disabled:opacity-40">🤝 Help</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === "guild" && (
+        <div className="mt-3 space-y-2 text-sm">
+          {state.guild ? (
+            <>
+              <div className="rounded-xl bg-amber-300/10 px-3 py-2">
+                <div className="text-amber-100">[{state.guild.tag}] {state.guild.name}</div>
+                <div className="text-[11px] text-stone-400">{state.guild.members} members · taxes +{Math.round(Math.min(20, 2 * (state.guild.members - 1)))}%</div>
+              </div>
+              {members.map((m) => <div key={m.owner} className="text-xs text-stone-300">{m.name} · {m.title}</div>)}
+              <button onClick={() => guildDo({ action: "leaveGuild" })} className="w-full rounded-xl bg-rose-500/20 py-1.5 text-xs text-rose-200 hover:bg-rose-500/30">Leave the guild</button>
+            </>
+          ) : (
+            <>
+              <p className="text-[11px] text-stone-400">A guild raises every member&apos;s taxes by 2% for each other member, up to 20%.</p>
+              {guilds.map((g) => (
+                <div key={g.id} className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2">
+                  <span className="text-xs">[{g.tag}] {g.name} · {g.members}</span>
+                  <button onClick={() => guildDo({ action: "joinGuild", id: g.id })} className="rounded-lg bg-white/10 px-2 py-1 text-xs hover:bg-white/20">Join</button>
+                </div>
+              ))}
+              <div className="flex gap-1">
+                <input value={form.gname} onChange={(e) => setForm({ ...form, gname: e.target.value })} placeholder="Guild name" maxLength={24} className="min-w-0 flex-1 rounded bg-white/10 px-2 py-1 text-xs" />
+                <input value={form.gtag} onChange={(e) => setForm({ ...form, gtag: e.target.value })} placeholder="TAG" maxLength={4} className="w-14 rounded bg-white/10 px-2 py-1 text-xs uppercase" />
+              </div>
+              <button onClick={() => guildDo({ action: "createGuild", name: form.gname, tag: form.gtag })} className="w-full rounded-xl bg-amber-400 py-1.5 text-xs font-semibold text-slate-950 hover:bg-amber-300">Found a guild</button>
+            </>
+          )}
+        </div>
+      )}
+
+      {tab === "market" && (
+        <div className="mt-3 space-y-2">
+          <div className="rounded-xl bg-white/5 p-2 text-xs">
+            <div className="mb-1 text-stone-300">Offer goods for others to take (they leave your store until taken or withdrawn).</div>
+            <div className="flex flex-wrap items-center gap-1">
+              Give <input type="number" min={1} value={form.giveAmount} onChange={(e) => setForm({ ...form, giveAmount: Math.floor(+e.target.value) })} className={`${sel} w-16`} />
+              <select value={form.give} onChange={(e) => setForm({ ...form, give: e.target.value as Resource })} className={sel}>{goods.map((r) => <option key={r} value={r}>{RESOURCE_META[r].label}</option>)}</select>
+              for <input type="number" min={1} value={form.wantAmount} onChange={(e) => setForm({ ...form, wantAmount: Math.floor(+e.target.value) })} className={`${sel} w-16`} />
+              <select value={form.want} onChange={(e) => setForm({ ...form, want: e.target.value as Resource })} className={sel}>{RESOURCES.map((r) => <option key={r} value={r}>{RESOURCE_META[r].label}</option>)}</select>
+            </div>
+            <button onClick={post} className="mt-2 w-full rounded-lg bg-amber-400 py-1 font-semibold text-slate-950 hover:bg-amber-300">Post the offer</button>
+          </div>
+          {mine.filter((o) => !o.taker).map((o) => (
+            <div key={o.id} className="flex items-center justify-between rounded-xl bg-amber-300/10 px-3 py-1.5 text-xs">
+              <span>Yours: {o.giveAmount} {RESOURCE_META[o.give].label} for {o.wantAmount} {RESOURCE_META[o.want].label}</span>
+              <button onClick={() => cancel(o)} className="text-rose-200 hover:text-rose-100">Withdraw</button>
+            </div>
+          ))}
+          {offers.length === 0 && <p className="text-xs text-stone-400">No offers from others right now.</p>}
+          {offers.map((o) => (
+            <div key={o.id} className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-1.5 text-xs">
+              <span>{o.giveAmount} {RESOURCE_META[o.give].label} for {o.wantAmount} {RESOURCE_META[o.want].label}</span>
+              <button onClick={() => take(o)} className="rounded-lg bg-emerald-400/20 px-2 py-0.5 text-emerald-100 hover:bg-emerald-400/30">Take</button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === "invite" && (
+        <div className="mt-3 space-y-2 text-xs">
+          <p className="text-stone-300">Send this link to a friend. When they found a city with it, they get a welcome gift and a settler brings you 500 coins and 2 reputation.</p>
+          <input readOnly value={link} onFocus={(e) => e.target.select()} className="w-full rounded bg-white/10 px-2 py-1 text-stone-100" />
+          <button onClick={() => { void navigator.clipboard?.writeText(link); flash("💌 Invite link copied", true); }} className="w-full rounded-xl bg-amber-400 py-1.5 font-semibold text-slate-950 hover:bg-amber-300">Copy the link</button>
+        </div>
+      )}
+    </aside>
+  );
+}
+
+type Visit = { name: string; title: string; residents: number; achievements: number; buildings: { id: number; type: string; level: number; x: number; y: number }[] };
+
+/** A visit to another town: its standing and a plan of its buildings. */
+export function VisitModal({ owner, onClose, onHelp }: { owner: string; onClose: () => void; onHelp: (owner: string) => void }) {
+  const [town, setTown] = useState<Visit | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    void call({ action: "visit", owner }).then((r) => (r.ok ? setTown(r.town as Visit) : setError(r.error)));
+  }, [owner]);
+  const known = town?.buildings.filter((b) => b.type in BUILDINGS) ?? [];
+  const xs = known.flatMap((b) => [b.x, b.x + BUILDINGS[b.type as BuildingType].size]), ys = known.flatMap((b) => [b.y, b.y + BUILDINGS[b.type as BuildingType].size]);
+  const x0 = Math.min(...xs, 99), y0 = Math.min(...ys, 99), w = Math.max(1, Math.max(...xs, 0) - x0), h = Math.max(1, Math.max(...ys, 0) - y0);
+  return (
+    <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm" onClick={onClose}>
+      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-slate-950/95 p-4 text-stone-200" onClick={(e) => e.stopPropagation()}>
+        {error && <p className="text-rose-200">{error}</p>}
+        {!town && !error && <p className="text-stone-400">Travelling…</p>}
+        {town && (
+          <>
+            <h2 className="font-display text-2xl text-amber-100">{town.name}</h2>
+            <p className="text-xs text-stone-400">{town.title} · {fmt(town.residents)} residents · {town.achievements} honours</p>
+            <div className="relative mt-3 aspect-square w-full rounded-xl bg-emerald-900/40">
+              {known.map((b) => {
+                const def = BUILDINGS[b.type as BuildingType];
+                return (
+                  <div key={b.id} title={`${def.name} (level ${b.level})`} className="absolute rounded-sm"
+                    style={{ left: `${((b.x - x0) / w) * 100}%`, top: `${((b.y - y0) / h) * 100}%`, width: `${(def.size / w) * 100}%`, height: `${(def.size / h) * 100}%`, background: b.type === "road" ? "#a8a29e" : b.type === "townhall" ? "#f59e0b" : "#78350f", outline: "1px solid rgba(0,0,0,.3)" }} />
+                );
+              })}
+            </div>
+            <div className="mt-3 flex gap-2">
+              <button onClick={onClose} className="flex-1 rounded-xl bg-white/10 py-2 hover:bg-white/20">Go home</button>
+              <button onClick={() => { onHelp(owner); onClose(); }} className="flex-1 rounded-xl bg-emerald-400/30 py-2 text-emerald-50 hover:bg-emerald-400/40">🤝 Lend a hand</button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

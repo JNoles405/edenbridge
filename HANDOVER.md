@@ -145,6 +145,16 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 - terrainArt caches the ground canvas and shore info by the terrain array itself, not the seed.
 - UI: `NewCityDialog` (ui.tsx) replaces the old confirm().
 
+### Social features (src/game/social.ts, src/server/social.ts, /api/social)
+
+- One POST route, `{ action, ... }`; every rule is in `socialAction(store, cities, owner, body, now)`, tested on `memorySocialStore()`. `sqlSocialStore` is the Postgres version; tables in `db/social.sql` (run after db/schema.sql).
+- The server keeps the shared record and makes each thing happen once (a help per helper/town/day, an offer taken by one buyer via `update ... where taker is null`, an invite per invitee, settle/claim mark rows). The city change is applied by the client with the game's own commands: `postOffer`, `refundOffer`, `takeOffer`, `collectSales`, `receiveHelp`, `helpGiven`, `setGuild`, `inviteRewards`, `welcomeGift`.
+- Order matters: for posting and taking, the client checks the game command first, then calls the server, then applies the command to the latest state (`applyWith` in Game.tsx, which reads a ref, not the render's state).
+- Profiles (name, title, residents, Town Hall) are refreshed on each cloud save in `PUT /api/city`; a failure there is swallowed so it cannot lose the save.
+- `GameState.guild` caches the guild for `guildTaxMult` (+2%/other member, cap 20%), applied with the wonder tax.
+- Invites: `?invite=<owner>` is kept in localStorage `edenbridge.invite.v1` until sign-in, then `InviteCatcher` accepts it and gives the welcome gift.
+- UI only appears when `CLOUD && cloud.signedIn`: menu button "🏘️ Neighbours", `NeighboursPanel` (tabs Towns/Guild/Market/Invite), `VisitModal` (a plan of the other town's buildings; `visitView` never sends stores).
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -235,6 +245,10 @@ Replaced the `rain: 0` placeholder with real weather. Effects are small and shor
 ### New-game options
 
 Island type and difficulty, chosen when founding a city.
+
+### Social features, built switched off
+
+Visits, helping neighbours, guilds, player market, invite links.
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -367,6 +381,12 @@ It calls `localStorage.removeItem(SAVE_KEY)`, which the usual `setItem` patch do
 - Browser, with setItem and removeItem paused: the dialog shows four islands and three levels; founding Wildwood/Harsh gave 360 coins, 180 wood, 90 stone and a forest-heavy island. Save restored (seed 7, 36 buildings).
 - Not seen: Highlands and Lakeland in the browser.
 
+### Social features, verified
+
+- 8 tests in src/server/social.test.ts (towns and visits hide stores; one help per town per day and the daily caps; guild create/join/duplicate/leave; one buyer per offer, settled once; one invite per player, rewarded once; the city-side commands; guild tax cap). 127 in total.
+- Browser: the game loads unchanged; `POST /api/social` answers 503 "Neighbours are not set up yet".
+- Not seen: the panel itself, which needs Clerk and Neon keys. The SQL store has not run against a real database.
+
 ## 9. Outstanding
 
 - **Owner, for cloud saves (option A chosen 2026-12-21):** steps 1 to 3 of docs/SERVER_SETUP.md (create the Neon database through Vercel on the Free plan and run db/schema.sql; create the Clerk app; put the keys in Vercel's environment variables), then redeploy (the public key is baked in at build time). The packages are installed and the code is wired. Also still open: confirm the Vercel plan (Hobby is non-commercial only) and whether the game will ever be commercial. Nothing in Neon or Clerk has been created.
@@ -389,6 +409,8 @@ It calls `localStorage.removeItem(SAVE_KEY)`, which the usual `setItem` patch do
 - No tests for the renderer or UI yet.
 
 - Balance of the new goods (townhouse taxes, luxury use, tools prices) is untested in play. Orders already ask for the new goods once the town makes them (they are priced in `ORDER_VALUE`), but no trade route or study uses them yet.
+
+- Social features need the owner's server setup (docs/SERVER_SETUP.md steps 1–3) plus running db/social.sql in Neon, then a real two-account test.
 
 ## 10. Code conventions
 

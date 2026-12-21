@@ -11,6 +11,7 @@ import { AwayModal, BuildInfo, BuildMenu, Inspector, MoodPanel, NewCityDialog, O
 import { sound, type AudioSettings } from "@/audio/sound";
 import { daylight } from "@/render/daylight";
 import { CLOUD, CloudMenu, CloudSync, type CloudStatus } from "./cloud";
+import { InviteCatcher, NeighboursPanel, VisitModal, catchInvite, helpRef } from "./social";
 import { BridgesPanel, ChroniclePanel, DailyCard, RaidCard, HonoursPanel, GoalCard, ResearchPanel, VisitorCard } from "./research";
 
 const SAVE_KEY = "edenbridge.save.v1";
@@ -46,12 +47,14 @@ export default function Game() {
   const [away, setAway] = useState<{ seconds: number; gains: ResourceBag } | null>(null);
   const [mode, setMode] = useState<Mode>({ kind: "none" });
   const [newCity, setNewCity] = useState(false);
+  const [visiting, setVisiting] = useState<string | null>(null);
+  useEffect(() => { if (CLOUD) catchInvite(); }, []);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [hover, setHover] = useState<{ x: number; y: number } | null>(null);
   const [toast, setToast] = useState<{ msg: string; good: boolean } | null>(null);
   // One left-hand panel at a time: the orders board or the contentment panel.
-  const [left, setLeft] = useState<"orders" | "mood" | "research" | "chronicle" | "bridges" | "honours" | null>(null);
-  const toggleLeft = (p: "orders" | "mood" | "research" | "chronicle" | "bridges" | "honours") => {
+  const [left, setLeft] = useState<"orders" | "mood" | "research" | "chronicle" | "bridges" | "honours" | "neighbours" | null>(null);
+  const toggleLeft = (p: "orders" | "mood" | "research" | "chronicle" | "bridges" | "honours" | "neighbours") => {
     if (left !== p && narrow()) setSelectedId(null);
     setLeft((v) => (v === p ? null : p));
   };
@@ -275,6 +278,17 @@ export default function Game() {
   const apply = useCallback((r: Result, quiet = false) => {
     if (r.ok) setState(r.state);
     else if (!quiet) flash(r.error);
+    return r.ok;
+  }, [flash]);
+
+  /** Apply a command to the latest state (for async results such as the social panel). */
+  const latestRef = useRef(state);
+  useEffect(() => { latestRef.current = state; }, [state]);
+  const applyWith = useCallback((f: (s: GameState) => Result) => {
+    const s = latestRef.current;
+    if (!s) return false;
+    const r = f(s);
+    if (r.ok) { latestRef.current = r.state; setState(r.state); } else flash(r.error);
     return r.ok;
   }, [flash]);
 
@@ -539,6 +553,9 @@ export default function Game() {
                 onBuild={(id) => { if (apply(buildBridge(state, id, Date.now()))) flash("🌉 The bridge is built: goods start moving within the hour", true); }}
                 onRoute={(id, v) => apply(setRoute(state, id, v, Date.now()))} />
             )}
+            {left === "neighbours" && CLOUD && cloud?.signedIn && (
+              <NeighboursPanel state={state} apply={applyWith} flash={flash} onVisit={setVisiting} onClose={() => setLeft(null)} />
+            )}
             {left === "chronicle" && <ChroniclePanel state={state} onClose={() => setLeft(null)} />}
             {left === "honours" && <HonoursPanel state={state} analysis={analysis} onClose={() => setLeft(null)} />}
             {left === "research" && (
@@ -629,6 +646,10 @@ export default function Game() {
             onClick={() => { toggleLeft("honours"); setMenuOpen(false); }}>🏅 Honours</button>
           <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
             onClick={() => { toggleLeft("bridges"); setMenuOpen(false); }}>🌉 Trade</button>
+          {CLOUD && cloud?.signedIn && (
+            <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
+              onClick={() => { toggleLeft("neighbours"); setMenuOpen(false); }}>🏘️ Neighbours</button>
+          )}
           <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
             onClick={() => { setSelectedId(null); setMode({ kind: "land" }); setMenuOpen(false); }}>🗺️ Buy land</button>
           <p className="mb-2 text-stone-400">{cloud?.signedIn ? "Your city is saved in this browser and in the cloud." : "Your city is saved in this browser."}</p>
@@ -646,6 +667,8 @@ export default function Game() {
         }} />
       )}
 
+      {visiting && <VisitModal owner={visiting} onClose={() => setVisiting(null)} onHelp={(o) => void helpRef.current?.(o)} />}
+      {CLOUD && cloud?.signedIn && <InviteCatcher apply={applyWith} flash={flash} />}
       {CLOUD && <CloudSync state={state} replace={setState} flash={flash} onStatus={setCloud} />}
       {away && <AwayModal seconds={away.seconds} gains={away.gains} onClose={() => setAway(null)} />}
     </div>

@@ -1,0 +1,129 @@
+import { describe, expect, it } from "vitest";
+import { HELP_COINS, HELPS_PER_DAY, analyze, collectSales, guildTaxMult, inviteRewards, newGame, postOffer, receiveHelp, refundOffer, takeOffer, welcomeGift, type MarketOffer } from "../game";
+import { memoryStore } from "./cities";
+import { memorySocialStore, socialAction, updateProfile, visitView } from "./social";
+
+const T0 = Date.UTC(2026, 0, 1);
+
+async function world(n: number) {
+  const store = memorySocialStore(), cities = memoryStore();
+  for (let i = 1; i <= n; i++) {
+    const s = newGame(i, T0);
+    await cities.put(`u${i}`, s, 0, T0);
+    await updateProfile(store, `u${i}`, s, `Town ${i}`, T0 + i);
+  }
+  return { store, cities, act: (owner: string, body: Record<string, unknown>, now = T0 + 1000) => socialAction(store, cities, owner, body, now) };
+}
+
+describe("social: server rules", () => {
+  it("lists other towns and shows a visit without the stores", async () => {
+    const { act } = await world(3);
+    const r = await act("u1", { action: "towns" });
+    expect(r.ok && (r.towns as { owner: string }[]).map((t) => t.owner)).toEqual(["u3", "u2"]);
+    const v = await act("u1", { action: "visit", owner: "u2" });
+    expect(v.ok).toBe(true);
+    if (v.ok) {
+      const town = v.town as ReturnType<typeof visitView> & { name: string };
+      expect(town.name).toBe("Town 2");
+      expect(town.buildings.length).toBeGreaterThan(0);
+      expect("resources" in town).toBe(false);
+    }
+    expect((await act("u1", { action: "visit", owner: "nobody" })).ok).toBe(false);
+  });
+
+  it("counts a help once per town per day, within the daily limits", async () => {
+    const { act } = await world(HELPS_PER_DAY + 3);
+    expect((await act("u1", { action: "help", owner: "u1" })).ok).toBe(false);
+    expect((await act("u1", { action: "help", owner: "u2" })).ok).toBe(true);
+    expect(await act("u1", { action: "help", owner: "u2" })).toEqual({ ok: false, error: "You already helped that town today" });
+    for (let i = 3; i <= HELPS_PER_DAY + 1; i++) expect((await act("u1", { action: "help", owner: `u${i}` })).ok).toBe(true);
+    expect((await act("u1", { action: "help", owner: `u${HELPS_PER_DAY + 2}` })).ok).toBe(false);
+    // The next day the helper may help again.
+    expect((await act("u1", { action: "help", owner: "u2" }, T0 + 86_400_000 + 1000)).ok).toBe(true);
+    const claim = await act("u2", { action: "claimHelps" });
+    expect(claim.ok && claim.helpers).toBe(2);
+    const again = await act("u2", { action: "claimHelps" });
+    expect(again.ok && again.helpers).toBe(0);
+  });
+
+  it("guilds: create, join, refuse duplicates and a second guild", async () => {
+    const { act } = await world(3);
+    expect((await act("u1", { action: "createGuild", name: "Ab", tag: "AB" })).ok).toBe(false);
+    const g = await act("u1", { action: "createGuild", name: "River Folk", tag: "rf" });
+    expect(g.ok && g.guild).toEqual({ id: 1, name: "River Folk", tag: "RF", members: 1 });
+    expect((await act("u2", { action: "createGuild", name: "river folk", tag: "XX" })).ok).toBe(false);
+    const j = await act("u2", { action: "joinGuild", id: 1 });
+    expect(j.ok && (j.guild as { members: number }).members).toBe(2);
+    expect((await act("u2", { action: "createGuild", name: "Other", tag: "OT" })).ok).toBe(false);
+    expect((await act("u2", { action: "leaveGuild" })).ok).toBe(true);
+    const mine = await act("u1", { action: "myGuild" });
+    expect(mine.ok && (mine.guild as { members: number }).members).toBe(1);
+  });
+
+  it("market: an offer is taken by one buyer only, and settled once", async () => {
+    const { act } = await world(3);
+    expect((await act("u1", { action: "postOffer", give: "coins", giveAmount: 5, want: "wood", wantAmount: 5 })).ok).toBe(false);
+    const p = await act("u1", { action: "postOffer", give: "wood", giveAmount: 100, want: "stone", wantAmount: 80 });
+    expect(p.ok).toBe(true);
+    const list = await act("u2", { action: "offers" });
+    expect(list.ok && (list.offers as unknown[]).length).toBe(1);
+    expect((await act("u1", { action: "takeOffer", id: 1 })).ok).toBe(false); // not your own
+    expect((await act("u2", { action: "takeOffer", id: 1 })).ok).toBe(true);
+    expect((await act("u3", { action: "takeOffer", id: 1 })).ok).toBe(false);
+    expect((await act("u1", { action: "cancelOffer", id: 1 })).ok).toBe(false);
+    const s = await act("u1", { action: "settle" });
+    expect(s.ok && (s.sold as unknown[]).length).toBe(1);
+    const s2 = await act("u1", { action: "settle" });
+    expect(s2.ok && (s2.sold as unknown[]).length).toBe(0);
+  });
+
+  it("invites: one per new player, rewarded once", async () => {
+    const { act } = await world(3);
+    expect((await act("u2", { action: "acceptInvite", inviter: "u1" })).ok).toBe(true);
+    expect((await act("u2", { action: "acceptInvite", inviter: "u3" })).ok).toBe(false);
+    expect((await act("u3", { action: "acceptInvite", inviter: "u3" })).ok).toBe(false);
+    const r = await act("u1", { action: "claimInvites" });
+    expect(r.ok && r.friends).toBe(1);
+    const r2 = await act("u1", { action: "claimInvites" });
+    expect(r2.ok && r2.friends).toBe(0);
+    expect((await act("u1", { action: "nonsense" })).ok).toBe(false);
+  });
+});
+
+describe("social: what it does to a city", () => {
+  const offer: MarketOffer = { id: 1, seller: "u1", give: "wood", giveAmount: 100, want: "stone", wantAmount: 80 };
+
+  it("posting holds the goods; withdrawing gives them back; a sale pays", () => {
+    const s = newGame(1, T0);
+    const posted = postOffer(s, offer, T0);
+    expect(posted.ok).toBe(true);
+    if (!posted.ok) return;
+    expect(posted.state.resources.wood).toBeCloseTo(s.resources.wood - 100, 0);
+    expect(s.resources.wood).toBe(newGame(1, T0).resources.wood); // input untouched
+    const back = refundOffer(posted.state, offer, T0);
+    expect(back.ok && back.state.resources.wood).toBeCloseTo(s.resources.wood, 0);
+    const paid = collectSales(posted.state, [offer], T0);
+    expect(paid.ok && paid.state.resources.stone).toBeCloseTo(s.resources.stone + 80, 0);
+    expect(postOffer(s, { ...offer, giveAmount: 1_000 }, T0).ok).toBe(false);
+  });
+
+  it("taking an offer pays and receives; help, invites and gifts pay out", () => {
+    const s = newGame(1, T0);
+    const t = takeOffer(s, offer, T0);
+    expect(t.ok && t.state.resources.stone).toBeCloseTo(s.resources.stone - 80, 0);
+    expect(t.ok && t.state.resources.wood).toBeCloseTo(s.resources.wood + 100, 0);
+    const h = receiveHelp(s, 3, T0);
+    expect(h.ok && h.state.resources.coins).toBeCloseTo(s.resources.coins + 3 * HELP_COINS * analyze(s).townhallLevel, 0);
+    const i = inviteRewards(s, 2, T0);
+    expect(i.ok && i.state.reputation).toBe(4);
+    const w = welcomeGift(s, T0);
+    expect(w.ok && w.state.resources.coins).toBeCloseTo(s.resources.coins + 300, 0);
+  });
+
+  it("a guild raises taxes a little per member, capped", () => {
+    const s = newGame(1, T0);
+    expect(guildTaxMult(s)).toBe(1);
+    expect(guildTaxMult({ ...s, guild: { id: 1, name: "x", tag: "X", members: 6 } })).toBeCloseTo(1.1);
+    expect(guildTaxMult({ ...s, guild: { id: 1, name: "x", tag: "X", members: 99 } })).toBeCloseTo(1.2);
+  });
+});

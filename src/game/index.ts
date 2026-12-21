@@ -22,3 +22,4 @@ export * from "./wonders";
 export * from "./land";
 export * from "./weather";
 export * from "./difficulty";
+export * from "./social";
