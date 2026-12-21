@@ -1083,10 +1083,10 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - **Owner, for cloud saves (option A chosen 2026-12-21):** steps 1 to 3 of docs/SERVER_SETUP.md (create the Neon database through Vercel on the Free plan and run db/schema.sql; create the Clerk app; put the keys in Vercel's environment variables), then redeploy (the public key is baked in at build time). The packages are installed and the code is wired. Also still open: confirm the Vercel plan (Hobby is non-commercial only) and whether the game will ever be commercial. Nothing in Neon or Clerk has been created.
 - Progression balance: Town Hall upgrades and the bakery/sawmill tier have not been playtested past the first few minutes.
-- Quests / guided first session; the early game needs a nudge ("build cottages first — you only have 4 workers").
+- ~~Guided first session~~: built (2026-12-21, commit 8283301).
 - Mobile: pinch zoom and the phone layout are built but only tested in an emulated phone viewport (see section 8). Not done: no long-press or haptics; landscape phones get the desktop layout once they pass 640 px wide, which is short on height.
 - Bridges between real players' towns: built against game-run neighbours only (2026-12-21); linking real players needs a server and the owner's go-ahead on AWS or Vercel storage spending.
-- Sound.
+- Sound: the horn, firework and gazette sounds (2026-12-21) were never heard. The browser pane can't play audio to me, so they are checked by ear only when the owner plays.
 - Sprites seen in the running game: Town Hall, both cottages, woodcutter, quarry, bakery, sawmill, warehouse (in a generated test town), construction stages, night lighting. **The fountain was only checked in the baker.**
 - **Seasons, the rest.** Settled: 2 h seasons; fire damages, never destroys (built). Winter is harsh (owner, 2026-12-21; built). Winter sickness, the herbalist, spring floods, levees and the harvest fair are built: every part of the seasons proposal is done. Fire balance is untested in real play (see the probe in section 8): a packed town without wells loses about two levels a summer. Season balance is untested in real play: with 2-hour seasons, winter comes 6 hours into a new city, and a town without a woodcutter turns cold at once.
 - Contentment balance is untested in real play: a town whose bread runs out while the player is away comes back to strikes after about an hour, which may be too harsh for an idle game. The knobs are `CONTENTMENT_TAU_MS` and `STRIKE_AFTER_MS`. Strikers picket in daylight and at night alike.
@@ -1108,7 +1108,18 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 ### Guild halls, rivalries and visible player caravans: need accounts
 
-Planned with world events, but they need other players' towns, which means the server (docs/SERVER_SETUP.md steps 1–3, then db/schema.sql and db/social.sql). Not started: a guild hall building that unlocks guild projects at home, rivalries (two towns comparing a weekly score), and caravans between player towns drawn on the world map.
+Planned with world events, but they need other players' towns, which means the server (docs/SERVER_SETUP.md steps 1–3, then db/schema.sql and db/social.sql). Guild wars (weekly guild standings with prizes) were built on 2026-12-21, along with the auction house and disaster relief (section 5). They are untested against real Postgres and in a browser. Re-run `db/social.sql` for their tables, then test with two accounts. Not started: a guild hall building, one-to-one town rivalries, and caravans between player towns drawn on the world map.
+
+### This round's features: balance untested in play (2026-12-21)
+
+- **Families:** a school turns each coming-of-age into one skilled worker.
+- **Factions:** backing a faction costs 200 × Town Hall level; the mayor's bonuses.
+- **Walls:** 15 × Town Hall level defence, and raiders take half as much from a fully walled town.
+- **Health:** crowding counts from 4 homes; risk adds to sickness year-round.
+- **Night market:** goods at 45% of their price; the catch chance is 12% plus 8% for each deal that night.
+- **Balance bot:** builds no drains or walls, so its pace numbers leave them out.
+- **Carts:** on the owner's town, the routing gives 4 routes, but I did not pick out the carts by eye in the small pane.
+- **Not built:** a "lay a road to the fishery" helper.
 
 ### Push notifications when the game is closed
 
