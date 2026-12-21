@@ -6,7 +6,7 @@
 import { BUILDINGS, MAP_SIZE, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
 import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
-import { drawBuilding, drawLamp, drawRoad, hasLamp, progressBar, scaffolding, warnBadge, type Light } from "./buildings";
+import { drawBuilding, drawLamp, drawRoad, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
 import { daylight, multiplyColor } from "./daylight";
 import { P, TH, TW, hash, poly, tileDiamond, type Ctx } from "./draw";
 import {
@@ -250,6 +250,8 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
           }
         } else if (rep && !rep.connected) {
           warnBadge(ctx, P(b.x + s / 2, b.y + s / 2, 34 + s * 10), t);
+        } else if (b.strike) {
+          strikeSign(ctx, P(b.x + s / 2, b.y + s / 2, 34 + s * 10), t);
         }
       },
     });

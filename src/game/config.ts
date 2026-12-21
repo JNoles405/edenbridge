@@ -172,3 +172,44 @@ export const REPUTATION_BONUS_CAP = 1;
 /** Until the town produces any goods, the board asks for a little of a starting good. */
 export const ORDER_STARTER_GOODS: Resource[] = ["wood", "stone", "grain"];
 export const ORDER_STARTER_AMOUNT: [number, number] = [15, 30];
+
+// ---------------------------------------------------------------------------
+// Contentment and strikes. The town has one mood, 0..100, that drifts toward a
+// target set by food, harmony at home, work and festivals. Work speed follows
+// it; long misery makes the biggest workplace strike.
+// ---------------------------------------------------------------------------
+
+/** Mood of a new city (and of a save from before contentment). */
+export const CONTENTMENT_START = 60;
+/** Every target starts here before the factors below. */
+export const CONTENTMENT_BASE = 50;
+/** Minutes for the mood to close 63% of the gap to its target. */
+export const CONTENTMENT_TAU_MS = 30 * 60_000;
+/** Everyone fed: +10. Bread runs out: up to -40 (scaled by the unfed share). */
+export const CONTENT_FED = 10;
+export const CONTENT_HUNGER = -40;
+/** Average harmony at homes, weighted by residents: +1 per 4 harmony, up to +25. */
+export const CONTENT_HARMONY_PER = 0.25;
+export const CONTENT_HARMONY_CAP = 25;
+/** Residents with no work: up to -20 when everyone is idle. The first few idle are not counted. */
+export const CONTENT_IDLE = -20;
+export const IDLE_GRACE = 2;
+/** Each striking workplace unsettles the rest of the town. */
+export const CONTENT_PER_STRIKE = -5;
+/** Work speed: x1 between these moods, rising to x1.2 at 100 and falling to x0.7 at 0. */
+export const MOOD_STEADY: [number, number] = [40, 60];
+export const MOOD_BEST = 1.2;
+export const MOOD_WORST = 0.7;
+/** Below this mood, grievance builds; after STRIKE_AFTER_MS of it, a workplace strikes. */
+export const STRIKE_BELOW = 25;
+export const STRIKE_AFTER_MS = 15 * 60_000;
+/** A strike ends by itself once the mood is back to this. */
+export const STRIKE_ENDS_AT = 45;
+/** Coins per striking worker to settle a strike at once. */
+export const STRIKE_PAY_PER_WORKER = 30;
+/** A festival: +20 to the target for two hours, priced by the number of residents. */
+export const FESTIVAL_BONUS = 20;
+export const FESTIVAL_MS = 2 * 3_600_000;
+export const FESTIVAL_COINS = 100;
+export const FESTIVAL_COINS_PER_RESIDENT = 5;
+export const FESTIVAL_BREAD_PER_RESIDENT = 2;

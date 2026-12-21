@@ -3,3 +3,4 @@ export * from "./terrain";
 export * from "./sim";
 export * from "./commands";
 export * from "./orders";
+export * from "./mood";

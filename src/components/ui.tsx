@@ -2,7 +2,7 @@
 
 import {
   BUILDINGS, BUILD_ORDER, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildSeconds, canAfford,
-  harmonyMult, reputationMult,
+  STRIKE_BELOW, contentmentOf, festivalCost, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
   upgradeBlocker, upgradeCost, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag,
 } from "@/game";
@@ -44,10 +44,12 @@ export function Cost({ cost, have }: { cost: ResourceBag; have: Record<Resource,
   );
 }
 
-export function TopBar({ state, analysis, rates, onMenu, ordersOpen, onOrders }: {
+export function TopBar({ state, analysis, rates, onMenu, ordersOpen, onOrders, moodOpen, onMood }: {
   state: GameState; analysis: Analysis; rates: Record<Resource, number>; onMenu: () => void;
-  ordersOpen: boolean; onOrders: () => void;
+  ordersOpen: boolean; onOrders: () => void; moodOpen: boolean; onMood: () => void;
 }) {
+  const mood = contentmentOf(state);
+  const strikes = state.buildings.filter((b) => b.strike).length;
   const ready = (state.orders ?? []).filter((o) => o.order && canAfford(state.resources, o.order.wants)).length;
   const vacancies = analysis.workersNeeded - Math.round(analysis.workforce * analysis.workersNeeded);
   const tone = analysis.idle > 0 ? "bg-amber-400/20 text-amber-100" : vacancies > 0 ? "bg-rose-500/20 text-rose-200" : "bg-white/5 text-stone-200";
@@ -78,6 +80,11 @@ export function TopBar({ state, analysis, rates, onMenu, ordersOpen, onOrders }:
           {ready > 0 && (
             <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-emerald-500 px-1 text-[11px] font-bold text-white shadow">{ready}</span>
           )}
+        </button>
+        <button onClick={onMood} aria-pressed={moodOpen} title="Contentment: what the town feels, and why"
+          className={`relative rounded-xl px-2 py-1 text-sm tabular-nums transition ${moodOpen ? "ring-1 ring-amber-300/60" : ""} ${moodTone(mood)}`}>
+          {moodFace(mood)} {Math.round(mood)}
+          {strikes > 0 && <span className="ml-1 text-xs">· ✊{strikes}</span>}
         </button>
         <div title={`${analysis.residents} residents · ${analysis.idle} idle · ${vacancies} empty jobs. Select a workplace to assign workers.`}
           className={`rounded-xl px-2 py-1 text-sm tabular-nums ${tone}`}>
@@ -124,19 +131,22 @@ export function BuildMenu({ state, analysis, active, onPick }: {
   );
 }
 
-export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onClose }: {
+export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose }: {
   state: GameState; analysis: Analysis; building: Building; now: number;
-  onUpgrade: () => void; onAssign: (count: number) => void; onMove: () => void; onDemolish: () => void; onClose: () => void;
+  onUpgrade: () => void; onAssign: (count: number) => void; onMove: () => void; onDemolish: () => void; onSettle: () => void; onClose: () => void;
 }) {
   const def = BUILDINGS[building.type];
   const rep = analysis.reports.get(building.id)!;
   const c = building.construction;
   const blocker = upgradeBlocker(state, building.id);
   const nextCost = building.level < def.maxLevel ? upgradeCost(building.type, building.level + 1) : null;
+  // What it really turns out now: mood speeds or slows workplaces, a strike stops them.
+  const m = outputMult(state, building);
   const flows = [
-    ...Object.entries(rep.produces).map(([r, v]) => ({ r: r as Resource, v })),
-    ...Object.entries(rep.consumes).map(([r, v]) => ({ r: r as Resource, v: -v })),
+    ...Object.entries(rep.produces).map(([r, v]) => ({ r: r as Resource, v: v * m })),
+    ...Object.entries(rep.consumes).map(([r, v]) => ({ r: r as Resource, v: -v * m })),
   ];
+  const pay = building.strike ? strikePay(analysis, building) : 0;
   return (
     <aside className={`${PANEL} ml-auto`}>
       <div className="flex items-start justify-between">
@@ -167,6 +177,17 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
         </div>
       )}
 
+      {building.strike && (
+        <div className="mt-3 rounded-xl bg-rose-500/15 p-3 text-sm text-rose-100">
+          <div className="font-semibold">✊ On strike for {fmtTime((now - building.strike.since) / 1000)}</div>
+          <p className="mt-1 text-rose-200/80">The town is unhappy and this crew has walked out. They return when contentment is back to 45, or now if paid.</p>
+          <button onClick={onSettle} disabled={state.resources.coins < pay}
+            className="mt-2 w-full rounded-xl bg-rose-400/25 py-2 font-medium text-rose-50 hover:bg-rose-400/35 disabled:cursor-not-allowed disabled:opacity-50">
+            Pay the strikers {fmt(pay)} coins
+          </button>
+        </div>
+      )}
+
       {(flows.length > 0 || def.likes || building.type === "house") && (
         <div className="mt-3 space-y-1.5 rounded-xl bg-white/5 p-3 text-sm">
           {flows.map(({ r, v }) => (
@@ -175,6 +196,11 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
               <span className={`tabular-nums ${v >= 0 ? "text-emerald-300" : "text-rose-300"}`}>{v >= 0 ? "+" : ""}{fmt(v)}/h</span>
             </div>
           ))}
+          {def.workers && !building.strike && m !== 1 && rep.active && (
+            <div className="flex justify-between text-stone-400">
+              <span>Town mood</span><span className={`tabular-nums ${m > 1 ? "text-emerald-300" : "text-rose-300"}`}>×{m.toFixed(2)} work</span>
+            </div>
+          )}
           {def.likes && (
             <div className="flex justify-between text-stone-400">
               <span>Nearby {def.likes}</span><span className="tabular-nums">+{Math.round((rep.terrainMult - 1) * 100)}%</span>
@@ -188,7 +214,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
         </div>
       )}
 
-      {def.workers && <Workers building={building} jobs={rep.jobs} staffed={rep.staffed} idle={analysis.idle} onAssign={onAssign} />}
+      {def.workers && <Workers building={building} jobs={rep.jobs} staffed={rep.staffed} striking={!!building.strike} idle={analysis.idle} onAssign={onAssign} />}
 
       {nextCost && !c && def.maxLevel > 1 && (
         <div className="mt-3 rounded-xl bg-white/5 p-3">
@@ -214,8 +240,8 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
   );
 }
 
-function Workers({ building, jobs, staffed, idle, onAssign }: {
-  building: Building; jobs: number; staffed: number; idle: number; onAssign: (count: number) => void;
+function Workers({ building, jobs, staffed, striking, idle, onAssign }: {
+  building: Building; jobs: number; staffed: number; striking: boolean; idle: number; onAssign: (count: number) => void;
 }) {
   const assigned = building.workers ?? 0;
   const btn = "grid h-8 w-8 place-items-center rounded-lg bg-white/10 text-lg leading-none hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-30";
@@ -236,7 +262,7 @@ function Workers({ building, jobs, staffed, idle, onAssign }: {
         <button aria-label="Add a worker" className={btn} disabled={assigned >= jobs || idle === 0} onClick={() => onAssign(assigned + 1)}>+</button>
       </div>
       <div className="mt-2 flex items-center justify-between text-xs text-stone-400">
-        <span className="tabular-nums">{staffed} / {jobs} working · {jobs ? Math.round((staffed / jobs) * 100) : 0}% output</span>
+        <span className="tabular-nums">{striking ? `${staffed} / ${jobs} on strike · no output` : `${staffed} / ${jobs} working · ${jobs ? Math.round((staffed / jobs) * 100) : 0}% output`}</span>
         {assigned < jobs && idle > 0 && (
           <button className="rounded-md bg-emerald-500/20 px-2 py-0.5 text-emerald-200 hover:bg-emerald-500/30"
             onClick={() => onAssign(Math.min(jobs, assigned + idle))}>Fill</button>
@@ -333,6 +359,80 @@ export function OrdersBoard({ state, now, onDeliver, onDecline, onClose }: {
           );
         })}
       </div>
+    </aside>
+  );
+}
+
+export const moodFace = (c: number) => (c >= 60 ? "😄" : c >= 40 ? "🙂" : c >= STRIKE_BELOW ? "😟" : "😠");
+const moodTone = (c: number) =>
+  c >= 60 ? "bg-emerald-500/20 text-emerald-100" : c >= 40 ? "bg-white/5 text-stone-200" : c >= STRIKE_BELOW ? "bg-amber-400/20 text-amber-100" : "bg-rose-500/25 text-rose-100";
+
+export function MoodPanel({ state, analysis, now, onFestival, onSelect, onClose }: {
+  state: GameState; analysis: Analysis; now: number; onFestival: () => void; onSelect: (id: number) => void; onClose: () => void;
+}) {
+  const mood = contentmentOf(state);
+  const factors = moodFactors(state, analysis, state.fed ?? 1, now);
+  const target = moodTarget(factors);
+  const speed = workMult(mood);
+  const strikers = state.buildings.filter((b) => b.strike);
+  const festival = (state.festivalUntil ?? 0) > now;
+  const cost = festivalCost(analysis);
+  const drift = target - mood;
+  return (
+    <aside className={PANEL}>
+      <div className="flex items-start justify-between">
+        <div>
+          <h2 className="font-display text-2xl text-amber-100">Contentment</h2>
+          <p className="text-xs text-stone-400">
+            {moodFace(mood)} {Math.round(mood)} / 100 · {Math.abs(drift) < 1 ? "steady" : drift > 0 ? `rising toward ${Math.round(target)}` : `falling toward ${Math.round(target)}`}
+          </p>
+        </div>
+        <button onClick={onClose} className="rounded-lg px-2 text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
+      </div>
+      <div className="relative mt-3 h-2.5 rounded-full bg-gradient-to-r from-rose-500/70 via-stone-400/40 to-emerald-400/70">
+        <div className="absolute top-1/2 h-4 w-1 -translate-y-1/2 rounded bg-white shadow" style={{ left: `calc(${mood}% - 2px)` }} title="Now" />
+        <div className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/80" style={{ left: `${target}%` }} title="Target" />
+      </div>
+      <p className="mt-3 text-sm text-stone-300">
+        Work speed <span className={`tabular-nums font-semibold ${speed > 1 ? "text-emerald-300" : speed < 1 ? "text-rose-300" : "text-stone-100"}`}>×{speed.toFixed(2)}</span>.
+        {" "}Below {STRIKE_BELOW} for a quarter of an hour, the biggest crew goes on strike.
+      </p>
+      <div className="mt-3 space-y-1.5 rounded-xl bg-white/5 p-3 text-sm">
+        {factors.map((f) => (
+          <div key={f.label} className="flex justify-between">
+            <span className="text-stone-300">{f.label}</span>
+            <span className={`tabular-nums ${f.label === "Base" ? "text-stone-400" : f.value >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
+              {f.label === "Base" ? "" : f.value >= 0 ? "+" : ""}{Math.round(f.value)}
+            </span>
+          </div>
+        ))}
+        <div className="flex justify-between border-t border-white/10 pt-1.5 font-semibold">
+          <span>Target</span><span className="tabular-nums">{Math.round(target)}</span>
+        </div>
+      </div>
+      {strikers.length > 0 && (
+        <div className="mt-3 space-y-1.5">
+          {strikers.map((b) => (
+            <button key={b.id} onClick={() => onSelect(b.id)}
+              className="flex w-full items-center justify-between rounded-xl bg-rose-500/15 px-3 py-2 text-left text-sm text-rose-100 hover:bg-rose-500/25">
+              <span>✊ {BUILDINGS[b.type].name} on strike</span>
+              <span className="text-xs text-rose-200/80">{fmtTime((now - b.strike!.since) / 1000)} · view</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="mt-3 rounded-xl bg-white/5 p-3">
+        <div className="mb-2 flex justify-between text-sm">
+          <span>🎉 Festival</span>
+          <span className="text-stone-400">{festival ? `on for ${fmtTime(((state.festivalUntil ?? 0) - now) / 1000)}` : "+20 for 2 hours"}</span>
+        </div>
+        {!festival && <Cost cost={cost} have={state.resources} />}
+        <button onClick={onFestival} disabled={festival || !canAfford(state.resources, cost)}
+          className="mt-3 w-full rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 py-2 font-semibold text-slate-900 shadow transition hover:brightness-110 disabled:cursor-not-allowed disabled:from-stone-600 disabled:to-stone-700 disabled:text-stone-400">
+          {festival ? "Festival under way" : "Hold a festival"}
+        </button>
+      </div>
+      <p className="mt-3 text-xs text-stone-500">Keep cottages fed, give homes gardens and fountains, and find work for idle hands.</p>
     </aside>
   );
 }

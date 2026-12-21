@@ -1,6 +1,6 @@
 // Nature, ambient life and short-lived effects.
 
-import { MAP_SIZE, RESOURCE_META, type Analysis, type GameState, type Resource } from "@/game";
+import { MAP_SIZE, RESOURCE_META, outputMult, type Analysis, type GameState, type Resource } from "@/game";
 import { P, hash, line, type Ctx } from "./draw";
 import { drawSpriteAt } from "./sprites";
 import { VILLAGERS, drawCarry, drawCharacter } from "./people";
@@ -360,9 +360,11 @@ export function spawnPopups(state: GameState, a: Analysis, t: number) {
   for (const b of state.buildings) {
     const r = a.reports.get(b.id);
     if (!r?.active || b.type === "road") continue;
-    const entries = (Object.entries(r.produces) as [Resource, number][]).filter(([, v]) => v > 0);
+    const m = outputMult(state, b); // strikers make nothing; mood speeds or slows the rest
+    const entries = (Object.entries(r.produces) as [Resource, number][]).filter(([, v]) => v * m > 0);
     if (!entries.length) continue;
-    const [res, rate] = entries[0];
+    const [res, base] = entries[0];
+    const rate = base * m;
     const amount = Math.max(1, Math.round((rate * MIN_GAP) / 3_600_000));
     const every = (amount * 3_600_000) / rate;
     const slot = Math.floor((t + hash(b.id, 3) * every) / every);

@@ -114,7 +114,8 @@ interface Worker {
   anim: Anim;
   carryKey: string;
   work: number;
-  phase: "home" | "out" | "work" | "back";
+  /** "picket": on strike, standing outside the workplace. */
+  phase: "home" | "out" | "work" | "back" | "picket";
   /** Walk from (fx,fy) to (tx,ty); p is 0..1 along it. */
   fx: number; fy: number; tx: number; ty: number; p: number;
   until: number;
@@ -210,6 +211,32 @@ export function updateWorkers(state: GameState, a: Analysis, terrain: TerrainMap
   for (const w of workers.values()) {
     const b = byId.get(w.b)!;
     const s = BUILDINGS[b.type].size;
+    // On strike: down tools, walk out front and stand there until it is over.
+    if (b.strike) {
+      if (w.phase !== "picket") {
+        if (w.tile >= 0) { chopping.delete(w.tile); claimed.delete(w.tile); w.tile = -1; }
+        const here = w.phase === "home" ? { x: w.fx + (w.tx - w.fx) * w.p, y: w.fy + (w.ty - w.fy) * w.p } : pos(w);
+        // Spread along the front (+x) edge, one step outside it, facing the viewer.
+        const spotX = b.x + s + 0.55 + (w.seed % 0.25), spotY = b.y + 0.35 + w.seed * (s - 0.7);
+        const [doorX, doorY] = doorToward(b.x, b.y, s, spotX, spotY);
+        startWalk(w, w.phase === "home" ? doorX : here.x, w.phase === "home" ? doorY : here.y, spotX, spotY);
+        w.phase = "picket";
+        w.carrying = false;
+      } else if (w.p < 1) {
+        const d = Math.hypot(w.tx - w.fx, w.ty - w.fy) || 0.01;
+        w.p = Math.min(1, w.p + ((dt / 1000) * SPEED) / d);
+        if (w.p >= 1) w.face = [0.7, 0.7];
+      }
+      continue;
+    }
+    if (w.phase === "picket") {
+      // Strike over: back inside, then the usual round.
+      const here = pos(w);
+      const [doorX, doorY] = doorToward(b.x, b.y, s, here.x, here.y);
+      startWalk(w, here.x, here.y, doorX, doorY);
+      w.phase = "back";
+      continue;
+    }
     // Nightfall ends the shift: finish the job in hand and walk home.
     if (night && w.phase === "work") w.until = Math.min(w.until, t);
     if (w.phase === "home") {
@@ -325,12 +352,12 @@ export function workerDraws(ctx: Ctx, t: number, night: boolean, visible: (sx: n
   const out: { depth: number; draw: () => void }[] = [];
   for (const w of workers.values()) {
     if (w.phase === "home") continue; // indoors
-    if (night && w.phase !== "back" && w.phase !== "out") continue;
+    if (night && w.phase !== "back" && w.phase !== "out" && w.phase !== "picket") continue;
     const { x, y } = pos(w);
     const [sx, sy] = P(x, y);
     if (!visible(sx, sy)) continue;
-    const walking = w.phase === "out" || w.phase === "back";
-    const anim: Anim = walking ? "walk" : w.anim;
+    const walking = w.phase === "out" || w.phase === "back" || (w.phase === "picket" && w.p < 1);
+    const anim: Anim = walking ? "walk" : w.phase === "picket" ? "idle" : w.anim;
     const offset = w.seed * 5000;
     // Field hands stand inside their farm, which is drawn as one object at its
     // far corner's depth (renderer: b.x + b.y + 2s - 1); draw them just after it.

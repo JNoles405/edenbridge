@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BUILDINGS, MAP_SIZE, ORDER_LIFETIME_MS, ORDER_REFILL_MS, ORDER_SLOTS, START_RESOURCES, advance, declineOrder, fulfilOrder, grossOutput, analyze, assignWorkers, migrate, generateTerrain, netRates, newGame, place, upgrade,
-  CENTER, type GameState,
+  CENTER, CONTENTMENT_START, festivalCost, holdFestival, moodFactors, moodTarget, settleStrike, workMult, type GameState,
 } from "./index";
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -297,5 +297,110 @@ describe("orders board", () => {
     const r = advance(old, T0 + 1000);
     expect(r.orders).toHaveLength(ORDER_SLOTS);
     expect(r.reputation).toBe(0);
+  });
+});
+
+describe("contentment and strikes", () => {
+  /** A cottage, a woodcutter and a farm, all staffed, then the bread taken away. */
+  function hungryTown() {
+    let s = newGame(SEED, T0);
+    s = ok(place(s, "house", CENTER - 3, CENTER - 1, T0));
+    s = advance(s, T0 + 60_000);
+    s = ok(place(s, "woodcutter", CENTER + 4, CENTER, s.time));
+    s = ok(place(s, "farm", CENTER, CENTER + 4, s.time));
+    s = advance(s, s.time + 5 * 60_000);
+    return { ...s, resources: { ...s.resources, bread: 0 } };
+  }
+
+  it("work speed follows mood: steady in the middle, faster when happy, slower when miserable", () => {
+    expect(workMult(40)).toBe(1);
+    expect(workMult(60)).toBe(1);
+    expect(workMult(100)).toBeCloseTo(1.2);
+    expect(workMult(80)).toBeCloseTo(1.1);
+    expect(workMult(0)).toBeCloseTo(0.7);
+    expect(workMult(20)).toBeCloseTo(0.85);
+  });
+
+  it("a new city starts content, and the mood drifts toward its target", () => {
+    const s = newGame(SEED, T0);
+    expect(s.contentment).toBe(CONTENTMENT_START);
+    const a = analyze(s);
+    const target = moodTarget(moodFactors(s, a, 1, T0));
+    // Town Hall's 4 residents, none working: 2 idle beyond the grace, 2/4 of the town -> -10.
+    expect(target).toBeCloseTo(40);
+    const later = advance(s, T0 + HOUR);
+    // 30-minute time constant: after an hour, 1 - e^-2 of the gap is closed.
+    expect(later.contentment).toBeCloseTo(target + (CONTENTMENT_START - target) * Math.exp(-2), 6);
+  });
+
+  it("hunger sours the mood, the biggest crew strikes, and food ends it", () => {
+    let s = hungryTown();
+    expect(moodFactors(s, analyze(s), 0, s.time).find((f) => f.label === "Food (0% fed)")?.value).toBe(-40);
+    s = advance(s, s.time + 4 * HOUR);
+    expect(s.contentment!).toBeLessThan(25);
+    const strikers = s.buildings.filter((b) => b.strike);
+    expect(strikers.length).toBeGreaterThan(0);
+    // Woodcutter and farm both have 4 workers: the tie goes to the older building, the woodcutter.
+    const first = [...strikers].sort((x, y) => x.strike!.since - y.strike!.since)[0];
+    expect(first.type).toBe("woodcutter");
+    // A striking workplace makes nothing.
+    const wood0 = s.resources.wood;
+    expect(netRates(s).wood).toBe(0);
+    expect(advance(s, s.time + 60_000).resources.wood).toBe(wood0);
+    // Bread back in the stores: the mood recovers past 45 and every strike ends.
+    s = { ...s, resources: { ...s.resources, bread: 400 } };
+    s = advance(s, s.time + 3 * HOUR);
+    expect(s.contentment!).toBeGreaterThanOrEqual(45);
+    expect(s.buildings.some((b) => b.strike)).toBe(false);
+  });
+
+  it("paying strikers ends the strike at once and never mutates", () => {
+    let s = advance(hungryTown(), T0 + 5 * HOUR);
+    const b = s.buildings.find((v) => v.strike)!;
+    expect(b).toBeDefined();
+    const staffed = analyze(s).reports.get(b.id)!.staffed;
+    const before = JSON.stringify(s);
+    const coins = s.resources.coins;
+    const r = settleStrike(s, b.id, s.time);
+    expect(JSON.stringify(s)).toBe(before);
+    expect(r.ok).toBe(true);
+    s = (r as { state: GameState }).state;
+    expect(s.buildings.find((v) => v.id === b.id)!.strike).toBeUndefined();
+    expect(s.resources.coins).toBe(coins - 30 * staffed);
+    expect(s.grievance).toBe(0);
+    expect(settleStrike(s, b.id, s.time)).toEqual({ ok: false, error: "No strike here" });
+    const broke = { ...s, resources: { ...s.resources, coins: 0 }, buildings: s.buildings.map((v) => (v.id === b.id ? { ...v, strike: { since: s.time } } : v)) };
+    expect(settleStrike(broke, b.id, s.time)).toEqual({ ok: false, error: "Not enough coins to pay the strikers" });
+  });
+
+  it("a festival costs coins and bread and lifts the mood target for two hours", () => {
+    let s = newGame(SEED, T0);
+    const a = analyze(s);
+    const cost = festivalCost(a);
+    expect(cost).toEqual({ coins: 100 + 5 * a.residents, bread: 2 * a.residents });
+    s = ok(holdFestival(s, T0));
+    expect(s.resources.coins).toBe(START_RESOURCES.coins - cost.coins!);
+    expect(s.resources.bread).toBe(START_RESOURCES.bread - cost.bread!);
+    expect(moodFactors(s, a, 1, T0 + 1000).find((f) => f.label === "Festival")?.value).toBe(20);
+    expect(moodFactors(s, a, 1, T0 + 2 * HOUR + 1)).not.toContainEqual(expect.objectContaining({ label: "Festival" }));
+    expect(holdFestival(s, T0 + HOUR)).toEqual({ ok: false, error: "A festival is already on" });
+  });
+
+  it("offline catch-up equals online play while the mood is moving and strikes start", () => {
+    const s = hungryTown();
+    let online = s;
+    for (let t = 1; t <= 240; t++) online = advance(online, s.time + t * 60_000);
+    const offline = advance(s, s.time + 240 * 60_000);
+    expect(offline.contentment!).toBeCloseTo(online.contentment!, 6);
+    for (const r of ["wood", "grain", "coins"] as const) expect(offline.resources[r]).toBeCloseTo(online.resources[r], 6);
+    expect(offline.buildings.map((b) => b.strike?.since)).toEqual(online.buildings.map((b) => b.strike?.since));
+  });
+
+  it("old saves without a mood load as content", () => {
+    const s = newGame(SEED, T0);
+    delete s.contentment;
+    const next = advance(s, T0 + 60_000);
+    expect(next.contentment).toBeGreaterThan(55);
+    expect(next.contentment).toBeLessThan(CONTENTMENT_START);
   });
 });

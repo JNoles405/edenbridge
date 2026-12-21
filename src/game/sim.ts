@@ -1,7 +1,8 @@
 import {
   ADJACENCY_BONUS, ADJACENCY_CAP, BASE_STORAGE, BUILDINGS, MAP_SIZE, RESOURCES, START_RESOURCES,
-  UNFED_HOUSE_FACTOR, levelScale, type BuildingType, type Resource,
+  CONTENTMENT_START, UNFED_HOUSE_FACTOR, levelScale, type BuildingType, type Resource,
 } from "./config";
+import { outputMult, stepMood } from "./mood";
 import { ordersDue, refreshOrders, type OrderSlot } from "./orders";
 import { CENTER, generateTerrain, terrainAt, type TerrainMap } from "./terrain";
 
@@ -21,6 +22,8 @@ export interface Building {
   construction?: Construction;
   /** Residents assigned to work here (workplaces only). Missing in old saves: see migrate(). */
   workers?: number;
+  /** Set while the crew is on strike: the building produces nothing. */
+  strike?: { since: number };
 }
 
 export interface GameState {
@@ -37,6 +40,14 @@ export interface GameState {
   orderSeq?: number;
   /** Earned by delivering orders; raises what orders pay. */
   reputation?: number;
+  /** Town mood, 0..100. Missing in old saves: CONTENTMENT_START. */
+  contentment?: number;
+  /** Ms the mood has spent below STRIKE_BELOW since the last strike. */
+  grievance?: number;
+  /** A festival raises the mood target until this time. */
+  festivalUntil?: number;
+  /** Share of the bread need met in the last step (for the HUD). */
+  fed?: number;
 }
 
 export const MAX_BUILDERS = 2;
@@ -50,7 +61,7 @@ export function newGame(seed: number, now: number): GameState {
       if (!buildings.some((b) => b.x === x && b.y === y)) buildings.push({ id: id++, type: "road", level: 1, x, y });
     }
   }
-  const s: GameState = { version: 1, seed, time: now, resources: { ...START_RESOURCES }, buildings, nextId: id };
+  const s: GameState = { version: 1, seed, time: now, resources: { ...START_RESOURCES }, buildings, nextId: id, contentment: CONTENTMENT_START };
   refreshOrders(s, analyze(s), now);
   return s;
 }
@@ -245,20 +256,22 @@ function capAdd(res: Record<Resource, number>, r: Resource, amount: number, cap:
 }
 
 /** Simulate `dtMs` of production with a fixed layout. Mutates `res`. */
-function step(state: GameState, a: Analysis, res: Record<Resource, number>, dtMs: number) {
-  const h = dtMs / HOUR;
-  const primaries: BuildingReport[] = [], converters: BuildingReport[] = [], houses: BuildingReport[] = [];
+function step(state: GameState, a: Analysis, res: Record<Resource, number>, t: number, dtMs: number) {
+  const primaries: [BuildingReport, number][] = [], converters: [BuildingReport, number][] = [], houses: BuildingReport[] = [];
   for (const b of state.buildings) {
     const r = a.reports.get(b.id)!;
     if (!r.active) continue;
+    // Mood speeds or slows workplaces; strikers make nothing. Read at the start of the step.
+    const m = outputMult(state, b);
     if (b.type === "house") houses.push(r);
-    else if (Object.keys(r.consumes).length) converters.push(r);
-    else primaries.push(r);
+    else if (Object.keys(r.consumes).length) converters.push([r, m]);
+    else primaries.push([r, m]);
   }
-  for (const r of primaries)
-    for (const [k, v] of Object.entries(r.produces) as [Resource, number][]) capAdd(res, k, v * h, a.storage);
-  for (const r of converters) {
-    let f = 1;
+  const h = dtMs / HOUR;
+  for (const [r, m] of primaries)
+    for (const [k, v] of Object.entries(r.produces) as [Resource, number][]) capAdd(res, k, v * h * m, a.storage);
+  for (const [r, m] of converters) {
+    let f = m;
     for (const [k, v] of Object.entries(r.consumes) as [Resource, number][]) if (v > 0) f = Math.min(f, res[k] / (v * h));
     f = Math.max(0, f);
     for (const [k, v] of Object.entries(r.consumes) as [Resource, number][]) res[k] = Math.max(0, res[k] - v * h * f);
@@ -270,6 +283,7 @@ function step(state: GameState, a: Analysis, res: Record<Resource, number>, dtMs
   res.bread = Math.max(0, res.bread - breadNeed * fed);
   const factor = fed + (1 - fed) * UNFED_HOUSE_FACTOR;
   for (const r of houses) capAdd(res, "coins", (r.produces.coins ?? 0) * h * factor, a.storage);
+  stepMood(state, a, fed, t, dtMs);
 }
 
 /** Longest real time we catch up on after an absence. */
@@ -291,7 +305,7 @@ export function advance(state: GameState, now: number): GameState {
     const stepMs = Math.max(60_000, span / 500);
     for (let done = 0; done < span; ) {
       const dt = Math.min(stepMs, span - done);
-      step(s, a, s.resources, dt);
+      step(s, a, s.resources, t + done, dt);
       done += dt;
     }
     t = nextEvent;
@@ -340,9 +354,12 @@ export function migrate(state: GameState): GameState {
 /** Net per-hour rates at full supply, for the HUD. */
 export function netRates(state: GameState, a: Analysis = analyze(state)) {
   const net = Object.fromEntries(RESOURCES.map((r) => [r, 0])) as Record<Resource, number>;
-  for (const r of a.reports.values()) {
-    for (const [k, v] of Object.entries(r.produces) as [Resource, number][]) net[k] += v;
-    for (const [k, v] of Object.entries(r.consumes) as [Resource, number][]) net[k] -= v;
+  for (const b of state.buildings) {
+    const r = a.reports.get(b.id);
+    if (!r) continue;
+    const m = outputMult(state, b);
+    for (const [k, v] of Object.entries(r.produces) as [Resource, number][]) net[k] += v * m;
+    for (const [k, v] of Object.entries(r.consumes) as [Resource, number][]) net[k] -= v * m;
   }
   return net;
 }

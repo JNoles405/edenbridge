@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, fulfilOrder, migrate, checkPlacement, demolish, generateTerrain, move,
+  BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, generateTerrain, move,
   netRates, newGame, place, upgrade, upgradeCost, canAfford,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
-import { AwayModal, BuildMenu, Inspector, OrdersBoard, TopBar, fmt } from "./ui";
+import { AwayModal, BuildMenu, Inspector, MoodPanel, OrdersBoard, TopBar, fmt } from "./ui";
 
 const SAVE_KEY = "edenbridge.save.v1";
 const ZOOM_MIN = 0.35, ZOOM_MAX = 2.6;
@@ -44,7 +44,12 @@ export default function Game() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [hover, setHover] = useState<{ x: number; y: number } | null>(null);
   const [toast, setToast] = useState<{ msg: string; good: boolean } | null>(null);
-  const [ordersOpen, setOrdersOpen] = useState(false);
+  // One left-hand panel at a time: the orders board or the contentment panel.
+  const [left, setLeft] = useState<"orders" | "mood" | null>(null);
+  const toggleLeft = (p: "orders" | "mood") => {
+    if (left !== p && narrow()) setSelectedId(null);
+    setLeft((v) => (v === p ? null : p));
+  };
   const [now, setNow] = useState(0); // set on mount: Date.now() during prerender is an error in Next 16
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -280,7 +285,7 @@ export default function Game() {
     const inside = t.x >= 0 && t.y >= 0 && t.x < MAP_SIZE && t.y < MAP_SIZE;
     const id = inside ? analysis.occupancy[t.y * MAP_SIZE + t.x] : 0;
     setSelectedId(id || null);
-    if (id && narrow()) setOrdersOpen(false);
+    if (id && narrow()) setLeft(null);
   };
 
   const onWheel = (e: React.WheelEvent) => {
@@ -312,15 +317,18 @@ export default function Game() {
       {state && analysis && rates && (
         <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3">
           <TopBar state={state} analysis={analysis} rates={rates} onMenu={() => setMenuOpen((v) => !v)}
-            ordersOpen={ordersOpen} onOrders={() => {
-              if (!ordersOpen && narrow()) setSelectedId(null);
-              setOrdersOpen((v) => !v);
-            }} />
+            ordersOpen={left === "orders"} onOrders={() => toggleLeft("orders")}
+            moodOpen={left === "mood"} onMood={() => toggleLeft("mood")} />
 
           {/* min-h-0 lets a tall panel scroll inside this row instead of pushing the build menu off a phone screen. */}
           <div className="flex min-h-0 flex-1 items-start gap-3 py-3">
-            {ordersOpen && (
-              <OrdersBoard state={state} now={now} onClose={() => setOrdersOpen(false)}
+            {left === "mood" && (
+              <MoodPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
+                onFestival={() => { if (apply(holdFestival(state, Date.now()))) flash("Festival! The town celebrates for two hours", true); }}
+                onSelect={(id) => { setSelectedId(id); if (narrow()) setLeft(null); }} />
+            )}
+            {left === "orders" && (
+              <OrdersBoard state={state} now={now} onClose={() => setLeft(null)}
                 onDecline={(i) => apply(declineOrder(state, i, Date.now()))}
                 onDeliver={(i) => {
                   const o = state.orders?.[i]?.order;
@@ -337,6 +345,7 @@ export default function Game() {
                     if (apply(demolish(state, selected.id, Date.now()))) setSelectedId(null);
                   }
                 }}
+                onSettle={() => { if (apply(settleStrike(state, selected.id, Date.now()))) flash("The strikers are back at work", true); }}
                 onClose={() => setSelectedId(null)} />
             )}
           </div>

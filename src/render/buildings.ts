@@ -433,3 +433,30 @@ export function warnBadge(ctx: Ctx, [x, y]: Pt, t: number) {
   ctx.fillText("!", x, yy + 0.5);
 }
 
+
+/** A placard on a pole over a striking workplace, swaying a little. */
+export function strikeSign(ctx: Ctx, [x, y]: Pt, t: number) {
+  const sway = Math.sin(t / 420) * 0.08;
+  ctx.save();
+  ctx.translate(x, y + 12);
+  ctx.rotate(sway);
+  ctx.fillStyle = "rgba(0,0,0,0.25)";
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 6, 2.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#6b4a2b";
+  ctx.fillRect(-1.2, -26, 2.4, 28);
+  ctx.fillStyle = "#f4ead5";
+  ctx.strokeStyle = "#b3261e";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(-17, -40, 34, 17, 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#b3261e";
+  ctx.font = "bold 9px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("STRIKE", 0, -31);
+  ctx.restore();
+}

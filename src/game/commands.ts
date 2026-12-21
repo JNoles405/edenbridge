@@ -1,5 +1,6 @@
-import { BUILDINGS, MAP_SIZE, ORDER_REFILL_MS, buildSeconds, upgradeCost, type BuildingType, type Resource, type ResourceBag } from "./config";
+import { BUILDINGS, FESTIVAL_MS, MAP_SIZE, ORDER_REFILL_MS, buildSeconds, upgradeCost, type BuildingType, type Resource, type ResourceBag } from "./config";
 import { MAX_BUILDERS, advance, analyze, footprint, jobsAt, type GameState } from "./sim";
+import { festivalCost, strikePay } from "./mood";
 import { generateTerrain, terrainAt } from "./terrain";
 
 /**
@@ -138,5 +139,31 @@ export function declineOrder(state: GameState, slot: number, now: number): Resul
   if (!s.orders?.[slot]?.order) return { ok: false, error: "No order here" };
   const next = structuredClone(s);
   next.orders![slot] = { readyAt: now + ORDER_REFILL_MS };
+  return { ok: true, state: next };
+}
+
+/** Pay a striking crew to go back to work now. The town's grievance starts over. */
+export function settleStrike(state: GameState, id: number, now: number): Result {
+  const s = advance(state, now);
+  const b = s.buildings.find((v) => v.id === id);
+  if (!b?.strike) return { ok: false, error: "No strike here" };
+  const cost = { coins: strikePay(analyze(s), b) };
+  if (!canAfford(s.resources, cost)) return { ok: false, error: "Not enough coins to pay the strikers" };
+  const next = structuredClone(s);
+  pay(next, cost);
+  delete next.buildings.find((v) => v.id === id)!.strike;
+  next.grievance = 0;
+  return { ok: true, state: next };
+}
+
+/** Throw a festival: coins and bread for a few hours of better mood. One at a time. */
+export function holdFestival(state: GameState, now: number): Result {
+  const s = advance(state, now);
+  if ((s.festivalUntil ?? 0) > now) return { ok: false, error: "A festival is already on" };
+  const cost = festivalCost(analyze(s));
+  if (!canAfford(s.resources, cost)) return { ok: false, error: "Not enough coins and bread for a festival" };
+  const next = structuredClone(s);
+  pay(next, cost);
+  next.festivalUntil = now + FESTIVAL_MS;
   return { ok: true, state: next };
 }
