@@ -44,6 +44,7 @@ export * from "./rivalry";
 export * from "./midwinter";
 export * from "./marsh";
 export * from "./story";
+export * from "./heirlooms";
 export * from "./world";
 export * from "./pace";
 export * from "./dilemmas";

@@ -436,6 +436,8 @@ Game.tsx's `apply` takes a Result, not a function.
 
 - **Story chapters (`game/story.ts`)**: three chapters in order: The Old Bridge (Town Hall 3), The Fever Year (4), The Iron Crown (5). Each has three stages: hand over goods (`wants`) or reach something in the town (`needs`, plus `progress` for the bar). The chapter ends with a choice between two endings, each a lasting `Perk`: output for some building types or for all, mood, or defence per Town Hall level. State is `state.story {chapter, stage, endings[]}`; `stage === stages.length` means the ending is waiting to be chosen. Perks are read from `endings` every time and never stored, so retuning a perk changes old saves too. They are wired into `outputMult` (`storyOutputMult`, workplaces only), `moodFactors` ("The town's story") and `defenceOf` (`storyDefence`). A chapter opens at its Town Hall level once the guided goals are done, or one Town Hall level later if the goals are not done, so new players are not given two quest lines at once. The type is named `StoryStage` because families.ts already exports `Stage`.
 
+- **Heirlooms (`game/heirlooms.ts`)**: founding a daughter town (`foundDaughterTown(..., heirloom?)`) can carry one of six heirlooms. Each is a story-style `Perk` (output, mood or defence). They add up in `legacy.heirlooms` across generations, and the same heirloom cannot be taken twice. The perk maths is shared with story chapters through `perksOutputMult`, `perksMood` and `perksDefence` in story.ts, and is wired into `outputMult`, `moodFactors` ("Family heirlooms") and `defenceOf`. The heirloom argument is optional, so old callers and old saves are unchanged.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -653,6 +655,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 - **Councillors grow with service.** Hours in a council seat count towards Seasoned, Veteran and Legendary ranks, each +1 skill in every seat. The Council panel shows stars, hours served and hours to the next rank.
 
 - **Story chapters.** Three town-wide stories (The Old Bridge, The Fever Year, The Iron Crown) open at Town Hall 3, 4 and 5. Each has three stages, then a choice between two endings with lasting perks. A violet card on the left shows the current stage.
+
+- **Heirlooms.** Settlers founding a daughter town choose one family heirloom to carry (seed chest, millstone, founder's sword, town bell, merchants' ledger, weavers' loom), each a lasting perk. They add up over the generations.
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -1113,6 +1117,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - `game/council.test.ts` (2): after 4.5 hours Hale is Seasoned, his steward and treasurer skill are +1, `councilWorkMult` follows, and there is a Chronicle line; Legendary after 31 hours with no next rank; no hours without a seat; hours are kept across a seat change (5 h + 1 h = 6 h). In the dev pane the Council panel shows the new line. The owner's seats are empty, so no ranks show on their town.
 
 - `game/story.test.ts` (4): chapters open at their Town Hall level only when the goals are done, or one level later otherwise; a goods stage takes exactly the goods; a needs stage refuses until it is met; an ending advances to the next chapter, writes the Chronicle, and gives bakeries ×1.1 in both `storyOutputMult` and `outputMult`; the mood and defence perks add up; nothing is open after the last chapter. In the dev pane the owner's town (Town Hall 4) shows "🌉 The Old Bridge, 1 of 3" with the stone and plank cost and Send enabled. Not pressed, to keep the owner's save.
+
+- `game/heirlooms.test.ts` (2): the chosen heirloom is kept, farms get ×1.15 and quarries ×1; there is a Chronicle line; the same heirloom is refused a second time; a second generation has both heirlooms and `defenceOf` rises by exactly 15 at Town Hall 1; founding without one still works; the bell gives +3 mood. **The dialog's heirloom picker was not seen in a browser**: it opens only at Town Hall 10, and the owner's town is at 4.
 
 ## 9. Outstanding
 

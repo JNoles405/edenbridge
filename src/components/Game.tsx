@@ -960,8 +960,8 @@ export default function Game() {
       <FirstHint id={worldOpen ? "world" : left ?? (selected && mode.kind === "none" && BUILDINGS[selected.type].workers ? "inspect" : null)} />
       {daughter && state && (
         <DaughterTownDialog state={state} onCancel={() => setDaughter(false)} onDownload={() => downloadSave(state)}
-          onFound={(name) => {
-            if (apply(foundDaughterTown(state, Math.floor(Math.random() * 2 ** 31), name, Date.now()))) {
+          onFound={(name, heirloom) => {
+            if (apply(foundDaughterTown(state, Math.floor(Math.random() * 2 ** 31), name, Date.now(), heirloom))) {
               sound.play("fanfare");
               flash(`🌱 ${name.trim()} is founded`, true);
               setSelectedId(null);

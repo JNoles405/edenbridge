@@ -4,6 +4,7 @@
 // a bigger purse to start with. Pure, like the rest of src/game: the seed and
 // the time are passed in.
 
+import { HEIRLOOMS, heirloomChoices, heirloomsOf, type HeirloomId } from "./heirlooms";
 import { chronicle } from "./chronicle";
 import { advance, analyze, newGame, type GameState } from "./sim";
 import type { Result } from "./commands";
@@ -23,6 +24,8 @@ export interface Legacy {
   generation: number;
   /** The towns before, oldest first, as they were when the settlers left. */
   ancestors: { name: string; residents: number; foundedAt?: number; leftAt: number }[];
+  /** Heirlooms the family has carried, one per daughter town (heirlooms.ts). */
+  heirlooms?: HeirloomId[];
 }
 
 /** Every workplace's output multiplier from the town's ancestry. */
@@ -37,7 +40,7 @@ export function daughterBlocker(s: GameState): string | null {
  * Found a daughter town: a new city on a fresh map (from `seed`), keeping the
  * island, difficulty, honours and legacy. The old town is left behind.
  */
-export function foundDaughterTown(state: GameState, seed: number, name: string, now: number): Result {
+export function foundDaughterTown(state: GameState, seed: number, name: string, now: number, heirloom?: HeirloomId): Result {
   const s = advance(state, now);
   const blocked = daughterBlocker(s);
   if (blocked) return { ok: false, error: blocked };
@@ -46,14 +49,16 @@ export function foundDaughterTown(state: GameState, seed: number, name: string, 
   const n = name.trim().replace(/\s+/g, " ");
   const mother = s.name ?? "Edenbridge";
   if (n === mother) return { ok: false, error: "Give the new town its own name" };
+  if (heirloom && !heirloomChoices(s).includes(heirloom)) return { ok: false, error: "The family already has that heirloom" };
   const next = newGame(seed, now, { island: s.island, difficulty: s.difficulty });
   const ancestors = [...(s.legacy?.ancestors ?? []), { name: mother, residents: analyze(s).residents, foundedAt: s.foundedAt ?? s.seasonEpoch, leftAt: now }];
-  next.legacy = { generation: ancestors.length, ancestors };
+  const heirlooms = [...heirloomsOf(s), ...(heirloom ? [heirloom] : [])];
+  next.legacy = { generation: ancestors.length, ancestors, ...(heirlooms.length ? { heirlooms } : {}) };
   next.name = n;
   next.foundedAt = now;
   if (s.achievements?.length) next.achievements = [...s.achievements];
   if (s.reputation) next.reputation = s.reputation;
   next.resources.coins += LEGACY_COINS * ancestors.length;
-  chronicle(next, now, `Settlers from ${mother} founded ${n}. They brought the old town's honours, and its craft: +${Math.round((legacyMult(next) - 1) * 100)}% from every workplace.`);
+  chronicle(next, now, `Settlers from ${mother} founded ${n}. They brought the old town's honours, and its craft: +${Math.round((legacyMult(next) - 1) * 100)}% from every workplace.${heirloom ? ` They carried ${HEIRLOOMS[heirloom].name.toLowerCase()}.` : ""}`);
   return { ok: true, state: next };
 }

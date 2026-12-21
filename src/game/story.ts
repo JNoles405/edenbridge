@@ -143,14 +143,18 @@ export function chooseEnding(state: GameState, pick: number, now: number): Resul
 /** The perks of every ending chosen so far. */
 export const storyPerks = (s: GameState): Perk[] => storyOf(s).endings.map((e, i) => CHAPTERS[i]?.endings[e]?.perk).filter((p): p is Perk => !!p);
 
-export function storyOutputMult(s: GameState, type: BuildingType): number {
+/** Output multiplier from a list of perks, for one building type (workplaces only). Also used by heirlooms. */
+export function perksOutputMult(perks: Perk[], type: BuildingType): number {
   if (!BUILDINGS[type].workers) return 1;
   let m = 1;
-  for (const p of storyPerks(s)) if (p.kind === "output" && (p.types === "all" || p.types.includes(type))) m *= p.mult;
+  for (const p of perks) if (p.kind === "output" && (p.types === "all" || p.types.includes(type))) m *= p.mult;
   return m;
 }
-export const storyMood = (s: GameState) => storyPerks(s).reduce((n, p) => n + (p.kind === "mood" ? p.value : 0), 0);
-export function storyDefence(s: GameState): number {
+export const perksMood = (perks: Perk[]) => perks.reduce((n, p) => n + (p.kind === "mood" ? p.value : 0), 0);
+export function perksDefence(s: GameState, perks: Perk[]): number {
   const th = s.buildings.find((b) => b.type === "townhall")?.level ?? 1;
-  return storyPerks(s).reduce((n, p) => n + (p.kind === "defence" ? p.perLevel * th : 0), 0);
+  return perks.reduce((n, p) => n + (p.kind === "defence" ? p.perLevel * th : 0), 0);
 }
+export const storyOutputMult = (s: GameState, type: BuildingType) => perksOutputMult(storyPerks(s), type);
+export const storyMood = (s: GameState) => perksMood(storyPerks(s));
+export const storyDefence = (s: GameState) => perksDefence(s, storyPerks(s));

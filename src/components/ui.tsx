@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import {
-  nameProblem, NAME_MAX, LEGACY_CAP, LEGACY_COINS, LEGACY_OUTPUT,
+  nameProblem, NAME_MAX, LEGACY_CAP, LEGACY_COINS, LEGACY_OUTPUT, HEIRLOOMS, heirloomChoices, heirloomsOf, type HeirloomId,
   pathCost, PATHS,
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildSeconds, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoost, hasTech, TECHS,
@@ -859,9 +859,11 @@ export function NewCityDialog({ onStart, onCancel }: { onStart: (island: Island,
 
 /** Found a daughter town (legacy.ts): the old town is left behind, so offer its save file first. */
 export function DaughterTownDialog({ state, onFound, onDownload, onCancel }: {
-  state: GameState; onFound: (name: string) => void; onDownload: () => void; onCancel: () => void;
+  state: GameState; onFound: (name: string, heirloom?: HeirloomId) => void; onDownload: () => void; onCancel: () => void;
 }) {
   const [name, setName] = useState("");
+  const choices = heirloomChoices(state);
+  const [heirloom, setHeirloom] = useState<HeirloomId | undefined>(choices[0]);
   const [saved, setSaved] = useState(false);
   const nameErr = name.trim() ? nameProblem(name) : "Name the new town";
   const gen = (state.legacy?.generation ?? 0) + 1;
@@ -876,13 +878,28 @@ export function DaughterTownDialog({ state, onFound, onDownload, onCancel }: {
           <li className="text-rose-200">⚠️ Leaves behind: every building and all the goods in {state.name ?? "this town"}</li>
         </ul>
         <button onClick={() => { onDownload(); setSaved(true); }} className="mt-3 w-full rounded-xl bg-white/10 py-2 text-sm hover:bg-white/20">{saved ? "✅ Saved — download again" : "💾 Keep a save file of this town"}</button>
+        {choices.length > 0 && (
+          <>
+            <h3 className="mt-3 text-sm font-semibold text-stone-100">An heirloom to carry</h3>
+            <p className="text-[11px] text-stone-400">The settlers can take one thing from the old town. It stays with the family for good.{heirloomsOf(state).length ? ` Already carried: ${heirloomsOf(state).map((h) => HEIRLOOMS[h].icon).join(" ")}` : ""}</p>
+            <div className="mt-1 grid grid-cols-2 gap-1.5">
+              {choices.map((h) => (
+                <button key={h} onClick={() => setHeirloom(h)} aria-pressed={heirloom === h}
+                  className={`rounded-lg p-2 text-left text-xs ${heirloom === h ? "bg-emerald-400/20 ring-1 ring-emerald-300" : "bg-white/5 hover:bg-white/10"}`}>
+                  <div className="font-semibold text-stone-100">{HEIRLOOMS[h].icon} {HEIRLOOMS[h].name}</div>
+                  <div className="text-emerald-300">{HEIRLOOMS[h].perkText}</div>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
         <h3 className="mt-3 text-sm font-semibold text-stone-100">The new town&apos;s name</h3>
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={NAME_MAX} placeholder="Newbridge"
           className="mt-1 w-full rounded-xl bg-white/10 px-3 py-2 text-stone-100 placeholder:text-stone-500 focus:outline-none focus:ring-1 focus:ring-emerald-300/60" />
         {name.trim() && nameErr && <p className="mt-1 text-[11px] text-rose-300">{nameErr}</p>}
         <div className="mt-4 flex gap-2">
           <button onClick={onCancel} className="flex-1 rounded-xl bg-white/10 py-2 text-stone-100 hover:bg-white/20">Not yet</button>
-          <button disabled={!!nameErr} onClick={() => { if (confirm(`Leave ${state.name ?? "this town"} and found ${name.trim()}? This cannot be undone.`)) onFound(name); }}
+          <button disabled={!!nameErr} onClick={() => { if (confirm(`Leave ${state.name ?? "this town"} and found ${name.trim()}? This cannot be undone.`)) onFound(name, heirloom); }}
             className="flex-1 rounded-xl bg-emerald-400 py-2 font-semibold text-slate-950 hover:bg-emerald-300 disabled:opacity-50">Found it</button>
         </div>
       </div>
