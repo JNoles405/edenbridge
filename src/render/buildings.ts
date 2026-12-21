@@ -94,6 +94,45 @@ export function spriteKey(b: Pick<Building, "id" | "type">): string | null {
 }
 
 /** Sprite version of a building. Returns null if its sprite has not loaded yet. */
+/** How a building's level shows: a slightly bigger model, and pennants from level 4. */
+export function levelLook(b: Building) {
+  const max = BUILDINGS[b.type].maxLevel;
+  const lvl = Math.max(1, b.level);
+  if (max <= 1) return { scale: 1, flags: 0, color: "" };
+  const scale = 1 + 0.015 * (lvl - 1);
+  const flags = lvl >= 10 ? 1 : lvl >= 7 ? 2 : lvl >= 4 ? 1 : 0;
+  const color = lvl >= 10 ? "#f5c542" : lvl >= 7 ? "#8b5cf6" : "#3b82f6";
+  return { scale, flags, color };
+}
+
+/** Pennants on poles at the roof line, fluttering. A gold one is bigger. */
+function pennants(ctx: Ctx, b: Building, height: number, look: { flags: number; color: string }, t: number) {
+  const s = BUILDINGS[b.type].size;
+  const gold = look.color === "#f5c542";
+  for (let i = 0; i < look.flags; i++) {
+    const off = look.flags === 1 ? 0 : i === 0 ? -0.28 : 0.28;
+    const [x, y] = P(b.x + s / 2 + off, b.y + s / 2 - off, height * 0.7);
+    const pole = gold ? 26 : 19, w = gold ? 17 : 12, hgt = gold ? 11 : 8;
+    ctx.strokeStyle = "#4a3426";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x, y - pole);
+    ctx.stroke();
+    const flap = Math.sin(t / 260 + b.id + i * 2) * 2;
+    ctx.fillStyle = look.color;
+    ctx.strokeStyle = "rgba(0,0,0,0.35)";
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(x, y - pole);
+    ctx.quadraticCurveTo(x + w / 2, y - pole + flap, x + w, y - pole + hgt / 2 + flap * 0.5);
+    ctx.lineTo(x, y - pole + hgt);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+}
+
 function drawSpriteBuilding(ctx: Ctx, b: Building, L: Look): Light[] | null {
   const key = spriteKey(b);
   if (!key || !hasSprite(key)) return null;
@@ -102,8 +141,11 @@ function drawSpriteBuilding(ctx: Ctx, b: Building, L: Look): Light[] | null {
   const lights: Light[] = [];
   const inset = b.type === "townhall" ? 0.55 : 0.3;
   if (b.type === "townhall") plaza(ctx, x0, y0, s);
-  castShadow(ctx, x0 + inset, y0 + inset, x1 - inset, y1 - inset, spriteHeight(key) * 0.75, L.sun);
-  drawSprite(ctx, key, x0 + s / 2, y0 + s / 2);
+  // Higher levels stand a little taller and fly pennants (see levelLook).
+  const look = levelLook(b);
+  castShadow(ctx, x0 + inset, y0 + inset, x1 - inset, y1 - inset, spriteHeight(key) * 0.75 * look.scale, L.sun);
+  drawSprite(ctx, key, x0 + s / 2, y0 + s / 2, look.scale);
+  if (look.flags) pennants(ctx, b, spriteHeight(key) * look.scale, look, L.t);
   if (b.type === "townhall") braziers(ctx, x0, y1, L.t, lights);
   if (b.type === "house" && L.active) smoke(ctx, P(x0 + 1.15, y0 + 0.7, 70), L.t + b.id * 700);
   // Warm window light spilling out the front at night.
