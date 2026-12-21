@@ -441,6 +441,8 @@ Game.tsx's `apply` takes a Result, not a function.
 - **Weekly challenge town (`game/challenge.ts`)**: a separate town on a map shared by everyone for the week. The seed, island and goal come from `weekOf(now)` via `roll`. The goal is one of four (60 residents, Town Hall 3, hold 8,000 coins, 20 buildings), and the clock runs from `startedAt` to `doneAt`, which `resolveChallenge` sets at the end of `advance()`. The town starts with `CHALLENGE_PURSE`, `goal = 999` (no guided goals, so no story chapters either), and earns no achievements (`resolveHonours` returns early). **Its save key comes from the state itself**: Game.tsx writes `state.challenge ? CHALLENGE_KEY : SAVE_KEY`, so no ordering of React updates can write a challenge town over the player's own town. Entering reads `edenbridge.challenge.v1` (or starts a new town if the week has changed); leaving calls `load()` on the main key. The best time per week is kept in `edenbridge.challenge.best`. While in a challenge, the menu hides "Start a new city" (which deletes SAVE_KEY) and the daughter-town button, and CloudSync is given `null`.
 - **Announcement effects reset on a town switch.** Game.tsx's "seen last" refs (raid, honours, caravan, gazette, fires, floods, visitor and so on) are declared together near the top. An effect declared before all of them resets them when `seed:challenge-week` changes. Effects run in declaration order, so the reset lands before any announcement compares. Before this fix, switching towns replayed the other town's last raid as if it were new.
 
+- **Timelapse (`game/timelapse.ts`, photo mode)**: `townAtStep(s, n)` is the town with only its first `n` buildings by id (ids only ever grow, so id order is build order). Game.tsx keeps `lapse` (buildings shown, or null). A timeout steps it by `timelapseStep` (about 60 frames, 110 ms each), then holds the full town for 1.5 s. The partial state and its `analyze()` go only into `frame.current` for the renderer. They never reach `setState`, so the save is untouched. Buildings pop in through the renderer's existing new-building animation.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -663,6 +665,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Weekly challenge town.** A separate small town on this week's shared map, with one goal to reach as fast as you can, a fuller starting purse and a best time. Open it from the menu; "Back to my town" returns to your own town untouched.
 - Fixed: switching to another town (challenge, daughter town, new city) no longer re-announces that town's old raid or other events.
+
+- **Timelapse.** Photo mode has "▶ Timelapse", which replays the town being built, building by building in the order they went up.
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -1130,6 +1134,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - `game/challenge.test.ts` (4): the same seed, island and goal all week, a different seed each of six weeks, with more than one goal among them; the purse is added; no story chapter opens; the town is current this week and not next; a plain town is not a challenge; the goal time is recorded once (60,000 ms) and kept after the coins are spent; no achievements are earned.
 - Dev pane, with the owner's save backed up and writes blocked: the menu showed "🏁 Weekly challenge town"; the challenge town opened ("Challenge, week 51", 3,100 coins, goal "Put up 20 buildings", 0 / 20, clock running, ends in 148h); after the fix, no achievement toast; "Back to my town" showed "Home again" with no raid toast. The save was then restored and checked: 36 buildings, Midwinter gift unopened, no challenge marker, no backup, not patched.
+
+- `game/timelapse.test.ts` (1): the first buildings come out in id order even when the array is reversed; at least one is always shown; past the end, all are shown; the input is not changed. In the dev pane, on the owner's town: 13 of 36 showed only the Town Hall and starter roads, and 31 of 36 showed the cottages and farm. Photo mode was closed afterwards.
 
 ## 9. Outstanding
 

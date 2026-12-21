@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, buySmuggled, gazetteYears, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
+  BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, buySmuggled, gazetteYears, townAtStep, timelapseStep, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
@@ -158,6 +158,8 @@ export default function Game() {
   /** Photo mode: no interface, a time-of-day slider, and a button to save the picture. */
   const [photo, setPhoto] = useState(false);
   const [photoPhase, setPhotoPhase] = useState<number | null>(null);
+  /** Photo mode's timelapse: how many buildings are shown so far, or null when it is not playing (timelapse.ts). */
+  const [lapse, setLapse] = useState<number | null>(null);
   useEffect(() => {
     // The renderer reads window.edenPhase (daylight.ts) to pin the time of day.
     const w = window as { edenPhase?: number };
@@ -502,11 +504,21 @@ export default function Game() {
   }, [state, mode, shownSuggest]);
   const ghost = useMemo(() => ghostAt(hover), [ghostAt, hover]);
 
+  // The timelapse steps through the town's buildings in build order, then holds the full town for a moment.
+  const lapseTotal = state?.buildings.length ?? 0, lapseStep = state ? timelapseStep(state) : 1;
+  useEffect(() => {
+    if (lapse === null) return;
+    const id = setTimeout(() => setLapse((n) => (n === null ? null : n >= lapseTotal ? null : n + lapseStep)), lapse >= lapseTotal ? 1500 : 110);
+    return () => clearTimeout(id);
+  }, [lapse, lapseTotal, lapseStep]);
+  const lapseState = useMemo(() => (state && lapse !== null ? townAtStep(state, lapse) : null), [state, lapse]);
+  const lapseAnalysis = useMemo(() => (lapseState ? analyze(lapseState) : null), [lapseState]);
+
   // Render loop reads the latest values through a ref.
   const landPrice = state && mode.kind === "land" ? Object.entries(landCost(state)).map(([r, v]) => `${RESOURCE_META[r as Resource].icon} ${fmt(v as number)}`).join("  ") : null;
   const frame = useRef({ state, analysis, terrain, ghost, hover, selectedId, movingId: null as number | null, landMode: null as { price: string; drain: string } | null, exploreMode: false, prefs, suggest: null as { x: number; y: number; size: number } | null });
   useEffect(() => {
-    frame.current = { state, analysis, terrain, ghost, hover: photo ? null : hover, selectedId: photo ? null : selectedId, movingId: mode.kind === "move" ? mode.id : null, landMode: landPrice ? { price: landPrice, drain: Object.entries(drainCost(state!)).map(([r, v]) => `${RESOURCE_META[r as Resource].icon} ${fmt(v as number)}`).join("  ") } : null, exploreMode: mode.kind === "explore", prefs, suggest: shownSuggest };
+    frame.current = { state: lapseState ?? state, analysis: lapseAnalysis ?? analysis, terrain, ghost, hover: photo ? null : hover, selectedId: photo ? null : selectedId, movingId: mode.kind === "move" ? mode.id : null, landMode: landPrice ? { price: landPrice, drain: Object.entries(drainCost(state!)).map(([r, v]) => `${RESOURCE_META[r as Resource].icon} ${fmt(v as number)}`).join("  ") } : null, exploreMode: mode.kind === "explore", prefs, suggest: shownSuggest };
   });
 
   useEffect(() => {
@@ -778,8 +790,11 @@ export default function Game() {
               <span>🌙</span>
             </label>
             <button onClick={() => setPhotoPhase(null)} className="rounded-lg px-2 py-1 text-xs text-stone-400 hover:bg-white/10">Real time</button>
+            <button onClick={() => setLapse((n) => (n === null ? 1 : null))} className="rounded-xl bg-white/10 px-3 py-1.5 tabular-nums hover:bg-white/15">
+              {lapse === null ? "▶ Timelapse" : `⏹ ${Math.min(lapse, lapseTotal)} / ${lapseTotal}`}
+            </button>
             <button onClick={savePhoto} className="rounded-xl bg-amber-400/30 px-3 py-1.5 font-semibold text-amber-50 hover:bg-amber-400/40">📷 Save picture</button>
-            <button onClick={() => { setPhoto(false); setPhotoPhase(null); }} className="rounded-xl bg-white/10 px-3 py-1.5 hover:bg-white/15">✕ Done</button>
+            <button onClick={() => { setPhoto(false); setPhotoPhase(null); setLapse(null); }} className="rounded-xl bg-white/10 px-3 py-1.5 hover:bg-white/15">✕ Done</button>
           </div>
         </div>
       )}
