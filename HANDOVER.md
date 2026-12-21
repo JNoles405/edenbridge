@@ -297,6 +297,12 @@ Game.tsx's `apply` takes a Result, not a function.
 - They join the districts, the school's "Fine crafts" trade, fire risk, the "Iron & fine crafts" build tab, and the far caravans (Ambergate buys books; Sunreach buys glass and books).
 - Art: no new sprites. buildings.ts `spriteKey` borrows the smithy, tradepost and school models, and `CRAFT_LOOK` recolours them (looks `glassy`, `gilded`, `inked` in sprites.ts; a look id may combine with `+roofsnow`). Each adds its own detail: a furnace glow with a night light, glints over the roof, sheets of paper drying on a line.
 
+### Smoke, and disasters with omens
+
+- Smoke (config `SMOKE`, `SMOKE_RADIUS` 2): smithy and glassworks 15, mine 10, brewery 8, bakery and sawmill 5, summed into a field in `analyze` like harmony. A home's `report.smoke` is the most at its footprint (the Town Hall is exempt). Taxes are × `smokeMult` = 1 − min(0.3, smoke/100). The mood factor "Smoky homes" is `SMOKE_MOOD` (−8) × the share of residents in smoke. Grey rings show it when placing or selecting a smoky building.
+- game/omens.ts: `disasterOf(s, t)` is pure. From Town Hall 3, a roll on (seed, season start, 61) < 0.5 gives summer a drought, autumn a plague, winter a siege (spring has its floods). The omen shows 15 min into the season, the disaster strikes 45 min later and lasts 45 min. `preparedness` compares, live: well levels against fields/2 (drought), herbalist levels against homes/8 (plague), `towerDefence` against 15 × Town Hall level (siege). `disasterMult` goes into `outputMult`: drought fields 0.4 / prepared 0.9; plague all workplaces 0.7 / 0.95; siege outdoor work 0.5 / 1. `nextOmenChange` splits `advance()` spans at strike and end.
+- No new state and no new UI card: the advisor carries the omen (level 3 with a "Build a well/herbalist/watchtower" fix while unprepared; level 1 when ready).
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -451,6 +457,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 ### Weather you can see, a fuller soundscape, and a capped card column on phones
 
 ### Fine crafts: glassworks, jeweller, printing house
+
+### Smoke from workshops; droughts, plagues and sieges with omens
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -745,6 +753,13 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 ### Save protection, verified
 
 - Browser: a save with `buildings: null` showed "Your town would not load". 4 s later the save key still held the broken save (not replaced), and a rescue copy existed. The owner's town was then restored from the recovered copy: seed 7, Town Hall 4, 36 buildings, coins caught up from 1,003,384 to 1,003,457.
+
+### Smoke and omens, verified
+
+- 5 tests: omen → strike → end, and `nextOmenChange`; drought 0.4 unwatered and 0.9 with one well for two farms; none below Town Hall 3 or in spring; the advisor's siege warning with the watchtower fix; smoke 15 next to a smithy, 0 far off, 0 on the smithy itself. 161 in total.
+- Browser: the owner's save (protected copy), shifted 25 minutes into a summer with a drought, showed: "A drought is coming. It strikes in 35 minutes. One level of well for every two fields keeps them watered. (0 of 1.)" Save restored.
+- Not seen in the browser: the disaster while it strikes, the smoke line in a cottage's panel, or the grey smoke ring.
+- Balance note: in the owner's town, the bakery and sawmill sit within two tiles of cottages, so those cottages now pay 5–10% less tax.
 
 ## 9. Outstanding
 

@@ -9,6 +9,7 @@ import {
   STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, festivalCost, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
   titleOf, ISLANDS, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, type Pace, type Island, type Difficulty, isWonder, wonderEffect, upgradeBlocker, upgradeCost, BASIC_RESOURCES, LUXURIES, LUX_BASE, LUX_EACH, isHome, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
+  SMOKE, SMOKE_RADIUS, smokeMult,
 } from "@/game";
 
 export function fmt(n: number) {
@@ -165,6 +166,7 @@ export function BuildInfo({ state, analysis, type, onClose }: {
         {def.harmony && <div className="flex justify-between"><span className="text-stone-400">Harmony</span><span>+{def.harmony} within {def.harmonyRadius} tile{def.harmonyRadius === 1 ? "" : "s"}</span></div>}
         {def.likes && <div className="flex justify-between"><span className="text-stone-400">Works best</span><span>next to {def.likes}</span></div>}
         {DISTRICT_TYPES.includes(type) && <div className="flex justify-between"><span className="text-stone-400">District</span><span>+5% per {def.name.toLowerCase()} nearby</span></div>}
+        {SMOKE[type] && <div className="flex justify-between"><span className="text-stone-400">Smoke</span><span className="text-stone-300">homes within {SMOKE_RADIUS} tiles pay {SMOKE[type]}% less</span></div>}
         {FIRE_RISK[type] && <div className="flex justify-between"><span className="text-stone-400">Fire</span><span className="text-amber-200">can burn in summer: keep a well near</span></div>}
         {needs.length > 0 && <div className="flex justify-between gap-2"><span className="text-stone-400">Needs</span><span className={`text-right ${locked ? "text-rose-300" : ""}`}>{needs.join(", ")}</span></div>}
       </div>
@@ -377,6 +379,11 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
           {isHome(building.type) && (
             <div className="flex justify-between text-stone-400">
               <span>Harmony {Math.round(rep.harmony)}</span><span className="tabular-nums">×{harmonyMult(rep.harmony).toFixed(2)} taxes</span>
+            </div>
+          )}
+          {rep.smoke > 0 && (
+            <div className="flex justify-between text-stone-400">
+              <span>💨 Smoke from workshops nearby</span><span className="tabular-nums text-rose-300">×{smokeMult(rep.smoke).toFixed(2)} taxes</span>
             </div>
           )}
           {home && LUXURIES.some((g) => rep.consumes[g]) && (() => {

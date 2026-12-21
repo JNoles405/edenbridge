@@ -1,5 +1,5 @@
 import {
-  ADJACENCY_BONUS, ADJACENCY_CAP, BASE_STORAGE, DISTRICT_BONUS, DISTRICT_CAP, DISTRICT_TYPES, BUILDINGS, MAP_SIZE, RESOURCES, START_RESOURCES,
+  ADJACENCY_BONUS, ADJACENCY_CAP, SMOKE, SMOKE_RADIUS, SMOKE_TAX_CAP, BASE_STORAGE, DISTRICT_BONUS, DISTRICT_CAP, DISTRICT_TYPES, BUILDINGS, MAP_SIZE, RESOURCES, START_RESOURCES,
   CONTENTMENT_START, LUXURIES, LUX_BASE, LUX_EACH, UNFED_HOUSE_FACTOR, isHome, levelScale, type BuildingType, type Resource,
 } from "./config";
 import { outputMult, stepMood } from "./mood";
@@ -29,6 +29,7 @@ import type { TownPath } from "./paths";
 import { resolveQuests, type QuestSlot } from "./quests";
 import { nextDilemmaTick, resolveDilemmas, type Dilemma, type Modifier } from "./dilemmas";
 import { nextWeatherChange } from "./weather";
+import { nextOmenChange } from "./omens";
 import { MARKETS, resolveCaravans, type Caravan, type CaravanResult } from "./caravans";
 import { RAID_WARN_MS, nextRaidTick, resolveRaids, type Raid, type RaidResult } from "./raids";
 
@@ -193,6 +194,8 @@ export interface BuildingReport {
   terrainMult: number;
   /** Harmony at the building's footprint (houses use it). */
   harmony: number;
+  /** Smoke from nearby workshops at a home's footprint (0 elsewhere): taxes drop by this many percent, up to SMOKE_TAX_CAP. */
+  smoke: number;
   /** Jobs at this building's level (0 if it is not a workplace). */
   jobs: number;
   /** Workers actually on the job: assigned, capped by jobs and by residents. */
@@ -222,6 +225,7 @@ export interface Analysis {
 }
 
 export const harmonyMult = (h: number) => 1 + Math.min(h, 100) / 100;
+export const smokeMult = (smoke: number) => 1 - Math.min(SMOKE_TAX_CAP, smoke / 100);
 
 /** Jobs a building offers at a level (construction sites plan for level 1). */
 export function jobsAt(type: BuildingType, level: number) {
@@ -297,6 +301,18 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
       }
   }
 
+  // Smoke field.
+  const smokeField = new Float32Array(n * n);
+  for (const b of state.buildings) {
+    const amount = SMOKE[b.type];
+    if (!amount || b.level < 1) continue;
+    const s = BUILDINGS[b.type].size, r = SMOKE_RADIUS;
+    for (let y = b.y - r; y < b.y + s + r; y++)
+      for (let x = b.x - r; x < b.x + s + r; x++) {
+        if (x >= 0 && y >= 0 && x < n && y < n) smokeField[y * n + x] += amount;
+      }
+  }
+
   let residents = 0, workersNeeded = 0, assigned = 0, buildersBusy = 0;
   const pre: { b: Building; connected: boolean; active: boolean }[] = [];
   for (const b of state.buildings) {
@@ -340,6 +356,8 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
     }
     let harmony = 0;
     for (const [x, y] of footprint(b)) harmony = Math.max(harmony, harmonyField[y * n + x]);
+    let smoke = 0;
+    if (isHome(b.type) && b.type !== "townhall") for (const [x, y] of footprint(b)) smoke = Math.max(smoke, smokeField[y * n + x]);
     const jobs = def.workers ? jobsAt(b.type, b.level) : 0;
     const staffed = staffedById.get(b.id) ?? 0;
     let district = 1;
@@ -353,14 +371,14 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
       const near = pre.filter((o) => o.active && o.b !== b && o.b.type === b.type && gap(o.b, b) <= 2).length;
       district = 1 + Math.min(DISTRICT_CAP, near) * DISTRICT_BONUS;
     }
-    const out = ls * work * terrainMult * district * (isHome(b.type) ? harmonyMult(harmony) : 1);
+    const out = ls * work * terrainMult * district * (isHome(b.type) ? harmonyMult(harmony) * smokeMult(smoke) : 1);
       const pace = paceOf(b);
       for (const [r, v] of Object.entries(def.produces ?? {}) as [Resource, number][]) produces[r] = v * out * (pace?.out ?? 1);
       for (const [r, v] of Object.entries(def.consumes ?? {}) as [Resource, number][]) consumes[r] = v * ls * work * (pace?.inputs ?? 1);
       const fine = fineShare(state, b);
       if (fine) produces.fine = Object.entries(produces).reduce((n, [r, v]) => n + (r === "coins" ? 0 : v ?? 0), 0) * fine;
     }
-    reports.set(b.id, { id: b.id, active, connected, district, terrainMult, harmony, jobs, staffed, produces, consumes });
+    reports.set(b.id, { id: b.id, active, connected, district, terrainMult, harmony, smoke, jobs, staffed, produces, consumes });
   }
 
   storage = Math.round(storage * storageMult(state));
@@ -472,6 +490,8 @@ export function advance(state: GameState, now: number): GameState {
     // Silt ends with summer, a season change, so it needs no event of its own.
     for (const b of s.buildings) if (b.flood && b.flood.endsAt > t) nextEvent = Math.min(nextEvent, b.flood.endsAt);
     for (const b of s.buildings) if (b.construction && b.construction.endsAt > t) nextEvent = Math.min(nextEvent, b.construction.endsAt);
+    // A disaster striking or ending changes output.
+    nextEvent = Math.min(nextEvent, nextOmenChange(s, t));
     // Visitors may arrive every half hour; wolves change output while they stay.
     nextEvent = Math.min(nextEvent, nextVisitTick(s, t));
     if (s.visitor && s.visitor.leavesAt > t) nextEvent = Math.min(nextEvent, s.visitor.leavesAt);

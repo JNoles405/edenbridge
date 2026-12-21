@@ -1,4 +1,5 @@
 import { wonderMood } from "./wonders";
+import { disasterMult } from "./omens";
 import { weatherMult } from "./weather";
 import { rushMood } from "./pace";
 import { pathMood } from "./paths";
@@ -9,7 +10,7 @@ import {
   BUILDINGS, CONTENTMENT_BASE, CONTENTMENT_START, CONTENTMENT_TAU_MS, CONTENT_FED, CONTENT_HARMONY_CAP, CONTENT_HARMONY_PER,
   CONTENT_HUNGER, CONTENT_IDLE, CONTENT_PER_STRIKE, FESTIVAL_BONUS, FESTIVAL_BREAD_PER_RESIDENT, FESTIVAL_COINS,
   FESTIVAL_COINS_PER_RESIDENT, IDLE_GRACE, MOOD_BEST, MOOD_STEADY, MOOD_WORST, STRIKE_AFTER_MS, STRIKE_BELOW,
-  STRIKE_ENDS_AT, STRIKE_PAY_PER_WORKER, CONTENT_PER_FIRE, CONTENT_PER_FLOOD, SILT_MULT, CONTENT_SICK, CONTENT_COLD, CONTENT_HEAT, CONTENT_SPRING, CONTENT_VARIED, BEAUTY_CAP, HEAT_SHADE, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, levelScale, type ResourceBag, isHome,
+  STRIKE_ENDS_AT, STRIKE_PAY_PER_WORKER, CONTENT_PER_FIRE, CONTENT_PER_FLOOD, SILT_MULT, CONTENT_SICK, CONTENT_COLD, CONTENT_HEAT, CONTENT_SPRING, CONTENT_VARIED, BEAUTY_CAP, HEAT_SHADE, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, levelScale, type ResourceBag, isHome, SMOKE_MOOD,
 } from "./config";
 import { seasonAt } from "./seasons";
 import { hasTech, techOutput, TOWN_CRIERS_MOOD } from "./research";
@@ -42,7 +43,7 @@ export function outputMult(s: GameState, b: Building, t = s.time) {
   const silt = b.silt !== undefined && t < b.silt ? SILT_MULT : 1;
   const wolves = b.type === "woodcutter" && wolvesAbout(s, t) ? WOLF_MULT : 1;
   const shift = b.nightShift ? NIGHT_SHIFT_MULT : 1;
-  return workMult(contentmentOf(s)) * techOutput(s, b.type, seasonAt(s, t).index) * silt * wolves * shift * skillMult(s, b.type) * weatherMult(s, b.type, t) * modifierMult(s, b.type, t) * legacyMult(s) * folkMult(s, b.type);
+  return workMult(contentmentOf(s)) * techOutput(s, b.type, seasonAt(s, t).index) * silt * wolves * shift * skillMult(s, b.type) * weatherMult(s, b.type, t) * modifierMult(s, b.type, t) * legacyMult(s) * folkMult(s, b.type) * disasterMult(s, b.type, t);
 }
 
 /**
@@ -58,7 +59,7 @@ export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, w
   if (wonderMood(s)) out.push({ label: "Hanging Gardens", value: wonderMood(s) });
   if (pathMood(s)) out.push({ label: "Path of Faith", value: pathMood(s) });
   if (folkMood(s)) out.push({ label: "Sister Ada's blessing", value: folkMood(s) });
-  let homes = 0, harmonySum = 0, unshaded = 0, breadNeeded = false;
+  let homes = 0, harmonySum = 0, unshaded = 0, smoky = 0, breadNeeded = false;
   for (const b of s.buildings) {
     const r = a.reports.get(b.id);
     if (!r?.active) continue;
@@ -67,6 +68,7 @@ export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, w
       homes += residents;
       harmonySum += r.harmony * residents;
       unshaded += (1 - Math.min(1, r.harmony / HEAT_SHADE)) * residents;
+      if (r.smoke > 0) smoky += residents;
       if ((r.consumes.bread ?? 0) > 0) breadNeeded = true;
     }
   }
@@ -77,6 +79,7 @@ export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, w
   if (breadNeeded && s.varied) out.push({ label: "Varied food (bread and fish)", value: CONTENT_VARIED });
   if (homes > 0) {
     out.push({ label: "Harmony at home", value: Math.min(CONTENT_HARMONY_CAP, (harmonySum / homes) * CONTENT_HARMONY_PER) });
+    if (smoky > 0) out.push({ label: `Smoky homes (${Math.round((smoky / homes) * 100)}% of residents)`, value: SMOKE_MOOD * (smoky / homes) });
   }
   const season = seasonAt(s, t).season;
   if (season === "spring") out.push({ label: "Spring air", value: CONTENT_SPRING });

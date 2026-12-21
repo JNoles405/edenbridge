@@ -17,6 +17,7 @@ export * from "./achievements";
 export * from "./school";
 export * from "./daily";
 export * from "./raids";
+export * from "./omens";
 export * from "./caravans";
 export * from "./wonders";
 export * from "./land";

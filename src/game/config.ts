@@ -344,6 +344,16 @@ export const START_RESOURCES: Record<Resource, number> = {
  */
 export const DISTRICT_TYPES: BuildingType[] = ["woodcutter", "quarry", "farm", "bakery", "sawmill", "fishery", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "glassworks", "jeweller", "printer"];
 export const DISTRICT_BONUS = 0.05;
+/**
+ * Smoke: workshops with chimneys and furnaces foul the air within SMOKE_RADIUS
+ * tiles. Homes in smoke pay smoke% less tax (at most SMOKE_TAX_CAP) and their
+ * residents are less content, so heavy industry belongs in a quarter of its own.
+ */
+export const SMOKE: Partial<Record<BuildingType, number>> = { smithy: 15, glassworks: 15, mine: 10, brewery: 8, bakery: 5, sawmill: 5 };
+export const SMOKE_RADIUS = 2;
+export const SMOKE_TAX_CAP = 0.3;
+/** Mood when every resident lives in smoke (scaled by the share who do). */
+export const SMOKE_MOOD = -8;
 export const DISTRICT_CAP = 3;
 export const ADJACENCY_BONUS = 0.15;
 export const ADJACENCY_CAP = 1.5; // at most +150%

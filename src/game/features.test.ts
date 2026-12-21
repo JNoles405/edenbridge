@@ -935,3 +935,81 @@ describe("fine-craft chains", () => {
     expect(m.resources.books).toBe(0);
   });
 });
+
+describe("disasters with omens", () => {
+  /** A town at Town Hall 3 and the first season (from T0) that has a disaster of `kind`. */
+  async function findDisaster(kind: string) {
+    const { disasterOf, SEASON_MS } = await import("./index");
+    const s = town([]);
+    s.buildings = s.buildings.map((b) => (b.type === "townhall" ? { ...b, level: 3 } : b));
+    for (let k = 0; k < 200; k++) {
+      const d = disasterOf(s, T0 + k * SEASON_MS + 1);
+      if (d?.kind === kind) return { s, d };
+    }
+    throw new Error("no " + kind);
+  }
+
+  it("shows an omen first, then strikes, then ends", async () => {
+    const { omenAt, nextOmenChange } = await import("./index");
+    const { s, d } = await findDisaster("drought");
+    expect(omenAt(s, d.showAt - 1)).toBeNull();
+    expect(omenAt(s, d.showAt)?.phase).toBe("omen");
+    expect(omenAt(s, d.strikeAt)?.phase).toBe("strike");
+    expect(omenAt(s, d.endsAt)).toBeNull();
+    expect(nextOmenChange(s, d.showAt)).toBe(d.strikeAt);
+    expect(nextOmenChange(s, d.strikeAt)).toBe(d.endsAt);
+  });
+
+  it("withers unwatered fields in a drought, much less with wells enough", async () => {
+    const { disasterMult, preparedness } = await import("./index");
+    const { s, d } = await findDisaster("drought");
+    const fields = { ...s, buildings: [...s.buildings, { id: 801, type: "farm" as const, x: 2, y: 2, level: 1 }, { id: 802, type: "farm" as const, x: 2, y: 6, level: 1 }] };
+    expect(disasterMult(fields, "farm", d.strikeAt)).toBe(0.4);
+    expect(disasterMult(fields, "bakery", d.strikeAt)).toBe(1);
+    expect(disasterMult(fields, "farm", d.showAt)).toBe(1);
+    const watered = { ...fields, buildings: [...fields.buildings, { id: 803, type: "well" as const, x: 8, y: 2, level: 1 }] };
+    expect(preparedness(watered, "drought")).toEqual({ have: 1, need: 1, ready: true });
+    expect(disasterMult(watered, "farm", d.strikeAt)).toBe(0.9);
+  });
+
+  it("brings no disasters to a small town, and none in spring", async () => {
+    const { disasterOf, seasonAt, SEASON_MS } = await import("./index");
+    const small = town([]);
+    for (let k = 0; k < 40; k++) expect(disasterOf(small, T0 + k * SEASON_MS + 1)).toBeNull();
+    const { s } = await findDisaster("plague");
+    for (let k = 0; k < 40; k++) {
+      const t = T0 + k * SEASON_MS + 1;
+      if (seasonAt(s, t).season === "spring") expect(disasterOf(s, t)).toBeNull();
+    }
+  });
+
+  it("lets the advisor warn while there is time to prepare", async () => {
+    const { advise, analyze, netRates } = await import("./index");
+    const { s, d } = await findDisaster("siege");
+    const at = { ...s, time: d.showAt + 60_000 };
+    const a = analyze(at);
+    const tip = advise(at, a, netRates(at, a)).find((x) => x.icon === "🏴");
+    expect(tip?.level).toBe(3);
+    expect(tip?.fix).toEqual({ build: "watchtower" });
+  });
+});
+
+describe("smoke", () => {
+  it("costs homes near a smithy some tax and the town some mood, and spares homes further off", async () => {
+    const { analyze, moodFactors, SMOKE } = await import("./index");
+    const s = town([
+      { type: "house", x: 10, y: 10, level: 1 },
+      { type: "house", x: 30, y: 30, level: 1 },
+      { type: "smithy", x: 13, y: 10, level: 1 },
+    ]);
+    const a = analyze(s);
+    const near = a.reports.get(s.buildings.find((b) => b.x === 10)!.id)!;
+    const far = a.reports.get(s.buildings.find((b) => b.x === 30)!.id)!;
+    expect(near.smoke).toBe(SMOKE.smithy);
+    expect(far.smoke).toBe(0);
+    // A smithy has no smoke of its own counted.
+    expect(a.reports.get(s.buildings.find((b) => b.type === "smithy")!.id)!.smoke).toBe(0);
+    const f = moodFactors(s, a, 1, s.time).find((x) => x.label.startsWith("Smoky homes"));
+    if (near.active) expect(f?.value).toBeLessThan(0);
+  });
+});

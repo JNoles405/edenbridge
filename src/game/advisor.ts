@@ -4,6 +4,7 @@
 import { BUILDINGS, type BuildingType } from "./config";
 import type { GoalShow } from "./goals";
 import { contentmentOf } from "./mood";
+import { DISASTERS, omenAt, preparedness } from "./omens";
 import type { Analysis, GameState, netRates } from "./sim";
 
 export type AdviceFix = GoalShow | { id: number };
@@ -28,6 +29,19 @@ export function advise(s: GameState, a: Analysis, rates: ReturnType<typeof netRa
     if (b.fire) out.push({ level: 3, icon: "🔥", text: `The ${name(b.type)} is on fire!`, fix: { id: b.id }, fixLabel: "Look" });
     else if (b.strike) out.push({ level: 3, icon: "✊", text: `Workers at the ${name(b.type)} are on strike.`, fix: { id: b.id }, fixLabel: "Settle it" });
     else if (b.flood) out.push({ level: 2, icon: "🌊", text: `The ${name(b.type)} is flooded and idle.`, fix: { id: b.id }, fixLabel: "Look" });
+  }
+
+  // An omen, or a disaster under way.
+  const omen = omenAt(s, s.time);
+  if (omen) {
+    const d = DISASTERS[omen.kind], p = preparedness(s, omen.kind);
+    const label = `Build a ${name(d.fix)}`;
+    if (omen.phase === "omen") out.push(p.ready
+      ? { level: 1, icon: d.icon, text: `${d.omen} The town is ready for it.` }
+      : { level: 3, icon: d.icon, text: `${d.omen} It strikes in ${hm((omen.strikeAt - s.time) / 3_600_000)}. ${d.prepare} (${p.have} of ${p.need}.)`, fix: { build: d.fix }, fixLabel: label });
+    else out.push(p.ready
+      ? { level: 1, icon: d.icon, text: `${d.name}, but the town was ready: little harm done.` }
+      : { level: 3, icon: d.icon, text: `${d.struck} ${d.prepare} (${p.have} of ${p.need}.)`, fix: { build: d.fix }, fixLabel: label });
   }
 
   // Food: bread and fish together.
