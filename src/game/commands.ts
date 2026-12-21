@@ -12,6 +12,7 @@ import { MAX_VOLUME, neighbourTowns } from "./bridges";
 import { resolveHonours } from "./achievements";
 import { dayOf, giftFor, nextClaim } from "./daily";
 import { militiaCost, militiaSize } from "./raids";
+import { caravanBlocker, guardCost, marketById, marketPrice } from "./caravans";
 import { COURSE_COST, COURSE_MS, TRADES, courseBlocker, courseSeats, tradeJobs, type Trade } from "./school";
 
 /**
@@ -379,3 +380,24 @@ export function setRoute(state: GameState, neighbourId: number, volume: number, 
   next.bridges = { open: [...s.bridges.open], volume: { ...s.bridges.volume, [neighbourId]: volume } };
   return { ok: true, state: next };
 }
+
+/** Send a caravan of one good to a distant market, at today's price, optionally with hired guards. */
+export function sendCaravan(state: GameState, marketId: number, good: Resource, amount: number, guarded: boolean, now: number): Result {
+  const s = advance(state, now);
+  const a = analyze(s);
+  const m = marketById(marketId);
+  const why = caravanBlocker(s, a, m, good, amount);
+  if (why) return { ok: false, error: why };
+  const coins = Math.round(marketPrice(s, m!, good, now) * amount);
+  const guards = guarded ? guardCost(coins) : 0;
+  if (s.resources.coins < guards) return { ok: false, error: "Not enough coins to hire guards" };
+  const next = structuredClone(s);
+  next.resources[good] -= amount;
+  next.resources.coins -= guards;
+  const id = (s.caravanSeq ?? 0) + 1;
+  next.caravanSeq = id;
+  next.caravans = [...(s.caravans ?? []), { id, market: m!.id, good, amount, coins, departs: now, returns: now + m!.tripMs, guarded }];
+  chronicle(next, now, `A caravan left for ${m!.name} with ${amount.toLocaleString("en")} ${good}${guarded ? ", under guard" : ""}.`);
+  return { ok: true, state: next };
+}
+

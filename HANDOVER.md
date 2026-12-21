@@ -107,6 +107,16 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 
 - **Bandit raids** (`src/game/raids.ts`). Computer-only (no player can attack another). From Town Hall 3, on every `RAID_TICK_MS` (4 h, from the season epoch) a hashed roll (`RAID_CHANCE` 0.35, salt 41) may set `s.raid = {at: tick + 30 min, strength}`. Strength = (10 + 0.3·residents + 6·TH level) × 0.8–1.2. Both the tick and `raid.at` are `advance()` events. Defence = `towerDefence` (each Watchtower: 20 × levelScale × its share of staffed jobs) + `raid.militia`. `callMilitia` pays 2 bread per defender (one per 4 residents), once per raid. Held: bounty 4 × strength coins, +1 reputation, `raidsHeld++` (achievement "Stout Walls"). Not held: the share 0.1 + 0.25·(1 − defence/strength), capped at 0.35, of every stored good except coins. Buildings are never touched. `s.lastRaid` keeps the result for the toast. `RaidCard` (research.tsx) shows while bandits are on the road.
 
+### Caravans (src/game/caravans.ts)
+
+- Four fixed `MARKETS` (not seeded): Saltmere (TH3, 2h, safe), Highcairn (TH3, 4h, 5% robbers, +1 rep), Ambergate (TH4, 8h, 10%, +2), Sunreach (TH5, 12h, 15%, +3). Each `buys` four goods.
+- Price = `ORDER_VALUE` × market `premium` × `priceSwing` (0.75–1.35, `roll(seed, slot, market*100+goodIndex, 53)` with a `PRICE_MS` 6h slot from the season epoch) × `reputationMult` × `payMult`. The coins are fixed in the `Caravan` when it leaves.
+- `sendCaravan(state, market, good, amount, guarded, now)`; all refusals come from `caravanBlocker` (the UI shows the same text). Needs `tradeOpen` (a staffed Trading Post). `MAX_CARAVANS` 2, load `CARAVAN_LOAD` 100 × TH level. Guards cost `GUARD_SHARE` 12% of the takings in coins, up front.
+- Robbery is `robbedOnRoad`: `roll(seed, caravan.id, 59) < risk`, never when guarded; robbed caravans bring half the coins and no reputation.
+- `advance()` splits time at each `returns`; `resolveCaravans` pays, counts `caravansDone`, sets `farthest` (safe Sunreach) and `lastCaravan` (the UI toast watches its id). Achievements `merchant` (10 home) and `far_horizons`.
+- The server command list has a new arg kind `resource` (any resource but coins).
+- UI: a "Distant markets" section at the bottom of the Trade panel (was "Neighbours"; the menu button is now "🌉 Trade").
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -178,6 +188,10 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 
 - **2026-12-21 — bandit raids, Watchtower and militia** (from the Kings of Chaos list). Watchtower: TH3, 1×1, 2 guards, coins 250 / stone 120 / planks 40; sprite from KayKit `building_tower_A_red` with a red flag. Checked on a copy of the owner's save: the card counted down from 10 minutes; Call the militia was greyed out at 0 bread and, with 200 bread, paid 22 and added 11 defenders. Against 40 bandits the town lost 28% of wood (96.6k → 69.4k) and stone (98.0k → 70.4k), and coins were untouched. Against 5 the chronicle said they were driven off for a 20-coin bounty, and Stout Walls was awarded. Save restored (36 buildings, no raid). Not seen: a raid announced by the game's own roll, or the toasts themselves (they last 2.2 s and were missed behind the welcome-back dialog).
 
+### Caravans to distant markets
+
+Added from the Torn / Kings of Chaos list: a timed, risky trade with price swings that rewards checking back, alongside the steady neighbour routes. The price is locked at departure so the payout shown on the button is what comes home (or half of it if robbed).
+
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
 - **Clerk without keys makes its own.** In development, @clerk/nextjs "keyless" mode creates temporary keys and an unclaimed app. That is an account nobody asked for, so `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=1` is set in next.config.ts, and the provider, proxy and hooks mount only with real keys. Do not run `npx clerk init` for the same reason.
@@ -226,6 +240,10 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 - **`fmtTime` takes seconds, not milliseconds.** Pass `(endsAt - now) / 1000`. The raid card first showed "here in 165h" for a 10-minute wait.
 - **Testing in the dev pane:** patching `Storage.prototype.setItem` and then calling `location.reload()` in the same script undoes the patch (the new page has a fresh prototype). Write the test copy first, reload, then patch in a separate call, or accept that the page saves the copy and restore it from `eden.backup` afterwards.
 
+### Caravan test coins are not exact
+
+`advance()` steps time in slices, so coins across a caravan's return differ from the takings by a few hundred-thousandths. Compare with `toBeCloseTo(x, 0)`. Also an achievement may be written to the chronicle after the caravan line, so look for the line with `some`, not `at(-1)`.
+
 ## 8. How things are verified
 
 - Server groundwork (2026-12-21). Tests: real saves accepted; bad JSON, an unknown version, a save an hour in the future, negative coins, an unknown building type and an oversized save refused; versions 1 then 2, a stale version-1 save refused with the current version returned, a second first-upload refused, accounts kept apart; the Postgres store issues an insert-if-absent for a first save, an update guarded by `version = expected` after, and reads the row on a conflict; a command over the network gives exactly the browser's result; unknown commands, `toString`, `__proto__`, fractional, missing and huge arguments refused without throwing; every building type passes the argument check; the five sign-in cases. On the dev server: GET and PUT /api/city both answer 503 "Cloud saves are not set up yet". **Not tested**: the SQL against a real Neon database.
@@ -262,6 +280,12 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 - Fishery (2026-12-21). Tests: refused inland ("Must be built on the riverbank"), allowed on the bank; on a map where a bank spot touches the starting roads, an hour's catch in autumn equals summer and winter is ×0.6 of it; cottages on fish alone are fully fed, on both eat equal amounts and get "Varied food +5", with a little bread eat it all and fish covers the rest; an old save with no fish runs (no NaN). Browser (your save with 200 fish added): the top bar showed fish 199 at −18/h and bread's rate went from +4/h to +22/h; the Fishery in the build menu, its ghost and placing it on the bank; a cottage's panel showed Bread −3/h and Fish −3/h. **Not checked**: the fishery's own inspector once finished, and fishers on the map (none yet: the fishery shows no worker figures, like the bakery).
 
 - Harvest fair (2026-12-21). Probe (a level-2 farm and bakery making 112 grain and 64 bread an hour): the fair asked for 290 grain and 190 bread for 2,295 coins, against 190 to 330 coins for the three ordinary orders on the board at the same moment. Tests: no fair before autumn, then one posted at autumn's start for grain and bread; it pays more than 1.4× the best ordinary order per unit of value; delivering it pays the goods, coins, +5 reputation and a 2-hour festival, and it does not come back until next autumn; it needs the goods and is gone when autumn ends; a town away all autumn misses it. Browser (save set to turn autumn 20 s after load): the arrival message, the "🍂 Fair" button, the fair card at the top of the board (Deliver disabled with 11 of 115 bread); with bread added, Deliver gave +2,945 coins, reputation 1 → 6, a 120-minute festival, bread 500 → 385, and the card and button went back to normal. **Not checked**: the fair card on a phone.
+
+### Caravans, verified
+
+- 4 tests (send and return, every refusal, guards and robbery rate, price slots); 110 tests in total.
+- Browser, on a copy of the owner's save with a Trading Post added: the panel listed the four markets (Sunreach locked at TH4), sending 400 wood to Saltmere showed 695 coins due in 2h and 1/2 on the road; a copy with a caravan due in 12 s showed the toast "The caravan is home from Saltmere with 695 coins". Save restored (36 buildings, backup cleared).
+- Not seen: a robbed caravan's toast, the guards checkbox in use, or the locked-price display after a price change.
 
 ## 9. Outstanding
 

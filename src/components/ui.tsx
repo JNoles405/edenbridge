@@ -364,7 +364,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
             </div>
           )}
           {building.type === "tradepost" && onTrade && building.level >= 1 && (
-            <button onClick={onTrade} className="mt-1 w-full rounded-xl bg-amber-300/20 py-2 text-sm font-medium text-amber-100 hover:bg-amber-300/30">🌉 Neighbours and trade routes</button>
+            <button onClick={onTrade} className="mt-1 w-full rounded-xl bg-amber-300/20 py-2 text-sm font-medium text-amber-100 hover:bg-amber-300/30">🌉 Neighbours, routes and caravans</button>
           )}
           {isHome(building.type) && (
             <div className="flex justify-between text-stone-400">

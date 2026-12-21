@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, generateTerrain, move,
-  netRates, newGame, seasonAt, setShift, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
+  netRates, newGame, seasonAt, setShift, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, MARKETS, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
@@ -174,6 +174,19 @@ export default function Game() {
     if (!msg) return;
     sound.play(good ? "fanfare" : "thunder");
     flash(msg, good);
+  }, [state, flash]);
+
+  // Say when a caravan comes home (not for ones already home when the page loads).
+  const seenCaravan = useRef<number | null | undefined>(undefined);
+  useEffect(() => {
+    if (!state) return;
+    const id = state.lastCaravan?.id ?? null;
+    const before = seenCaravan.current;
+    seenCaravan.current = id;
+    if (before === undefined || id === before || !state.lastCaravan) return;
+    const c = state.lastCaravan, m = MARKETS.find((x) => x.id === c.market);
+    sound.play(c.robbed ? "thunder" : "fanfare");
+    flash(c.robbed ? `🗡️ Robbers waylaid the caravan from ${m?.name}: only ${c.coins.toLocaleString("en")} coins came home` : `🐪 The caravan is home from ${m?.name} with ${c.coins.toLocaleString("en")} coins`, !c.robbed);
   }, [state, flash]);
 
   // Say when a fire breaks out (not for fires already burning when the page loads).
@@ -500,7 +513,8 @@ export default function Game() {
               </div>
             )}
             {left === "bridges" && (
-              <BridgesPanel state={state} analysis={analysis} onClose={() => setLeft(null)}
+              <BridgesPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
+                onSend={(m, g, n, gd) => { if (apply(sendCaravan(state, m, g, n, gd, Date.now()))) flash(`🐪 The caravan sets off for ${MARKETS.find((x) => x.id === m)?.name}`, true); }}
                 onBuild={(id) => { if (apply(buildBridge(state, id, Date.now()))) flash("🌉 The bridge is built: goods start moving within the hour", true); }}
                 onRoute={(id, v) => apply(setRoute(state, id, v, Date.now()))} />
             )}
@@ -593,7 +607,7 @@ export default function Game() {
           <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
             onClick={() => { toggleLeft("honours"); setMenuOpen(false); }}>🏅 Honours</button>
           <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
-            onClick={() => { toggleLeft("bridges"); setMenuOpen(false); }}>🌉 Neighbours</button>
+            onClick={() => { toggleLeft("bridges"); setMenuOpen(false); }}>🌉 Trade</button>
           <p className="mb-2 text-stone-400">{cloud?.signedIn ? "Your city is saved in this browser and in the cloud." : "Your city is saved in this browser."}</p>
           <button className="w-full rounded-xl bg-rose-500/20 py-2 text-rose-200 hover:bg-rose-500/30"
             onClick={() => {

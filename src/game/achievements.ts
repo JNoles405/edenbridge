@@ -67,6 +67,8 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "night_owl", name: "Night Owls", icon: "🌙", text: "Run a night shift.", met: (s) => s.buildings.some((b) => b.nightShift) },
   { id: "skilled", name: "Master Craftsmen", icon: "🎓", text: "Train every job in one trade at the school.", met: (s) => TRADE_ORDER.some((t) => tradeJobs(s, t) > 0 && (s.school?.skilled[t] ?? 0) >= tradeJobs(s, t)) },
   { id: "defender", name: "Stout Walls", icon: "🛡️", text: "Drive off a band of bandits.", met: (s) => (s.raidsHeld ?? 0) >= 1 },
+  { id: "merchant", name: "Merchant Venturer", icon: "🐪", text: "Bring 10 caravans home from distant markets.", met: (s) => (s.caravansDone ?? 0) >= 10 },
+  { id: "far_horizons", name: "Far Horizons", icon: "🌴", text: "Bring a caravan home safe from Sunreach.", met: (s) => !!s.farthest },
   { id: "faithful", name: "Faithful", icon: "🎁", text: "Claim the daily gift seven days in a row.", met: (s) => (s.daily?.streak ?? 0) >= 7 },
   { id: "graduate", name: "Well Taught", icon: "🎯", text: "Finish every guided goal.", met: (s) => (s.goal ?? 0) >= GOALS.length },
 ];

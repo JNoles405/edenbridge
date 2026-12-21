@@ -17,6 +17,7 @@ import { TECHS } from "./research";
 import { resolveHonours } from "./achievements";
 import { TRADES, resolveSchool, type School } from "./school";
 import type { Daily } from "./daily";
+import { MARKETS, resolveCaravans, type Caravan, type CaravanResult } from "./caravans";
 import { RAID_WARN_MS, nextRaidTick, resolveRaids, type Raid, type RaidResult } from "./raids";
 
 export interface Construction {
@@ -97,6 +98,13 @@ export interface GameState {
   raid?: Raid;
   lastRaid?: RaidResult;
   raidsHeld?: number;
+  /** Caravans on the road to distant markets, and the last one home (see caravans.ts). */
+  caravans?: Caravan[];
+  caravanSeq?: number;
+  caravansDone?: number;
+  lastCaravan?: CaravanResult;
+  /** A caravan came home safe from the farthest market. */
+  farthest?: boolean;
   /** The daily gift streak (see daily.ts). */
   daily?: Daily;
   /** Skilled workers and the course under way (see school.ts). */
@@ -417,6 +425,8 @@ export function advance(state: GameState, now: number): GameState {
     // Bandits may be sighted on a raid tick, and fight when they arrive.
     nextEvent = Math.min(nextEvent, nextRaidTick(s, t));
     if (s.raid && s.raid.at > t) nextEvent = Math.min(nextEvent, s.raid.at);
+    // Caravans pay out when they come home.
+    for (const c of s.caravans ?? []) if (c.returns > t) nextEvent = Math.min(nextEvent, c.returns);
     // A finished study changes rates from that moment.
     const study = s.research?.current;
     if (study && study.endsAt > t) nextEvent = Math.min(nextEvent, study.endsAt);
@@ -442,6 +452,12 @@ export function advance(state: GameState, now: number): GameState {
     const studying = s.research?.current;
     resolveResearch(s, t);
     if (studying && !s.research?.current) chronicle(s, t, `The scholars completed ${TECHS[studying.id].name}.`);
+    for (const c of resolveCaravans(s, t)) {
+      const m = MARKETS.find((x) => x.id === c.market);
+      chronicle(s, t, c.robbed
+        ? `Robbers waylaid the caravan back from ${m?.name}: it brought home only ${c.coins.toLocaleString("en")} coins.`
+        : `The caravan came home from ${m?.name} with ${c.coins.toLocaleString("en")} coins.`);
+    }
     const taught = resolveSchool(s, t);
     if (taught) chronicle(s, t, `${taught.seats} residents finished a course in ${TRADES[taught.trade].name.toLowerCase()}.`);
     for (const b of finished) if (b.type === "townhall") chronicle(s, t, `The Town Hall rose to level ${b.level}.`);

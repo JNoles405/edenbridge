@@ -289,3 +289,74 @@ describe("bandit raids", () => {
     expect(raidFor(s, analyze(s), ticks[3])).toEqual(raidFor(s, analyze(s), ticks[3]));
   });
 });
+
+describe("caravans", () => {
+  /** A Town Hall 5 town with a staffed Trading Post and goods in store. */
+  async function trader() {
+    const s = town([{ type: "tradepost", level: 1, x: CENTER, y: CENTER - 3, workers: 2 }]);
+    s.buildings.find((b) => b.type === "townhall")!.level = 5;
+    s.resources.wood = 2000; s.resources.tools = 600; s.resources.coins = 5000;
+    return s;
+  }
+
+  it("leaves with the goods at today's price, comes home with the coins", async () => {
+    const { sendCaravan, marketPrice, MARKETS, advance } = await import("./index");
+    const s = await trader();
+    const salt = MARKETS[0];
+    const price = marketPrice(s, salt, "wood", T0);
+    expect(price).toBeGreaterThan(0);
+    const s1 = ok(sendCaravan(s, salt.id, "wood", 300, false, T0));
+    expect(s1.resources.wood).toBe(1700);
+    expect(s1.caravans).toHaveLength(1);
+    expect(s1.caravans![0]).toMatchObject({ market: 1, good: "wood", amount: 300, coins: Math.round(price * 300), returns: T0 + salt.tripMs });
+    const before = advance(s1, T0 + salt.tripMs - 1);
+    expect(before.caravans).toHaveLength(1);
+    const home = advance(s1, T0 + salt.tripMs);
+    expect(home.caravans).toEqual([]);
+    expect(home.resources.coins - before.resources.coins).toBeCloseTo(Math.round(price * 300), 0);
+    expect(home.caravansDone).toBe(1);
+    expect(home.lastCaravan).toMatchObject({ market: 1, robbed: false });
+    expect(home.chronicle!.some((e) => e.text.includes("came home from Saltmere"))).toBe(true);
+  });
+
+  it("refuses what the rules forbid", async () => {
+    const { sendCaravan, MAX_CARAVANS } = await import("./index");
+    const s = await trader();
+    expect(sendCaravan(s, 99, "wood", 10, false, T0)).toEqual({ ok: false, error: "There is no such market" });
+    expect(sendCaravan(s, 1, "tools", 10, false, T0)).toEqual({ ok: false, error: "Saltmere does not buy that" });
+    expect(sendCaravan(s, 1, "wood", 501, false, T0)).toEqual({ ok: false, error: "A caravan carries at most 500" });
+    expect(sendCaravan(s, 3, "tools", 700, false, T0).ok).toBe(false);
+    const low = structuredClone(s); low.buildings.find((b) => b.type === "townhall")!.level = 4;
+    expect(sendCaravan(low, 4, "tools", 10, false, T0)).toEqual({ ok: false, error: "Sunreach is reached from Town Hall level 5" });
+    const idle = structuredClone(s); idle.buildings.find((b) => b.type === "tradepost")!.workers = 0;
+    expect(sendCaravan(idle, 1, "wood", 10, false, T0)).toEqual({ ok: false, error: "A staffed Trading Post is needed to send caravans" });
+    let t = s;
+    for (let i = 0; i < MAX_CARAVANS; i++) t = ok(sendCaravan(t, 1, "wood", 10, false, T0));
+    expect(sendCaravan(t, 1, "wood", 10, false, T0).ok).toBe(false);
+  });
+
+  it("guards cost coins up front and keep robbers off; unguarded far caravans are sometimes robbed", async () => {
+    const { sendCaravan, robbedOnRoad, guardCost, MARKETS } = await import("./index");
+    const s = await trader();
+    const far = MARKETS[3];
+    const g = ok(sendCaravan(s, far.id, "tools", 100, true, T0));
+    expect(g.resources.coins).toBe(5000 - guardCost(g.caravans![0].coins));
+    expect(robbedOnRoad(g, g.caravans![0])).toBe(false);
+    const robbed = Array.from({ length: 400 }, (_, i) => robbedOnRoad(s, { id: i + 1, market: far.id, good: "tools", amount: 1, coins: 10, departs: T0, returns: T0, guarded: false })).filter(Boolean).length;
+    expect(robbed).toBeGreaterThan(30);
+    expect(robbed).toBeLessThan(90);
+    // Saltmere's road is safe.
+    expect(Array.from({ length: 100 }, (_, i) => robbedOnRoad(s, { id: i + 1, market: 1, good: "wood", amount: 1, coins: 10, departs: T0, returns: T0, guarded: false })).some(Boolean)).toBe(false);
+  });
+
+  it("prices hold within a price slot and move between slots", async () => {
+    const { priceSwing, PRICE_MS } = await import("./index");
+    const s = await trader();
+    const e = s.seasonEpoch!;
+    expect(priceSwing(s, 1, "wood", e + 1)).toBe(priceSwing(s, 1, "wood", e + PRICE_MS - 1));
+    const swings = Array.from({ length: 30 }, (_, i) => priceSwing(s, 1, "wood", e + i * PRICE_MS));
+    expect(new Set(swings).size).toBeGreaterThan(20);
+    expect(Math.min(...swings)).toBeGreaterThanOrEqual(0.75);
+    expect(Math.max(...swings)).toBeLessThan(1.35);
+  });
+});

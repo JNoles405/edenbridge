@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import {
-  ACHIEVEMENTS, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, goalMet, hasTech, researchBlocker, seasonAdvice,
+  ACHIEVEMENTS, MARKETS, MAX_CARAVANS, caravanBlocker, caravanLoad, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, goalMet, hasTech, researchBlocker, seasonAdvice,
   RESOURCES, type Resource, type Analysis, type GameState, type TechId,
 } from "@/game";
 import { Cost, PANEL, ResIcon, fmt, fmtTime } from "./ui";
@@ -266,9 +266,10 @@ export function ChroniclePanel({ state, onClose }: { state: GameState; onClose: 
 }
 
 /** Bridges: the three neighbouring towns, their bridges and trade routes. */
-export function BridgesPanel({ state, analysis, onBuild, onRoute, onClose }: {
-  state: GameState; analysis: Analysis;
-  onBuild: (id: number) => void; onRoute: (id: number, volume: number) => void; onClose: () => void;
+export function BridgesPanel({ state, analysis, now, onBuild, onRoute, onSend, onClose }: {
+  state: GameState; analysis: Analysis; now: number;
+  onBuild: (id: number) => void; onRoute: (id: number, volume: number) => void;
+  onSend: (market: number, good: Resource, amount: number, guarded: boolean) => void; onClose: () => void;
 }) {
   const hasPost = state.buildings.some((b) => b.type === "tradepost" && b.level >= 1);
   const running = tradeOpen(state, analysis);
@@ -277,7 +278,7 @@ export function BridgesPanel({ state, analysis, onBuild, onRoute, onClose }: {
     <aside className={PANEL}>
       <div className="flex items-start justify-between">
         <div>
-          <h2 className="font-display text-2xl text-amber-100">Neighbours</h2>
+          <h2 className="font-display text-2xl text-amber-100">Trade</h2>
           <p className="text-xs text-stone-400">Build a bridge, then send loads every hour and get paid in kind, 15% over the odds</p>
         </div>
         <button onClick={onClose} className="rounded-lg px-2 text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
@@ -318,6 +319,7 @@ export function BridgesPanel({ state, analysis, onBuild, onRoute, onClose }: {
           );
         })}
       </ul>
+      <CaravanMarkets state={state} analysis={analysis} now={now} onSend={onSend} />
       <p className="mt-3 text-xs text-stone-500">These towns are run by the game for now. Trading with other players&apos; towns will come with a server.</p>
     </aside>
   );
@@ -364,5 +366,87 @@ export function HonoursPanel({ state, analysis, onClose }: { state: GameState; a
         ))}
       </ul>
     </aside>
+  );
+}
+
+/** Distant markets: send a caravan of one good at today's price, and see the ones on the road. */
+function CaravanMarkets({ state, analysis, now, onSend }: {
+  state: GameState; analysis: Analysis; now: number;
+  onSend: (market: number, good: Resource, amount: number, guarded: boolean) => void;
+}) {
+  const [pick, setPick] = useState<Record<number, Resource>>({});
+  const [amount, setAmount] = useState<Record<number, number>>({});
+  const [guard, setGuard] = useState<Record<number, boolean>>({});
+  const load = caravanLoad(analysis);
+  const out = state.caravans ?? [];
+  return (
+    <section className="mt-4 border-t border-white/10 pt-3">
+      <h3 className="font-display text-xl text-amber-100">Distant markets</h3>
+      <p className="text-xs text-stone-400">
+        Send a caravan of up to {load.toLocaleString("en")} goods. Prices change in {fmtTime((nextPriceChange(state, now) - now) / 1000)}; the price is fixed when it leaves. {out.length}/{MAX_CARAVANS} on the road.
+      </p>
+      {out.length > 0 && (
+        <ul className="mt-2 space-y-1">
+          {out.map((c) => {
+            const m = MARKETS.find((x) => x.id === c.market)!;
+            return (
+              <li key={c.id} className="flex items-center justify-between gap-2 rounded-lg bg-amber-300/10 px-2 py-1 text-xs">
+                <span className="flex items-center gap-1">{m.icon} {m.name}: {c.amount} <ResIcon r={c.good} />{c.guarded ? " 🛡️" : ""}</span>
+                <span className="tabular-nums text-amber-100">{fmt(c.coins)} 🪙 in {fmtTime(Math.max(0, c.returns - now) / 1000)}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <ul className="mt-2 space-y-3">
+        {MARKETS.map((m) => {
+          const locked = analysis.townhallLevel < m.unlockAt;
+          const good = pick[m.id] ?? m.buys[0];
+          const want = Math.min(amount[m.id] ?? load, load);
+          const n = Math.max(0, Math.min(want, Math.floor(state.resources[good])));
+          const coins = Math.round(marketPrice(state, m, good, now) * n);
+          const guarded = guard[m.id] ?? false;
+          const why = caravanBlocker(state, analysis, m, good, n) ?? (guarded && state.resources.coins < guardCost(coins) ? "Not enough coins for guards" : null);
+          return (
+            <li key={m.id} className={`rounded-xl bg-white/5 p-3 ring-1 ring-white/10 ${locked ? "opacity-50" : ""}`}>
+              <div className="flex items-baseline justify-between">
+                <span className="font-display text-lg text-amber-100">{m.icon} {m.name}</span>
+                <span className="text-xs text-stone-400">{fmtTime(m.tripMs / 1000)} there and back</span>
+              </div>
+              <p className="text-xs text-stone-400">{m.blurb}{m.risk ? ` · robbers ${Math.round(m.risk * 100)}%` : " · a safe road"}{m.reputation ? ` · +${m.reputation} reputation` : ""}</p>
+              {locked ? <p className="mt-1 text-xs text-stone-300">Reached from Town Hall level {m.unlockAt}.</p> : (
+                <>
+                  <div className="mt-2 flex flex-wrap gap-1">
+                    {m.buys.map((g) => (
+                      <button key={g} onClick={() => setPick({ ...pick, [m.id]: g })} aria-pressed={good === g}
+                        title={`${RESOURCE_META[g].label}: ${marketPrice(state, m, g, now).toFixed(1)} coins each`}
+                        className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs tabular-nums ${good === g ? "bg-amber-300/30 text-amber-100 ring-1 ring-amber-200/50" : "bg-white/5 text-stone-300 hover:bg-white/10"}`}>
+                        <ResIcon r={g} /> {marketPrice(state, m, g, now).toFixed(1)}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="mt-2 flex items-center gap-2 text-xs">
+                    <input type="range" min={0} max={load} step={10} value={want} aria-label="Goods to send"
+                      onChange={(e) => setAmount({ ...amount, [m.id]: Number(e.target.value) })} className="flex-1 accent-amber-300" />
+                    <span className="w-24 text-right tabular-nums text-stone-200">{n.toLocaleString("en")} <ResIcon r={good} /></span>
+                  </div>
+                  {m.risk > 0 && (
+                    <label className="mt-1 flex items-center gap-2 text-xs text-stone-300">
+                      <input type="checkbox" checked={guarded} onChange={(e) => setGuard({ ...guard, [m.id]: e.target.checked })} className="accent-amber-300" />
+                      Hire guards ({fmt(guardCost(coins))} 🪙): no robbers
+                    </label>
+                  )}
+                  <button disabled={!!why || n < 1} onClick={() => onSend(m.id, good, n, guarded)} title={why ?? undefined}
+                    className="mt-2 w-full rounded-xl bg-amber-300/20 py-2 text-sm font-medium text-amber-100 hover:bg-amber-300/30 disabled:opacity-40">
+                    🐪 Send for {fmt(coins)} coins
+                  </button>
+                  {why && n >= 1 && <p className="mt-1 text-[11px] text-rose-200">{why}</p>}
+                </>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
