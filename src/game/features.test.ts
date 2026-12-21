@@ -903,3 +903,35 @@ describe("expeditions", () => {
     expect(r.resources.fine - last.resources.fine).toBeCloseTo(RUIN_REWARD.fine, 3);
   });
 });
+
+describe("fine-craft chains", () => {
+  it("turns wood and stone into glass, iron and glass into fine goods, planks and cloth into books", async () => {
+    const { BUILDINGS, makesFine } = await import("./index");
+    expect(BUILDINGS.glassworks.produces).toEqual({ glass: 15 });
+    expect(BUILDINGS.jeweller.consumes).toEqual({ iron: 10, glass: 10 });
+    expect(BUILDINGS.printer.consumes).toEqual({ planks: 15, cloth: 10 });
+    // The jeweller's output is already fine goods; no fine work on top.
+    expect(makesFine("jeweller")).toBe(false);
+    expect(makesFine("glassworks")).toBe(true);
+  });
+
+  it("makes studies faster with each printing-house level, capped", async () => {
+    const { printStudyMult, newGame } = await import("./index");
+    const s = newGame(7, T0);
+    const add = (levels: number[]) => ({ ...s, buildings: [...s.buildings, ...levels.map((level, i) => ({ id: 900 + i, type: "printer" as const, x: 1 + i * 2, y: 1, level }))] });
+    expect(printStudyMult(s)).toBe(1);
+    expect(printStudyMult(add([3]))).toBeCloseTo(0.88, 5);
+    expect(printStudyMult(add([10, 10]))).toBeCloseTo(0.7, 5);
+    expect(printStudyMult(add([0]))).toBe(1);
+  });
+
+  it("fills the new goods in on old saves", async () => {
+    const { migrate, newGame } = await import("./index");
+    const s = newGame(7, T0);
+    const { glass: _g, books: _b, ...old } = s.resources;
+    void _g; void _b;
+    const m = migrate({ ...s, resources: old as typeof s.resources });
+    expect(m.resources.glass).toBe(0);
+    expect(m.resources.books).toBe(0);
+  });
+});

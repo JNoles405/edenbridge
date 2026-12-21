@@ -35,8 +35,8 @@ const HOUR = 3_600_000;
 export const MARKETS: Market[] = [
   { id: 1, name: "Saltmere", icon: "⚓", blurb: "a salt port on the grey coast", unlockAt: 3, tripMs: 2 * HOUR, premium: 1.5, risk: 0, reputation: 0, buys: ["wood", "planks", "grain", "stone"] },
   { id: 2, name: "Highcairn", icon: "⛰️", blurb: "a mining town high in the passes", unlockAt: 3, tripMs: 4 * HOUR, premium: 1.8, risk: 0.05, reputation: 1, buys: ["bread", "fish", "ale", "wool"] },
-  { id: 3, name: "Ambergate", icon: "🏰", blurb: "a walled city of guilds and spires", unlockAt: 4, tripMs: 8 * HOUR, premium: 2.2, risk: 0.1, reputation: 2, buys: ["fine", "cloth", "tools", "iron", "ale"] },
-  { id: 4, name: "Sunreach", icon: "🌴", blurb: "a spice city across the southern sands", unlockAt: 5, tripMs: 12 * HOUR, premium: 2.7, risk: 0.15, reputation: 3, buys: ["fine", "tools", "cloth", "planks", "bread"] },
+  { id: 3, name: "Ambergate", icon: "🏰", blurb: "a walled city of guilds and spires", unlockAt: 4, tripMs: 8 * HOUR, premium: 2.2, risk: 0.1, reputation: 2, buys: ["fine", "cloth", "tools", "iron", "ale", "books"] },
+  { id: 4, name: "Sunreach", icon: "🌴", blurb: "a spice city across the southern sands", unlockAt: 5, tripMs: 12 * HOUR, premium: 2.7, risk: 0.15, reputation: 3, buys: ["fine", "tools", "cloth", "planks", "bread", "glass", "books"] },
 ];
 
 /** Prices at every market change this often. */

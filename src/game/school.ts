@@ -22,7 +22,7 @@ export const TRADES: Record<Trade, TradeDef> = {
   masonry: { name: "Masonry and mining", icon: "⛏️", types: ["quarry", "mine"] },
   milling: { name: "Baking and brewing", icon: "🍞", types: ["bakery", "brewery"] },
   fishing: { name: "Fishing", icon: "🎣", types: ["fishery"] },
-  crafts: { name: "Weaving and smithing", icon: "⚒️", types: ["weaver", "smithy"] },
+  crafts: { name: "Fine crafts", icon: "⚒️", types: ["weaver", "smithy", "glassworks", "jeweller", "printer"] },
 };
 export const TRADE_ORDER = Object.keys(TRADES) as Trade[];
 

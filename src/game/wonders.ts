@@ -26,6 +26,15 @@ export const wonderMood = (s: GameState) => GARDENS_MOOD * wonderLevel(s, "garde
 /** Study time multiplier. */
 export const wonderStudyMult = (s: GameState) => 1 - OBSERVATORY_SPEED * wonderLevel(s, "observatory");
 
+/** Each finished level of printing house makes studies this much faster, up to PRINT_SPEED_CAP. */
+export const PRINT_SPEED = 0.04;
+export const PRINT_SPEED_CAP = 0.3;
+/** Study time multiplier from the town's printing houses (level 0 while first being built; none while burning). */
+export function printStudyMult(s: GameState) {
+  const levels = s.buildings.reduce((n, b) => (b.type === "printer" && !b.fire ? n + b.level : n), 0);
+  return 1 - Math.min(PRINT_SPEED_CAP, PRINT_SPEED * levels);
+}
+
 /** The bonus a wonder gives at a level, in the player's words. */
 export function wonderEffect(w: Wonder, level: number) {
   switch (w) {

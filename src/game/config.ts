@@ -1,7 +1,7 @@
 // Static game data. Pure data, no logic: the client and (later) the server
 // both read it, so balance changes happen in one place.
 
-export const RESOURCES = ["coins", "wood", "stone", "grain", "planks", "bread", "fish", "wool", "cloth", "hops", "ale", "iron", "tools", "fine"] as const;
+export const RESOURCES = ["coins", "wood", "stone", "grain", "planks", "bread", "fish", "wool", "cloth", "hops", "ale", "iron", "tools", "fine", "glass", "books"] as const;
 export type Resource = (typeof RESOURCES)[number];
 export type ResourceBag = Partial<Record<Resource, number>>;
 
@@ -20,6 +20,8 @@ export const RESOURCE_META: Record<Resource, { label: string; color: string; ico
   iron: { label: "Iron", color: "#8d99a8", icon: "⬣" },
   tools: { label: "Tools", color: "#c9d1db", icon: "⚒" },
   fine: { label: "Fine goods", color: "#f0d78c", icon: "✦" },
+  glass: { label: "Glass", color: "#8fd3e8", icon: "◇" },
+  books: { label: "Books", color: "#b07a52", icon: "▥" },
 };
 /** Goods every town has from the start; the top bar shows the rest only once the town makes or holds them. */
 export const BASIC_RESOURCES: Resource[] = ["coins", "wood", "stone", "grain", "planks", "bread", "fish"];
@@ -59,7 +61,10 @@ export type BuildingType =
   | "watchtower"
   | "gardens"
   | "colossus"
-  | "observatory";
+  | "observatory"
+  | "glassworks"
+  | "jeweller"
+  | "printer";
 
 /** Per-hour rates at level 1; scaled by `levelScale(level)`. */
 export interface BuildingDef {
@@ -222,6 +227,21 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     size: 2, maxLevel: 10, unlockAt: 5, cost: { coins: 400, stone: 150, planks: 80 }, buildSeconds: 90,
     produces: { tools: 10 }, consumes: { iron: 25, wood: 15 }, workers: 3, needsRoad: true,
   },
+  glassworks: {
+    type: "glassworks", name: "Glassworks", blurb: "Melts sand from the quarry with a hot wood fire into glass. Glass sells well and the printing house needs it.",
+    size: 2, maxLevel: 10, unlockAt: 5, cost: { coins: 450, stone: 200, planks: 80 }, buildSeconds: 90,
+    produces: { glass: 15 }, consumes: { wood: 20, stone: 30 }, workers: 3, needsRoad: true,
+  },
+  jeweller: {
+    type: "jeweller", name: "Jeweller", blurb: "Sets iron and glass into rings and brooches: fine goods, the most valuable thing a town can sell.",
+    size: 2, maxLevel: 10, unlockAt: 6, cost: { coins: 800, stone: 200, planks: 100, tools: 20 }, buildSeconds: 120,
+    produces: { fine: 2 }, consumes: { iron: 10, glass: 10 }, workers: 2, needsRoad: true,
+  },
+  printer: {
+    type: "printer", name: "Printing House", blurb: "Prints books on cloth paper. Books sell to the far cities, and every level of printing house makes studies 4% faster (up to 30%).",
+    size: 2, maxLevel: 10, unlockAt: 6, cost: { coins: 600, stone: 150, planks: 120, glass: 20 }, buildSeconds: 120,
+    produces: { books: 8 }, consumes: { planks: 15, cloth: 10 }, workers: 3, needsRoad: true,
+  },
   school: {
     type: "school", name: "School", blurb: "Runs timed courses that turn residents into skilled workers of one trade. A skilled crew works up to 25% faster. A bigger school teaches more at once.",
     size: 2, maxLevel: 10, unlockAt: 3, cost: { coins: 300, stone: 150, planks: 60 }, buildSeconds: 90,
@@ -257,6 +277,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
 export const BUILD_ORDER: BuildingType[] = [
   "road", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery", "flowerbed", "banner", "statue", "tradepost",
   "townhouse", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "school", "watchtower", "gardens", "colossus", "observatory",
+  "glassworks", "jeweller", "printer",
 ];
 
 /** The build bar's tabs. Every type in BUILD_ORDER belongs to exactly one (a test checks). */
@@ -265,7 +286,7 @@ export const BUILD_GROUPS: { id: string; icon: string; name: string; types: Buil
   { id: "production", icon: "🪓", name: "Production", types: ["woodcutter", "quarry", "sawmill", "warehouse", "tradepost"] },
   { id: "food", icon: "🌾", name: "Food", types: ["farm", "bakery", "fishery"] },
   { id: "crafts", icon: "🧶", name: "Crafts", types: ["sheepfarm", "weaver", "hopfarm", "brewery"] },
-  { id: "iron", icon: "⚒️", name: "Iron", types: ["mine", "smithy"] },
+  { id: "iron", icon: "⚒️", name: "Iron & fine crafts", types: ["mine", "smithy", "glassworks", "jeweller", "printer"] },
   { id: "safety", icon: "🛡️", name: "Safety, care & school", types: ["well", "herbalist", "levee", "watchtower", "school"] },
   { id: "decor", icon: "🌷", name: "Decor", types: ["flowerbed", "garden", "banner", "fountain", "statue"] },
   { id: "wonders", icon: "🏛️", name: "Wonders", types: ["gardens", "colossus", "observatory"] },
@@ -315,13 +336,13 @@ export function buildSeconds(type: BuildingType, toLevel: number): number {
 export const BASE_STORAGE = 500;
 export const START_RESOURCES: Record<Resource, number> = {
   coins: 600, wood: 300, stone: 150, grain: 50, planks: 0, bread: 60, fish: 0,
-  wool: 0, cloth: 0, hops: 0, ale: 0, iron: 0, tools: 0, fine: 0,
+  wool: 0, cloth: 0, hops: 0, ale: 0, iron: 0, tools: 0, fine: 0, glass: 0, books: 0,
 };
 /**
  * Districts: each other working building of the same kind within 2 empty tiles
  * adds this much output, up to DISTRICT_CAP (a woodcutters' quarter, a row of farms).
  */
-export const DISTRICT_TYPES: BuildingType[] = ["woodcutter", "quarry", "farm", "bakery", "sawmill", "fishery", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy"];
+export const DISTRICT_TYPES: BuildingType[] = ["woodcutter", "quarry", "farm", "bakery", "sawmill", "fishery", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "glassworks", "jeweller", "printer"];
 export const DISTRICT_BONUS = 0.05;
 export const DISTRICT_CAP = 3;
 export const ADJACENCY_BONUS = 0.15;
@@ -342,7 +363,7 @@ export const ORDER_REFILL_MS = 5 * 60_000;
 export const ORDER_HOURS: [number, number] = [0.5, 1.5];
 /** Coins per unit when sold through an order, before the premium. */
 export const ORDER_VALUE: Partial<Record<Resource, number>> = {
-  wood: 1, stone: 1.3, grain: 1, planks: 3, bread: 2.5, fish: 2, wool: 1.5, cloth: 4.5, hops: 1.2, ale: 4, iron: 2.5, tools: 8, fine: 40,
+  wood: 1, stone: 1.3, grain: 1, planks: 3, bread: 2.5, fish: 2, wool: 1.5, cloth: 4.5, hops: 1.2, ale: 4, iron: 2.5, tools: 8, fine: 40, glass: 5, books: 12,
 };
 /** Orders pay this multiple of the goods' value (min..max). */
 export const ORDER_PREMIUM: [number, number] = [1.4, 1.9];
@@ -467,7 +488,7 @@ export const FIRE_CHANCE = 0.006;
 /** Relative fire risk by building type; types not listed never burn. */
 export const FIRE_RISK: Partial<Record<BuildingType, number>> = {
   house: 1, woodcutter: 1, farm: 1, warehouse: 1, herbalist: 1, fishery: 1, sawmill: 1.5, bakery: 2,
-  townhouse: 1, school: 1, sheepfarm: 1, hopfarm: 1, weaver: 1, brewery: 1.5, smithy: 2,
+  townhouse: 1, school: 1, sheepfarm: 1, hopfarm: 1, weaver: 1, brewery: 1.5, smithy: 2, glassworks: 2, printer: 1.5,
 };
 /** Each neighbouring building within one tile adds this much risk, up to FIRE_CROWD_CAP extra. */
 export const FIRE_CROWD = 0.2;

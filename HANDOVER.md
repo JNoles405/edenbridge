@@ -289,6 +289,14 @@ Game.tsx's `apply` takes a Result, not a function.
 - vitest.config.ts now exists only to map `@/` to `src/`, so render code can be tested.
 - The left column of cards is capped at 38vh and scrolls on narrow screens: with the advisor, townsfolk and expeditions it covered most of a phone screen.
 
+### Fine-craft chains
+
+- Resources `glass` and `books` are appended to `RESOURCES`; `migrate` fills them in on old saves (tested).
+- Glassworks (Town Hall 5): wood 20 + stone 30 → glass 15. Jeweller (Town Hall 6): iron 10 + glass 10 → fine 2 (`makesFine` excludes it, so no fine work on top of fine goods). Printing House (Town Hall 6, costs 20 glass): planks 15 + cloth 10 → books 8.
+- wonders.ts `printStudyMult(s)`: each printing-house level (not burning) cuts study time 4%, at most 30%; it multiplies with `wonderStudyMult` when a study starts.
+- They join the districts, the school's "Fine crafts" trade, fire risk, the "Iron & fine crafts" build tab, and the far caravans (Ambergate buys books; Sunreach buys glass and books).
+- Art: no new sprites. buildings.ts `spriteKey` borrows the smithy, tradepost and school models, and `CRAFT_LOOK` recolours them (looks `glassy`, `gilded`, `inked` in sprites.ts; a look id may combine with `+roofsnow`). Each adds its own detail: a furnace glow with a night light, glints over the roof, sheets of paper drying on a line.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -441,6 +449,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 ### Expeditions
 
 ### Weather you can see, a fuller soundscape, and a capped card column on phones
+
+### Fine crafts: glassworks, jeweller, printing house
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -719,6 +729,12 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - 2 tests (render/weather.test.ts): wetness 0 → 0.5 at 10 min → 1, then 0.5 half an hour after the rain stops and 0 after an hour; fog only at dawn, thinner in summer. 153 in total.
 - Browser: mist at dawn measured on the canvas (mean luminance 106 vs 97 and spread 31 vs 36 at phase 0.02 vs 0.16, despite dawn's darker tint); roof snow seen on a protected winter copy of the owner's save after a full reload; the card column measured at 338 px of 889 with 395 px of content, scrolling. Save restored.
 - Not verified: puddles and splashes on screen (no rain at the time; the wetness maths is tested), and none of the new sounds were heard.
+
+### Fine crafts, verified
+
+- 3 tests: recipes and `makesFine`; `printStudyMult` at 0, 3 and 10+10 levels, and level 0; old saves get glass and books. 156 in total.
+- Browser: all three placed on a protected copy of the owner's save. Seen in their colours, with the advisor's no-road warning. Save restored (36 buildings, no backup, not patched).
+- Not seen: the furnace, glints and paper line while working (the test buildings had no road, so they stood idle).
 
 ## 9. Outstanding
 

@@ -57,9 +57,13 @@ const LOOKS: Record<string, [GlobalCompositeOperation, string, number][]> = {
   autumn: [["color", "#d0772a", 0.75]],
   bare: [["saturation", "#808080", 0.7], ["screen", "#b9c6d6", 0.45]],
   snowy: [["saturation", "#808080", 0.4], ["screen", "#d8e3f0", 0.55]],
+  // The fine-craft workshops borrow another workshop's model, recoloured.
+  glassy: [["hue", "#3fb6c9", 0.55], ["screen", "#1f5560", 0.25]],
+  gilded: [["hue", "#d9a520", 0.6], ["screen", "#3a2a08", 0.2]],
+  inked: [["hue", "#7a4fb0", 0.45]],
 };
 /** "roofsnow": white laid over the top of a building sprite, where its roof is. */
-export type SpriteLook = keyof typeof LOOKS | "roofsnow";
+export type SpriteLook = keyof typeof LOOKS | "roofsnow" | `${keyof typeof LOOKS}+roofsnow`;
 const variants = new Map<string, HTMLCanvasElement>();
 
 function variant(key: string, img: HTMLImageElement, look: string) {
@@ -71,7 +75,14 @@ function variant(key: string, img: HTMLImageElement, look: string) {
     c.height = img.naturalHeight;
     const g = c.getContext("2d")!;
     g.drawImage(img, 0, 0);
-    if (look === "roofsnow") {
+    const parts = look.split("+");
+    for (const part of parts) if (part !== "roofsnow") for (const [op, color, alpha] of LOOKS[part] ?? []) {
+      g.globalCompositeOperation = op;
+      g.globalAlpha = alpha;
+      g.fillStyle = color;
+      g.fillRect(0, 0, c.width, c.height);
+    }
+    if (parts.includes("roofsnow")) {
       // Only on the sprite's own pixels, fading out down the walls.
       g.globalCompositeOperation = "source-atop";
       const grad = g.createLinearGradient(0, 0, 0, c.height * 0.55);
@@ -79,12 +90,6 @@ function variant(key: string, img: HTMLImageElement, look: string) {
       grad.addColorStop(0.6, "rgba(240,245,252,0.8)");
       grad.addColorStop(1, "rgba(236,242,250,0)");
       g.fillStyle = grad;
-      g.fillRect(0, 0, c.width, c.height);
-    }
-    for (const [op, color, alpha] of LOOKS[look] ?? []) {
-      g.globalCompositeOperation = op;
-      g.globalAlpha = alpha;
-      g.fillStyle = color;
       g.fillRect(0, 0, c.width, c.height);
     }
     g.globalCompositeOperation = "destination-in";

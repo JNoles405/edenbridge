@@ -382,9 +382,9 @@ export function BridgesPanel({ state, analysis, now, onBuild, onRoute, onSend, o
                     <span className="font-semibold text-amber-100">📜 Request</span>
                     <span className="tabular-nums text-stone-400">{fmtTime(Math.max(0, quest.until - now) / 1000)} left</span>
                   </div>
-                  <p className="mt-1 flex flex-wrap items-center gap-1 text-stone-300">
+                  <div className="mt-1 flex flex-wrap items-center gap-1 text-stone-300">
                     Send <Cost cost={{ [quest.good]: quest.amount }} have={state.resources} /> for <Cost cost={quest.reward} have={PLENTY} /> and +1 reputation
-                  </p>
+                  </div>
                   <button disabled={state.resources[quest.good] < quest.amount} onClick={() => onQuest(nb.id)}
                     className="mt-1.5 w-full rounded-lg bg-amber-400/25 py-1.5 font-semibold text-amber-50 hover:bg-amber-400/35 disabled:opacity-40">Deliver</button>
                 </div>

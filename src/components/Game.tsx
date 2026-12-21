@@ -44,7 +44,7 @@ function load(): { state: GameState; away: { seconds: number; gains: ResourceBag
 }
 
 /** Buildings that clink and clatter in the soundscape. */
-const WORKSHOPS: BuildingType[] = ["sawmill", "smithy", "weaver", "brewery", "bakery"];
+const WORKSHOPS: BuildingType[] = ["sawmill", "smithy", "weaver", "brewery", "bakery", "glassworks", "jeweller", "printer"];
 
 type Mode = { kind: "none" } | { kind: "build"; type: BuildingType } | { kind: "move"; id: number } | { kind: "land" };
 

@@ -52,6 +52,60 @@ export function drawLamp(ctx: Ctx, x: number, y: number, glow: number) {
   ctx.fill();
 }
 
+/** The glassworks' furnace mouth at the front, glowing and flickering while it works. */
+function furnace(ctx: Ctx, x0: number, y1: number, t: number, on: boolean, lights: Light[]) {
+  const [x, y] = P(x0 + 0.35, y1 - 0.05, 6);
+  ctx.fillStyle = "#4a4038";
+  ctx.beginPath();
+  ctx.ellipse(x, y, 9, 7, 0, Math.PI, 0);
+  ctx.lineTo(x + 9, y + 3);
+  ctx.lineTo(x - 9, y + 3);
+  ctx.fill();
+  if (!on) return;
+  const f = 0.7 + 0.3 * Math.sin(t / 90) * Math.sin(t / 37);
+  ctx.fillStyle = `rgba(255,${150 + Math.round(60 * f)},60,${0.85 * f})`;
+  ctx.beginPath();
+  ctx.ellipse(x, y + 1, 5.5, 4.5, 0, Math.PI, 0);
+  ctx.lineTo(x + 5.5, y + 3);
+  ctx.lineTo(x - 5.5, y + 3);
+  ctx.fill();
+  lights.push([x0 + 0.35, y1, 6, 30]);
+}
+
+/** Glints over the jeweller's roof while it works. */
+function sparkle(ctx: Ctx, x0: number, y0: number, s: number, t: number, id: number) {
+  for (let k = 0; k < 3; k++) {
+    const p = (t / 1400 + k / 3 + hash(id, k + 40)) % 1;
+    const a = Math.sin(p * Math.PI);
+    const [x, y] = P(x0 + 0.4 + hash(id, k + 50) * (s - 0.8), y0 + 0.4 + hash(id, k + 60) * (s - 0.8), 40 + hash(id, k + 70) * 25);
+    const r = 2 + a * 3;
+    ctx.strokeStyle = `rgba(255,240,170,${a})`;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(x - r, y); ctx.lineTo(x + r, y);
+    ctx.moveTo(x, y - r); ctx.lineTo(x, y + r);
+    ctx.stroke();
+  }
+}
+
+/** Fresh sheets hung to dry on a line by the printing house; they sway while it works. */
+function paper(ctx: Ctx, x0: number, y1: number, t: number, on: boolean, id: number) {
+  const [ax, ay] = P(x0 + 1.25, y1 + 0.1, 18), [bx, by] = P(x0 + 1.95, y1 + 0.1, 18);
+  ctx.strokeStyle = "#5b4636";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(ax, ay); ctx.lineTo(ax, ay + 18);
+  ctx.moveTo(bx, by); ctx.lineTo(bx, by + 18);
+  ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
+  ctx.stroke();
+  for (let k = 0; k < 4; k++) {
+    const f = (k + 0.5) / 4, x = ax + (bx - ax) * f, y = ay + (by - ay) * f;
+    const sway = on ? Math.sin(t / 500 + k + id) * 1.5 : 0;
+    ctx.fillStyle = k % 2 ? "#f4efe2" : "#e9e1cf";
+    ctx.fillRect(x - 2.5 + sway, y, 5, 7);
+  }
+}
+
 function smoke(ctx: Ctx, [x, y]: Pt, t: number, dark = false) {
   for (let k = 0; k < 5; k++) {
     const p = (t / 1800 + k / 5) % 1;
@@ -96,9 +150,15 @@ export function spriteKey(b: Pick<Building, "id" | "type">): string | null {
     case "weaver": case "brewery": case "mine": case "smithy": case "school": case "watchtower": case "gardens": case "colossus": case "observatory": return b.type;
     case "townhall": case "woodcutter": case "quarry": case "bakery":
     case "sawmill": case "warehouse": case "fountain": case "well": case "herbalist": case "levee": case "fishery": case "banner": case "tradepost": return b.type;
+    // Fine-craft workshops: another model, recoloured (see CRAFT_LOOK).
+    case "glassworks": return "smithy";
+    case "jeweller": return "tradepost";
+    case "printer": return "school";
     default: return null;
   }
 }
+
+const CRAFT_LOOK: Partial<Record<Building["type"], "glassy" | "gilded" | "inked">> = { glassworks: "glassy", jeweller: "gilded", printer: "inked" };
 
 /** Sprite version of a building. Returns null if its sprite has not loaded yet. */
 /** How a building's level shows: a slightly bigger model, and pennants from level 4. */
@@ -346,7 +406,11 @@ function drawSpriteBuilding(ctx: Ctx, b: Building, L: Look): Light[] | null {
   const look = levelLook(b);
   castShadow(ctx, x0 + inset, y0 + inset, x1 - inset, y1 - inset, spriteHeight(key) * 0.75 * look.scale, L.sun);
   // Snow lies on the roofs all winter, as it does on the ground.
-  drawSprite(ctx, key, x0 + s / 2, y0 + s / 2, look.scale, L.season === "winter" ? "roofsnow" : undefined);
+  const tint = CRAFT_LOOK[b.type], winter = L.season === "winter";
+  drawSprite(ctx, key, x0 + s / 2, y0 + s / 2, look.scale, tint ? (winter ? `${tint}+roofsnow` : tint) : winter ? "roofsnow" : undefined);
+  if (b.type === "glassworks") furnace(ctx, x0, y1, L.t, L.active, lights);
+  if (b.type === "jeweller" && L.active) sparkle(ctx, x0, y0, s, L.t, b.id);
+  if (b.type === "printer") paper(ctx, x0, y1, L.t, L.active, b.id);
   if (b.type === "bakery") sails(ctx, spritePin(key, x0 + s / 2, y0 + s / 2, look.scale), L.active ? L.t : 0, b.id);
   if (b.type === "sawmill") sawBlade(ctx, x0, y1, s, L.t, L.active, b.id);
   if (b.type === "mine") mineCart(ctx, x0, y1, s, L.t, L.active, b.id);
@@ -355,7 +419,7 @@ function drawSpriteBuilding(ctx: Ctx, b: Building, L: Look): Light[] | null {
   if ((b.type === "house" || b.type === "townhouse") && L.season === "winter") snowman(ctx, x0, y1, b.id);
   if (look.flags) pennants(ctx, b, spriteHeight(key) * look.scale, look, L.t);
   if (b.type === "townhall") braziers(ctx, x0, y1, L.t, lights);
-  if ((b.type === "house" || b.type === "townhouse" || b.type === "smithy") && L.active) smoke(ctx, P(x0 + 1.15, y0 + 0.7, 70), L.t + b.id * 700);
+  if ((b.type === "house" || b.type === "townhouse" || b.type === "smithy" || b.type === "glassworks") && L.active) smoke(ctx, P(x0 + 1.15, y0 + 0.7, 70), L.t + b.id * 700);
   // Warm window light spilling out the front at night.
   if (L.glow > 0) lights.push([x0 + s / 2, y1 - 0.25, 10, 26 + s * 12]);
   return lights;
@@ -407,7 +471,7 @@ export function drawBuilding(ctx: Ctx, b: Building, L: Look): Light[] {
       if (glow > 0) lights.push([x0 + 1.5, y1 - 0.2, 14, 70], [x1 - 0.2, y0 + 1.5, 14, 60]);
       break;
     }
-    case "herbalist": case "fishery": case "townhouse": case "weaver": case "brewery": case "smithy": case "school": // look like a cottage until their sprites load
+    case "herbalist": case "fishery": case "townhouse": case "weaver": case "brewery": case "smithy": case "school": case "glassworks": case "jeweller": case "printer": // look like a cottage until their sprites load
     case "house": {
       const h = 15 + Math.min(lvl, 6) * 2;
       const wall = lvl >= 5 ? "#efe7d8" : lvl >= 3 ? "#f2e2bf" : "#e9d3a8";

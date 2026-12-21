@@ -16,6 +16,8 @@ export const FINE_PACE = { rush: 0.5, careful: 2 } as const;
 /** Whether a building can make fine goods: it turns inputs into goods (not coins). */
 export const makesFine = (type: BuildingType) => {
   const d = BUILDINGS[type];
+  // The jeweller's whole output is fine goods already.
+  if (type === "jeweller") return false;
   return !!d.consumes && Object.keys(d.produces ?? {}).some((r) => r !== "coins");
 };
 

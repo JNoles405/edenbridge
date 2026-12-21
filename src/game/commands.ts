@@ -17,7 +17,7 @@ import { MAX_VOLUME, neighbourTowns } from "./bridges";
 import { resolveHonours } from "./achievements";
 import { dayOf, giftFor, nextClaim } from "./daily";
 import { militiaCost, militiaSize } from "./raids";
-import { wonderStudyMult } from "./wonders";
+import { printStudyMult, wonderStudyMult } from "./wonders";
 import { landBlocker, landCost, landOf, plotOf } from "./land";
 import { caravanBlocker, guardCost, marketById, marketPrice } from "./caravans";
 import { COURSE_COST, COURSE_MS, TRADES, courseBlocker, courseSeats, tradeJobs, type Trade } from "./school";
@@ -320,7 +320,7 @@ export function startResearch(state: GameState, id: TechId, now: number): Result
   if (!canAfford(s.resources, t.cost)) return { ok: false, error: "Not enough resources" };
   const next = structuredClone(s);
   pay(next, t.cost);
-  next.research = { done: next.research?.done ?? [], current: { id, startedAt: now, endsAt: now + Math.round(t.minutes * 60_000 * wonderStudyMult(s)) } };
+  next.research = { done: next.research?.done ?? [], current: { id, startedAt: now, endsAt: now + Math.round(t.minutes * 60_000 * wonderStudyMult(s) * printStudyMult(s)) } };
   return { ok: true, state: next };
 }
 
