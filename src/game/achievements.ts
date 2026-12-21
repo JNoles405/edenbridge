@@ -1,0 +1,92 @@
+// Honours: town titles that grow with the population, and achievements for
+// milestones. Both are checked at the end of every advance(), only ever gained,
+// and each is written into the chronicle. A new title pays a purse of coins;
+// an achievement adds a point of reputation. Pure: reads the state, and
+// resolveHonours mutates only the state it is given.
+
+import { BEAUTY_CAP, BUILDINGS } from "./config";
+import { chronicle } from "./chronicle";
+import { GOALS } from "./goals";
+import { TECH_ORDER } from "./research";
+import type { Analysis, GameState } from "./sim";
+
+export interface Title {
+  name: string;
+  /** Residents needed. */
+  residents: number;
+  /** Coins paid when the town first earns it. */
+  purse: number;
+  /** The colour of the title's badge in the Honours panel. */
+  flag: string;
+}
+
+export const TITLES: Title[] = [
+  { name: "Hamlet", residents: 0, purse: 0, flag: "#9aa3ad" },
+  { name: "Village", residents: 25, purse: 300, flag: "#4f8f4a" },
+  { name: "Town", residents: 75, purse: 800, flag: "#3f6fbf" },
+  { name: "Market Town", residents: 150, purse: 2000, flag: "#8f4fbf" },
+  { name: "City", residents: 300, purse: 5000, flag: "#bf3f4f" },
+  { name: "Great City", residents: 500, purse: 12000, flag: "#d9a520" },
+];
+
+/** The best title these residents earn (index into TITLES). */
+export const titleFor = (residents: number) => TITLES.reduce((best, t, i) => (residents >= t.residents ? i : best), 0);
+/** The town's title: earned titles are never lost. */
+export const titleOf = (s: GameState) => TITLES[s.title ?? 0];
+
+export interface Achievement {
+  id: string;
+  name: string;
+  icon: string;
+  /** What it takes, in the player's words. */
+  text: string;
+  met: (s: GameState, a: Analysis) => boolean;
+}
+
+const has = (s: GameState, a: Analysis, pred: (type: string, level: number) => boolean) =>
+  s.buildings.some((b) => pred(b.type, b.level) && a.reports.get(b.id)?.active);
+
+export const ACHIEVEMENTS: Achievement[] = [
+  { id: "first_home", name: "A Roof Overhead", icon: "🏠", text: "Finish a cottage.", met: (s, a) => has(s, a, (t) => t === "house") },
+  { id: "pop50", name: "Busy Streets", icon: "👥", text: "Home 50 residents.", met: (_s, a) => a.residents >= 50 },
+  { id: "pop200", name: "Teeming", icon: "🏘️", text: "Home 200 residents.", met: (_s, a) => a.residents >= 200 },
+  { id: "rich", name: "Full Coffers", icon: "💰", text: "Hold 10,000 coins.", met: (s) => s.resources.coins >= 10_000 },
+  { id: "th5", name: "Seat of Power", icon: "🏛️", text: "Raise the Town Hall to level 5.", met: (_s, a) => a.townhallLevel >= 5 },
+  { id: "th10", name: "Crown of the Valley", icon: "👑", text: "Raise the Town Hall to level 10.", met: (_s, a) => a.townhallLevel >= 10 },
+  { id: "master", name: "Master Builder", icon: "🔨", text: "Bring any building to its highest level (10).", met: (s) => s.buildings.some((b) => b.level >= 10 && BUILDINGS[b.type].maxLevel >= 10) },
+  { id: "trusted", name: "Trusted Supplier", icon: "📜", text: "Earn 10 reputation.", met: (s) => (s.reputation ?? 0) >= 10 },
+  { id: "renowned", name: "Renowned", icon: "⭐", text: "Earn 50 reputation.", met: (s) => (s.reputation ?? 0) >= 50 },
+  { id: "scholar", name: "Scholar", icon: "📚", text: "Finish 5 studies.", met: (s) => (s.research?.done.length ?? 0) >= 5 },
+  { id: "sage", name: "Sage", icon: "🦉", text: "Finish every study.", met: (s) => (s.research?.done.length ?? 0) >= TECH_ORDER.length },
+  { id: "bridge", name: "Across the River", icon: "🌉", text: "Build a bridge to a neighbouring town.", met: (s) => (s.bridges?.open.length ?? 0) >= 1 },
+  { id: "all_bridges", name: "Friends on Every Side", icon: "🤝", text: "Build bridges to all three neighbouring towns.", met: (s) => (s.bridges?.open.length ?? 0) >= 3 },
+  { id: "beauty", name: "A Beautiful Town", icon: "🌷", text: "Decorate the town to its full beauty.", met: (s) => s.buildings.reduce((n, b) => n + (b.level >= 1 ? BUILDINGS[b.type].beauty ?? 0 : 0), 0) >= BEAUTY_CAP },
+  { id: "fair", name: "Harvest Home", icon: "🍂", text: "Deliver the autumn harvest fair.", met: (s) => !!s.fair?.delivered },
+  { id: "joy", name: "Joyful", icon: "😄", text: "Reach a town mood of 90.", met: (s) => (s.contentment ?? 0) >= 90 },
+  { id: "night_owl", name: "Night Owls", icon: "🌙", text: "Run a night shift.", met: (s) => s.buildings.some((b) => b.nightShift) },
+  { id: "graduate", name: "Well Taught", icon: "🎯", text: "Finish every guided goal.", met: (s) => (s.goal ?? 0) >= GOALS.length },
+];
+
+/** Award any new titles and achievements. Mutates `s`; returns what was gained (for the UI). */
+export function resolveHonours(s: GameState, a: Analysis, t: number): { title?: number; achievements: string[] } {
+  const gained: { title?: number; achievements: string[] } = { achievements: [] };
+  const title = titleFor(a.residents);
+  if (title > (s.title ?? 0)) {
+    for (let i = (s.title ?? 0) + 1; i <= title; i++) {
+      s.resources.coins += TITLES[i].purse;
+      chronicle(s, t, `Edenbridge was named a ${TITLES[i].name.toLowerCase()}, and the crown sent a purse of ${TITLES[i].purse.toLocaleString("en")} coins.`);
+    }
+    s.title = title;
+    gained.title = title;
+  }
+  const got = new Set(s.achievements ?? []);
+  for (const ach of ACHIEVEMENTS) {
+    if (got.has(ach.id) || !ach.met(s, a)) continue;
+    got.add(ach.id);
+    gained.achievements.push(ach.id);
+    s.reputation = (s.reputation ?? 0) + 1;
+    chronicle(s, t, `Honour earned: ${ach.name}.`);
+  }
+  if (gained.achievements.length) s.achievements = [...got];
+  return gained;
+}

@@ -5,7 +5,7 @@ import {
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildSeconds, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, breadMult, levelScale, seasonAt, seasonFactor, techBoost, hasTech, TECHS,
   STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, festivalCost, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
-  upgradeBlocker, upgradeCost, type Analysis, type Building, type BuildingType, type GameState, type Resource,
+  titleOf, upgradeBlocker, upgradeCost, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag,
 } from "@/game";
 
@@ -62,7 +62,10 @@ export function TopBar({ state, analysis, rates, onMenu, ordersOpen, onOrders, m
   const tone = analysis.idle > 0 ? "bg-amber-400/20 text-amber-100" : vacancies > 0 ? "bg-rose-500/20 text-rose-200" : "bg-white/5 text-stone-200";
   return (
     <header className="pointer-events-auto flex flex-wrap items-center gap-1.5 rounded-2xl border border-white/10 bg-slate-950/70 px-2 py-1.5 shadow-2xl backdrop-blur-md sm:gap-2 sm:px-3 sm:py-2">
-      <button onClick={onMenu} className="mr-1 font-display text-base tracking-wide text-amber-200 hover:text-amber-100 sm:mr-2 sm:text-xl">Edenbridge</button>
+      <button onClick={onMenu} className="mr-1 flex flex-col items-start leading-none sm:mr-2">
+        <span className="font-display text-base tracking-wide text-amber-200 hover:text-amber-100 sm:text-xl">Edenbridge</span>
+        <span className="mt-0.5 text-[10px] uppercase tracking-widest text-amber-200/60">{titleOf(state).name}</span>
+      </button>
       {RESOURCES.map((r) => {
         const v = state.resources[r];
         const capped = r !== "coins" && v >= analysis.storage - 0.5;

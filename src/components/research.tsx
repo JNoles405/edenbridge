@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import {
-  MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, goalMet, hasTech, researchBlocker, seasonAdvice,
+  ACHIEVEMENTS, TITLES, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, goalMet, hasTech, researchBlocker, seasonAdvice,
   type Analysis, type GameState, type TechId,
 } from "@/game";
 import { Cost, PANEL, ResIcon, fmt, fmtTime } from "./ui";
@@ -252,6 +252,50 @@ export function BridgesPanel({ state, analysis, onBuild, onRoute, onClose }: {
         })}
       </ul>
       <p className="mt-3 text-xs text-stone-500">These towns are run by the game for now. Trading with other players&apos; towns will come with a server.</p>
+    </aside>
+  );
+}
+
+/** Honours: the town's title and its achievements. */
+export function HonoursPanel({ state, analysis, onClose }: { state: GameState; analysis: Analysis; onClose: () => void }) {
+  const t = state.title ?? 0, next = TITLES[t + 1];
+  const got = new Set(state.achievements ?? []);
+  return (
+    <aside className={PANEL}>
+      <div className="flex items-start justify-between">
+        <div>
+          <h2 className="font-display text-2xl text-amber-100">Honours</h2>
+          <p className="text-xs text-stone-400">{got.size} of {ACHIEVEMENTS.length} achievements · each adds 1 reputation</p>
+        </div>
+        <button onClick={onClose} className="rounded-lg px-2 text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
+      </div>
+      <div className="mt-3 rounded-xl bg-amber-300/10 p-3 text-sm">
+        <div className="flex items-center gap-2">
+          <span className="h-3 w-3 rounded-sm" style={{ background: TITLES[t].flag }} />
+          <span className="font-display text-lg text-amber-100">{TITLES[t].name}</span>
+        </div>
+        {next ? (
+          <>
+            <p className="mt-1 text-xs text-stone-300">Next: <b>{next.name}</b> at {next.residents} residents, with a purse of {next.purse.toLocaleString("en")} coins.</p>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-black/40">
+              <div className="h-full rounded-full bg-gradient-to-r from-amber-500 to-amber-200" style={{ width: `${Math.min(100, (analysis.residents / next.residents) * 100)}%` }} />
+            </div>
+            <p className="mt-1 text-right text-xs tabular-nums text-stone-400">{analysis.residents} / {next.residents}</p>
+          </>
+        ) : <p className="mt-1 text-xs text-stone-300">The greatest title of all.</p>}
+      </div>
+      <ul className="mt-3 grid gap-1.5">
+        {ACHIEVEMENTS.map((a) => (
+          <li key={a.id} className={`flex items-center gap-3 rounded-xl p-2 text-sm ${got.has(a.id) ? "bg-emerald-500/10" : "bg-white/5 opacity-60"}`}>
+            <span className={`text-xl ${got.has(a.id) ? "" : "grayscale"}`}>{a.icon}</span>
+            <span className="flex-1">
+              <span className={got.has(a.id) ? "text-emerald-100" : "text-stone-200"}>{a.name}</span>
+              <span className="block text-xs text-stone-400">{a.text}</span>
+            </span>
+            {got.has(a.id) && <span className="text-emerald-300">✓</span>}
+          </li>
+        ))}
+      </ul>
     </aside>
   );
 }

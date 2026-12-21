@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, generateTerrain, move,
-  netRates, newGame, seasonAt, setShift, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
+  netRates, newGame, seasonAt, setShift, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
@@ -11,7 +11,7 @@ import { AwayModal, BuildInfo, BuildMenu, Inspector, MoodPanel, OrdersBoard, Top
 import { sound, type AudioSettings } from "@/audio/sound";
 import { daylight } from "@/render/daylight";
 import { CLOUD, CloudMenu, CloudSync, type CloudStatus } from "./cloud";
-import { BridgesPanel, ChroniclePanel, GoalCard, ResearchPanel, VisitorCard } from "./research";
+import { BridgesPanel, ChroniclePanel, HonoursPanel, GoalCard, ResearchPanel, VisitorCard } from "./research";
 
 const SAVE_KEY = "edenbridge.save.v1";
 const ZOOM_MIN = 0.35, ZOOM_MAX = 2.6;
@@ -49,8 +49,8 @@ export default function Game() {
   const [hover, setHover] = useState<{ x: number; y: number } | null>(null);
   const [toast, setToast] = useState<{ msg: string; good: boolean } | null>(null);
   // One left-hand panel at a time: the orders board or the contentment panel.
-  const [left, setLeft] = useState<"orders" | "mood" | "research" | "chronicle" | "bridges" | null>(null);
-  const toggleLeft = (p: "orders" | "mood" | "research" | "chronicle" | "bridges") => {
+  const [left, setLeft] = useState<"orders" | "mood" | "research" | "chronicle" | "bridges" | "honours" | null>(null);
+  const toggleLeft = (p: "orders" | "mood" | "research" | "chronicle" | "bridges" | "honours") => {
     if (left !== p && narrow()) setSelectedId(null);
     setLeft((v) => (v === p ? null : p));
   };
@@ -135,6 +135,24 @@ export default function Game() {
     if (done) sound.play("complete");
     else if (placed) sound.play("place");
   }, [state]);
+
+  // Announce new titles and achievements (not ones already in the save on load).
+  const seenHonours = useRef<{ title: number; got: number } | null>(null);
+  useEffect(() => {
+    if (!state) return;
+    const now = { title: state.title ?? 0, got: state.achievements?.length ?? 0 };
+    const before = seenHonours.current;
+    seenHonours.current = now;
+    if (!before) return;
+    if (now.title > before.title) {
+      sound.play("fanfare");
+      flash(`🏰 Edenbridge is now a ${TITLES[now.title].name}! The crown sends ${TITLES[now.title].purse.toLocaleString("en")} coins.`, true);
+    } else if (now.got > before.got) {
+      const a = ACHIEVEMENTS.find((x) => x.id === state.achievements![now.got - 1]);
+      sound.play("fanfare");
+      flash(`🏅 Achievement: ${a?.name ?? "a new honour"}`, true);
+    }
+  }, [state, flash]);
 
   // Say when a fire breaks out (not for fires already burning when the page loads).
   const seenFires = useRef<Set<string> | null>(null);
@@ -451,6 +469,7 @@ export default function Game() {
                 onRoute={(id, v) => apply(setRoute(state, id, v, Date.now()))} />
             )}
             {left === "chronicle" && <ChroniclePanel state={state} onClose={() => setLeft(null)} />}
+            {left === "honours" && <HonoursPanel state={state} analysis={analysis} onClose={() => setLeft(null)} />}
             {left === "research" && (
               <ResearchPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
                 onStudy={(id) => { if (apply(startResearch(state, id, Date.now()))) flash(`📚 The scholars begin ${TECHS[id].name}`, true); }}
@@ -533,6 +552,8 @@ export default function Game() {
           )}
           <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
             onClick={() => { toggleLeft("chronicle"); setMenuOpen(false); }}>📖 Town chronicle</button>
+          <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
+            onClick={() => { toggleLeft("honours"); setMenuOpen(false); }}>🏅 Honours</button>
           <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
             onClick={() => { toggleLeft("bridges"); setMenuOpen(false); }}>🌉 Neighbours</button>
           <p className="mb-2 text-stone-400">{cloud?.signedIn ? "Your city is saved in this browser and in the cloud." : "Your city is saved in this browser."}</p>

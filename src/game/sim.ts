@@ -14,6 +14,7 @@ import { nextVisitTick, resolveVisitors, type Visitor } from "./visitors";
 import { chronicle, type ChronicleEntry } from "./chronicle";
 import { activeRoutes, type BridgeState } from "./bridges";
 import { TECHS } from "./research";
+import { resolveHonours } from "./achievements";
 
 export interface Construction {
   toLevel: number;
@@ -77,6 +78,10 @@ export interface GameState {
   bridges?: BridgeState;
   /** The town's history (see chronicle.ts). */
   chronicle?: ChronicleEntry[];
+  /** The best town title earned (index into TITLES; see achievements.ts). */
+  title?: number;
+  /** Achievement ids earned. */
+  achievements?: string[];
   /** Whoever is visiting the town (see visitors.ts). */
   visitor?: Visitor;
   /** Index of the guided goal the town is working on (see goals.ts); past the end when all are done. */
@@ -426,6 +431,8 @@ export function advance(state: GameState, now: number): GameState {
   }
   s.time = now;
   if (ordersDue(s, now)) refreshOrders(s, analyze(s), now);
+  // Titles and achievements are checked once, at the end: they only ever add coins and reputation.
+  resolveHonours(s, analyze(s), now);
   return s;
 }
 

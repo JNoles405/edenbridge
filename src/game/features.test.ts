@@ -55,3 +55,38 @@ describe("night shifts", () => {
     expect(setShift(s0, 9999, true, T0)).toEqual({ ok: false, error: "No such building" });
   });
 });
+
+describe("honours", () => {
+  it("names the town by its residents, pays each title's purse once, and never takes a title back", async () => {
+    const { TITLES, titleFor, resolveHonours } = await import("./index");
+    expect(titleFor(0)).toBe(0);
+    expect(titleFor(TITLES[2].residents)).toBe(2);
+    const s = town([]);
+    const coins = s.resources.coins;
+    // Jump straight to Town: Village's and Town's purses both arrive.
+    const fake = { ...analyze(s), residents: TITLES[2].residents };
+    const g = resolveHonours(s, fake, T0);
+    expect(g.title).toBe(2);
+    expect(s.title).toBe(2);
+    expect(s.resources.coins).toBe(coins + TITLES[1].purse + TITLES[2].purse);
+    // Fewer residents later: the title stays and nothing more is paid.
+    const again = resolveHonours(s, { ...fake, residents: 0 }, T0);
+    expect(again.title).toBeUndefined();
+    expect(s.title).toBe(2);
+    expect(s.resources.coins).toBe(coins + TITLES[1].purse + TITLES[2].purse);
+  });
+
+  it("awards each achievement once, with a point of reputation, through advance()", async () => {
+    const { advance } = await import("./index");
+    const s0 = town([{ type: "house", level: 1, x: CENTER, y: CENTER - 3 }]);
+    s0.resources.coins = 20_000;
+    const s1 = advance(s0, T0 + 1000);
+    expect(s1.achievements).toEqual(expect.arrayContaining(["first_home", "rich"]));
+    expect(s1.reputation).toBe(s1.achievements!.length);
+    expect(s0.achievements).toBeUndefined(); // input untouched
+    const s2 = advance(s1, T0 + 2000);
+    expect(s2.achievements!.length).toBe(s1.achievements!.length);
+    expect(s2.reputation).toBe(s1.reputation);
+    expect(s2.chronicle!.filter((e) => e.text.startsWith("Honour earned")).length).toBe(s1.achievements!.length);
+  });
+});

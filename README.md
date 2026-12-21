@@ -37,6 +37,7 @@ Play the live build at https://edenbridge-xi.vercel.app (deployed from `main`).
 - Workplaces need workers. New ones take idle residents when they finish building; use − and + (or Fill) in the building panel to move people between jobs. The 👥 counter shows how many residents are idle.
 - 🎵 **Sound and music** (Edenbridge menu): a soundtrack that changes with the seasons and the time of day, birds, crickets, wind, axes and hammers at work, crackling fires. All made in code; they start after your first tap.
 - 🌙 **Night shifts** (building panel): a workshop or field can work through the night for 35% more output, but each night shift costs the town 3 mood.
+- 🏅 **Honours** (Edenbridge menu): the town earns titles as it grows (Hamlet, Village, Town, Market Town, City, Great City), each with a purse of coins, and 18 achievements, each worth a point of reputation.
 - Esc or right-click leaves build mode.
 
 ## Credits
