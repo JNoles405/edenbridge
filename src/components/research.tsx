@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import {
-  ACHIEVEMENTS, TITLES, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, goalMet, hasTech, researchBlocker, seasonAdvice,
+  ACHIEVEMENTS, DAILY_GIFTS, giftFor, nextClaim, TITLES, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, goalMet, hasTech, researchBlocker, seasonAdvice,
   RESOURCES, type Resource, type Analysis, type GameState, type TechId,
 } from "@/game";
 import { Cost, PANEL, ResIcon, fmt, fmtTime } from "./ui";
@@ -93,6 +93,35 @@ export function ResearchPanel({ state, analysis, now, onStudy, onCancel, onClose
  * The current guided goal, and a warning about the season to come. Sits in
  * the left column when no other panel is open; folds down to one line.
  */
+/** Today's gift, while it is unclaimed: the seven-day strip and a claim button. */
+export function DailyCard({ state, analysis, now, onClaim }: {
+  state: GameState; analysis: Analysis; now: number; onClaim: () => void;
+}) {
+  const c = nextClaim(state, now);
+  if (!c.available) return null;
+  const g = giftFor(c.index, analysis.townhallLevel);
+  return (
+    <aside className="pointer-events-auto w-full rounded-xl border border-amber-300/50 bg-slate-950/85 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-semibold text-amber-100">🎁 Daily gift</span>
+        <span className="text-[11px] text-stone-400">{c.streak > 1 ? `Day ${c.streak} in a row` : "Come back each day"}</span>
+      </div>
+      <div className="mt-2 grid grid-cols-7 gap-1">
+        {DAILY_GIFTS.map((_, i) => (
+          <span key={i} className={`rounded-md py-1 text-center text-[11px] tabular-nums ${i < c.index ? "bg-emerald-500/20 text-emerald-200" : i === c.index ? "bg-amber-300/30 font-semibold text-amber-100 ring-1 ring-amber-300/70" : "bg-white/5 text-stone-500"}`}>
+            {i < c.index ? "✓" : i === 6 ? "👑" : i + 1}
+          </span>
+        ))}
+      </div>
+      <div className="mt-2 flex items-center justify-between gap-2 text-xs">
+        <span className="flex flex-wrap items-center gap-1 text-stone-300"><Cost cost={g.bag} have={PLENTY} />{g.reputation ? <span>+{g.reputation} ⭐</span> : null}</span>
+        <button onClick={onClaim} className="shrink-0 rounded-lg bg-amber-400 px-3 py-1 font-semibold text-slate-950 hover:bg-amber-300">Claim</button>
+      </div>
+      <p className="mt-1 text-[11px] text-stone-500">Miss a day and the week starts over.</p>
+    </aside>
+  );
+}
+
 export function GoalCard({ state, analysis, now, onClaim }: {
   state: GameState; analysis: Analysis; now: number; onClaim: () => void;
 }) {

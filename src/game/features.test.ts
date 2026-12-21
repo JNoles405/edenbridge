@@ -199,3 +199,24 @@ describe("school", () => {
     expect(s2.school!.skilled.masonry ?? 0).toBe(0);
   });
 });
+
+describe("daily gifts", () => {
+  it("one gift a day; consecutive days build the streak, a missed day starts over", async () => {
+    const { claimDaily, giftFor, DAY_MS, nextClaim } = await import("./index");
+    const s0 = town([]);
+    const s1 = ok(claimDaily(s0, T0));
+    expect(s1.daily).toEqual({ streak: 1, last: Math.floor(T0 / DAY_MS) });
+    expect(s1.resources.coins - s0.resources.coins).toBeGreaterThanOrEqual(giftFor(0, 1).bag.coins!);
+    expect(claimDaily(s1, T0 + 1000)).toEqual({ ok: false, error: "Today's gift is already claimed" });
+    let s = s1;
+    for (let d = 1; d < 7; d++) s = ok(claimDaily(s, T0 + d * DAY_MS));
+    expect(s.daily!.streak).toBe(7);
+    expect(s.reputation).toBe(3 + (s.achievements?.length ?? 0)); // the seventh gift's 3, plus honours
+    expect(s.achievements).toContain("faithful");
+    // Skip a day: back to the first gift.
+    const after = ok(claimDaily(s, T0 + 9 * DAY_MS));
+    expect(after.daily!.streak).toBe(1);
+    expect(nextClaim(after, T0 + 10 * DAY_MS)).toEqual({ available: true, streak: 2, index: 1 });
+    expect(nextClaim(s, T0 + 7 * DAY_MS).index).toBe(0); // day 8 starts the cycle again, streak 8
+  });
+});

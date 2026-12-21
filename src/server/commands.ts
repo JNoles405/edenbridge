@@ -5,7 +5,7 @@
 
 import {
   BUILDINGS, TECHS, acceptVisitor, assignWorkers, buildBridge, cancelResearch, claimGoal, declineOrder, deliverFair,
-  demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, settleStrike, startResearch, upgrade,
+  demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, settleStrike, startResearch, upgrade,
   type BuildingType, type GameState, type Result, type TechId,
 } from "../game";
 
@@ -46,6 +46,7 @@ export const COMMANDS: Record<string, Spec> = {
   dismissVisitor: spec<[]>([], (s, _, n) => dismissVisitor(s, n)),
   buildBridge: spec<[number]>(["int"], (s, [id], n) => buildBridge(s, id, n)),
   setShift: spec<[number, boolean]>(["int", "bool"], (s, [id, on], n) => setShift(s, id, on, n)),
+  claimDaily: spec<[]>([], (s, _, n) => claimDaily(s, n)),
   startCourse: spec<[Trade]>(["trade"], (s, [t], n) => startCourse(s, t, n)),
   cancelCourse: spec<[]>([], (s, _, n) => cancelCourse(s, n)),
   setRoute: spec<[number, number]>(["int", "int"], (s, [id, v], n) => setRoute(s, id, v, n)),

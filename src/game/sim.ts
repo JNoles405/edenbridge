@@ -16,6 +16,7 @@ import { activeRoutes, type BridgeState } from "./bridges";
 import { TECHS } from "./research";
 import { resolveHonours } from "./achievements";
 import { TRADES, resolveSchool, type School } from "./school";
+import type { Daily } from "./daily";
 
 export interface Construction {
   toLevel: number;
@@ -91,6 +92,8 @@ export interface GameState {
   goal?: number;
   /** The tech tree: finished studies and the one under way (see research.ts). */
   research?: Research;
+  /** The daily gift streak (see daily.ts). */
+  daily?: Daily;
   /** Skilled workers and the course under way (see school.ts). */
   school?: School;
   /** Residents ill with winter sickness: they cannot work (see sickness.ts). */

@@ -9,6 +9,8 @@ import { INSPECTOR_MOOD } from "./visitors";
 import { contentmentOf } from "./mood";
 import { chronicle } from "./chronicle";
 import { MAX_VOLUME, neighbourTowns } from "./bridges";
+import { resolveHonours } from "./achievements";
+import { dayOf, giftFor, nextClaim } from "./daily";
 import { COURSE_COST, COURSE_MS, TRADES, courseBlocker, courseSeats, tradeJobs, type Trade } from "./school";
 
 /**
@@ -265,6 +267,23 @@ export function cancelCourse(state: GameState, now: number): Result {
     next.resources[r] = r === "coins" ? next.resources[r] + back : Math.max(next.resources[r], Math.min(cap, next.resources[r] + back));
   }
   next.school = { skilled: next.school!.skilled };
+  return { ok: true, state: next };
+}
+
+/** Claim today's gift. Consecutive days build the streak; storage limits apply to goods. */
+export function claimDaily(state: GameState, now: number): Result {
+  const s = advance(state, now);
+  const c = nextClaim(s, now);
+  if (!c.available) return { ok: false, error: "Today's gift is already claimed" };
+  const a = analyze(s);
+  const g = giftFor(c.index, a.townhallLevel);
+  const next = structuredClone(s);
+  for (const [r, v] of Object.entries(g.bag) as [Resource, number][])
+    next.resources[r] = r === "coins" ? next.resources[r] + v : Math.max(next.resources[r], Math.min(a.storage, next.resources[r] + v));
+  if (g.reputation) next.reputation = (next.reputation ?? 0) + g.reputation;
+  next.daily = { streak: c.streak, last: dayOf(now) };
+  if (c.index === 6) chronicle(next, now, `A seventh day in a row: the crown's weekly gift arrived (a streak of ${c.streak} days).`);
+  resolveHonours(next, analyze(next), now);
   return { ok: true, state: next };
 }
 

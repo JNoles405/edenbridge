@@ -15,3 +15,4 @@ export * from "./chronicle";
 export * from "./bridges";
 export * from "./achievements";
 export * from "./school";
+export * from "./daily";

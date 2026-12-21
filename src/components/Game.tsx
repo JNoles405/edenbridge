@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, generateTerrain, move,
-  netRates, newGame, seasonAt, setShift, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
+  netRates, newGame, seasonAt, setShift, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
@@ -11,7 +11,7 @@ import { AwayModal, BuildInfo, BuildMenu, Inspector, MoodPanel, OrdersBoard, Top
 import { sound, type AudioSettings } from "@/audio/sound";
 import { daylight } from "@/render/daylight";
 import { CLOUD, CloudMenu, CloudSync, type CloudStatus } from "./cloud";
-import { BridgesPanel, ChroniclePanel, HonoursPanel, GoalCard, ResearchPanel, VisitorCard } from "./research";
+import { BridgesPanel, ChroniclePanel, DailyCard, HonoursPanel, GoalCard, ResearchPanel, VisitorCard } from "./research";
 
 const SAVE_KEY = "edenbridge.save.v1";
 const ZOOM_MIN = 0.35, ZOOM_MAX = 2.6;
@@ -469,6 +469,8 @@ export default function Game() {
               <VisitorCard state={state} storage={analysis.storage} now={now}
                 onAccept={() => { const v = state.visitor; if (v && apply(acceptVisitor(state, Date.now()))) flash(`${VISITOR_META[v.kind].icon} ${v.kind === "wolves" ? "The hunters drive the wolves away." : v.kind === "inspector" ? "The inspector is impressed! A purse and +2 reputation." : v.kind === "bard" ? "The bard strikes up: an hour of festival!" : v.kind === "pilgrims" ? "The pilgrims bless the town: +2 reputation." : "A good bargain."}`, true); }}
                 onDismiss={() => apply(dismissVisitor(state, Date.now()))} />
+              <DailyCard state={state} analysis={analysis} now={now}
+                onClaim={() => { const c = nextClaim(state, Date.now()); if (apply(claimDaily(state, Date.now()))) { sound.play("fanfare"); flash(c.index === 6 ? "👑 The crown's weekly gift! Seven days in a row." : `🎁 Day ${c.streak} gift collected`, true); } }} />
               <GoalCard state={state} analysis={analysis} now={now}
                 onClaim={() => { const g = currentGoal(state); if (g && apply(claimGoal(state, Date.now()))) flash(`🎯 Goal done: ${g.title}. Reward collected!`, true); }} />
               </div>

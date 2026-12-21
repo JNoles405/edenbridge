@@ -103,6 +103,8 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 
 - **Fire art** (`src/render/fx.ts`). Burning buildings draw the painted flames of the Fire VFX Pack by Dolkyns: "Real Flame" on the roof line and "Ground Flame" at the base (a doused fire gets only small roof flames). `scripts/fire-sheets.mjs` (uses `sharp`, already in node_modules via Next) crops each 256 px frame to the box the flame fills across all frames and scales it to 80 px (flame) and 56 px (ground), giving `public/sprites/fx_flame.png`, `fx_ground.png` and `fx.json` (24 frames, 6 columns, 24 fps). `drawFx(ctx, key, x, y, height, t, offset)` picks the frame from the clock. The code-drawn flames remain the fallback until the sheets load; the smoke and steam are still code-drawn (the pack has none).
 
+- **Daily gifts** (`src/game/daily.ts`). One gift per UTC calendar day (`dayOf(now)` = floor(now / 86,400,000)), so the day boundary is midnight UTC, not the player's midnight. `GameState.daily = {streak, last}`. `nextClaim(s, now)` says whether today's gift is open, the streak it would make (yesterday claimed → streak + 1, otherwise 1) and the cycle day `(streak − 1) % 7`. `DAILY_GIFTS` is a seven-day cycle that grows to day 7 (800 coins, 100 planks, +3 reputation); `giftFor` scales goods by +25% per Town Hall level above 1. `claimDaily` fills goods up to storage (coins uncapped), and calls `resolveHonours` itself so the "Faithful" achievement (7 in a row) lands on the claim, not the next tick. The `DailyCard` (research.tsx) sits above the goal card only while a gift is open.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -170,6 +172,8 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 
 - **2026-12-21 — fire art from the Fire VFX Pack.** The owner asked for https://dolkyns.itch.io/fire-vfx-pack-animated-2d-effects and approved the 163 MB download. It is free ("name your own price"; taken with "No thanks, just take me to the downloads", nothing paid). Checked in the dev browser on the owner's own town, which had three cottages burning: the flames show on the roofs, both sheets load (200), and the frames change over time. Not seen: a doused fire with the new art.
 
+- **2026-12-21 — daily gifts and streaks** (from the Torn list). Checked on a copy of the owner's save: the card showed day 1 (175 coins and 88 wood at Town Hall 4), Claim added 175 coins and set the streak to 1, the card went away and the toast showed. Save restored (36 buildings, no `daily`). A second-day claim was not seen live; the test covers 7 days, the reset after a missed day and the eighth day restarting the cycle.
+
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
 - **Clerk without keys makes its own.** In development, @clerk/nextjs "keyless" mode creates temporary keys and an unclaimed app. That is an account nobody asked for, so `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=1` is set in next.config.ts, and the provider, proxy and hooks mount only with real keys. Do not run `npx clerk init` for the same reason.
@@ -212,6 +216,8 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 - **Adding a resource touches every literal `Record<Resource, number>`.** TypeScript catches them (two in research.tsx were full literals of Infinity; they now use a `PLENTY` built from `RESOURCES`). Saves without the new goods are fine: `advance()` and `migrate()` set any missing resource to 0.
 
 - **The fire pack's licence is not CC0.** It allows use and modification in a game (credit optional; credited in the README anyway) but forbids passing the files on by themselves, as standalone files or as reusable sheets. So only the small derived sheets are committed, never the pack, and nobody should copy `fx_*.png` out as an asset. The pack's raw zip is in `.assets/fire-vfx/` (git-ignored); rerun `node scripts/fire-sheets.mjs` after unzipping the Real Flame and Ground Flame Orange spritesheets there. **Chrome left the download as a `.tmp` in Downloads** (complete, 171,647,766 bytes, waiting on a prompt the browser tools cannot see); it was copied out and checked with `unzip -t`.
+
+- **Honours are resolved inside `advance()`, before a command changes anything.** A command that can complete an achievement (like `claimDaily`) must call `resolveHonours(next, analyze(next), now)` itself, or the achievement waits until the next tick (and a test that checks it straight after fails).
 
 ## 8. How things are verified
 
