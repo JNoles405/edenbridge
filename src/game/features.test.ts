@@ -1370,3 +1370,23 @@ describe("diplomacy", () => {
     expect(w.resources.coins - p.resources.coins).toBeGreaterThan(0);
   });
 });
+
+describe("town history", () => {
+  it("samples once a season and writes a gazette for each year that is over", async () => {
+    const { advance, gazetteYears, gazetteFor, SEASON_MS } = await import("./index");
+    const s = town([{ type: "house", level: 2, x: CENTER, y: CENTER - 3 }]);
+    s.seasonEpoch = T0;
+    let t = advance(s, T0 + 1000);
+    expect(t.history!.length).toBe(1);
+    expect(advance(t, T0 + 2000).history!.length).toBe(1);
+    expect(gazetteYears(t)).toEqual([]);
+    for (let k = 1; k <= 5; k++) t = advance(t, T0 + k * SEASON_MS + 1000);
+    expect(t.history!.map((x) => x.season)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(gazetteYears(t)).toEqual([1]);
+    const g = gazetteFor(t, 1)!;
+    expect(g.year).toBe(1);
+    expect(g.headline.length).toBeGreaterThan(5);
+    expect(g.lines[0]).toMatch(/^Population \d+ → \d+/);
+    expect(gazetteFor(t, 2)).toBeNull();
+  });
+});

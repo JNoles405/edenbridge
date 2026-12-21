@@ -384,6 +384,12 @@ Game.tsx's `apply` takes a Result, not a function.
 - `lifeDraws` returns depth-sorted objects: 3 sheep per sheep farm and 2 cows per farm on a ring just outside the footprint, swaying slowly (never on water); 2 boats ping-ponging along the river's middle line (`riverLine`: per row, the mean x of water tiles in x 2..22 when 2-6 of them; boats only if ≥ 10 rows have a river, so lake islands get none); 3 ducks circling at seeded river rows. All skipped in winter (the river freezes).
 - `drawFireworks` runs after the objects while `festivalUntil > now`: a rocket every 900 ms over the Town Hall, 600 ms rise then a 28-spark ring with short trails and a drop. Additive blending only at night: additive sparks vanished on sunlit grass.
 
+### History and the gazette (game/history.ts)
+
+- `state.history: Sample[]` (`{t, season, pop, coins, rep, buildings, mood}`, last 160). `recordHistory` runs at the end of every `advance()` and adds a sample only when the current season number (`(year − 1) × 4 + index`, i.e. seasons since `seasonEpoch`) is past the last sample's, so `analyze` runs once a season, not every tick. Values are as at that advance, not exactly at the season boundary. `buildings` counts non-road buildings at level ≥ 1.
+- `gazetteFor(s, year)` is computed on demand, nothing stored: the first sample in the year against the first sample after it, a headline picked from the changes (boom, loss, fires, bandits, building, quiet), and up to six chronicle lines whose `when` starts with `Year N,`. `gazetteYears` lists years ≥ 1 that are over. A town's first gazette comes after its first full year (four 2-hour seasons) of play with the page open or catching up.
+- UI: the Chronicle panel has tabs Story / Graphs / Gazette. Graphs are small multiples, one series each (no legend), 2 px amber line, latest value labelled, a hover crosshair and readout.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -564,6 +570,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 ### Alliances and rivalries with the neighbours
 
 ### Animals, boats and fireworks
+
+### Town history graphs and the yearly gazette
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -948,6 +956,12 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - No new tests (drawing only). 181 pass; tsc and lint clean.
 - Browser on the owner's town (autumn): two spotted cows by the farm, a boat with a sail and a duck on the river. Fireworks with a festival set on a protected copy of the save: the first version drew a ring too faint to see by day; after thicker sparks with trails and plain blending by day, a ring of sparks showed over the river. Save restored (36 buildings, no festival, no backup).
 - Not seen: sheep (no sheep farm in that save), fireworks at night, the winter skip.
+
+### History, verified
+
+- 1 test: one sample per season (a second advance in the same season adds none), six seasons give samples 0-5, year 1 has a gazette with a headline and a "Population a → b" line, year 2 not yet. 182 in total.
+- Browser on a protected copy with nine made-up samples: five graphs drew, the load appended the real sample (Year 2, autumn); the gazette read "A year of building: 8 new works", population 29 → 42 (+45%), and chronicle lines from that year. Fixed after looking: the masthead said "The Town Gazette" (fallback now "Edenbridge", as the game uses) and the tally said "6 cottage" (now "Cottage ×6"); a "Year 0" button from my negative test seasons is now filtered. Those three fixes were not re-checked on screen. Save restored; it now has its own first sample.
+- Not seen: a real gazette (the owner's town needs a full year of samples first).
 
 ## 9. Outstanding
 

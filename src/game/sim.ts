@@ -26,6 +26,7 @@ import { specOf } from "./specs";
 import { councilTaxMult, councilWage, type Councillor, type Seat } from "./council";
 import { resolveScouting } from "./explore";
 import { resolveDiplomacy, type Rival } from "./diplomacy";
+import { recordHistory, type Sample } from "./history";
 import { lawBreadMult, lawTaxMult, type LawId } from "./laws";
 import { guildTaxMult, type GuildInfo } from "./social";
 import { paceOf, type Pace } from "./pace";
@@ -106,6 +107,8 @@ export interface GameState {
   warm?: number;
   /** Bridges to neighbouring towns and their trade routes (see bridges.ts). */
   bridges?: BridgeState;
+  /** One sample per season, for the graphs and the yearly gazette (see history.ts). */
+  history?: Sample[];
   /** Allied and rival neighbours (see diplomacy.ts), and the last contest, for the toast. */
   allies?: number[];
   rivals?: Rival[];
@@ -611,6 +614,7 @@ export function advance(state: GameState, now: number): GameState {
   rollWeek(s, now);
   resolveScouting(s, now);
   resolveDiplomacy(s, now);
+  recordHistory(s, now);
   return s;
 }
 

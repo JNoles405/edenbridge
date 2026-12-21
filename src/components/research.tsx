@@ -5,7 +5,7 @@ import {
   ACHIEVEMENTS, MARKETS, MAX_CARAVANS, caravanBlocker, caravanLoad, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, STEWARD, type GoalShow, type Advice, type AdviceFix, FOLK, folkBlocker, folkStep, folkWaiting, type FolkId, EXPEDITIONS, EXPEDITION_TOWNHALL, FRAGMENTS_FOR_RUIN, expeditionBlocker, type ExpeditionKind, goalMet, hasTech, researchBlocker, seasonAdvice,
   RESOURCES, DILEMMA_META, FINE_VALUE, PATHS, PATH_TOWNHALL, type TownPath, questsOf, friendshipOf, MAX_FRIENDSHIP, FRIEND_ROUTE_BONUS, canChoose, type Option, type Resource, type Analysis, type GameState, type TechId,
   weeklyChallenges, weeklyReward, weekEndsAt, type Metric, LAWS, LAW_IDS, lawBlocker, lawsOf, nextLawAt, type LawId,
-  campsAt, attackForce, CAMP_RAID,
+  campsAt, attackForce, CAMP_RAID, gazetteYears, gazetteFor, buildingTally, SEASON_META, SEASONS, type Sample,
   isAlly, rivalOf, rivalScore, allyCost, peaceCost, allyDefence, ALLY_AT, ALLY_DEFENCE, CONTEST_MS,
   SEATS, SEAT_IDS, SKILLS, COUNCIL_TOWNHALL, COUNCIL_WAGE, eligible, councillorName, councillorIcon, councilWage, type Seat, type Councillor,
 } from "@/game";
@@ -347,8 +347,80 @@ export function DilemmaCard({ state, now, onChoose }: { state: GameState; now: n
 }
 
 /** The town's history, newest first. */
+const seasonLabel = (season: number) => `Year ${Math.floor(season / 4) + 1}, ${SEASON_META[SEASONS[season % 4]].label.toLowerCase()}`;
+
+/** One measure over time: a thin line, the latest value labelled, a readout on hover. */
+function HistoryChart({ samples, pick, label, format = (v) => fmt(v) }: {
+  samples: Sample[]; pick: (x: Sample) => number; label: string; format?: (v: number) => string;
+}) {
+  const [hover, setHover] = useState<number | null>(null);
+  const W = 300, H = 64, pad = 4;
+  const vals = samples.map(pick);
+  const lo = Math.min(0, ...vals), hi = Math.max(1, ...vals);
+  const x = (i: number) => pad + (samples.length < 2 ? (W - 2 * pad) / 2 : (i * (W - 2 * pad)) / (samples.length - 1));
+  const y = (v: number) => H - pad - ((v - lo) / (hi - lo)) * (H - 2 * pad);
+  const path = vals.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const i = hover ?? vals.length - 1;
+  return (
+    <div className="rounded-xl bg-white/5 p-2.5 ring-1 ring-white/10">
+      <div className="flex items-baseline justify-between text-xs">
+        <span className="text-stone-300">{label}</span>
+        <span className="tabular-nums text-stone-100">{format(vals[i])} <span className="text-stone-500">· {seasonLabel(samples[i].season)}</span></span>
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="mt-1 h-16 w-full touch-none" role="img" aria-label={`${label} over time`}
+        onPointerMove={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          const fx = ((e.clientX - r.left) / r.width) * W;
+          setHover(Math.max(0, Math.min(vals.length - 1, Math.round(((fx - pad) / (W - 2 * pad)) * (vals.length - 1)))));
+        }}
+        onPointerLeave={() => setHover(null)}>
+        <line x1={pad} x2={W - pad} y1={y(lo)} y2={y(lo)} stroke="rgba(255,255,255,0.12)" strokeWidth={1} />
+        <path d={path} fill="none" stroke="#fcd34d" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        {hover !== null && <line x1={x(i)} x2={x(i)} y1={pad} y2={H - pad} stroke="rgba(255,255,255,0.35)" strokeWidth={1} />}
+        <circle cx={x(i)} cy={y(vals[i])} r={4} fill="#fcd34d" stroke="#0f172a" strokeWidth={2} />
+      </svg>
+    </div>
+  );
+}
+
+function GazetteView({ state }: { state: GameState }) {
+  const years = gazetteYears(state);
+  const [pick, setPick] = useState<number | null>(null);
+  const year = pick ?? years[0];
+  const g = year ? gazetteFor(state, year) : null;
+  if (!g) return <p className="mt-3 text-sm text-stone-400">The first gazette is printed when the town&apos;s first full year is over (a year is four seasons).</p>;
+  return (
+    <div className="mt-3">
+      {years.length > 1 && (
+        <div className="mb-2 flex flex-wrap gap-1">
+          {years.map((y) => (
+            <button key={y} onClick={() => setPick(y)} aria-pressed={y === year}
+              className={`rounded-lg px-2 py-0.5 text-xs ${y === year ? "bg-amber-300/30 text-amber-100" : "bg-white/5 text-stone-300 hover:bg-white/10"}`}>Year {y}</button>
+          ))}
+        </div>
+      )}
+      <article className="rounded-xl bg-[#efe6d2] p-4 text-stone-900 shadow-inner">
+        <p className="border-b-2 border-stone-800 pb-1 text-center font-display text-xl tracking-wide">The {state.name ?? "Edenbridge"} Gazette</p>
+        <p className="mt-0.5 text-center text-[10px] uppercase tracking-[0.2em] text-stone-600">The year {g.year} in review</p>
+        <h3 className="mt-3 font-display text-lg leading-tight">{g.headline}</h3>
+        <ul className="mt-2 space-y-1 text-sm">{g.lines.map((l, k) => <li key={k}>{l}</li>)}</ul>
+        {g.stories.length > 0 && (
+          <>
+            <p className="mt-3 border-t border-stone-400 pt-2 text-[10px] uppercase tracking-[0.2em] text-stone-600">Also this year</p>
+            <ul className="mt-1 list-disc space-y-1 pl-4 text-xs">{g.stories.map((t, k) => <li key={k}>{t}</li>)}</ul>
+          </>
+        )}
+        <p className="mt-3 border-t border-stone-400 pt-2 text-[10px] uppercase tracking-[0.2em] text-stone-600">Standing today</p>
+        <p className="mt-1 text-xs">{buildingTally(state).slice(0, 8).map(([n, c]) => `${n} ×${c}`).join(" · ")}</p>
+      </article>
+    </div>
+  );
+}
+
 export function ChroniclePanel({ state, onClose }: { state: GameState; onClose: () => void }) {
   const entries = [...(state.chronicle ?? [])].reverse();
+  const [tab, setTab] = useState<"story" | "graphs" | "gazette">("story");
+  const h = state.history ?? [];
   return (
     <aside className={PANEL}>
       <div className="flex items-start justify-between">
@@ -358,15 +430,31 @@ export function ChroniclePanel({ state, onClose }: { state: GameState; onClose: 
         </div>
         <button onClick={onClose} className="rounded-lg px-2 text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
       </div>
-      {entries.length === 0 && <p className="mt-3 text-sm text-stone-400">Nothing worth writing down yet. Fires, floods, fairs, studies, strikes and visitors will all find their way in here.</p>}
-      <ol className="mt-3 space-y-2">
+      <div className="mt-3 flex gap-1 rounded-xl bg-white/5 p-1 text-sm">
+        {([["story", "📖 Story"], ["graphs", "📈 Graphs"], ["gazette", "📰 Gazette"]] as const).map(([k, l]) => (
+          <button key={k} onClick={() => setTab(k)} aria-pressed={tab === k}
+            className={`flex-1 rounded-lg py-1 ${tab === k ? "bg-amber-300/25 text-amber-100" : "text-stone-300 hover:bg-white/10"}`}>{l}</button>
+        ))}
+      </div>
+      {tab === "graphs" && (h.length < 2
+        ? <p className="mt-3 text-sm text-stone-400">The scribes count the town once a season. The graphs fill in as the seasons turn{h.length ? ` (first count: ${seasonLabel(h[0].season)})` : ""}.</p>
+        : <div className="mt-3 space-y-2">
+            <HistoryChart samples={h} pick={(x) => x.pop} label="Population" />
+            <HistoryChart samples={h} pick={(x) => x.coins} label="Coins" />
+            <HistoryChart samples={h} pick={(x) => x.buildings} label="Buildings" />
+            <HistoryChart samples={h} pick={(x) => x.rep} label="Reputation" />
+            <HistoryChart samples={h} pick={(x) => x.mood} label="Mood" format={(v) => `${v}`} />
+          </div>)}
+      {tab === "gazette" && <GazetteView state={state} />}
+      {tab === "story" && entries.length === 0 && <p className="mt-3 text-sm text-stone-400">Nothing worth writing down yet. Fires, floods, fairs, studies, strikes and visitors will all find their way in here.</p>}
+      {tab === "story" && <ol className="mt-3 space-y-2">
         {entries.map((e, i) => (
           <li key={i} className="border-l-2 border-amber-300/30 pl-3">
             <p className="text-[11px] uppercase tracking-wider text-amber-200/70">{e.when}</p>
             <p className="text-sm text-stone-200">{e.text}</p>
           </li>
         ))}
-      </ol>
+      </ol>}
     </aside>
   );
 }
