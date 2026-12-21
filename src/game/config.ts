@@ -151,6 +151,16 @@ export const BUILD_ORDER: BuildingType[] = [
   "road", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery",
 ];
 
+/** The build bar's tabs. Every type in BUILD_ORDER belongs to exactly one (a test checks). */
+export const BUILD_GROUPS: { id: string; icon: string; name: string; types: BuildingType[] }[] = [
+  { id: "homes", icon: "🏠", name: "Homes & roads", types: ["road", "house"] },
+  { id: "production", icon: "🪓", name: "Production", types: ["woodcutter", "quarry", "sawmill", "warehouse"] },
+  { id: "food", icon: "🌾", name: "Food", types: ["farm", "bakery", "fishery"] },
+  { id: "safety", icon: "🛡️", name: "Safety & care", types: ["well", "herbalist", "levee"] },
+  { id: "decor", icon: "🌷", name: "Decor", types: ["garden", "fountain"] },
+];
+
+
 /** Output/consumption/residents/storage multiplier at a level. */
 export const levelScale = (level: number) => 1 + (level - 1) * 0.6;
 /** Cost multiplier to reach `level`. */

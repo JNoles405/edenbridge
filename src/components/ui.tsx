@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import {
-  BUILDINGS, BUILD_ORDER, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildSeconds, canAfford,
+  BUILDINGS, BUILD_ORDER, BUILD_GROUPS, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildSeconds, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, breadMult, levelScale, seasonAt, seasonFactor, techBoost, hasTech, TECHS,
   STRIKE_BELOW, contentmentOf, festivalCost, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
   upgradeBlocker, upgradeCost, type Analysis, type Building, type BuildingType, type GameState, type Resource,
@@ -116,12 +117,27 @@ export function TopBar({ state, analysis, rates, onMenu, ordersOpen, onOrders, m
   );
 }
 
+
 export function BuildMenu({ state, analysis, active, onPick }: {
   state: GameState; analysis: Analysis; active: BuildingType | null; onPick: (t: BuildingType | null) => void;
 }) {
+  const [tab, setTab] = useState(BUILD_GROUPS[0].id);
+  // Placing a building keeps its tab open (also when picked by a shortcut).
+  const shown = active ? BUILD_GROUPS.find((g) => g.types.includes(active))!.id : tab;
+  const group = BUILD_GROUPS.find((g) => g.id === shown)!;
   return (
-    <nav className="pointer-events-auto no-scrollbar flex max-w-full gap-2 overflow-x-auto rounded-2xl border border-white/10 bg-slate-950/70 p-2 shadow-2xl backdrop-blur-md">
-      {BUILD_ORDER.map((t) => {
+    <nav className="pointer-events-auto max-w-full rounded-2xl border border-white/10 bg-slate-950/70 p-2 shadow-2xl backdrop-blur-md">
+      <div className="no-scrollbar mb-2 flex gap-1 overflow-x-auto">
+        {BUILD_GROUPS.map((g) => (
+          <button key={g.id} onClick={() => { setTab(g.id); if (active && !g.types.includes(active)) onPick(null); }}
+            aria-pressed={g.id === shown} title={g.name}
+            className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium transition ${g.id === shown ? "bg-amber-300/20 text-amber-100 ring-1 ring-amber-300/50" : "text-stone-300 hover:bg-white/10"}`}>
+            {g.icon}<span className={`ml-1 ${g.id === shown ? "" : "hidden sm:inline"}`}>{g.name}</span>
+          </button>
+        ))}
+      </div>
+      <div className="no-scrollbar flex gap-2 overflow-x-auto">
+      {BUILD_ORDER.filter((t) => group.types.includes(t)).map((t) => {
         const def = BUILDINGS[t];
         const locked = analysis.townhallLevel < def.unlockAt;
         const cost = upgradeCost(t, 1);
@@ -143,6 +159,7 @@ export function BuildMenu({ state, analysis, active, onPick }: {
           </button>
         );
       })}
+      </div>
     </nav>
   );
 }

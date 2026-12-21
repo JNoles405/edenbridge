@@ -20,7 +20,7 @@ Play the live build at https://edenbridge-xi.vercel.app (deployed from `main`).
 ## Controls
 
 - Drag to pan, scroll to zoom. On a phone: one finger pans, two fingers pinch to zoom; the + / − buttons work everywhere.
-- Pick a building from the bar at the bottom, then click the map to place it. Roads: drag to paint.
+- Pick a building from the bar at the bottom (grouped in tabs: homes, production, food, safety, decor), then click the map to place it. Roads: drag to paint.
 - Click a building to see its output and to upgrade, move or demolish it.
 - 🐪 **Visitors** (top left): now and then someone comes to town for 20 minutes: a merchant, a bard, the royal inspector, hungry pilgrims, or in the cold seasons wolves that slow your woodcutters until you hire hunters.
 - 🎯 **Goals** (top left): a chain of small goals that teaches the game one system at a time, each with a reward. Before a season turns, a warning says what to get ready.

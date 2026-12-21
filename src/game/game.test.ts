@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   BUILDINGS, MAP_SIZE, ORDER_LIFETIME_MS, ORDER_REFILL_MS, ORDER_SLOTS, START_RESOURCES, advance, declineOrder, fulfilOrder, grossOutput, analyze, assignWorkers, migrate, generateTerrain, netRates, newGame, place, upgrade,
   deliverFair, FAIR_PREMIUM, FAIR_REPUTATION, ORDER_VALUE, type Resource,
-  acceptVisitor, dismissVisitor, visitorFor, VISIT_TICK_MS, VISIT_MS, wolvesAbout, type Visitor,
+  BUILD_GROUPS, BUILD_ORDER, acceptVisitor, dismissVisitor, visitorFor, VISIT_TICK_MS, VISIT_MS, wolvesAbout, type Visitor,
   claimGoal, currentGoal, goalMet, GOALS, seasonAdvice,
   startResearch, cancelResearch, TECHS, hasTech, firewoodNeed, careCapacity,
   seasonOutput, checkPlacement, terrainAt, riverside, leveeHolds, SILT_MULT, FLOOD_MS, outputMult, type BuildingType,
@@ -1180,5 +1180,12 @@ describe("visitors", () => {
         if (v?.kind === "wolves") expect(["autumn", "winter"]).toContain(seasonAt(s, t).season);
       }
     }
+  });
+});
+
+describe("build bar", () => {
+  it("puts every building in exactly one tab", () => {
+    const all = BUILD_GROUPS.flatMap((g) => g.types);
+    expect([...all].sort()).toEqual([...BUILD_ORDER].sort());
   });
 });
