@@ -269,6 +269,12 @@ Each `Goal` may carry `show: GoalShow` — `{ build }` (enter build mode for tha
 
 Food is judged by `netRates`, which assumes full input supply: a bakery keeping pace with a town at 0 bread counts as fed, and the advisor stays quiet. That matches `fed: 1` in the save.
 
+### Townsfolk (game/townsfolk.ts)
+
+`FOLK` (bram, ada, rook, mira, tobin), each with a Town Hall level, three steps (`wants` goods and/or `needs` [label, test]) and a perk (`building` + `mult`, or `mood`). State `GameState.folk[id] = { step, next }`; after each step the villager waits `FOLK_WAIT_MS` (4 h). `helpFolk` pays the want, gives the reward, writes the chronicle. Perks: `folkMult` in `outputMult`, `folkMood` as a mood factor. `FolkCard` shows the first villager waiting. Server command `helpFolk` with arg kind `folk`.
+
+mood.ts imports townsfolk.ts and townsfolk.ts imports mood.ts: safe only because neither uses the other at module top level. Keep it that way.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -415,6 +421,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 ### Guided first hour
 
 ### Advisor
+
+### Townsfolk
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -673,6 +681,11 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - 1 test: food at 0 gives a level-3 "build a farm" (no grain); a fire goes first with `fix: { id }`; the list is sorted.
 - Browser, protected copy of the owner's save with bread and fish at 0: the bakery kept pace, so no food warning (correct by netRates); the card showed "2 tips" — 26 idle residents, and stone full at ~98k — and "Build a warehouse" entered placing mode. Save restored (36 buildings, 28 bread, no backup, not patched).
+
+### Townsfolk, verified
+
+- 1 test: Bram's three steps (goods, the wait, a needs-two-farms condition), the farm perk measured at ×1.1 through `outputMult`, the chronicle, nothing after the end, Ada locked below Town Hall 2, Ada's +5 mood.
+- Browser with storage writes blocked: the owner's Town Hall 4 town shows Old Bram's card; Help took 30 planks (9,949 → 9,919) and Sister Ada came up next. Nothing was stored; reloaded after.
 
 ## 9. Outstanding
 

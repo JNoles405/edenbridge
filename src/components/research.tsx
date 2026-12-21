@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import {
-  ACHIEVEMENTS, MARKETS, MAX_CARAVANS, caravanBlocker, caravanLoad, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, STEWARD, type GoalShow, type Advice, type AdviceFix, goalMet, hasTech, researchBlocker, seasonAdvice,
+  ACHIEVEMENTS, MARKETS, MAX_CARAVANS, caravanBlocker, caravanLoad, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, STEWARD, type GoalShow, type Advice, type AdviceFix, FOLK, folkBlocker, folkStep, folkWaiting, type FolkId, goalMet, hasTech, researchBlocker, seasonAdvice,
   RESOURCES, DILEMMA_META, FINE_VALUE, PATHS, PATH_TOWNHALL, type TownPath, questsOf, friendshipOf, MAX_FRIENDSHIP, FRIEND_ROUTE_BONUS, canChoose, type Option, type Resource, type Analysis, type GameState, type TechId,
 } from "@/game";
 import { Cost, PANEL, ResIcon, fmt, fmtTime } from "./ui";
@@ -561,6 +561,28 @@ export function AdvisorCard({ advice, onFix }: { advice: Advice[]; onFix: (f: Ad
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/** A villager with something to ask (townsfolk.ts). */
+export function FolkCard({ state, now, onHelp }: { state: GameState; now: number; onHelp: (id: FolkId) => void }) {
+  const id = folkWaiting(state, now)[0];
+  if (!id) return null;
+  const f = FOLK[id], step = folkStep(state, id)!, why = folkBlocker(state, id, now);
+  return (
+    <div className="pointer-events-auto w-full rounded-xl border border-violet-300/40 bg-violet-950/85 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
+      <div className="text-sm font-semibold text-stone-100">{f.icon} {f.name} <span className="font-normal text-stone-400">· {f.role}</span></div>
+      <p className="mt-1 text-xs italic text-stone-200">&ldquo;{step.says}&rdquo;</p>
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-300">
+        {step.wants && <span className="flex items-center gap-1">Wants <Cost cost={step.wants} have={state.resources} /></span>}
+        {step.needs && <span>Needs: {step.needs[0]}</span>}
+        <span className="flex items-center gap-1 text-stone-400">Gives <Cost cost={step.reward} have={PLENTY} /></span>
+      </div>
+      <div className="mt-1.5 flex items-center justify-between gap-2">
+        <span className="text-[10px] text-stone-500">Step {(state.folk?.[id]?.step ?? 0) + 1} of {f.steps.length} · then: {f.perk.text.split(": ")[1]}</span>
+        <button disabled={!!why} title={why ?? ""} onClick={() => onHelp(id)} className="shrink-0 rounded-lg bg-violet-400/80 px-2.5 py-1 text-xs font-semibold text-slate-950 hover:bg-violet-300 disabled:bg-white/10 disabled:text-stone-500">Help</button>
+      </div>
     </div>
   );
 }

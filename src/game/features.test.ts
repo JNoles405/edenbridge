@@ -838,3 +838,34 @@ describe("advisor", () => {
     expect(list.map((x) => x.level)).toEqual([...list.map((x) => x.level)].sort((p, q) => q - p));
   });
 });
+
+describe("townsfolk", () => {
+  it("walks a villager's story step by step and grants the perk at the end", async () => {
+    const { helpFolk, folkWaiting, folkMult, folkMood, FOLK, FOLK_WAIT_MS, analyze, outputMult } = await import("./index");
+    let s = town([{ type: "farm", level: 1, x: CENTER + 5, y: CENTER }]);
+    s.resources.planks = 100; s.resources.grain = 500;
+    expect(folkWaiting(s, T0)).toEqual(["bram"]);
+    s = ok(helpFolk(s, "bram", T0));
+    expect(s.resources.planks).toBe(70);
+    expect(s.folk?.bram).toEqual({ step: 1, next: T0 + FOLK_WAIT_MS });
+    expect(helpFolk(s, "bram", T0 + 1000)).toEqual({ ok: false, error: "Old Bram is busy for now" });
+    expect(folkWaiting(s, T0 + 1000)).toEqual([]);
+    const t1 = T0 + FOLK_WAIT_MS;
+    s = ok(helpFolk(s, "bram", t1));
+    // Step 3 needs a second farm.
+    const t2 = t1 + FOLK_WAIT_MS;
+    expect(helpFolk(s, "bram", t2)).toEqual({ ok: false, error: "Needs: Two farms" });
+    s.buildings.push({ id: s.nextId++, type: "farm", level: 1, x: CENTER + 8, y: CENTER });
+    const before = s.buildings.find((b) => b.type === "farm")!;
+    const m0 = outputMult(s, before, t2);
+    s = ok(helpFolk(s, "bram", t2));
+    expect(folkMult(s, "farm")).toBeCloseTo(1.1, 5);
+    expect(outputMult(s, before, t2) / m0).toBeCloseTo(1.1, 5);
+    expect(s.chronicle!.at(-1)!.text).toContain(FOLK.bram.perk.text);
+    expect(helpFolk(s, "bram", t2 + FOLK_WAIT_MS).ok).toBe(false);
+    // Ada waits for Town Hall 2; her perk is mood.
+    expect(analyze(s).townhallLevel).toBe(1);
+    expect(folkWaiting(s, t2 + FOLK_WAIT_MS)).toEqual([]);
+    expect(folkMood({ ...s, folk: { ada: { step: 3, next: 0 } } })).toBe(5);
+  });
+});

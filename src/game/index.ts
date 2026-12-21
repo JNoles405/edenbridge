@@ -31,3 +31,4 @@ export * from "./fine";
 export * from "./paths";
 export * from "./legacy";
 export * from "./advisor";
+export * from "./townsfolk";
