@@ -5,7 +5,7 @@
 
 import {
   BUILDINGS, TECHS, acceptVisitor, assignWorkers, buildBridge, cancelResearch, claimGoal, declineOrder, deliverFair,
-  demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, foundDaughterTown, helpFolk, FOLK, type FolkId, startExpedition, returnExpedition, EXPEDITIONS, type ExpeditionKind, CHALLENGES, claimWeekly, type Metric, LAWS, passLaw, type LawId, specialise, SEATS, SKILLS, appoint, type Seat, type Councillor, type TownPath, settleStrike, startResearch, upgrade,
+  demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, foundDaughterTown, helpFolk, FOLK, type FolkId, startExpedition, returnExpedition, EXPEDITIONS, type ExpeditionKind, CHALLENGES, claimWeekly, type Metric, LAWS, passLaw, type LawId, specialise, SEATS, SKILLS, appoint, type Seat, type Councillor, scout, type TownPath, settleStrike, startResearch, upgrade,
   type BuildingType, type GameState, type Result, type TechId,
 } from "../game";
 
@@ -61,6 +61,7 @@ export const COMMANDS: Record<string, Spec> = {
   returnExpedition: spec<[]>([], (s, _a, n) => returnExpedition(s, n)),
   claimWeekly: spec<[Metric]>(["weekly"], (s, [m], n) => claimWeekly(s, m, n)),
   passLaw: spec<[LawId]>(["law"], (s, [l], n) => passLaw(s, l, n)),
+  scout: spec<[number]>(["int"], (s, [p], n) => scout(s, p, n)),
   appoint: spec<[Seat, Councillor | null]>(["seat", "councillor"], (s, [seat, who], n) => appoint(s, seat, who, n)),
   specialise: spec<[number, string]>(["int", "spec"], (s, [id, p], n) => specialise(s, id, p, n)),
   helpFolk: spec<[FolkId]>(["folk"], (s, [id], n) => helpFolk(s, id, n)),

@@ -24,6 +24,7 @@ import type { Daily } from "./daily";
 import { wonderTaxMult } from "./wonders";
 import { specOf } from "./specs";
 import { councilTaxMult, councilWage, type Councillor, type Seat } from "./council";
+import { resolveScouting } from "./explore";
 import { lawBreadMult, lawTaxMult, type LawId } from "./laws";
 import { guildTaxMult, type GuildInfo } from "./social";
 import { paceOf, type Pace } from "./pace";
@@ -104,6 +105,9 @@ export interface GameState {
   warm?: number;
   /** Bridges to neighbouring towns and their trade routes (see bridges.ts). */
   bridges?: BridgeState;
+  /** Plots scouted (see explore.ts), and the party out now. */
+  explored?: number[];
+  scouting?: { plot: number; back: number };
   /** Who sits in each council seat (see council.ts). */
   council?: Partial<Record<Seat, Councillor>>;
   /** Laws passed, in order (see laws.ts). */
@@ -597,6 +601,7 @@ export function advance(state: GameState, now: number): GameState {
   // Titles and achievements are checked once, at the end: they only ever add coins and reputation.
   resolveHonours(s, analyze(s), now);
   rollWeek(s, now);
+  resolveScouting(s, now);
   return s;
 }
 

@@ -3,11 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
-  netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
+  netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
-import { AwayModal, BuildInfo, BuildMenu, DaughterTownDialog, Inspector, MoodPanel, NewCityDialog, OrdersBoard, TopBar, fmt } from "./ui";
+import { AwayModal, BuildInfo, BuildMenu, DaughterTownDialog, Inspector, MoodPanel, NewCityDialog, OrdersBoard, TopBar, fmt, fmtTime } from "./ui";
 import { sound, type AudioSettings } from "@/audio/sound";
 import { daylight } from "@/render/daylight";
 import { CLOUD, CloudMenu, CloudSync, type CloudStatus } from "./cloud";
@@ -85,7 +85,7 @@ function BrokenSave({ raw, onNew }: { raw: string; onNew: () => void }) {
 /** Buildings that clink and clatter in the soundscape. */
 const WORKSHOPS: BuildingType[] = ["sawmill", "smithy", "weaver", "brewery", "bakery", "glassworks", "jeweller", "printer"];
 
-type Mode = { kind: "none" } | { kind: "build"; type: BuildingType } | { kind: "move"; id: number } | { kind: "land" };
+type Mode = { kind: "none" } | { kind: "build"; type: BuildingType } | { kind: "move"; id: number } | { kind: "land" } | { kind: "explore" };
 
 export default function Game() {
   const [state, setState] = useState<GameState | null>(null);
@@ -412,9 +412,9 @@ export default function Game() {
 
   // Render loop reads the latest values through a ref.
   const landPrice = state && mode.kind === "land" ? Object.entries(landCost(state)).map(([r, v]) => `${RESOURCE_META[r as Resource].icon} ${fmt(v as number)}`).join("  ") : null;
-  const frame = useRef({ state, analysis, terrain, ghost, hover, selectedId, movingId: null as number | null, landMode: null as { price: string } | null, prefs });
+  const frame = useRef({ state, analysis, terrain, ghost, hover, selectedId, movingId: null as number | null, landMode: null as { price: string } | null, exploreMode: false, prefs });
   useEffect(() => {
-    frame.current = { state, analysis, terrain, ghost, hover: photo ? null : hover, selectedId: photo ? null : selectedId, movingId: mode.kind === "move" ? mode.id : null, landMode: landPrice ? { price: landPrice } : null, prefs };
+    frame.current = { state, analysis, terrain, ghost, hover: photo ? null : hover, selectedId: photo ? null : selectedId, movingId: mode.kind === "move" ? mode.id : null, landMode: landPrice ? { price: landPrice } : null, exploreMode: mode.kind === "explore", prefs };
   });
 
   useEffect(() => {
@@ -434,7 +434,7 @@ export default function Game() {
       if (f.state && f.analysis && f.terrain) {
         drawFrame(ctx, {
           state: f.state, analysis: f.analysis, terrain: f.terrain, now: Date.now(), camera: camera.current,
-          hover: f.hover, ghost: f.ghost, selectedId: f.selectedId, movingId: f.movingId, landMode: f.landMode, weatherFx: f.prefs.weatherFx, villagers: f.prefs.villagers,
+          hover: f.hover, ghost: f.ghost, selectedId: f.selectedId, movingId: f.movingId, landMode: f.landMode, exploreMode: f.exploreMode, weatherFx: f.prefs.weatherFx, villagers: f.prefs.villagers,
         });
       }
       raf = requestAnimationFrame(loop);
@@ -582,6 +582,14 @@ export default function Game() {
       return;
     }
     const inside = t.x >= 0 && t.y >= 0 && t.x < MAP_SIZE && t.y < MAP_SIZE;
+    if (mode.kind === "explore") {
+      if (!inside) return;
+      const p = plotOf(t.x, t.y);
+      const why = scoutBlocker(state, p);
+      if (why) { flash(why); return; }
+      if (apply(scout(state, p, Date.now()))) { sound.play("place"); flash(`🧭 The scouts set out: back in ${Math.round(SCOUT_MS / 60_000)} minutes`, true); setMode({ kind: "none" }); }
+      return;
+    }
     if (mode.kind === "land") {
       if (!inside) return;
       const p = plotOf(t.x, t.y);
@@ -756,7 +764,9 @@ export default function Game() {
                   <span>
                     {mode.kind === "build"
                       ? mode.type === "road" ? "Drag to paint roads" : `Placing ${BUILDINGS[mode.type].name} — tap to build`
-                      : mode.kind === "land" ? "Tap a glowing plot to buy it" : "Tap a new spot to move it"}
+                      : mode.kind === "land" ? "Tap a glowing plot to buy it"
+                      : mode.kind === "explore" ? (state.scouting ? `Scouts are out: back in ${fmtTime((state.scouting.back - now) / 1000)}` : `Tap a blue plot to scout it (${scoutCost(state).coins} coins, ${scoutCost(state).bread} bread)`)
+                      : "Tap a new spot to move it"}
                     <span className="hidden text-stone-400 sm:inline"> · Esc or right-click to stop</span>
                   </span>
                   <button onClick={() => setMode({ kind: "none" })}
@@ -813,6 +823,8 @@ export default function Game() {
             onClick={() => { setWorldOpen(true); setMenuOpen(false); }}>🧭 World map</button>
           <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
             onClick={() => { setSelectedId(null); setMode({ kind: "land" }); setMenuOpen(false); }}>🗺️ Buy land</button>
+          <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
+            onClick={() => { setSelectedId(null); setMode({ kind: "explore" }); setMenuOpen(false); }}>🧭 Explore land</button>
           <p className="mb-2 text-stone-400">{cloud?.signedIn ? "Your city is saved in this browser and in the cloud." : "Your city is saved in this browser."}</p>
           <button className="w-full rounded-xl bg-rose-500/20 py-2 text-rose-200 hover:bg-rose-500/30"
             onClick={() => { setNewCity(true); setMenuOpen(false); }}>Start a new city</button>

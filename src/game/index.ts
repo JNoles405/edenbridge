@@ -24,6 +24,7 @@ export * from "./notices";
 export * from "./laws";
 export * from "./specs";
 export * from "./council";
+export * from "./explore";
 export * from "./caravans";
 export * from "./wonders";
 export * from "./land";

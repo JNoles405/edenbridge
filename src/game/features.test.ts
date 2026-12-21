@@ -1251,3 +1251,44 @@ describe("council", () => {
     expect(advance(broke, T0 + 60_000).resources.coins).toBeGreaterThanOrEqual(0);
   });
 });
+
+describe("exploring", () => {
+  it("scouts a plot beside known land, reveals its site after a while, and pays a ruin once", async () => {
+    const { scout, scoutBlocker, scoutable, siteAt, knownSites, advance, SCOUT_MS, PLOTS } = await import("./index");
+    const s = town([]);
+    Object.assign(s.resources, { coins: 100_000, bread: 500 });
+    // Find a plot next to the start with a ruin, under some seed.
+    let seed = 1, plot = -1;
+    for (; seed < 400 && plot < 0; seed++) plot = scoutable({ ...s, seed }).find((p) => siteAt(seed, p) === "ruin") ?? -1;
+    seed--;
+    expect(plot).toBeGreaterThanOrEqual(0);
+    const t = { ...s, seed };
+    expect(scoutBlocker(t, 0)).toMatch(/next to land you know/);
+    const a = ok(scout(t, plot, T0));
+    expect(a.scouting!.plot).toBe(plot);
+    expect(scoutBlocker(a, scoutable(a)[0])).toMatch(/already out/);
+    expect(advance(a, T0 + SCOUT_MS - 1000).explored).toBeUndefined();
+    const b = advance(a, T0 + SCOUT_MS + 1000);
+    expect(b.explored).toEqual([plot]);
+    expect(b.scouting).toBeUndefined();
+    expect(knownSites(b).some((k) => k.plot === plot && k.kind === "ruin")).toBe(true);
+    expect(b.resources.coins - a.resources.coins).toBeGreaterThan(250);
+    expect(b.reputation! - (a.reputation ?? 0)).toBeGreaterThanOrEqual(2); // an achievement may add its own
+    // The land beyond is now in sight.
+    expect(scoutable(b).length).toBeGreaterThan(scoutable(t).length - 1);
+    expect(PLOTS).toBe(8);
+  });
+
+  it("a known site boosts the matching building standing on it", async () => {
+    const { siteAt, siteMult, PLOT, plotXY, PLOTS } = await import("./index");
+    const s = town([]);
+    let p = -1;
+    for (let q = 0; q < PLOTS * PLOTS && p < 0; q++) if (siteAt(s.seed, q) === "grove") p = q;
+    if (p < 0) return; // this seed has no grove: nothing to check
+    const { px, py } = plotXY(p);
+    const b = { id: 999, type: "woodcutter" as const, x: px * PLOT + 1, y: py * PLOT + 1, level: 1 };
+    expect(siteMult(s, b)).toBe(1);
+    expect(siteMult({ ...s, explored: [p] }, b)).toBeCloseTo(1.3);
+    expect(siteMult({ ...s, explored: [p] }, { ...b, type: "quarry" })).toBe(1);
+  });
+});

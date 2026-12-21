@@ -3,6 +3,7 @@ import { disasterMult } from "./omens";
 import { lawMoods, lawWorkMult } from "./laws";
 import { specBeauty, specMood } from "./specs";
 import { councilWorkMult } from "./council";
+import { siteMult, springMood } from "./explore";
 import { WORLD_EVENTS, worldEventAt, worldMood, worldOutputMult } from "./worldevents";
 import { weatherMult } from "./weather";
 import { rushMood } from "./pace";
@@ -47,7 +48,7 @@ export function outputMult(s: GameState, b: Building, t = s.time) {
   const silt = b.silt !== undefined && t < b.silt ? SILT_MULT : 1;
   const wolves = b.type === "woodcutter" && wolvesAbout(s, t) ? WOLF_MULT : 1;
   const shift = b.nightShift ? NIGHT_SHIFT_MULT : 1;
-  return workMult(contentmentOf(s)) * techOutput(s, b.type, seasonAt(s, t).index) * silt * wolves * shift * skillMult(s, b.type) * weatherMult(s, b.type, t) * modifierMult(s, b.type, t) * legacyMult(s) * folkMult(s, b.type) * disasterMult(s, b.type, t) * worldOutputMult(b.type, t) * lawWorkMult(s, !!BUILDINGS[b.type].consumes) * councilWorkMult(s);
+  return workMult(contentmentOf(s)) * techOutput(s, b.type, seasonAt(s, t).index) * silt * wolves * shift * skillMult(s, b.type) * weatherMult(s, b.type, t) * modifierMult(s, b.type, t) * legacyMult(s) * folkMult(s, b.type) * disasterMult(s, b.type, t) * worldOutputMult(b.type, t) * lawWorkMult(s, !!BUILDINGS[b.type].consumes) * councilWorkMult(s) * siteMult(s, b);
 }
 
 /**
@@ -65,6 +66,7 @@ export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, w
   if (folkMood(s)) out.push({ label: "Sister Ada's blessing", value: folkMood(s) });
   out.push(...lawMoods(s));
   if (specMood(s)) out.push({ label: "Inns", value: specMood(s) });
+  if (springMood(s)) out.push({ label: "Hot springs", value: springMood(s) });
   if (worldMood(t)) out.push({ label: WORLD_EVENTS[worldEventAt(t)!.id].name, value: worldMood(t) });
   let homes = 0, harmonySum = 0, unshaded = 0, smoky = 0, breadNeeded = false;
   for (const b of s.buildings) {

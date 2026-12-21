@@ -4,7 +4,7 @@
 // grade -> night tint + lights -> fireflies -> cloud bodies -> birds -> output
 // popups -> falling snow/leaves/petals -> vignette -> intro reveal.
 
-import { weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap } from "@/game";
+import { weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
 import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
 import { drawBuilding, drawLamp, drawRoad, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
@@ -37,6 +37,8 @@ export interface FrameInput {
   movingId: number | null;
   /** Show which plots can be bought, with the price. */
   landMode?: { price: string } | null;
+  /** Explore mode: plots that can be scouted glow blue. */
+  exploreMode?: boolean;
   /** Display settings (default on). */
   weatherFx?: boolean;
   villagers?: boolean;
@@ -150,11 +152,16 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   {
     const own = new Set(landOf(f.state));
     const sale = f.landMode ? new Set(buyablePlots(f.state)) : null;
+    const seen = seenPlots(f.state), scouts = f.exploreMode ? new Set(scoutable(f.state)) : null;
     for (let p = 0; p < PLOTS * PLOTS; p++) {
       if (own.has(p)) continue;
       const { px, py } = plotXY(p);
-      const forSale = sale?.has(p);
-      poly(ctx, tileDiamond(px * PLOT, py * PLOT, PLOT), forSale ? "rgba(250,210,90,0.22)" : "rgba(8,12,22,0.34)", forSale ? "rgba(255,225,120,0.9)" : undefined, 1.5);
+      const forSale = sale?.has(p), toScout = scouts?.has(p);
+      // Land nobody has scouted lies under a thicker fog (explore.ts).
+      const shade = seen.has(p) ? "rgba(8,12,22,0.34)" : "rgba(8,12,22,0.62)";
+      poly(ctx, tileDiamond(px * PLOT, py * PLOT, PLOT), forSale ? "rgba(250,210,90,0.22)" : toScout ? "rgba(90,170,250,0.32)" : shade,
+        forSale ? "rgba(255,225,120,0.9)" : toScout ? "rgba(140,200,255,0.9)" : undefined, 1.5);
+      if (f.state.scouting?.plot === p) poly(ctx, tileDiamond(px * PLOT, py * PLOT, PLOT), "rgba(140,200,255,0.12)", "rgba(140,200,255,0.9)", 2);
       if (forSale && f.landMode) tags.push(P(px * PLOT + PLOT / 2, py * PLOT + PLOT / 2));
     }
   }
@@ -362,6 +369,21 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   for (const o of objs) o.draw();
 
   drawParticles(ctx, dt);
+  // Known sites (explore.ts): a marker at the plot's centre.
+  for (const k of knownSites(f.state)) {
+    const { px, py } = plotXY(k.plot);
+    const [cx, cy] = P(px * PLOT + PLOT / 2, py * PLOT + PLOT / 2, 30);
+    if (!visible(cx, cy)) continue;
+    const r = 11 / Math.min(1, f.camera.zoom);
+    ctx.fillStyle = k.owned ? "rgba(20,60,40,0.8)" : "rgba(15,20,32,0.8)";
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = `${Math.round(r * 1.2)}px system-ui, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(SITES[k.kind].icon, cx, cy + 1);
+  }
   // Price tags on plots for sale, above everything on the ground.
   for (const [cx, cy] of f.landMode ? tags : []) {
     const k = 1 / Math.min(1, f.camera.zoom);

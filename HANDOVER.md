@@ -353,6 +353,15 @@ Game.tsx's `apply` takes a Result, not a function.
 - Wages: `councilWage` = seats filled × `COUNCIL_WAGE` (15) × Town Hall level coins an hour, taken in `step()` (floored at 0 coins) and subtracted from `netRates().coins`, so the HUD shows it.
 - Server command `appoint` (arg kinds `seat`, `councillor` which allows null). UI: menu → 🏛️ Council (`CouncilPanel`, research.tsx), one drop-down per seat showing each candidate's effect in that seat.
 
+### Exploring (game/explore.ts)
+
+- `siteAt(seed, plot)`: outside the 16 start plots, `roll(seed, plot, 81) < 0.4` hides one of `SITES` (seam: quarry and mine ×1.4; meadow: farm, hop garden, sheep farm ×1.3; grove: woodcutter ×1.3; spring: +4 mood once owned; ruin: 300 × Town Hall level coins and +2 reputation when scouted). From the seed only, nothing stored.
+- A plot is *known* when in `state.explored` or owned (`knownPlots`); *seen* when known or edge-adjacent to a known plot (`seenPlots`); *scoutable* when seen but not known. Owned plots are known, so buying land also reveals its site, and an old save's bought plots show their sites at once (no ruin treasure that way).
+- `scout(state, plot, now)`: one party at a time, `scoutCost` = 120 × (plots explored + 1) coins and 20 bread, `SCOUT_MS` 15 min. `resolveScouting` runs at the end of every `advance()` (not an event split: it changes no rates mid-span except a site bonus that starts with the next call).
+- `siteMult(s, b)` in `outputMult` uses the plot of the building's corner tile `(b.x, b.y)`, and only once that plot is known. `springMood` is a mood factor "Hot springs".
+- Render: unseen plots get a thicker fog (0.62 vs 0.34); in explore mode scoutable plots glow blue; the plot being scouted is outlined; known sites get an icon marker at the plot's centre (green disc when owned), sized to stay 11 px when zoomed out.
+- UI: menu → 🧭 Explore land (`Mode` `explore`); the bar says the cost, or how long until the scouts return. Server command `scout` (int).
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -525,6 +534,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 ### Specialised buildings
 
 ### The council
+
+### Exploring: fog, scouts and sites
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -877,6 +888,12 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - 2 tests: the Town Hall gate, an unhelped villager refused, Hale's +5%, Rook's marshal defence 10 × 4 × 3, moving Hale between seats, wages in `netRates`, emptying a seat; an hour's wage leaves the treasury and coins never go negative. 175 in total.
 - Browser, storage writes blocked: the panel listed only Hale (the owner has not finished a villager's first step yet), seating him as steward took the top-bar coin rate from +231/h to +171/h (the 60/h wage at Town Hall 4). The save was unchanged; reloaded.
+
+### Exploring, verified
+
+- 2 tests: a seed with a ruin beside the start; scouting refused far away and while a party is out; nothing known before `SCOUT_MS`, the plot known after, the treasure paid, more land in sight; a grove boosts a woodcutter only once known and not a quarry. 177 in total (the ruin test first expected exactly +2 reputation, but an achievement added 1 more in the same advance).
+- Browser, protected copy with 16 edge plots marked explored: thicker fog beyond the seen ring, site markers on the explored plots, the bar read "Tap a blue plot to scout it (2040 coins, 20 bread)". The blue scoutable plots were faint at 0.22 and are now 0.32 (not re-checked on screen). Save restored.
+- Not seen: a scouting party returning on screen, and the treasure toast (there is none: it is written to the chronicle).
 
 ## 9. Outstanding
 

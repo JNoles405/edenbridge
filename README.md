@@ -69,6 +69,7 @@ Play the live build at https://edenbridge-xi.vercel.app (deployed from `main`).
 - 📜 **Town laws**: eight permanent laws (long days or a day of rest, the tithe or tax relief, fire wardens, the night watch, bread for the poor, guild charters), one every two hours.
 - 🛠️ **Specialised buildings**: from level 5, farms, woodcutters, bakeries, breweries, weavers and smithies choose one of two paths for good (a granary or an orchard, an armoury or a toolworks…).
 - 🏛️ **The council**: from Town Hall 3, seat a steward, a marshal and a treasurer from the townsfolk you have helped (or Steward Hale). Each has their own skills and draws a wage.
+- 🧭 **Exploring**: land past your borders lies in fog. Scouts reveal rich seams, fertile meadows, old groves, hot springs and ruins; buildings on a known site get its bonus.
 - ⚙️ **Workshop pace** (in a workshop's panel): Rush (×1.3 output and inputs, ×1.6 fire risk, −1.5 mood each, up to −8), Steady, or Careful (×0.8 output from ×0.6 inputs; workshops with inputs only).
 - ⚖️ **Events with choices**: every few hours a dilemma may come (a healer, a drought, a feast, a gale, smugglers, rush orders…). Each choice has its own cost and effect; with no answer in four hours the town takes the last one.
 - 📜 **Neighbour requests** (Trade panel, from Town Hall 2): each neighbour asks for a delivery within a day, for coins and reputation. Deliveries build friendship (♥), and each heart adds 3% to that town's bridge route; a request left to run out costs a heart.
