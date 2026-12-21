@@ -45,17 +45,27 @@ For the dev server to use them, the same variables go in `.env.local` at the
 repository root, which git ignores. Either copy them from the Vercel settings,
 or install the Vercel CLI and run `vercel env pull .env.local`.
 
-## 4. Code (Claude, once 1 to 3 are done and the packages are approved)
+## 4. Code (done 2026-12-21)
 
-- Install `@clerk/nextjs` and `@neondatabase/serverless` (downloads, so they
-  wait for the owner's OK).
-- `currentOwner()` in `src/server/setup.ts` returns the Clerk user id.
-  `cityStore()` returns `sqlStore(neon(process.env.DATABASE_URL))`.
-- Add Clerk's provider and sign-in button. In Next 16 the request hook file is
-  `proxy.ts` (it was `middleware.ts`). Read the guide in
-  `node_modules/next/dist/docs/` first.
-- In the browser: on sign-in, act on `onSignIn()`. Each autosave also PUTs to
-  `/api/city`, at most every ~30 s, with the version it was based on. A 409
-  conflict loads the cloud city. Signed-out play stays local, as now.
-- Check: sign in on two browsers; the second sees the first's city; a stale
-  save is refused; the live site still works signed out.
+Installed `@clerk/nextjs` 7.15.3 and `@neondatabase/serverless` 1.2.2. Each piece
+switches itself on when its variables exist, so nothing else needs editing:
+
+- `src/server/setup.ts`: `currentOwner()` is Clerk's `auth().userId`, and
+  `cityStore()` is `sqlStore(neon(DATABASE_URL))`. Both need the two Clerk keys,
+  and the store also needs `DATABASE_URL`.
+- `src/proxy.ts` (Next 16's name for middleware) runs `clerkMiddleware()` with
+  keys, and passes requests straight through without them.
+- `src/app/layout.tsx` wraps the app in `<ClerkProvider>` only when
+  `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` is set.
+- `next.config.ts` sets `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=1`, so Clerk never
+  makes temporary development keys of its own.
+- `src/components/cloud.tsx`: `CloudSync` (on sign-in, act on `onSignIn`; save
+  every 30 s and when the tab is hidden; a 409 loads the cloud city) and
+  `CloudMenu` (sign-in button and save status in the Edenbridge menu). Both are
+  mounted only when the publishable key is set.
+
+**After steps 1 to 3, redeploy** (push any commit, or Redeploy in Vercel):
+`NEXT_PUBLIC_` values are baked in at build time.
+
+Still to check with real keys: sign in on two browsers; the second sees the
+first's city; a stale save is refused; signing out keeps playing locally.

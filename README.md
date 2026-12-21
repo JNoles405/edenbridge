@@ -25,6 +25,7 @@ Play the live build at https://edenbridge-xi.vercel.app (deployed from `main`).
 - 🌷 **Decor** (build bar): flower beds, gardens, banners, fountains and statues raise harmony nearby, and together make the town beautiful, which lifts the mood.
 - 🏘️ **Districts**: workplaces of the same kind built close together (within 2 tiles) work up to 15% faster.
 - 🌉 **Neighbours** (Edenbridge menu, from Town Hall 3): build a Trading Post, then bridges to three neighbouring towns, and run trade routes that swap your goods for theirs every hour.
+- ☁️ **Cloud saves** (Edenbridge menu, once set up; see docs/SERVER_SETUP.md): sign in to keep one city across devices. Signed out, the city saves in the browser as before.
 - 📖 **Chronicle** (Edenbridge menu): the town's history, year by year.
 - 🐪 **Visitors** (top left): now and then someone comes to town for 20 minutes: a merchant, a bard, the royal inspector, hungry pilgrims, or in the cold seasons wolves that slow your woodcutters until you hire hunters.
 - 🎯 **Goals** (top left): a chain of small goals that teaches the game one system at a time, each with a reward. Before a season turns, a warning says what to get ready.

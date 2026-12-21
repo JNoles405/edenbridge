@@ -1,17 +1,27 @@
 // The two things a cloud save needs that this repository cannot make on its
-// own: who the player is (sign-in) and where cities live (the database).
-// Both stay null until the owner has created the Clerk app and the Neon
-// database and the packages are installed (docs/SERVER_SETUP.md). Until then
-// every cloud route answers 503 and the game saves in the browser only.
+// own: who the player is (Clerk) and where cities live (Neon). Each is off
+// until its environment variables exist (docs/SERVER_SETUP.md); then every
+// cloud route answers 503 and the game saves in the browser only.
 
-import type { CityStore } from "./cities";
+import { auth } from "@clerk/nextjs/server";
+import { neon } from "@neondatabase/serverless";
+import { sqlStore, type CityStore, type Sql } from "./cities";
 
-/** The signed-in player's account id, or null. Wired to Clerk in setup step 4. */
+/** Sign-in is set up (both Clerk keys exist). */
+export const signInReady = () => !!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && !!process.env.CLERK_SECRET_KEY;
+
+/** The signed-in player's Clerk user id, or null. */
 export async function currentOwner(): Promise<string | null> {
-  return null;
+  if (!signInReady()) return null;
+  const { userId } = await auth();
+  return userId;
 }
 
-/** The city store, or null when no database is configured. Wired to Neon in setup step 4. */
+let store: CityStore | null = null;
+/** The city store, or null until both the database and sign-in are configured. */
 export function cityStore(): CityStore | null {
-  return null;
+  const url = process.env.DATABASE_URL;
+  if (!url || !signInReady()) return null;
+  store ??= sqlStore(neon(url) as unknown as Sql);
+  return store;
 }

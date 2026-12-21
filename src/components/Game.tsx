@@ -8,6 +8,7 @@ import {
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
 import { AwayModal, BuildInfo, BuildMenu, Inspector, MoodPanel, OrdersBoard, TopBar, fmt } from "./ui";
+import { CLOUD, CloudMenu, CloudSync, type CloudStatus } from "./cloud";
 import { BridgesPanel, ChroniclePanel, GoalCard, ResearchPanel, VisitorCard } from "./research";
 
 const SAVE_KEY = "edenbridge.save.v1";
@@ -55,6 +56,7 @@ export default function Game() {
   const [menuOpen, setMenuOpen] = useState(false);
   // The info card shown while placing a building; ✕ hides it until another building is picked.
   const [infoHidden, setInfoHidden] = useState(false);
+  const [cloud, setCloud] = useState<CloudStatus | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const camera = useRef<Camera>({ ...centerOn(CENTER + 1.5, CENTER + 1.5), zoom: 1.1 });
@@ -476,11 +478,12 @@ export default function Game() {
 
       {menuOpen && (
         <div className="absolute left-3 top-16 z-10 w-64 rounded-2xl border border-white/10 bg-slate-950/90 p-3 text-sm text-stone-200 shadow-2xl backdrop-blur">
+          {CLOUD && <CloudMenu status={cloud} now={now} />}
           <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
             onClick={() => { toggleLeft("chronicle"); setMenuOpen(false); }}>📖 Town chronicle</button>
           <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
             onClick={() => { toggleLeft("bridges"); setMenuOpen(false); }}>🌉 Neighbours</button>
-          <p className="mb-2 text-stone-400">Your city is saved in this browser.</p>
+          <p className="mb-2 text-stone-400">{cloud?.signedIn ? "Your city is saved in this browser and in the cloud." : "Your city is saved in this browser."}</p>
           <button className="w-full rounded-xl bg-rose-500/20 py-2 text-rose-200 hover:bg-rose-500/30"
             onClick={() => {
               if (confirm("Start a new city? Your current city will be lost.")) {
@@ -493,6 +496,7 @@ export default function Game() {
         </div>
       )}
 
+      {CLOUD && <CloudSync state={state} replace={setState} flash={flash} onStatus={setCloud} />}
       {away && <AwayModal seconds={away.seconds} gains={away.gains} onClose={() => setAway(null)} />}
     </div>
   );
