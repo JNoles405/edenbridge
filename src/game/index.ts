@@ -14,6 +14,7 @@ export * from "./guide";
 export * from "./families";
 export * from "./factions";
 export * from "./walls";
+export * from "./health";
 export * from "./visitors";
 export * from "./chronicle";
 export * from "./bridges";

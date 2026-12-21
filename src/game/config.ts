@@ -48,6 +48,7 @@ export type BuildingType =
   | "fishery"
   | "flowerbed"
   | "wall"
+  | "drain"
   | "banner"
   | "statue"
   | "tradepost"
@@ -285,6 +286,11 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     size: 3, maxLevel: 5, unlockAt: 5, cost: { coins: 3000, stone: 800, planks: 400, tools: 100 }, buildSeconds: 600,
     needsRoad: false, limit: 1, beauty: 2,
   },
+  drain: {
+    type: "drain", name: "Drain", blurb: "Carries the foul water away from homes within 3 tiles. A crowded street (a home with four or more others close by) need a well and a drain nearby, or their people fall ill in any season.",
+    size: 1, maxLevel: 1, unlockAt: 2, cost: { coins: 40, stone: 25 }, buildSeconds: 10,
+    needsRoad: false,
+  },
   levee: {
     type: "levee", name: "Levee", blurb: "Holds back spring floods from buildings within 3 tiles. (Farms it protects get no flood silt either.)",
     size: 1, maxLevel: 1, unlockAt: 1, cost: { coins: 40, stone: 30 }, buildSeconds: 15,
@@ -294,7 +300,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
 
 export const BUILD_ORDER: BuildingType[] = [
   "road", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery", "flowerbed", "banner", "statue", "tradepost",
-  "townhouse", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "school", "watchtower", "wall", "gardens", "colossus", "observatory",
+  "townhouse", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "school", "watchtower", "wall", "drain", "gardens", "colossus", "observatory",
   "glassworks", "jeweller", "printer", "midwinter", "manor",
 ];
 
@@ -305,7 +311,7 @@ export const BUILD_GROUPS: { id: string; icon: string; name: string; types: Buil
   { id: "food", icon: "🌾", name: "Food", types: ["farm", "bakery", "fishery"] },
   { id: "crafts", icon: "🧶", name: "Crafts", types: ["sheepfarm", "weaver", "hopfarm", "brewery"] },
   { id: "iron", icon: "⚒️", name: "Iron & fine crafts", types: ["mine", "smithy", "glassworks", "jeweller", "printer"] },
-  { id: "safety", icon: "🛡️", name: "Safety, care & school", types: ["well", "herbalist", "levee", "watchtower", "wall", "school"] },
+  { id: "safety", icon: "🛡️", name: "Safety, care & school", types: ["well", "drain", "herbalist", "levee", "watchtower", "wall", "school"] },
   { id: "decor", icon: "🌷", name: "Decor", types: ["flowerbed", "garden", "banner", "fountain", "statue", "midwinter"] },
   { id: "wonders", icon: "🏛️", name: "Wonders", types: ["gardens", "colossus", "observatory"] },
 ];

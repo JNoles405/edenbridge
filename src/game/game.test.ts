@@ -638,6 +638,8 @@ describe("winter sickness", () => {
     for (let i = 0; i < 6; i++) bs.push({ id: id++, type: "house", level: 2, x: CENTER - 6 + i * 2, y: CENTER - 3 });
     bs.push({ id: id++, type: "quarry", level: 3, x: CENTER, y: CENTER + 4, workers: 99 });
     if (herbalist) bs.push({ id: id++, type: "herbalist", level: 1, x: CENTER + 4, y: CENTER, workers: 9 });
+    // Wells and drains for the packed street (health.ts), so only the winter cold makes them ill.
+    for (const x of [CENTER - 4, CENTER + 2]) bs.push({ id: id++, type: "well", level: 1, x, y: CENTER - 5 }, { id: id++, type: "drain", level: 1, x: x + 1, y: CENTER - 5 });
     return { ...s, seasonEpoch: T0 - 6 * HOUR, buildings: [...s.buildings, ...bs], nextId: id, resources: { ...s.resources, bread: 1e5, wood } };
   }
   /** Sick counts every 10 minutes for `minutes`. */

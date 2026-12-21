@@ -916,6 +916,18 @@ function drawBuildingBody(ctx: Ctx, b: Building, L: Look): Light[] {
     case "wall":
       drawWall(ctx, x0, y0, L.wallAt ?? (() => false));
       break;
+    case "drain": {
+      // A stone kerb round an iron grate, the water glinting below.
+      box(ctx, x0 + 0.2, y0 + 0.2, x1 - 0.2, y1 - 0.2, 3, "#8f897d", 0, "#a7a093");
+      poly(ctx, tileDiamond(x0, y0, s, 0.3), "#2e3a40");
+      for (let k = 1; k < 5; k++) line(ctx, P(x0 + 0.3 + k * 0.08, y0 + 0.3, 3), P(x0 + 0.3 + k * 0.08, y1 - 0.3, 3), "#55595c", 1);
+      const [gx, gy] = P(x0 + 0.5, y0 + 0.5, 3);
+      ctx.fillStyle = `rgba(150,200,230,${0.25 + 0.2 * Math.sin(t / 700 + b.id)})`;
+      ctx.beginPath();
+      ctx.ellipse(gx, gy, 3, 1.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
     case "road":
       break;
   }

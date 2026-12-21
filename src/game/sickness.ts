@@ -6,9 +6,10 @@ import { seasonAt, seasonEpoch } from "./seasons";
 // Types only: sim imports this module, so a runtime import back would be circular.
 import type { Analysis, GameState } from "./sim";
 import { careMult } from "./research";
+import { CROWD_SICK, townHealth } from "./health";
 
 /** Whether sickness ticks matter after `t`: in winter, or while anyone is ill. */
-export const sicknessSeason = (s: GameState, t: number) => seasonAt(s, t).season === "winter" || (s.sick ?? 0) > 0;
+export const sicknessSeason = (s: GameState, t: number) => seasonAt(s, t).season === "winter" || (s.sick ?? 0) > 0 || townHealth(s).weighted > 0;
 
 /** Sick residents the town's herbalists can tend right now. */
 export function careCapacity(s: GameState, a: Analysis) {
@@ -40,11 +41,15 @@ export function resolveSickness(s: GameState, a: Analysis, t: number) {
     const expected = tended * SICK_RECOVER_TENDED + (sick - tended) * SICK_RECOVER;
     sick -= Math.min(sick, roundRoll(expected, roll(s.seed, slot, 11)));
   }
+  // Crowded streets without clean water or drains (health.ts) fall ill in any season.
+  const health = townHealth(s);
+  const healthy = a.residents - sick;
+  let catchRate = health.risk * CROWD_SICK;
   if (seasonAt(s, t).season === "winter") {
     const cold = 1 - Math.max(0, Math.min(1, s.warm ?? 1));
-    const healthy = a.residents - sick;
-    sick += Math.min(healthy, roundRoll(healthy * cold * SICK_CATCH, roll(s.seed, slot, 13)));
+    catchRate += cold * (1 + health.risk);
   }
+  if (catchRate > 0) sick += Math.min(healthy, roundRoll(healthy * catchRate * SICK_CATCH, roll(s.seed, slot, 13)));
   if (sick > 0) s.sick = sick;
   else delete s.sick;
 }

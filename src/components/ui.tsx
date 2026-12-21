@@ -7,7 +7,7 @@ import {
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildSeconds, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoost, hasTech, TECHS,
   STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, festivalCost, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
-  titleOf, ISLANDS, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, upgradeBlocker, upgradeCost, BASIC_RESOURCES, classCounts, luxTax as luxTaxOf, luxuriesOf, isHome, householdOf, homeWants, memberRole, wallReport, wallDefence, gateBlocker, GATE_COST, WALL_SHELTER, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
+  titleOf, ISLANDS, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, upgradeBlocker, upgradeCost, BASIC_RESOURCES, classCounts, luxTax as luxTaxOf, luxuriesOf, isHome, householdOf, homeWants, memberRole, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALL_SHELTER, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
   SMOKE, SMOKE_RADIUS, smokeMult, WORLD_EVENTS, worldEventAt,
 } from "@/game";
@@ -910,6 +910,7 @@ function FamilyView({ state, analysis, building, now }: { state: GameState; anal
         ))}
       </ul>
       {fam.lodgers > 0 && <p className="mt-1 text-[11px] text-stone-400">…and {fam.lodgers} lodger{fam.lodgers === 1 ? "" : "s"}.</p>}
+      <HealthLine state={state} building={building} />
       <p className="mt-2 text-xs"><span className="text-stone-400">Wants next:</span> <span className={wants.startsWith("Nothing") ? "text-emerald-300" : "text-amber-200"}>{wants}</span></p>
     </div>
   );
@@ -940,5 +941,20 @@ function WallView({ state, building, onGate }: { state: GameState; building: Bui
         </button>
       )}
     </div>
+  );
+}
+
+/** A home's street health (health.ts): crowding, and a well and a drain within reach. */
+function HealthLine({ state, building }: { state: GameState; building: Building }) {
+  const h = homeHealth(state, building);
+  const word = healthWord(h.risk);
+  const tick = (ok: boolean, what: string) => <span className={ok ? "text-emerald-300" : "text-rose-300"}>{ok ? "✓" : "✗"} {what}</span>;
+  return (
+    <p className="mt-2 flex flex-wrap items-center gap-x-2 text-xs">
+      <span className="text-stone-400">Street health:</span>
+      <b className={word === "Good" ? "text-emerald-300" : word === "Fair" ? "text-amber-200" : "text-rose-300"}>{word}</b>
+      <span className="text-stone-400">{h.crowd} home{h.crowd === 1 ? "" : "s"} close by{h.crowd < CROWD_FROM ? " (not crowded)" : ""}</span>
+      {tick(h.well, "well")}{tick(h.drain, "drain")}
+    </p>
   );
 }

@@ -412,6 +412,9 @@ Game.tsx's `apply` takes a Result, not a function.
 - **Walls (`game/walls.ts`).** `reachable(s)` flood-fills 4-connected from every map-edge tile. Finished walls and roads with `gate: true` block it; everything else, water included, lets raiders through. A home is inside if none of its tiles is reached. `wallReport` is cached per state object in a WeakMap; states are immutable, so that is safe. Effects: `wallDefence` (15 × Town Hall × share of residents inside) is added in `defenceOf` (raids.ts) but not in `towerDefence`, so walls don't help when attacking camps. `wallTakeMult` (1 − 0.5 × share) scales what an overrunning band steals.
 - **A gate is a flag on a road (`Building.gate`), not a building type.** Road connectivity, walkers and everything else that checks `type === "road"` keep working unchanged. Gates are drawn in the depth-sorted pass, turned to face the wall; a gated tile gets no lamp. Walls and roads share drag-painting through `PAINTED` in Game.tsx.
 
+
+- **District health (`game/health.ts`).** `homeHealth`: crowd = other finished homes with at most 2 empty tiles between (`gap <= 2`). Crowded from 4. Risk = min(1, (crowd−3)/4) × (0.6 with no well + 0.4 with no drain); wells (anything with `douses`) and drains serve within `gap < 3`. `townHealth` weights risk by residents. sickness.ts uses it in two ways: a year-round catch rate of `risk × 0.25 × SICK_CATCH`, and the winter cold rate multiplied by (1 + risk). `sicknessSeason` is now also true while any home is at risk, so those ticks run outside winter. health.ts imports only types from sim, because sim → sickness → health would otherwise be circular.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -612,6 +615,9 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Walls and gates.** A Wall (Safety tab, Town Hall 3, 10 coins + 12 stone, built at once) is dragged out like road and joins up with its neighbours. Tap a road for "Hang a gate here" (30 stone, 10 planks; taking it down is free). Bandits come in from the map's edge. Homes they can't reach without crossing a wall or gate are inside the ring: they add defence and lose half as much in a raid that breaks through. Tap a wall or road for the report ("N of M people live inside … +X defence", or "The ring is open"). The bandits card lists walls beside watchtowers and militia.
 
+
+- **Wells, drains and district health.** New Drain (Safety tab, Town Hall 2, 40 coins + 25 stone). Each home now shows "Street health: Good/Fair/Poor" with how many homes are close by and a ✓/✗ for a well and a drain. A crowded home (four or more others close by) without both falls ill in any season. Its family's "Wants next" asks for the missing well or drain. Nothing changes for an uncrowded town. The owner's town (6 cottages, most crowded 3) has zero risk.
+
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
 - **Clerk without keys makes its own.** In development, @clerk/nextjs "keyless" mode creates temporary keys and an unclaimed app. That is an account nobody asked for, so `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=1` is set in next.config.ts, and the provider, proxy and hooks mount only with real keys. Do not run `npx clerk init` for the same reason.
@@ -735,6 +741,9 @@ Dispatching `pointermove` at the canvas from a script did not show the ghost; a 
 - **`netRates` and `advance` can drift apart.** A multiplier added to the hourly simulation but not to `netRates` won't show in the top bar's rates or the balance bot's decisions. Tax multipliers now share `taxMult`; per-building output shares `outputMult`. New town-wide effects should go through one of the two.
 
 - **Browser pane clicks with the 1280×800 emulated viewport:** when the screenshot comes back 628×889 (pane taller than the scaled viewport), a click lands at about twice the screen y you aim for. Re-take the screenshot after resizing; if it isn't 628×393, either use refs from `find` or double y. Measured this round: aiming at y=226 selected the tile drawn at y≈113.
+
+
+- **New sickness sources break old sickness tests.** The winter-sickness test town in game.test.ts is six cottages shoulder to shoulder. Under district health that is a crowded street, so sickness never cleared in spring. The fix was to give that test town wells and drains, so it still measures only the cold. Any test town of packed homes now needs the same, or it will see year-round illness.
 
 ## 8. How things are verified
 
@@ -1034,6 +1043,9 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Factions on the owner's town in the dev pane (Town Hall 4; writes blocked, backup restored afterwards): Council showed "Next vote when the year turns, in 2h 34m. No mayor yet." with Guilds 70 (leading), Farmers 45, Merchants 33. Backing the merchants gave the toast, Merchants went to 48, the button read "Backed this year", and the other two were disabled. Restored: 36 buildings, no backing saved. `factions.test.ts` (5): a farming town favours farmers; backing costs coins, adds 15, and can be done once a year; election only at a year turn and from Town Hall 3; a backing can swing the vote and is used up; mayor effects reach `outputMult` and `netRates` coins.
 
 - Walls on the owner's town in the dev pane (writes blocked, backup restored): a dragged run of 8 walls drew as one joined wall with a corner. Tapping one showed "8 walls · 0 gates … The ring is open". Tapping the road in front of the Town Hall offered "Hang a gate here"; pressing it gave the toast, "1 gate" and "Take the gate down". Restored: 36 buildings, no walls or gates. `walls.test.ts` (5): no walls means no effect; a closed ring gives share 1, 15×TH defence and a 0.5 take multiplier; a gap opens the ring and a gated road closes it; a walled town loses half as much in an overrun raid; walls are placed instantly, a gate costs 30 stone and comes off again, and it needs a road at Town Hall 3.
+
+
+- District health: the owner's layout run through `homeHealth` in a scratch test (deleted afterwards). Crowd counts were 3, 3, 3, 2, 1, 0; town risk 0. In the dev pane a cottage showed "Street health: Good · 1 home close by (not crowded) · ✗ well · ✗ drain". `health.test.ts` (4): a 2×2 block isn't crowded; in a crowded block, risk falls with a well and is 0 with a well and a drain; across 60 spring ticks an unserved 16-cottage block falls ill and a served one doesn't; Wants next asks for both.
 
 ## 9. Outstanding
 

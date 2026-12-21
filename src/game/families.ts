@@ -10,6 +10,7 @@ import { BUILDINGS, SEASON_MS, isHome, levelScale } from "./config";
 import { chronicle } from "./chronicle";
 import { TRADES, TRADE_ORDER, tradeJobs, type Trade } from "./school";
 import { seasonAt } from "./seasons";
+import { HEALTH_REACH, homeHealth } from "./health";
 import type { Analysis, Building, GameState } from "./sim";
 
 export const YEAR_MS = 4 * SEASON_MS;
@@ -119,6 +120,8 @@ export function homeWants(s: GameState, a: Analysis, b: Building, now: number): 
   if (rep && !rep.connected) return "A road to the rest of the town";
   if (s.resources.bread + s.resources.fish < 1) return "Food: the larder is empty (fish or bread)";
   if (seasonAt(s, now).season === "winter" && s.resources.wood < 20) return "Firewood: it is winter and the woodpile is low";
+  const health = homeHealth(s, b);
+  if (health.risk > 0) return `Clean water: a crowded street needs ${[!health.well && "a well", !health.drain && "a drain"].filter(Boolean).join(" and ")} within ${HEALTH_REACH} tiles`;
   if (rep && rep.smoke > 0) return "Cleaner air: smoke from a workshop nearby is cutting their taxes";
   const fam = householdOf(s, b, now);
   const schoolUnlocked = a.townhallLevel >= BUILDINGS.school.unlockAt;
