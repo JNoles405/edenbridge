@@ -5,6 +5,7 @@ import {
   ACHIEVEMENTS, MARKETS, MAX_CARAVANS, caravanBlocker, caravanLoad, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, STEWARD, type GoalShow, type Advice, type AdviceFix, FOLK, folkBlocker, folkStep, folkWaiting, type FolkId, EXPEDITIONS, EXPEDITION_TOWNHALL, FRAGMENTS_FOR_RUIN, expeditionBlocker, type ExpeditionKind, goalMet, hasTech, researchBlocker, seasonAdvice,
   RESOURCES, DILEMMA_META, FINE_VALUE, PATHS, PATH_TOWNHALL, type TownPath, questsOf, friendshipOf, MAX_FRIENDSHIP, FRIEND_ROUTE_BONUS, canChoose, type Option, type Resource, type Analysis, type GameState, type TechId,
   weeklyChallenges, weeklyReward, weekEndsAt, type Metric, LAWS, LAW_IDS, lawBlocker, lawsOf, nextLawAt, type LawId,
+  SEATS, SEAT_IDS, SKILLS, COUNCIL_TOWNHALL, COUNCIL_WAGE, eligible, councillorName, councillorIcon, councilWage, type Seat, type Councillor,
 } from "@/game";
 import { Cost, PANEL, ResIcon, fmt, fmtTime } from "./ui";
 
@@ -700,6 +701,51 @@ export function LawsPanel({ state, now, onClose, onPass }: { state: GameState; n
           );
         })}
       </div>
+    </aside>
+  );
+}
+
+/** The council: three seats filled from the townsfolk (see game/council.ts). */
+export function CouncilPanel({ state, onClose, onAppoint }: { state: GameState; onClose: () => void; onAppoint: (seat: Seat, who: Councillor | null) => void }) {
+  const th = state.buildings.find((b) => b.type === "townhall")?.level ?? 1;
+  const who = eligible(state);
+  const wage = councilWage(state);
+  return (
+    <aside className={PANEL}>
+      <div className="flex items-start justify-between">
+        <div>
+          <h2 className="font-display text-2xl text-amber-100">Council</h2>
+          <p className="text-xs text-stone-400">
+            {th < COUNCIL_TOWNHALL ? `The council sits from Town Hall ${COUNCIL_TOWNHALL}.`
+              : `Each councillor is paid ${COUNCIL_WAGE * th} coins an hour.${wage ? ` The council costs ${wage} an hour.` : ""}`}
+          </p>
+        </div>
+        <button onClick={onClose} className="rounded-lg px-2 text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
+      </div>
+      <div className="mt-3 space-y-2">
+        {SEAT_IDS.map((seat) => {
+          const sitting = state.council?.[seat];
+          return (
+            <div key={seat} className="rounded-xl bg-white/5 p-3 text-sm">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-stone-100">{SEATS[seat].icon} {SEATS[seat].name}</span>
+                {sitting && <span className="text-xs text-emerald-300">{SEATS[seat].text(SKILLS[sitting][seat], th)}</span>}
+              </div>
+              <select disabled={th < COUNCIL_TOWNHALL} value={sitting ?? ""} aria-label={`${SEATS[seat].name} seat`}
+                onChange={(e) => onAppoint(seat, (e.target.value || null) as Councillor | null)}
+                className="mt-2 w-full rounded-lg bg-white/10 px-2 py-1.5 text-sm text-stone-100 disabled:opacity-50">
+                <option value="">— empty —</option>
+                {who.map((c) => (
+                  <option key={c} value={c}>
+                    {councillorIcon(c)} {councillorName(c)} · {SEATS[seat].text(SKILLS[c][seat], th)}{Object.entries(state.council ?? {}).some(([x, v]) => v === c && x !== seat) ? " (moves seats)" : ""}
+                  </option>
+                ))}
+              </select>
+            </div>
+          );
+        })}
+      </div>
+      <p className="mt-3 text-[11px] text-stone-400">Help the townsfolk and they will take a seat too: each is better at some work than others.</p>
     </aside>
   );
 }

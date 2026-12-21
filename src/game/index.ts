@@ -23,6 +23,7 @@ export * from "./worldevents";
 export * from "./notices";
 export * from "./laws";
 export * from "./specs";
+export * from "./council";
 export * from "./caravans";
 export * from "./wonders";
 export * from "./land";

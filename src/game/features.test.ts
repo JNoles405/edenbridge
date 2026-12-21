@@ -1213,3 +1213,41 @@ describe("specialised buildings", () => {
     expect(beauty(o) - beauty(h)).toBe(3);
   });
 });
+
+describe("council", () => {
+  it("seats Hale and helped villagers, moves people between seats, and pays wages", async () => {
+    const { appoint, appointBlocker, councilWorkMult, councilTaxMult, councilWage, COUNCIL_WAGE, towerDefence, netRates } = await import("./index");
+    const s = town([]);
+    expect(appointBlocker(s, "steward", "hale")).toMatch(/Town Hall 3/);
+    s.buildings.find((b) => b.type === "townhall")!.level = 3;
+    expect(appointBlocker(s, "marshal", "rook")).toMatch(/does not know the town/);
+    s.folk = { rook: { step: 1, next: 0 } };
+    const a = ok(appoint(s, "steward", "hale", T0));
+    expect(councilWorkMult(a)).toBeCloseTo(1.05);
+    const d0 = towerDefence(a);
+    const b = ok(appoint(a, "marshal", "rook", T0));
+    expect(towerDefence(b) - d0).toBe(10 * 4 * 3);
+    // Hale moves to the treasury; the steward's seat empties.
+    const c = ok(appoint(b, "treasurer", "hale", T0));
+    expect(c.council).toEqual({ marshal: "rook", treasurer: "hale" });
+    expect(councilWorkMult(c)).toBe(1);
+    expect(councilTaxMult(c)).toBeCloseTo(1.05);
+    expect(councilWage(c)).toBe(2 * COUNCIL_WAGE * 3);
+    expect(netRates(c).coins).toBeCloseTo(netRates(s).coins - councilWage(c), 5);
+    const e = ok(appoint(c, "marshal", null, T0));
+    expect(e.council).toEqual({ treasurer: "hale" });
+  });
+
+  it("wages leave the treasury as time passes, never below zero", async () => {
+    const { appoint, advance, councilWage } = await import("./index");
+    const s = town([]);
+    s.buildings.find((b) => b.type === "townhall")!.level = 3;
+    const a = ok(appoint(s, "steward", "hale", T0));
+    const b = { ...a, council: {} };
+    const diff = advance(b, T0 + HOUR).resources.coins - advance(a, T0 + HOUR).resources.coins;
+    // Hale's steward bonus touches workplaces only; this town has none, so the gap is the wage.
+    expect(diff).toBeCloseTo(councilWage(a), 0);
+    const broke = { ...a, resources: { ...a.resources, coins: 0 } };
+    expect(advance(broke, T0 + 60_000).resources.coins).toBeGreaterThanOrEqual(0);
+  });
+});

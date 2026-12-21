@@ -345,6 +345,14 @@ Game.tsx's `apply` takes a Result, not a function.
 - Art: `drawBuilding` now wraps `drawBuildingBody` and adds `specSign`, a hanging board with the path's icon at the front corner, for sprite and code-drawn buildings alike.
 - Server command `specialise` (args int, `spec`: lower-case letters; the command checks the path exists for that type).
 
+### The council (game/council.ts)
+
+- `GameState.council: Partial<Record<Seat, Councillor>>`, seats `steward`, `marshal`, `treasurer`; a councillor is a `FolkId` or `hale` (Steward Hale, always eligible). `eligible(s)` = Hale plus every villager with `folkOf(s, id).step >= 1` (helped at least once; `folkOf` is now exported). From `COUNCIL_TOWNHALL` 3.
+- `appoint(state, seat, who | null, now)`: seating someone already in another seat moves them; null empties the seat. No cooldown, no cost beyond wages.
+- `SKILLS[who][seat]`: steward = % on workplace output (`councilWorkMult` in `outputMult`), treasurer = % on homes' taxes (`councilTaxMult` with the other tax multipliers in `step()`), marshal = defence `skill × 4 × Town Hall level` (`councilDefence` in `towerDefence`).
+- Wages: `councilWage` = seats filled × `COUNCIL_WAGE` (15) × Town Hall level coins an hour, taken in `step()` (floored at 0 coins) and subtracted from `netRates().coins`, so the HUD shows it.
+- Server command `appoint` (arg kinds `seat`, `councillor` which allows null). UI: menu → 🏛️ Council (`CouncilPanel`, research.tsx), one drop-down per seat showing each candidate's effect in that seat.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -515,6 +523,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 ### Town laws
 
 ### Specialised buildings
+
+### The council
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -862,6 +872,11 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - 2 tests: the level gate, the cost, ×1.25 grain, no second path, unknown path refused; an armoury raises defence and makes ×0.8 tools; a hunting lodge adds fish; an orchard adds exactly 3 beauty. 173 in total.
 - Browser, on a protected copy with the farm raised to level 5: the inspector offered Granary farm and Orchard; choosing Granary took grain from +255/h to +318/h (×1.25), replaced the choice with the path's card, flashed the toast, and drew the sign board at the farm's corner. Save restored (farm back to level 2, no spec).
 - Not seen: the other five types' paths on screen.
+
+### The council, verified
+
+- 2 tests: the Town Hall gate, an unhelped villager refused, Hale's +5%, Rook's marshal defence 10 × 4 × 3, moving Hale between seats, wages in `netRates`, emptying a seat; an hour's wage leaves the treasury and coins never go negative. 175 in total.
+- Browser, storage writes blocked: the panel listed only Hale (the owner has not finished a villager's first step yet), seating him as steward took the top-bar coin rate from +231/h to +171/h (the 60/h wage at Town Hall 4). The save was unchanged; reloaded.
 
 ## 9. Outstanding
 

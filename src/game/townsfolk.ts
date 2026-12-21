@@ -88,7 +88,7 @@ export const FOLK_ORDER: FolkId[] = ["bram", "ada", "rook", "mira", "tobin"];
 
 export interface FolkState { step: number; next: number }
 
-const folkOf = (s: GameState, id: FolkId): FolkState => s.folk?.[id] ?? { step: 0, next: 0 };
+export const folkOf = (s: GameState, id: FolkId): FolkState => s.folk?.[id] ?? { step: 0, next: 0 };
 export const folkDone = (s: GameState, id: FolkId) => folkOf(s, id).step >= FOLK[id].steps.length;
 
 /** The townsfolk with something to ask right now. */

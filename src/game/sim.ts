@@ -23,6 +23,7 @@ import { TRADES, resolveSchool, type School } from "./school";
 import type { Daily } from "./daily";
 import { wonderTaxMult } from "./wonders";
 import { specOf } from "./specs";
+import { councilTaxMult, councilWage, type Councillor, type Seat } from "./council";
 import { lawBreadMult, lawTaxMult, type LawId } from "./laws";
 import { guildTaxMult, type GuildInfo } from "./social";
 import { paceOf, type Pace } from "./pace";
@@ -103,6 +104,8 @@ export interface GameState {
   warm?: number;
   /** Bridges to neighbouring towns and their trade routes (see bridges.ts). */
   bridges?: BridgeState;
+  /** Who sits in each council seat (see council.ts). */
+  council?: Partial<Record<Seat, Councillor>>;
   /** Laws passed, in order (see laws.ts). */
   laws?: { id: LawId; at: number }[];
   /** The town's history (see chronicle.ts). */
@@ -468,7 +471,9 @@ function step(state: GameState, a: Analysis, res: Record<Resource, number>, t: n
   }
   if (Object.keys(luxury).length) state.luxury = luxury;
   // A burning cottage pays no taxes (m is 0).
-  const taxWonder = wonderTaxMult(state) * guildTaxMult(state) * lawTaxMult(state);
+  const taxWonder = wonderTaxMult(state) * guildTaxMult(state) * lawTaxMult(state) * councilTaxMult(state);
+  // The council's wages (council.ts), paid as the hours pass.
+  res.coins = Math.max(0, res.coins - councilWage(state) * h);
   for (const [r, m] of houses) {
     const lux = luxTax(r.consumes, luxury);
     capAdd(res, "coins", (r.produces.coins ?? 0) * h * factor * m * lux * taxWonder, a.storage);
@@ -629,6 +634,7 @@ export function netRates(state: GameState, a: Analysis = analyze(state)) {
       for (const g of LUXURIES) net[g] -= r.consumes[g] ?? 0;
     } else for (const [k, v] of Object.entries(r.consumes) as [Resource, number][]) net[k] -= v * m;
   }
+  net.coins -= councilWage(state);
   for (const { nb, send, get } of activeRoutes(state, a)) {
     net[nb.wants] -= send;
     net[nb.sells] += get;
