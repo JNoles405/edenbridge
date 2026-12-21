@@ -2,8 +2,9 @@ import {
   BUILDINGS, CONTENTMENT_BASE, CONTENTMENT_START, CONTENTMENT_TAU_MS, CONTENT_FED, CONTENT_HARMONY_CAP, CONTENT_HARMONY_PER,
   CONTENT_HUNGER, CONTENT_IDLE, CONTENT_PER_STRIKE, FESTIVAL_BONUS, FESTIVAL_BREAD_PER_RESIDENT, FESTIVAL_COINS,
   FESTIVAL_COINS_PER_RESIDENT, IDLE_GRACE, MOOD_BEST, MOOD_STEADY, MOOD_WORST, STRIKE_AFTER_MS, STRIKE_BELOW,
-  STRIKE_ENDS_AT, STRIKE_PAY_PER_WORKER, levelScale, type ResourceBag,
+  STRIKE_ENDS_AT, STRIKE_PAY_PER_WORKER, CONTENT_COLD, CONTENT_HEAT, CONTENT_SPRING, HEAT_SHADE, levelScale, type ResourceBag,
 } from "./config";
+import { seasonAt, seasonOutput } from "./seasons";
 // Types only: sim imports this module, so a runtime import back would be circular.
 import type { Analysis, Building, GameState } from "./sim";
 
@@ -21,20 +22,23 @@ export function workMult(c: number) {
 
 /**
  * What a building actually turns out relative to its report: 0 on strike,
- * the mood multiplier for workplaces, 1 for homes and the Town Hall.
+ * the mood multiplier (times the season's, for farms and woodcutters) for
+ * workplaces, 1 for homes and the Town Hall. `t` picks the season.
  */
-export function outputMult(s: GameState, b: Building) {
+export function outputMult(s: GameState, b: Building, t = s.time) {
   if (b.strike) return 0;
-  return BUILDINGS[b.type].workers ? workMult(contentmentOf(s)) : 1;
+  if (!BUILDINGS[b.type].workers) return 1;
+  return workMult(contentmentOf(s)) * seasonOutput(b.type, seasonAt(s, t).index);
 }
 
 /**
  * The parts of the town's target mood, for the simulation and the HUD alike.
- * `fed` is the share of the bread need met (1 when nobody needs bread).
+ * `fed` is the share of the bread need met (1 when nobody needs bread);
+ * `warm` the share of the winter firewood need met (1 outside winter).
  */
-export function moodFactors(s: GameState, a: Analysis, fed: number, t: number): MoodFactor[] {
+export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, warm = 1): MoodFactor[] {
   const out: MoodFactor[] = [{ label: "Base", value: CONTENTMENT_BASE }];
-  let homes = 0, harmonySum = 0, breadNeeded = false;
+  let homes = 0, harmonySum = 0, unshaded = 0, breadNeeded = false;
   for (const b of s.buildings) {
     const r = a.reports.get(b.id);
     if (!r?.active) continue;
@@ -42,6 +46,7 @@ export function moodFactors(s: GameState, a: Analysis, fed: number, t: number): 
     if (b.type === "house") {
       homes += residents;
       harmonySum += r.harmony * residents;
+      unshaded += (1 - Math.min(1, r.harmony / HEAT_SHADE)) * residents;
       if ((r.consumes.bread ?? 0) > 0) breadNeeded = true;
     }
   }
@@ -51,6 +56,15 @@ export function moodFactors(s: GameState, a: Analysis, fed: number, t: number): 
   }
   if (homes > 0) {
     out.push({ label: "Harmony at home", value: Math.min(CONTENT_HARMONY_CAP, (harmonySum / homes) * CONTENT_HARMONY_PER) });
+  }
+  const season = seasonAt(s, t).season;
+  if (season === "spring") out.push({ label: "Spring air", value: CONTENT_SPRING });
+  if (season === "summer" && homes > 0 && unshaded > 0) {
+    out.push({ label: `Summer heat (${Math.round((1 - unshaded / homes) * 100)}% shaded)`, value: CONTENT_HEAT * unshaded / homes });
+  }
+  if (season === "winter" && homes > 0) {
+    const w = Math.max(0, Math.min(1, warm));
+    out.push(w >= 1 ? { label: "Warm hearths", value: 0 } : { label: `Cold (${Math.round(w * 100)}% warm)`, value: CONTENT_COLD * (1 - w) });
   }
   const idle = Math.max(0, a.idle - IDLE_GRACE);
   if (idle > 0 && a.residents > 0) out.push({ label: "No work", value: CONTENT_IDLE * idle / a.residents });
@@ -66,13 +80,14 @@ export const moodTarget = (f: MoodFactor[]) => Math.max(0, Math.min(100, f.reduc
  * Move the mood `dt` ms toward its target, then start or end strikes.
  * Called by step() after production; mutates `s`.
  */
-export function stepMood(s: GameState, a: Analysis, fed: number, t: number, dt: number) {
-  const target = moodTarget(moodFactors(s, a, fed, t));
+export function stepMood(s: GameState, a: Analysis, fed: number, t: number, dt: number, warm = 1) {
+  const target = moodTarget(moodFactors(s, a, fed, t, warm));
   const c0 = contentmentOf(s);
   // Exact exponential approach, so one long step equals many short ones while the target holds.
   const c = target + (c0 - target) * Math.exp(-dt / CONTENTMENT_TAU_MS);
   s.contentment = c;
   s.fed = fed;
+  s.warm = warm;
 
   if (c >= STRIKE_ENDS_AT) {
     for (const b of s.buildings) delete b.strike;

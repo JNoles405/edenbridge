@@ -41,9 +41,9 @@ Ideas in the spirit of Township and Frostpunk, building on worker assignment. No
 | **Forestry and depletion** | Banished, Anno | Felled trees stop yielding until they regrow; a Forester replants. Quarries exhaust nearby rock over time. Makes placement a long-term decision. |
 | **Skilled workers** | Frostpunk's engineers | A school turns residents into craftsmen; advanced buildings need them. A second population tier without a new resource. |
 | **Commutes** | Banished, Pharaoh | Workers live in the nearest cottage with a free bed; long walks cost output. Rewards building homes near work. |
-| **Seasons** | Frostpunk's cold, Banished | See the proposal below. |
+| **Seasons** | Frostpunk's cold, Banished | **First part built** (see the proposal below). |
 
-Recommended next: Seasons (proposal below), then Forestry. Orders could later unlock by reputation tier (bigger, rarer merchant contracts) or feed the Bridges trade routes.
+Recommended next: the rest of Seasons (fire, floods, sickness; proposal below), then Forestry. Orders could later unlock by reputation tier (bigger, rarer merchant contracts) or feed the Bridges trade routes.
 
 ## Proposal: seasons
 
@@ -60,7 +60,9 @@ Why it fits: the existing chains get a yearly rhythm (Frostpunk's pressure, but 
 
 New pieces it needs: a season clock in the engine; firewood; Well, Herbalist and Woodshed buildings; fire and sickness rules; snow, autumn leaves and blossom on the map. Suggested order: the season clock with farm and winter effects first (small, testable), then firewood and cold, then fire, then sickness.
 
-Questions for the owner: how long a season lasts in real time; whether fire may destroy a building outright or only damage it (destruction is dramatic but harsh in a game the player leaves running); whether winter should be harsh enough to cause strikes on its own.
+**Built (2026-12-20):** the season clock (2 hours a season, the owner's choice; every city starts in spring), farm and woodcutter multipliers, winter bread ×1.3 and firewood (4 wood an hour per level-1 cottage, taken before any sawmill) with a Cold factor of up to −30, summer heat of up to −10 (homes with 25+ harmony are shaded), spring air +5, and the seasonal look of the map. Not built: floods, fire and wells, sickness and the herbalist, the woodshed, the harvest fair.
+
+Still open for the owner: whether fire may destroy a building outright or only damage it (destruction is dramatic but harsh in a game the player leaves running); whether winter should be harsh enough to cause strikes on its own.
 
 ## More ideas to raise the fun
 

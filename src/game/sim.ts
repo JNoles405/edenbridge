@@ -3,6 +3,7 @@ import {
   CONTENTMENT_START, UNFED_HOUSE_FACTOR, levelScale, type BuildingType, type Resource,
 } from "./config";
 import { outputMult, stepMood } from "./mood";
+import { breadMult, firewoodNeed, nextSeasonChange, seasonAt } from "./seasons";
 import { ordersDue, refreshOrders, type OrderSlot } from "./orders";
 import { CENTER, generateTerrain, terrainAt, type TerrainMap } from "./terrain";
 
@@ -48,6 +49,10 @@ export interface GameState {
   festivalUntil?: number;
   /** Share of the bread need met in the last step (for the HUD). */
   fed?: number;
+  /** Start of the city's first spring. Missing in old saves: advance() sets it. */
+  seasonEpoch?: number;
+  /** Share of the winter firewood need met in the last step (for the HUD). */
+  warm?: number;
 }
 
 export const MAX_BUILDERS = 2;
@@ -61,7 +66,7 @@ export function newGame(seed: number, now: number): GameState {
       if (!buildings.some((b) => b.x === x && b.y === y)) buildings.push({ id: id++, type: "road", level: 1, x, y });
     }
   }
-  const s: GameState = { version: 1, seed, time: now, resources: { ...START_RESOURCES }, buildings, nextId: id, contentment: CONTENTMENT_START };
+  const s: GameState = { version: 1, seed, time: now, resources: { ...START_RESOURCES }, buildings, nextId: id, contentment: CONTENTMENT_START, seasonEpoch: now };
   refreshOrders(s, analyze(s), now);
   return s;
 }
@@ -262,7 +267,7 @@ function step(state: GameState, a: Analysis, res: Record<Resource, number>, t: n
     const r = a.reports.get(b.id)!;
     if (!r.active) continue;
     // Mood speeds or slows workplaces; strikers make nothing. Read at the start of the step.
-    const m = outputMult(state, b);
+    const m = outputMult(state, b, t);
     if (b.type === "house") houses.push(r);
     else if (Object.keys(r.consumes).length) converters.push([r, m]);
     else primaries.push([r, m]);
@@ -270,6 +275,11 @@ function step(state: GameState, a: Analysis, res: Record<Resource, number>, t: n
   const h = dtMs / HOUR;
   for (const [r, m] of primaries)
     for (const [k, v] of Object.entries(r.produces) as [Resource, number][]) capAdd(res, k, v * h * m, a.storage);
+  // Winter: cottages burn wood before any sawmill gets it (homes come first).
+  const season = seasonAt(state, t).index;
+  const woodNeed = firewoodNeed(state, a, season) * h;
+  const warm = woodNeed > 0 ? Math.min(1, res.wood / woodNeed) : 1;
+  res.wood = Math.max(0, res.wood - woodNeed * warm);
   for (const [r, m] of converters) {
     let f = m;
     for (const [k, v] of Object.entries(r.consumes) as [Resource, number][]) if (v > 0) f = Math.min(f, res[k] / (v * h));
@@ -277,13 +287,13 @@ function step(state: GameState, a: Analysis, res: Record<Resource, number>, t: n
     for (const [k, v] of Object.entries(r.consumes) as [Resource, number][]) res[k] = Math.max(0, res[k] - v * h * f);
     for (const [k, v] of Object.entries(r.produces) as [Resource, number][]) capAdd(res, k, v * h * f, a.storage);
   }
-  // Houses share the bread pool evenly.
-  const breadNeed = houses.reduce((s, r) => s + (r.consumes.bread ?? 0) * h, 0);
+  // Houses share the bread pool evenly (winter appetites are bigger).
+  const breadNeed = houses.reduce((s, r) => s + (r.consumes.bread ?? 0) * h, 0) * breadMult(season);
   const fed = breadNeed > 0 ? Math.min(1, res.bread / breadNeed) : 1;
   res.bread = Math.max(0, res.bread - breadNeed * fed);
   const factor = fed + (1 - fed) * UNFED_HOUSE_FACTOR;
   for (const r of houses) capAdd(res, "coins", (r.produces.coins ?? 0) * h * factor, a.storage);
-  stepMood(state, a, fed, t, dtMs);
+  stepMood(state, a, fed, t, dtMs, warm);
 }
 
 /** Longest real time we catch up on after an absence. */
@@ -296,10 +306,12 @@ export const MAX_OFFLINE_MS = 7 * 24 * HOUR;
 export function advance(state: GameState, now: number): GameState {
   if (now <= state.time) return state;
   const s: GameState = structuredClone(state);
+  s.seasonEpoch ??= s.time;
   let t = Math.max(s.time, now - MAX_OFFLINE_MS);
   while (t < now) {
     const a = analyze(s);
-    let nextEvent = now;
+    // Seasons change output and needs, so a season change ends a span too.
+    let nextEvent = Math.min(now, nextSeasonChange(s, t));
     for (const b of s.buildings) if (b.construction && b.construction.endsAt > t) nextEvent = Math.min(nextEvent, b.construction.endsAt);
     const span = nextEvent - t;
     const stepMs = Math.max(60_000, span / 500);
@@ -354,12 +366,15 @@ export function migrate(state: GameState): GameState {
 /** Net per-hour rates at full supply, for the HUD. */
 export function netRates(state: GameState, a: Analysis = analyze(state)) {
   const net = Object.fromEntries(RESOURCES.map((r) => [r, 0])) as Record<Resource, number>;
+  const season = seasonAt(state, state.time).index, bread = breadMult(season);
   for (const b of state.buildings) {
     const r = a.reports.get(b.id);
     if (!r) continue;
     const m = outputMult(state, b);
+    const cm = b.type === "house" ? bread : m;
     for (const [k, v] of Object.entries(r.produces) as [Resource, number][]) net[k] += v * m;
-    for (const [k, v] of Object.entries(r.consumes) as [Resource, number][]) net[k] -= v * m;
+    for (const [k, v] of Object.entries(r.consumes) as [Resource, number][]) net[k] -= v * cm;
   }
+  net.wood -= firewoodNeed(state, a, season);
   return net;
 }

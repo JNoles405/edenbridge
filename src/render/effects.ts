@@ -2,7 +2,8 @@
 
 import { MAP_SIZE, RESOURCE_META, outputMult, type Analysis, type GameState, type Resource } from "@/game";
 import { P, hash, line, type Ctx } from "./draw";
-import { drawSpriteAt } from "./sprites";
+import { drawSpriteAt, type SpriteLook } from "./sprites";
+import { scene } from "./seasonArt";
 import { VILLAGERS, drawCarry, drawCharacter } from "./people";
 
 // ---------------------------------------------------------------- trees, rocks
@@ -97,7 +98,12 @@ export function tree(ctx: Ctx, x: number, y: number, seed: number, t: number, po
   const kay = roll < grove
     ? `broad_${Math.min(7, Math.floor(seed * 8))}`
     : `tree_${roll < (1 + grove) / 2 ? "a" : "b"}${Math.min(3, Math.floor(seed * 4))}`;
-  if (!drawSpriteAt(ctx, kay, 0, 0)) {
+  const broad = kay.startsWith("broad_");
+  const look: SpriteLook | undefined =
+    scene.season === "autumn" ? (broad ? "autumn" : undefined)
+    : scene.season === "winter" ? (broad ? "bare" : "snowy")
+    : scene.season === "spring" && broad && (seed * 31) % 1 < 0.45 ? "blossom" : undefined;
+  if (!drawSpriteAt(ctx, kay, 0, 0, 1, look)) {
     // 16 shape variants; 8% of broadleaf trees (about 3% of all) turn autumn-coloured.
     const v = Math.min(15, Math.floor(seed * 16));
     const autumn = (seed * 997) % 1 < 0.08 && seed > 0.62;
@@ -135,7 +141,7 @@ export function stump(ctx: Ctx, x: number, y: number) {
 /** A low bush (KayKit) as forest undergrowth; nothing until its sprite loads. */
 export function bush(ctx: Ctx, x: number, y: number, seed: number) {
   const [cx, cy] = P(x, y);
-  drawSpriteAt(ctx, `bush_${Math.min(3, Math.floor(seed * 4))}`, cx, cy);
+  drawSpriteAt(ctx, `bush_${Math.min(3, Math.floor(seed * 4))}`, cx, cy, 1, scene.season === "autumn" ? "autumn" : scene.season === "winter" ? "snowy" : undefined);
 }
 
 function rockShape(ctx: Ctx, seed: number) {
@@ -173,7 +179,7 @@ export function rock(ctx: Ctx, x: number, y: number, seed: number) {
   const [cx, cy] = P(x + 0.5, y + 0.55);
   // KayKit rocks: five shapes at two sizes. Code-drawn fallback until loaded.
   const kay = `rock_${"abcde"[Math.min(4, Math.floor(seed * 5))]}${(seed * 997) % 1 < 0.45 ? 0 : 1}`;
-  if (drawSpriteAt(ctx, kay, cx, cy)) return;
+  if (drawSpriteAt(ctx, kay, cx, cy, 1, scene.season === "winter" ? "snowy" : undefined)) return;
   ctx.drawImage(spr.c, cx - spr.ax, cy - spr.ay, spr.w, spr.h);
 }
 

@@ -213,3 +213,33 @@ export const FESTIVAL_MS = 2 * 3_600_000;
 export const FESTIVAL_COINS = 100;
 export const FESTIVAL_COINS_PER_RESIDENT = 5;
 export const FESTIVAL_BREAD_PER_RESIDENT = 2;
+
+// ---------------------------------------------------------------------------
+// Seasons. A year is four seasons of SEASON_MS each, counted from the city's
+// seasonEpoch, so every city starts in spring. Season changes split the
+// simulation like construction does, so offline catch-up matches online play.
+// ---------------------------------------------------------------------------
+
+export const SEASONS = ["spring", "summer", "autumn", "winter"] as const;
+export type Season = (typeof SEASONS)[number];
+export const SEASON_MS = 2 * 60 * 60 * 1000;
+export const SEASON_META: Record<Season, { label: string; icon: string; blurb: string }> = {
+  spring: { label: "Spring", icon: "🌱", blurb: "Farms ×1.2. Fresh air lifts the mood." },
+  summer: { label: "Summer", icon: "☀️", blurb: "Farms ×1.4. Heat troubles homes without gardens or fountains nearby." },
+  autumn: { label: "Autumn", icon: "🍂", blurb: "Woodcutters ×1.2. Stock up bread and wood for winter." },
+  winter: { label: "Winter", icon: "❄️", blurb: "Farms lie fallow. Cottages burn wood and eat 30% more bread, or residents go cold." },
+};
+/** Output multiplier per season (spring, summer, autumn, winter) for the buildings seasons touch. */
+export const SEASON_OUTPUT: Partial<Record<BuildingType, readonly [number, number, number, number]>> = {
+  farm: [1.2, 1.4, 1, 0],
+  woodcutter: [1, 1, 1.2, 1],
+};
+export const WINTER_BREAD = 1.3;
+/** Wood a level-1 cottage burns per hour in winter; scaled by levelScale. */
+export const FIREWOOD_PER_HOUSE = 4;
+/** Mood when no home is warm; scales with the share left cold. Not enough on its own to cause strikes. */
+export const CONTENT_COLD = -30;
+/** Mood in summer when no home is shaded; harmony at home of HEAT_SHADE or more cancels it. */
+export const CONTENT_HEAT = -10;
+export const HEAT_SHADE = 25;
+export const CONTENT_SPRING = 5;

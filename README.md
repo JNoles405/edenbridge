@@ -22,6 +22,7 @@ Play the live build at https://edenbridge-xi.vercel.app (deployed from `main`).
 - Drag to pan, scroll to zoom. On a phone: one finger pans, two fingers pinch to zoom; the + / − buttons work everywhere.
 - Pick a building from the bar at the bottom, then click the map to place it. Roads: drag to paint.
 - Click a building to see its output and to upgrade, move or demolish it.
+- 🌱 **Seasons** (top bar): two hours each. Farms grow most in summer and stop in winter, woodcutters work faster in autumn, and in winter cottages eat more bread and burn wood, or the town goes cold. Summer heat troubles homes without gardens or fountains nearby.
 - 🙂 **Contentment** (top bar) shows the town's mood and what drives it. A miserable town works slower and its workplaces strike; feed it, give homes harmony, find work for idle hands, or hold a festival.
 - 📜 **Orders** (top bar) shows three requests for goods. Deliver them for coins and reputation; reputation raises what later orders pay. The badge counts orders you can fill now.
 - Workplaces need workers. New ones take idle residents when they finish building; use − and + (or Fill) in the building panel to move people between jobs. The 👥 counter shows how many residents are idle.

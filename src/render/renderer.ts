@@ -1,13 +1,15 @@
 // Frame orchestration. Layers, back to front:
-// sky -> ground (cached) -> animated water -> roads + highlights -> depth-sorted
-// objects -> particles -> cloud shadows -> night tint + lights -> fireflies ->
-// cloud bodies -> birds -> output popups -> vignette -> intro reveal.
+// sky -> ground (cached) -> animated water -> season wash (snow) -> roads +
+// highlights -> depth-sorted objects -> particles -> cloud shadows -> season
+// grade -> night tint + lights -> fireflies -> cloud bodies -> birds -> output
+// popups -> falling snow/leaves/petals -> vignette -> intro reveal.
 
-import { BUILDINGS, MAP_SIZE, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap } from "@/game";
+import { BUILDINGS, MAP_SIZE, seasonAt, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
 import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
 import { drawBuilding, drawLamp, drawRoad, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
 import { daylight, multiplyColor } from "./daylight";
+import { drawSeasonFall, drawSeasonGround, seasonGrade, setScene } from "./seasonArt";
 import { P, TH, TW, hash, poly, tileDiamond, type Ctx } from "./draw";
 import {
   completionBurst, drawBirds, drawCloudBodies, drawCloudShadows, drawFireflies, drawIntro, drawParticles, drawPopups,
@@ -112,6 +114,8 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   const glow = day.lights;
 
   trackChanges(f.state, t);
+  const season = seasonAt(f.state, f.now);
+  setScene(season.season, f.now - season.startsAt);
 
   // Sky.
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -131,6 +135,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   const g = groundCanvas(f.state.seed, f.terrain);
   ctx.drawImage(g.canvas, -ORIGIN_X, -PAD_TOP, g.canvas.width / g.scale, g.canvas.height / g.scale);
   drawWater(ctx, f.state.seed, f.terrain, t, visible);
+  drawSeasonGround(ctx);
 
   // Roads and ground highlights.
   for (const b of f.state.buildings) if (b.type === "road" && b.id !== f.movingId && visible(...P(b.x + 0.5, b.y + 0.5))) drawRoad(ctx, b);
@@ -288,7 +293,16 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   drawCloudShadows(ctx, f.state.seed, dt, day.sun);
   ctx.restore();
 
-  // Night: tint everything, then add warm light where it is emitted.
+  // Season light, then night: tint everything, then add warm light where it is emitted.
+  const grade = seasonGrade();
+  if (grade.strength > 0.01) {
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = "multiply";
+    ctx.fillStyle = grade.color;
+    ctx.fillRect(0, 0, width, height);
+    ctx.restore();
+  }
   if (day.strength > 0.01) {
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -319,6 +333,8 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   drawBirds(ctx, t, dt, view, day.sun);
   spawnPopups(f.state, f.analysis, t);
   drawPopups(ctx, dt, z);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawSeasonFall(ctx, w, h, dt, t);
 
   // Vignette.
   ctx.setTransform(1, 0, 0, 1, 0, 0);

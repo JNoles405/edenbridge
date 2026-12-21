@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BUILDINGS, MAP_SIZE, ORDER_LIFETIME_MS, ORDER_REFILL_MS, ORDER_SLOTS, START_RESOURCES, advance, declineOrder, fulfilOrder, grossOutput, analyze, assignWorkers, migrate, generateTerrain, netRates, newGame, place, upgrade,
-  CENTER, CONTENTMENT_START, festivalCost, holdFestival, moodFactors, moodTarget, settleStrike, workMult, type GameState,
+  CENTER, CONTENTMENT_START, SEASON_MS, seasonAt, festivalCost, holdFestival, moodFactors, moodTarget, settleStrike, workMult, type GameState,
 } from "./index";
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -326,8 +326,8 @@ describe("contentment and strikes", () => {
     expect(s.contentment).toBe(CONTENTMENT_START);
     const a = analyze(s);
     const target = moodTarget(moodFactors(s, a, 1, T0));
-    // Town Hall's 4 residents, none working: 2 idle beyond the grace, 2/4 of the town -> -10.
-    expect(target).toBeCloseTo(40);
+    // Town Hall's 4 residents, none working: 2 idle beyond the grace, 2/4 of the town -> -10; spring air +5.
+    expect(target).toBeCloseTo(45);
     const later = advance(s, T0 + HOUR);
     // 30-minute time constant: after an hour, 1 - e^-2 of the gap is closed.
     expect(later.contentment).toBeCloseTo(target + (CONTENTMENT_START - target) * Math.exp(-2), 6);
@@ -402,5 +402,103 @@ describe("contentment and strikes", () => {
     const next = advance(s, T0 + 60_000);
     expect(next.contentment).toBeGreaterThan(55);
     expect(next.contentment).toBeLessThan(CONTENTMENT_START);
+  });
+});
+
+describe("seasons", () => {
+  /** A cottage, a woodcutter and a farm, all staffed, with plenty of bread and wood. */
+  function town() {
+    let s = newGame(SEED, T0);
+    s = ok(place(s, "house", CENTER - 3, CENTER - 1, T0));
+    s = advance(s, T0 + 60_000);
+    s = ok(place(s, "woodcutter", CENTER + 4, CENTER, s.time));
+    s = ok(place(s, "farm", CENTER, CENTER + 4, s.time));
+    s = advance(s, s.time + 5 * 60_000);
+    return { ...s, resources: { ...s.resources, bread: 900, wood: 900 } };
+  }
+  const at = (s: GameState, t: number): GameState => ({ ...s, time: t });
+
+  it("every city starts in spring, and a year is four seasons of two hours", () => {
+    const s = newGame(SEED, T0);
+    expect(SEASON_MS).toBe(2 * HOUR);
+    expect(seasonAt(s, T0).season).toBe("spring");
+    expect(seasonAt(s, T0 + 2 * HOUR).season).toBe("summer");
+    expect(seasonAt(s, T0 + 5 * HOUR).season).toBe("autumn");
+    expect(seasonAt(s, T0 + 7 * HOUR)).toMatchObject({ season: "winter", year: 1, endsAt: T0 + 8 * HOUR });
+    expect(seasonAt(s, T0 + 8 * HOUR)).toMatchObject({ season: "spring", year: 2 });
+  });
+
+  it("farms follow the seasons and woodcutters gain in autumn", () => {
+    const s = town();
+    const grain = (t: number) => netRates(at(s, t)).grain;
+    const spring = grain(T0 + 10 * 60_000);
+    expect(spring).toBeGreaterThan(0);
+    expect(grain(T0 + 3 * HOUR) / spring).toBeCloseTo(1.4 / 1.2);
+    expect(grain(T0 + 5 * HOUR) / spring).toBeCloseTo(1 / 1.2);
+    expect(grain(T0 + 7 * HOUR)).toBe(0);
+    const wood = (t: number) => netRates(at(s, t)).wood;
+    expect(wood(T0 + 5 * HOUR) / wood(T0 + 10 * 60_000)).toBeCloseTo(1.2);
+  });
+
+  it("in winter cottages burn wood and eat more bread, or go cold", () => {
+    const s = town();
+    const spring = netRates(at(s, T0 + 10 * 60_000)), winter = netRates(at(s, T0 + 7 * HOUR));
+    expect(spring.bread - winter.bread).toBeCloseTo(6 * 0.3); // one level-1 cottage eats 6/h, 30% more in winter
+    expect(spring.wood - winter.wood).toBeCloseTo(4); // and burns 4 wood an hour
+    const a = analyze(s);
+    expect(moodFactors(s, a, 1, T0 + 7 * HOUR, 1)).toContainEqual({ label: "Warm hearths", value: 0 });
+    expect(moodFactors(s, a, 1, T0 + 7 * HOUR, 0)).toContainEqual({ label: "Cold (0% warm)", value: -30 });
+    expect(moodFactors(s, a, 1, T0 + HOUR, 0).some((f) => f.label.startsWith("Cold"))).toBe(false);
+    // Through a winter with no wood the town is cold but, fed, does not strike over it alone.
+    // (The woodcutter becomes a quarry: its crew stays busy, but no wood reaches the hearths.)
+    const cold = { ...at(s, T0 + 6 * HOUR), buildings: s.buildings.map((b) => (b.type === "woodcutter" ? { ...b, type: "quarry" as const } : b)), resources: { ...s.resources, wood: 0 } };
+    const w = advance(cold, T0 + 8 * HOUR - 1);
+    expect(w.warm).toBeLessThan(0.5);
+    expect(w.contentment!).toBeGreaterThan(25);
+    expect(w.buildings.some((b) => b.strike)).toBe(false);
+  });
+
+  it("hearths get wood before a sawmill does", () => {
+    const s = town();
+    // A finished, staffed sawmill on the road ring, hungry enough to eat all the woodcutter's wood.
+    const { x, y } = spotAboveRing(s, BUILDINGS.sawmill.size);
+    const mill = { id: s.nextId, type: "sawmill" as const, level: 3, x, y, workers: 99 };
+    // One woodcutter left on the job; the rest go to the mill.
+    const crews = s.buildings.map((b) => (b.type === "woodcutter" ? { ...b, workers: 1 } : b));
+    const winter = { ...at(s, T0 + 6 * HOUR), buildings: [...crews, mill], nextId: s.nextId + 1, resources: { ...s.resources, wood: 0 } };
+    expect(analyze(winter).reports.get(mill.id)!.active).toBe(true);
+    // The mill alone wants more wood than the woodcutter makes, so the order decides who goes short.
+    expect(netRates(winter).wood + 4).toBeLessThan(0);
+    const w = advance(winter, T0 + 6 * HOUR + 30 * 60_000);
+    expect(w.warm).toBe(1);
+    expect(w.resources.planks).toBeGreaterThan(winter.resources.planks);
+  });
+
+  it("summer heat troubles homes without shade, and a fountain cancels it", () => {
+    let s = town();
+    const heat = (st: GameState) => moodFactors(st, analyze(st), 1, T0 + 3 * HOUR).find((f) => f.label.startsWith("Summer heat"));
+    expect(heat(s)?.value).toBeCloseTo(-10 * 6 / 6); // the cottage's 6 residents, none shaded
+    // A finished fountain beside the cottage (fountains unlock later than this town has got).
+    s = { ...s, buildings: [...s.buildings, { id: s.nextId, type: "fountain", level: 1, x: CENTER - 4, y: CENTER + 1 }], nextId: s.nextId + 1 };
+    expect(heat(s)).toBeUndefined();
+  });
+
+  it("offline catch-up equals online play across season changes", () => {
+    const s = { ...town(), resources: { ...town().resources, wood: 20, bread: 40 } };
+    const start = T0 + 5 * HOUR; // autumn into winter
+    const s0 = at(s, start);
+    let online = s0;
+    for (let t = 1; t <= 150; t++) online = advance(online, start + t * 60_000);
+    const offline = advance(s0, start + 150 * 60_000);
+    expect(offline.contentment!).toBeCloseTo(online.contentment!, 6);
+    expect(offline.warm!).toBeCloseTo(online.warm!, 6);
+    for (const r of ["wood", "grain", "bread", "coins"] as const) expect(offline.resources[r]).toBeCloseTo(online.resources[r], 6);
+  });
+
+  it("old saves start their first spring when they next load", () => {
+    const s = newGame(SEED, T0);
+    delete s.seasonEpoch;
+    const next = advance(s, T0 + 60_000);
+    expect(next.seasonEpoch).toBe(T0);
   });
 });

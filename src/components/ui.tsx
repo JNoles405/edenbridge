@@ -2,6 +2,7 @@
 
 import {
   BUILDINGS, BUILD_ORDER, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildSeconds, canAfford,
+  FIREWOOD_PER_HOUSE, SEASONS, SEASON_META, breadMult, levelScale, seasonAt, seasonOutput,
   STRIKE_BELOW, contentmentOf, festivalCost, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
   upgradeBlocker, upgradeCost, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag,
@@ -81,6 +82,7 @@ export function TopBar({ state, analysis, rates, onMenu, ordersOpen, onOrders, m
             <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-emerald-500 px-1 text-[11px] font-bold text-white shadow">{ready}</span>
           )}
         </button>
+        <SeasonChip state={state} onClick={onMood} />
         <button onClick={onMood} aria-pressed={moodOpen} title="Contentment: what the town feels, and why"
           className={`relative rounded-xl px-2 py-1 text-sm tabular-nums transition ${moodOpen ? "ring-1 ring-amber-300/60" : ""} ${moodTone(mood)}`}>
           {moodFace(mood)} {Math.round(mood)}
@@ -141,11 +143,16 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
   const blocker = upgradeBlocker(state, building.id);
   const nextCost = building.level < def.maxLevel ? upgradeCost(building.type, building.level + 1) : null;
   // What it really turns out now: mood speeds or slows workplaces, a strike stops them.
-  const m = outputMult(state, building);
+  const m = outputMult(state, building, now);
+  const season = seasonAt(state, now);
+  const wm = workMult(contentmentOf(state)), sk = seasonOutput(building.type, season.index);
+  const home = building.type === "house" && rep.active;
   const flows = [
     ...Object.entries(rep.produces).map(([r, v]) => ({ r: r as Resource, v: v * m })),
-    ...Object.entries(rep.consumes).map(([r, v]) => ({ r: r as Resource, v: -v * m })),
+    ...Object.entries(rep.consumes).map(([r, v]) => ({ r: r as Resource, v: -v * (home ? breadMult(season.index) : m) })),
   ];
+  // Winter: a cottage burns firewood.
+  if (home && season.season === "winter") flows.push({ r: "wood", v: -FIREWOOD_PER_HOUSE * levelScale(building.level) });
   const pay = building.strike ? strikePay(analysis, building) : 0;
   return (
     <aside className={`${PANEL} ml-auto`}>
@@ -196,9 +203,15 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
               <span className={`tabular-nums ${v >= 0 ? "text-emerald-300" : "text-rose-300"}`}>{v >= 0 ? "+" : ""}{fmt(v)}/h</span>
             </div>
           ))}
-          {def.workers && !building.strike && m !== 1 && rep.active && (
+          {def.workers && !building.strike && wm !== 1 && rep.active && (
             <div className="flex justify-between text-stone-400">
-              <span>Town mood</span><span className={`tabular-nums ${m > 1 ? "text-emerald-300" : "text-rose-300"}`}>×{m.toFixed(2)} work</span>
+              <span>Town mood</span><span className={`tabular-nums ${wm > 1 ? "text-emerald-300" : "text-rose-300"}`}>×{wm.toFixed(2)} work</span>
+            </div>
+          )}
+          {def.workers && !building.strike && sk !== 1 && rep.active && (
+            <div className="flex justify-between text-stone-400">
+              <span>{SEASON_META[season.season].icon} {SEASON_META[season.season].label}</span>
+              <span className={`tabular-nums ${sk > 1 ? "text-emerald-300" : "text-rose-300"}`}>{sk === 0 ? "fields lie fallow" : `×${sk.toFixed(1)}`}</span>
             </div>
           )}
           {def.likes && (
@@ -363,6 +376,19 @@ export function OrdersBoard({ state, now, onDeliver, onDecline, onClose }: {
   );
 }
 
+/** Season, with the time left; opens the contentment panel, which explains it. */
+function SeasonChip({ state, onClick }: { state: GameState; onClick: () => void }) {
+  const season = seasonAt(state, state.time), meta = SEASON_META[season.season];
+  const left = (season.endsAt - state.time) / 1000;
+  return (
+    <button onClick={onClick} title={`${meta.label}, year ${season.year}: ${meta.blurb} ${fmtTime(left)} left.`}
+      className="rounded-xl bg-white/5 px-2 py-1 text-sm text-stone-200 transition hover:bg-white/10">
+      {meta.icon}<span className="hidden sm:inline"> {meta.label}</span>
+      <span className="ml-1 hidden text-[11px] tabular-nums text-stone-400 md:inline">{fmtTime(left)}</span>
+    </button>
+  );
+}
+
 export const moodFace = (c: number) => (c >= 60 ? "😄" : c >= 40 ? "🙂" : c >= STRIKE_BELOW ? "😟" : "😠");
 const moodTone = (c: number) =>
   c >= 60 ? "bg-emerald-500/20 text-emerald-100" : c >= 40 ? "bg-white/5 text-stone-200" : c >= STRIKE_BELOW ? "bg-amber-400/20 text-amber-100" : "bg-rose-500/25 text-rose-100";
@@ -371,7 +397,8 @@ export function MoodPanel({ state, analysis, now, onFestival, onSelect, onClose 
   state: GameState; analysis: Analysis; now: number; onFestival: () => void; onSelect: (id: number) => void; onClose: () => void;
 }) {
   const mood = contentmentOf(state);
-  const factors = moodFactors(state, analysis, state.fed ?? 1, now);
+  const factors = moodFactors(state, analysis, state.fed ?? 1, now, state.warm ?? 1);
+  const season = seasonAt(state, now), next = SEASONS[(season.index + 1) % 4];
   const target = moodTarget(factors);
   const speed = workMult(mood);
   const strikers = state.buildings.filter((b) => b.strike);
@@ -388,6 +415,13 @@ export function MoodPanel({ state, analysis, now, onFestival, onSelect, onClose 
           </p>
         </div>
         <button onClick={onClose} className="rounded-lg px-2 text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
+      </div>
+      <div className="mt-3 rounded-xl bg-white/5 p-3 text-sm">
+        <div className="flex justify-between">
+          <span className="font-semibold text-stone-100">{SEASON_META[season.season].icon} {SEASON_META[season.season].label}, year {season.year}</span>
+          <span className="text-xs text-stone-400">{SEASON_META[next].icon} {SEASON_META[next].label} in {fmtTime((season.endsAt - now) / 1000)}</span>
+        </div>
+        <p className="mt-1 text-xs text-stone-400">{SEASON_META[season.season].blurb}</p>
       </div>
       <div className="relative mt-3 h-2.5 rounded-full bg-gradient-to-r from-rose-500/70 via-stone-400/40 to-emerald-400/70">
         <div className="absolute top-1/2 h-4 w-1 -translate-y-1/2 rounded bg-white shadow" style={{ left: `calc(${mood}% - 2px)` }} title="Now" />
@@ -432,7 +466,7 @@ export function MoodPanel({ state, analysis, now, onFestival, onSelect, onClose 
           {festival ? "Festival under way" : "Hold a festival"}
         </button>
       </div>
-      <p className="mt-3 text-xs text-stone-500">Keep cottages fed, give homes gardens and fountains, and find work for idle hands.</p>
+      <p className="mt-3 text-xs text-stone-500">Keep cottages fed, give homes gardens and fountains, find work for idle hands, and keep wood in store for winter.</p>
     </aside>
   );
 }
