@@ -41,10 +41,50 @@ export const councillorIcon = (c: Councillor) => (c === "hale" ? "🧑‍🌾" :
 export const eligible = (s: GameState): Councillor[] => ["hale", ...(Object.keys(FOLK) as FolkId[]).filter((id) => folkOf(s, id).step >= 1)];
 
 const seated = (s: GameState, seat: Seat) => s.council?.[seat];
+
+/**
+ * Councillors grow with service: every hour in a seat counts, and each rank
+ * adds a point to their skill in every seat. Hours are kept per councillor,
+ * so a veteran who changes seats stays a veteran.
+ */
+export const RANKS = [
+  { name: "", hours: 0 },
+  { name: "Seasoned", hours: 4 },
+  { name: "Veteran", hours: 12 },
+  { name: "Legendary", hours: 30 },
+] as const;
+export const servedHours = (s: GameState, c: Councillor) => s.councilXp?.[c] ?? 0;
+export function rankOf(s: GameState, c: Councillor): number {
+  const h = servedHours(s, c);
+  let r = 0;
+  RANKS.forEach((x, i) => { if (h >= x.hours) r = i; });
+  return r;
+}
+/** Hours of service to the next rank, or null at the top. */
+export const hoursToNextRank = (s: GameState, c: Councillor) => {
+  const r = rankOf(s, c);
+  return r + 1 < RANKS.length ? RANKS[r + 1].hours - servedHours(s, c) : null;
+};
+/** A councillor's skill in a seat, with their rank. */
+export const skillOf = (s: GameState, c: Councillor, seat: Seat) => SKILLS[c][seat] + rankOf(s, c);
 const skill = (s: GameState, seat: Seat) => {
   const c = seated(s, seat);
-  return c ? SKILLS[c][seat] : 0;
+  return c ? skillOf(s, c, seat) : 0;
 };
+
+/** Count the hours each seated councillor served between two times. Mutates `s`; called at the end of advance(). */
+export function resolveCouncilXp(s: GameState, from: number, to: number) {
+  if (!s.council || to <= from) return;
+  const hours = (to - from) / 3_600_000;
+  for (const seat of SEAT_IDS) {
+    const c = s.council[seat];
+    if (!c) continue;
+    const before = rankOf(s, c);
+    s.councilXp = { ...(s.councilXp ?? {}), [c]: servedHours(s, c) + hours };
+    const after = rankOf(s, c);
+    if (after > before) chronicle(s, to, `${councillorName(c)} has served the council long enough to be called ${RANKS[after].name.toLowerCase()}: +1 skill in every seat.`);
+  }
+}
 export const councilWorkMult = (s: GameState) => 1 + skill(s, "steward") / 100;
 export const councilTaxMult = (s: GameState) => 1 + skill(s, "treasurer") / 100;
 export const councilDefence = (s: GameState) => marshalDefence(skill(s, "marshal"), thOf(s));

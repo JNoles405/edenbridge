@@ -7,7 +7,7 @@ import {
   weeklyChallenges, weeklyReward, weekEndsAt, type Metric, LAWS, LAW_IDS, lawBlocker, lawsOf, nextLawAt, type LawId,
   campsAt, attackForce, CAMP_RAID, gazetteYears, gazetteFor, buildingTally, SEASON_META, SEASONS, type Sample,
   isAlly, rivalOf, rivalScore, allyCost, peaceCost, allyDefence, ALLY_AT, ALLY_DEFENCE, CONTEST_MS,
-  SEATS, SEAT_IDS, SKILLS, COUNCIL_TOWNHALL, COUNCIL_WAGE, eligible, councillorName, councillorIcon, councilWage, type Seat, type Councillor,
+  SEATS, SEAT_IDS, COUNCIL_TOWNHALL, RANKS, rankOf, skillOf, servedHours, hoursToNextRank, COUNCIL_WAGE, eligible, councillorName, councillorIcon, councilWage, type Seat, type Councillor,
   wallDefence, isNight, nightLots, dealsTonight, catchChance, nightEdge, smuggleBlocker, SMUGGLER_TOWNHALL, CAUGHT_REPUTATION, factionFavour, frontRunner, FACTIONS, FACTION_IDS, backBlocker, backingCost, BACKING_FAVOUR, seasonAt, type Faction,
   isMidwinter, midwinterGift, feastOrder, midwinterDaysLeft, FEAST_REPUTATION,
 } from "@/game";
@@ -905,15 +905,24 @@ export function CouncilPanel({ state, analysis, now, onClose, onAppoint, onBack 
             <div key={seat} className="rounded-xl bg-white/5 p-3 text-sm">
               <div className="flex items-center justify-between">
                 <span className="font-semibold text-stone-100">{SEATS[seat].icon} {SEATS[seat].name}</span>
-                {sitting && <span className="text-xs text-emerald-300">{SEATS[seat].text(SKILLS[sitting][seat], th)}</span>}
+                {sitting && <span className="text-xs text-emerald-300">{SEATS[seat].text(skillOf(state, sitting, seat), th)}</span>}
               </div>
+              {sitting && (() => {
+                const r = rankOf(state, sitting), left = hoursToNextRank(state, sitting);
+                return (
+                  <div className="mt-1 text-[11px] text-stone-400">
+                    {r ? <span className="text-amber-200">{"★".repeat(r)} {RANKS[r].name}</span> : "New to the council"}
+                    {" · "}{Math.floor(servedHours(state, sitting))} h served{left !== null ? ` · ${RANKS[r + 1].name} in ${Math.ceil(left)} h` : ""}
+                  </div>
+                );
+              })()}
               <select disabled={th < COUNCIL_TOWNHALL} value={sitting ?? ""} aria-label={`${SEATS[seat].name} seat`}
                 onChange={(e) => onAppoint(seat, (e.target.value || null) as Councillor | null)}
                 className="mt-2 w-full rounded-lg bg-white/10 px-2 py-1.5 text-sm text-stone-100 disabled:opacity-50">
                 <option value="">— empty —</option>
                 {who.map((c) => (
                   <option key={c} value={c}>
-                    {councillorIcon(c)} {councillorName(c)} · {SEATS[seat].text(SKILLS[c][seat], th)}{Object.entries(state.council ?? {}).some(([x, v]) => v === c && x !== seat) ? " (moves seats)" : ""}
+                    {councillorIcon(c)} {councillorName(c)}{rankOf(state, c) ? ` ${"★".repeat(rankOf(state, c))}` : ""} · {SEATS[seat].text(skillOf(state, c, seat), th)}{Object.entries(state.council ?? {}).some(([x, v]) => v === c && x !== seat) ? " (moves seats)" : ""}
                   </option>
                 ))}
               </select>
@@ -921,7 +930,7 @@ export function CouncilPanel({ state, analysis, now, onClose, onAppoint, onBack 
           );
         })}
       </div>
-      <p className="mt-3 text-[11px] text-stone-400">Help the townsfolk and they will take a seat too: each is better at some work than others.</p>
+      <p className="mt-3 text-[11px] text-stone-400">Help the townsfolk and they will take a seat too: each is better at some work than others. Councillors grow with service: Seasoned after {RANKS[1].hours} hours in a seat, Veteran after {RANKS[2].hours}, Legendary after {RANKS[3].hours}, each +1 skill in every seat.</p>
       <FactionsView state={state} analysis={analysis} now={now} th={th} onBack={onBack} />
     </aside>
   );

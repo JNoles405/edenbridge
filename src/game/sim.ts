@@ -21,6 +21,7 @@ import { TECHS } from "./research";
 import { resolveHonours } from "./achievements";
 import { TRADES, resolveSchool, type School } from "./school";
 import { resolveFamilies } from "./families";
+import { resolveCouncilXp } from "./council";
 import { mayorTaxMult, resolveElection, type Faction } from "./factions";
 import type { Daily } from "./daily";
 import { wonderTaxMult } from "./wonders";
@@ -177,6 +178,8 @@ export interface GameState {
   warClaimed?: number;
   /** Marsh plots the town has drained (see marsh.ts). */
   drained?: number[];
+  /** Hours each councillor has served (see council.ts RANKS). */
+  councilXp?: Partial<Record<import("./council").Councillor, number>>;
   /** This year's Midwinter festival: gifts opened and feasts sent (see midwinter.ts). */
   midwinter?: import("./midwinter").Midwinter;
   /** Caravans on the road to distant markets, and the last one home (see caravans.ts). */
@@ -632,6 +635,7 @@ export function advance(state: GameState, now: number): GameState {
   resolveDiplomacy(s, now);
   recordHistory(s, now);
   resolveFamilies(s, state.time, now);
+  resolveCouncilXp(s, state.time, now);
   resolveElection(s, state.time, now);
   return s;
 }

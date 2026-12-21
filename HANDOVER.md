@@ -432,6 +432,8 @@ Game.tsx's `apply` takes a Result, not a function.
 - **Marsh (`game/marsh.ts`)**: about 18% of plots outside the first land are marsh, seeded per plot (`roll(seed, plot, 97)`), like the explore sites. A marsh plot can be bought, but `checkPlacement` refuses any footprint tile on it until it is drained (`drainMarsh`: 400 coins + 200 per marsh already drained, 120 stone, 80 planks, at once; `state.drained`). Farms, hop gardens and sheep on drained marsh get `MARSH_MULT` 1.25 inside `outputMult`, stacking with a fertile-meadow site. **A marsh plot that already has a building on it counts as drained.** Old saves bought land before marsh existed, and their buildings must keep working. In land mode, tapping an owned wet plot drains it, and the renderer draws a "💧 Drain" price tag on it. Wet plots are drawn as an olive tint with puddles and reeds, above the fog shade, so a player can see marsh before buying it.
 - Most of the "special ground" idea already existed as the explore sites (rich seam, fertile meadow, old grove, hot spring, ruin). Marsh is the only new kind.
 
+- **Councillor ranks (`council.ts` RANKS)** are the "named heroes" idea. The named characters with their own skills already existed (the council, filled from the townsfolk); what was missing was growth. `state.councilXp` keeps the hours served per councillor, not per seat, so changing seats keeps the experience. It is added in `resolveCouncilXp(s, state.time, now)` at the end of `advance()`, next to `resolveFamilies`. Ranks: Seasoned at 4 hours, Veteran at 12, Legendary at 30. Each rank adds +1 to the councillor's skill in every seat (`skillOf`), which feeds `councilWorkMult`, `councilTaxMult` and `councilDefence`. Rank-ups get a Chronicle line.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -645,6 +647,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 - **Midwinter festival (18 Dec – 2 Jan, real dates).** A card with a daily gift calendar and a daily feast order. Lanterns on homes and the Town Hall, light snow, the Midwinter Tree in any season, a sleigh-bell sound, and the honour "Midwinter Feast" for 3 feasts.
 
 - **Marsh land.** Some plots are boggy: buy them, then pay to drain them before building. Farms on drained marsh grow 25% more. Marsh shows as reedy, muddy ground, and is drained by tapping it in Buy land mode.
+
+- **Councillors grow with service.** Hours in a council seat count towards Seasoned, Veteran and Legendary ranks, each +1 skill in every seat. The Council panel shows stars, hours served and hours to the next rank.
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -1101,6 +1105,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - `game/marsh.test.ts` (3): over 20 seeds, about 1 in 6 plots are marsh and none are in the first land; placement on wet marsh is refused with "Marsh"; draining costs the stated coins and more each time, works once, then placement is allowed; a farm on drained marsh gets 1.25 and a quarry 1; draining unowned land is refused; an old save's farm on marsh counts as drained. All 230 earlier tests still pass with marsh blocking placement, so no existing test placed on marsh.
 - Dev pane, owner's town (seed 7): marsh plots 0, 7, 17, 24, 46, 47; 46 and 47 are next to their land. With the camera on plot (6,5), the olive tint and reed tufts were visible; the puddles are faint. Not done in the browser: buying and draining (it would spend the owner's coins), and the land-mode drain tag.
+
+- `game/council.test.ts` (2): after 4.5 hours Hale is Seasoned, his steward and treasurer skill are +1, `councilWorkMult` follows, and there is a Chronicle line; Legendary after 31 hours with no next rank; no hours without a seat; hours are kept across a seat change (5 h + 1 h = 6 h). In the dev pane the Council panel shows the new line. The owner's seats are empty, so no ranks show on their town.
 
 ## 9. Outstanding
 
