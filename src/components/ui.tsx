@@ -118,6 +118,56 @@ export function TopBar({ state, analysis, rates, onMenu, ordersOpen, onOrders, m
 }
 
 
+/** Cards in the biggest build group: the bar is always this wide, whichever tab is open. */
+const BAR_CARDS = Math.max(...BUILD_GROUPS.map((g) => g.types.length));
+// w-32 cards (128 px) with gap-2 (8 px) between them.
+const BAR_WIDTH = BAR_CARDS * 128 + (BAR_CARDS - 1) * 8;
+
+/** What a building does, shown while picking a spot for it. */
+export function BuildInfo({ state, analysis, type, onClose }: {
+  state: GameState; analysis: Analysis; type: BuildingType; onClose: () => void;
+}) {
+  const def = BUILDINGS[type];
+  const cost = upgradeCost(type, 1);
+  const locked = analysis.townhallLevel < def.unlockAt;
+  const built = state.buildings.filter((b) => b.type === type).length;
+  const line = (bag: ResourceBag | undefined, sign: string) => Object.entries(bag ?? {}).map(([r, v]) => (
+    <span key={r} className="inline-flex items-center gap-1"><ResIcon r={r as Resource} />{sign}{fmt(v as number)}/h</span>
+  ));
+  const needs = [
+    locked && `Town Hall level ${def.unlockAt}`,
+    def.needsRoad && "a road beside it",
+    def.onWater && "a spot on the riverbank",
+    def.limit && `at most ${def.limit} (${built} built)`,
+  ].filter(Boolean) as string[];
+  return (
+    <aside className={`${PANEL} ml-auto`}>
+      <div className="flex items-start justify-between">
+        <div>
+          <h2 className="font-display text-2xl text-amber-100">{def.name}</h2>
+          <p className="text-xs text-stone-400">{def.size}×{def.size} tiles · builds in {fmtTime(def.buildSeconds)}{def.maxLevel > 1 ? ` · upgrades to level ${def.maxLevel}` : ""}</p>
+        </div>
+        <button onClick={onClose} aria-label="Hide" className="rounded-lg px-2 text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
+      </div>
+      <p className="mt-2 text-sm text-stone-200">{def.blurb}</p>
+      <div className="mt-3 space-y-1.5 text-sm">
+        <div className="flex items-center justify-between gap-2"><span className="text-stone-400">Costs</span><Cost cost={cost} have={state.resources} /></div>
+        {def.produces && <div className="flex justify-between gap-2"><span className="text-stone-400">Makes</span><span className="flex flex-wrap justify-end gap-2 text-emerald-300">{line(def.produces, "+")}</span></div>}
+        {def.consumes && <div className="flex justify-between gap-2"><span className="text-stone-400">Uses</span><span className="flex flex-wrap justify-end gap-2 text-rose-300">{line(def.consumes, "−")}</span></div>}
+        {def.residents && <div className="flex justify-between"><span className="text-stone-400">Homes</span><span>{def.residents} residents</span></div>}
+        {def.workers && <div className="flex justify-between"><span className="text-stone-400">Jobs</span><span>{def.workers} workers ({analysis.idle} idle in town)</span></div>}
+        {def.storage && type !== "townhall" && <div className="flex justify-between"><span className="text-stone-400">Storage</span><span>+{fmt(def.storage)} of everything</span></div>}
+        {def.harmony && <div className="flex justify-between"><span className="text-stone-400">Harmony</span><span>+{def.harmony} within {def.harmonyRadius} tile{def.harmonyRadius === 1 ? "" : "s"}</span></div>}
+        {def.likes && <div className="flex justify-between"><span className="text-stone-400">Works best</span><span>next to {def.likes}</span></div>}
+        {DISTRICT_TYPES.includes(type) && <div className="flex justify-between"><span className="text-stone-400">District</span><span>+5% per {def.name.toLowerCase()} nearby</span></div>}
+        {FIRE_RISK[type] && <div className="flex justify-between"><span className="text-stone-400">Fire</span><span className="text-amber-200">can burn in summer: keep a well near</span></div>}
+        {needs.length > 0 && <div className="flex justify-between gap-2"><span className="text-stone-400">Needs</span><span className={`text-right ${locked ? "text-rose-300" : ""}`}>{needs.join(", ")}</span></div>}
+      </div>
+      <p className="mt-3 text-xs text-stone-500">{locked ? "Locked until the Town Hall is upgraded." : type === "road" ? "Drag across the map to lay road." : "Tap the map to place it. Green means it fits."}</p>
+    </aside>
+  );
+}
+
 export function BuildMenu({ state, analysis, active, onPick }: {
   state: GameState; analysis: Analysis; active: BuildingType | null; onPick: (t: BuildingType | null) => void;
 }) {
@@ -136,7 +186,7 @@ export function BuildMenu({ state, analysis, active, onPick }: {
           </button>
         ))}
       </div>
-      <div className="no-scrollbar flex gap-2 overflow-x-auto">
+      <div className="no-scrollbar flex max-w-full gap-2 overflow-x-auto" style={{ width: BAR_WIDTH }}>
       {BUILD_ORDER.filter((t) => group.types.includes(t)).map((t) => {
         const def = BUILDINGS[t];
         const locked = analysis.townhallLevel < def.unlockAt;
@@ -146,7 +196,7 @@ export function BuildMenu({ state, analysis, active, onPick }: {
         return (
           <button key={t} disabled={locked} onClick={() => onPick(sel ? null : t)}
             title={def.blurb}
-            className={`group flex w-32 shrink-0 flex-col gap-1 rounded-xl border px-2.5 py-2 text-left transition
+            className={`group flex h-[5.375rem] w-32 shrink-0 flex-col gap-1 rounded-xl border px-2.5 py-2 text-left transition
               ${sel ? "border-amber-300 bg-amber-300/15" : "border-white/5 bg-white/5 hover:border-white/20 hover:bg-white/10"}
               ${locked ? "cursor-not-allowed opacity-40" : ""}`}>
             <div className="flex items-center justify-between">

@@ -7,7 +7,7 @@ import {
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
-import { AwayModal, BuildMenu, Inspector, MoodPanel, OrdersBoard, TopBar, fmt } from "./ui";
+import { AwayModal, BuildInfo, BuildMenu, Inspector, MoodPanel, OrdersBoard, TopBar, fmt } from "./ui";
 import { BridgesPanel, ChroniclePanel, GoalCard, ResearchPanel, VisitorCard } from "./research";
 
 const SAVE_KEY = "edenbridge.save.v1";
@@ -53,6 +53,8 @@ export default function Game() {
   };
   const [now, setNow] = useState(0); // set on mount: Date.now() during prerender is an error in Next 16
   const [menuOpen, setMenuOpen] = useState(false);
+  // The info card shown while placing a building; ✕ hides it until another building is picked.
+  const [infoHidden, setInfoHidden] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const camera = useRef<Camera>({ ...centerOn(CENTER + 1.5, CENTER + 1.5), zoom: 1.1 });
@@ -389,7 +391,7 @@ export default function Game() {
                 onFestival={() => { if (apply(holdFestival(state, Date.now()))) flash("Festival! The town celebrates for two hours", true); }}
                 onSelect={(id) => { setSelectedId(id); if (narrow()) setLeft(null); }} />
             )}
-            {left === null && !(selected && narrow()) && (
+            {left === null && !((selected || (mode.kind === "build" && !infoHidden)) && narrow()) && (
               <div className="flex w-full flex-col gap-2 sm:w-72">
               <VisitorCard state={state} storage={analysis.storage} now={now}
                 onAccept={() => { const v = state.visitor; if (v && apply(acceptVisitor(state, Date.now()))) flash(`${VISITOR_META[v.kind].icon} ${v.kind === "wolves" ? "The hunters drive the wolves away." : v.kind === "inspector" ? "The inspector is impressed! A purse and +2 reputation." : v.kind === "bard" ? "The bard strikes up: an hour of festival!" : v.kind === "pilgrims" ? "The pilgrims bless the town: +2 reputation." : "A good bargain."}`, true); }}
@@ -420,6 +422,9 @@ export default function Game() {
                   const o = state.orders?.[i]?.order;
                   if (o && apply(fulfilOrder(state, i, Date.now()))) flash(`Delivered: +${fmt(o.coins)} coins, +${o.reputation} reputation`, true);
                 }} />
+            )}
+            {mode.kind === "build" && !infoHidden && (
+              <BuildInfo state={state} analysis={analysis} type={mode.type} onClose={() => setInfoHidden(true)} />
             )}
             {selected && mode.kind === "none" && (
               <Inspector state={state} analysis={analysis} building={selected} now={now}
@@ -458,7 +463,7 @@ export default function Game() {
               </div>
             </div>
             <BuildMenu state={state} analysis={analysis} active={mode.kind === "build" ? mode.type : null}
-              onPick={(t) => { setSelectedId(null); setMode(t ? { kind: "build", type: t } : { kind: "none" }); }} />
+              onPick={(t) => { setSelectedId(null); setInfoHidden(false); setMode(t ? { kind: "build", type: t } : { kind: "none" }); }} />
           </div>
         </div>
       )}
