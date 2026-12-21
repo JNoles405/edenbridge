@@ -16,6 +16,7 @@ import { councilDefence } from "./council";
 import { campRaidMult } from "./camps";
 import { allyDefence } from "./diplomacy";
 import { jobsAt, type Analysis, type GameState } from "./sim";
+import { wallDefence, wallTakeMult } from "./walls";
 
 export const RAID_FROM_LEVEL = 3;
 export const RAID_TICK_MS = 4 * 3_600_000;
@@ -72,7 +73,7 @@ export function towerDefence(s: GameState) {
 export const militiaSize = (a: Pick<Analysis, "residents">) => Math.floor(a.residents / MILITIA_PER);
 export const militiaCost = (a: Pick<Analysis, "residents">): ResourceBag => ({ bread: militiaSize(a) * MILITIA_BREAD });
 
-export const defenceOf = (s: GameState) => towerDefence(s) + (s.raid?.militia ?? 0);
+export const defenceOf = (s: GameState) => towerDefence(s) + (s.raid?.militia ?? 0) + wallDefence(s);
 
 /** The band that comes on this tick, if any. */
 export function raidFor(s: GameState, a: Analysis, t: number): Raid | null {
@@ -98,7 +99,7 @@ export function resolveRaids(s: GameState, a: Analysis, t: number): RaidResult |
       result = { at: t, strength: r.strength, defence, held: true, bounty };
       s.raidsHeld = (s.raidsHeld ?? 0) + 1;
     } else {
-      const share = Math.min(RAID_MAX_TAKE, 0.1 + 0.25 * (1 - defence / r.strength));
+      const share = Math.min(RAID_MAX_TAKE, 0.1 + 0.25 * (1 - defence / r.strength)) * wallTakeMult(s);
       const lost: ResourceBag = {};
       for (const res of RESOURCES as readonly Resource[]) {
         if (res === "coins") continue;

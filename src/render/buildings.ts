@@ -19,6 +19,40 @@ export interface Look {
   season?: string;
   /** A festival is on: bunting over the Town Hall square. */
   festival?: boolean;
+  /** Is there a wall on this tile? Walls join up with their neighbours. */
+  wallAt?: (x: number, y: number) => boolean;
+}
+
+const WALL_H = 17, WALL_STONE = "#9b958a", WALL_TOP = "#b9b3a6";
+
+/** A run of town wall: a pier on the tile and a stretch toward each wall beside it. */
+function drawWall(ctx: Ctx, x: number, y: number, wallAt: (x: number, y: number) => boolean) {
+  const a = 0.3, b = 0.7;
+  // Back stretches first (toward -x and -y), then the pier, then the front ones.
+  if (wallAt(x - 1, y)) box(ctx, x, y + a, x + a, y + b, WALL_H - 2, WALL_STONE, 0, WALL_TOP);
+  if (wallAt(x, y - 1)) box(ctx, x + a, y, x + b, y + a, WALL_H - 2, WALL_STONE, 0, WALL_TOP);
+  box(ctx, x + a - 0.04, y + a - 0.04, x + b + 0.04, y + b + 0.04, WALL_H, WALL_STONE, 0, WALL_TOP);
+  if (wallAt(x + 1, y)) box(ctx, x + b, y + a, x + 1, y + b, WALL_H - 2, WALL_STONE, 0, WALL_TOP);
+  if (wallAt(x, y + 1)) box(ctx, x + a, y + b, x + b, y + 1, WALL_H - 2, WALL_STONE, 0, WALL_TOP);
+  // Crenellations on the pier.
+  for (const [cx, cy] of [[a, a], [b - 0.12, b - 0.12]]) box(ctx, x + cx, y + cy, x + cx + 0.12, y + cy + 0.12, 4, WALL_TOP, WALL_H);
+}
+
+/** A gate on a road tile: two stone posts across the road, a lintel and timber doors standing open. */
+export function drawGate(ctx: Ctx, b: Building, wallAt: (x: number, y: number) => boolean) {
+  const { x, y } = b;
+  // The wall runs along x if there is wall to either side in x; the posts stand on that line.
+  const alongX = wallAt(x - 1, y) || wallAt(x + 1, y) || !(wallAt(x, y - 1) || wallAt(x, y + 1));
+  const H = WALL_H + 8;
+  if (alongX) {
+    box(ctx, x, y + 0.35, x + 0.2, y + 0.65, H, WALL_STONE, 0, WALL_TOP);
+    box(ctx, x + 0.2, y + 0.4, x + 0.8, y + 0.6, 5, "#6b4a2b", H - 6);
+    box(ctx, x + 0.8, y + 0.35, x + 1, y + 0.65, H, WALL_STONE, 0, WALL_TOP);
+  } else {
+    box(ctx, x + 0.35, y, x + 0.65, y + 0.2, H, WALL_STONE, 0, WALL_TOP);
+    box(ctx, x + 0.4, y + 0.2, x + 0.6, y + 0.8, 5, "#6b4a2b", H - 6);
+    box(ctx, x + 0.35, y + 0.8, x + 0.65, y + 1, H, WALL_STONE, 0, WALL_TOP);
+  }
 }
 
 /** Light sources a building contributes at night: [x, y, z, radius]. */
@@ -879,6 +913,9 @@ function drawBuildingBody(ctx: Ctx, b: Building, L: Look): Light[] {
       if (glow > 0) lights.push([x0 + 1, y0 + 1, 10, 50]);
       break;
     }
+    case "wall":
+      drawWall(ctx, x0, y0, L.wallAt ?? (() => false));
+      break;
     case "road":
       break;
   }

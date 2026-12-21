@@ -8,7 +8,7 @@ import { drawFireworks, lifeDraws } from "./life";
 import { weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
 import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
-import { drawBuilding, drawLamp, drawRoad, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
+import { drawBuilding, drawGate, drawLamp, drawRoad, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
 import { daylight, multiplyColor } from "./daylight";
 import { loadFx } from "./fx";
 import { drawWeather, fogAt, wetness } from "./weather";
@@ -172,6 +172,10 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   }
 
   // Roads and ground highlights.
+  // Walls join up with their neighbours, and gates turn to face the wall.
+  const walls = new Set<number>();
+  for (const b of f.state.buildings) if (b.type === "wall" && b.id !== f.movingId) walls.add(b.y * 1000 + b.x);
+  const wallAt = (x: number, y: number) => walls.has(y * 1000 + x);
   for (const b of f.state.buildings) if (b.type === "road" && b.id !== f.movingId && visible(...P(b.x + 0.5, b.y + 0.5))) drawRoad(ctx, b);
   // Puddles on the roads while it rains, drying in the hour after.
   const wet = f.weatherFx === false ? 0 : wetness(f.state, f.now);
@@ -294,7 +298,8 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   for (const b of f.state.buildings) {
     if (b.id === f.movingId) continue;
     if (b.type === "road") {
-      if (hasLamp(b.x, b.y) && visible(...P(b.x, b.y))) {
+      if (b.gate && visible(...P(b.x + 0.5, b.y + 0.5))) objs.push({ depth: b.x + b.y + 1, draw: () => drawGate(ctx, b, wallAt) });
+      if (!b.gate && hasLamp(b.x, b.y) && visible(...P(b.x, b.y))) {
         objs.push({ depth: b.x + b.y + 0.5, draw: () => drawLamp(ctx, b.x, b.y, glow) });
         if (glow > 0) lights.push([b.x + 0.2, b.y + 0.2, 20, 44]);
       }
@@ -328,7 +333,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
             ctx.globalAlpha = 1;
           }
         } else {
-          lights.push(...drawBuilding(ctx, b, { t, glow, sun: day.sun, active: !!rep?.active, season: season.season, festival: (f.state.festivalUntil ?? 0) > f.now }));
+          lights.push(...drawBuilding(ctx, b, { t, glow, sun: day.sun, active: !!rep?.active, season: season.season, festival: (f.state.festivalUntil ?? 0) > f.now, wallAt }));
           // A night shift keeps the lamps lit.
           if (b.nightShift && glow > 0 && rep?.active) lights.push([b.x + s / 2, b.y + s / 2, 18, 40 + s * 8]);
         }

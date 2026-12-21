@@ -47,6 +47,7 @@ export type BuildingType =
   | "levee"
   | "fishery"
   | "flowerbed"
+  | "wall"
   | "banner"
   | "statue"
   | "tradepost"
@@ -264,6 +265,11 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     size: 1, maxLevel: 10, unlockAt: 3, cost: { coins: 250, stone: 120, planks: 40 }, buildSeconds: 60,
     workers: 2, needsRoad: true,
   },
+  wall: {
+    type: "wall", name: "Wall", blurb: "Stone wall: drag to build a run of it. Bandits come in from the edge of the map; homes they cannot reach without crossing a wall or a gate are inside the ring. Homes inside add defence and lose half as much when a band breaks in. Put gates on roads where the wall crosses them.",
+    size: 1, maxLevel: 1, unlockAt: 3, cost: { coins: 10, stone: 12 }, buildSeconds: 0,
+    needsRoad: false,
+  },
   gardens: {
     type: "gardens", name: "Hanging Gardens", blurb: "A wonder: terraces of flowers and fountains. Each level adds +3 to the whole town's mood. One per town.",
     size: 3, maxLevel: 5, unlockAt: 4, cost: { coins: 2500, wood: 800, stone: 800, planks: 300 }, buildSeconds: 600,
@@ -288,7 +294,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
 
 export const BUILD_ORDER: BuildingType[] = [
   "road", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery", "flowerbed", "banner", "statue", "tradepost",
-  "townhouse", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "school", "watchtower", "gardens", "colossus", "observatory",
+  "townhouse", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "school", "watchtower", "wall", "gardens", "colossus", "observatory",
   "glassworks", "jeweller", "printer", "midwinter", "manor",
 ];
 
@@ -299,7 +305,7 @@ export const BUILD_GROUPS: { id: string; icon: string; name: string; types: Buil
   { id: "food", icon: "🌾", name: "Food", types: ["farm", "bakery", "fishery"] },
   { id: "crafts", icon: "🧶", name: "Crafts", types: ["sheepfarm", "weaver", "hopfarm", "brewery"] },
   { id: "iron", icon: "⚒️", name: "Iron & fine crafts", types: ["mine", "smithy", "glassworks", "jeweller", "printer"] },
-  { id: "safety", icon: "🛡️", name: "Safety, care & school", types: ["well", "herbalist", "levee", "watchtower", "school"] },
+  { id: "safety", icon: "🛡️", name: "Safety, care & school", types: ["well", "herbalist", "levee", "watchtower", "wall", "school"] },
   { id: "decor", icon: "🌷", name: "Decor", types: ["flowerbed", "garden", "banner", "fountain", "statue", "midwinter"] },
   { id: "wonders", icon: "🏛️", name: "Wonders", types: ["gardens", "colossus", "observatory"] },
 ];

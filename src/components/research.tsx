@@ -8,7 +8,7 @@ import {
   campsAt, attackForce, CAMP_RAID, gazetteYears, gazetteFor, buildingTally, SEASON_META, SEASONS, type Sample,
   isAlly, rivalOf, rivalScore, allyCost, peaceCost, allyDefence, ALLY_AT, ALLY_DEFENCE, CONTEST_MS,
   SEATS, SEAT_IDS, SKILLS, COUNCIL_TOWNHALL, COUNCIL_WAGE, eligible, councillorName, councillorIcon, councilWage, type Seat, type Councillor,
-  factionFavour, frontRunner, FACTIONS, FACTION_IDS, backBlocker, backingCost, BACKING_FAVOUR, seasonAt, type Faction,
+  wallDefence, factionFavour, frontRunner, FACTIONS, FACTION_IDS, backBlocker, backingCost, BACKING_FAVOUR, seasonAt, type Faction,
 } from "@/game";
 import { Cost, PANEL, ResIcon, fmt, fmtTime } from "./ui";
 
@@ -104,7 +104,7 @@ export function RaidCard({ state, analysis, now, onMilitia }: {
 }) {
   const r = state.raid;
   if (!r || r.at <= now) return null;
-  const towers = towerDefence(state), def = defenceOf(state), size = militiaSize(analysis), cost = militiaCost(analysis);
+  const towers = towerDefence(state), def = defenceOf(state), size = militiaSize(analysis), cost = militiaCost(analysis), walls = wallDefence(state);
   const safe = def >= r.strength;
   return (
     <aside className={`pointer-events-auto w-full rounded-xl border bg-slate-950/85 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72 ${safe ? "border-emerald-400/50" : "border-rose-400/60"}`}>
@@ -120,7 +120,7 @@ export function RaidCard({ state, analysis, now, onMilitia }: {
         <span className={safe ? "text-emerald-200" : "text-amber-200"}>{def} defence</span>
       </div>
       <p className="mt-1 text-[11px] text-stone-400">
-        Watchtowers {towers}{r.militia ? ` · militia ${r.militia}` : ""}. {safe ? "Enough to drive them off, for a bounty." : "Not enough: they will steal a share of your stored goods (never coins)."}
+        Watchtowers {towers}{walls ? ` · walls ${walls}` : ""}{r.militia ? ` · militia ${r.militia}` : ""}. {safe ? "Enough to drive them off, for a bounty." : "Not enough: they will steal a share of your stored goods (never coins)."}
       </p>
       {!r.militia && size > 0 && (
         <div className="mt-2 flex items-center justify-between gap-2 text-xs">

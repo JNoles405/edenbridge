@@ -61,6 +61,8 @@ export interface Building {
   workers?: number;
   /** Set while the crew is on strike: the building produces nothing. */
   strike?: { since: number };
+  /** Roads only: a gate in the town wall (walls.ts). */
+  gate?: boolean;
   /** Set while it burns: it produces nothing (see fire.ts). */
   fire?: Fire;
   /** Set while flood water stands in it: it produces nothing (see floods.ts). */

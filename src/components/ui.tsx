@@ -7,7 +7,7 @@ import {
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildSeconds, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoost, hasTech, TECHS,
   STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, festivalCost, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
-  titleOf, ISLANDS, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, upgradeBlocker, upgradeCost, BASIC_RESOURCES, classCounts, luxTax as luxTaxOf, luxuriesOf, isHome, householdOf, homeWants, memberRole, type Analysis, type Building, type BuildingType, type GameState, type Resource,
+  titleOf, ISLANDS, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, upgradeBlocker, upgradeCost, BASIC_RESOURCES, classCounts, luxTax as luxTaxOf, luxuriesOf, isHome, householdOf, homeWants, memberRole, wallReport, wallDefence, gateBlocker, GATE_COST, WALL_SHELTER, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
   SMOKE, SMOKE_RADIUS, smokeMult, WORLD_EVENTS, worldEventAt,
 } from "@/game";
@@ -170,7 +170,7 @@ export function BuildInfo({ state, analysis, type, onClose }: {
         {FIRE_RISK[type] && <div className="flex justify-between"><span className="text-stone-400">Fire</span><span className="text-amber-200">can burn in summer: keep a well near</span></div>}
         {needs.length > 0 && <div className="flex justify-between gap-2"><span className="text-stone-400">Needs</span><span className={`text-right ${locked ? "text-rose-300" : ""}`}>{needs.join(", ")}</span></div>}
       </div>
-      <p className="mt-3 text-xs text-stone-500">{locked ? "Locked until the Town Hall is upgraded." : type === "road" ? "Drag across the map to lay road." : "Tap the map to place it. Green (blue in colour-blind mode) means it fits."}</p>
+      <p className="mt-3 text-xs text-stone-500">{locked ? "Locked until the Town Hall is upgraded." : type === "road" ? "Drag across the map to lay road." : type === "wall" ? "Drag across the map to build a run of wall. Close the ring, and put gates on the roads that cross it." : "Tap the map to place it. Green (blue in colour-blind mode) means it fits."}</p>
     </aside>
   );
 }
@@ -221,8 +221,8 @@ export function BuildMenu({ state, analysis, active, onPick }: {
   );
 }
 
-export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy }: {
-  onCopy?: () => void;
+export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate }: {
+  onCopy?: () => void; onGate?: () => void;
   state: GameState; analysis: Analysis; building: Building; now: number; onTrade?: () => void; onShift?: (on: boolean) => void; onPace?: (p: Pace | null) => void;
   onSpec?: (spec: string) => void;
   onCourse?: (t: Trade) => void; onCancelCourse?: () => void;
@@ -399,6 +399,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
           })()}
         </div>
       )}
+      {(building.type === "wall" || (building.type === "road" && building.level >= 1)) && <WallView state={state} building={building} onGate={onGate} />}
       {isHome(building.type) && building.level >= 1 && <FamilyView state={state} analysis={analysis} building={building} now={now} />}
 
       {def.heals && rep.active && (
@@ -910,6 +911,34 @@ function FamilyView({ state, analysis, building, now }: { state: GameState; anal
       </ul>
       {fam.lodgers > 0 && <p className="mt-1 text-[11px] text-stone-400">…and {fam.lodgers} lodger{fam.lodgers === 1 ? "" : "s"}.</p>}
       <p className="mt-2 text-xs"><span className="text-stone-400">Wants next:</span> <span className={wants.startsWith("Nothing") ? "text-emerald-300" : "text-amber-200"}>{wants}</span></p>
+    </div>
+  );
+}
+
+/** Walls and gates (walls.ts): how much of the town the ring closes off, and the gate on a road tile. */
+function WallView({ state, building, onGate }: { state: GameState; building: Building; onGate?: () => void }) {
+  const w = wallReport(state);
+  const th = state.buildings.find((b) => b.type === "townhall")?.level ?? 1;
+  const isRoad = building.type === "road";
+  if (isRoad && th < WALLS_FROM && !building.gate) return null;
+  const why = isRoad ? gateBlocker(state, building.id) : null;
+  return (
+    <div className="mt-3 rounded-xl bg-white/5 p-3 text-sm">
+      <div className="flex items-baseline justify-between">
+        <span className="font-semibold text-stone-100">🧱 The town wall</span>
+        <span className="text-[11px] text-stone-400">{w.walls} wall{w.walls === 1 ? "" : "s"} · {w.gates} gate{w.gates === 1 ? "" : "s"}</span>
+      </div>
+      <p className="mt-1 text-xs text-stone-300">
+        {w.total === 0 ? "No one lives in the town yet."
+          : w.inside === 0 ? "The ring is open: bandits can reach every home. Close it all the way round, with gates on the roads that cross it."
+          : <>{w.inside} of {w.total} people live inside ({Math.round(w.share * 100)}%): <b className="text-emerald-300">+{wallDefence(state)} defence</b>, and they lose {Math.round(WALL_SHELTER * w.share * 100)}% less to a band that breaks in.{w.outside.length ? ` ${w.outside.length} home${w.outside.length === 1 ? " is" : "s are"} still outside.` : ""}</>}
+      </p>
+      {isRoad && onGate && (
+        <button disabled={!!why} title={why ?? undefined} onClick={onGate}
+          className="mt-2 flex w-full items-center justify-center gap-1 rounded-lg bg-stone-200/15 py-1.5 text-xs text-stone-100 hover:bg-stone-200/25 disabled:text-stone-500">
+          {building.gate ? "Take the gate down" : <>🚪 Hang a gate here: <Cost cost={GATE_COST} have={state.resources} /></>}
+        </button>
+      )}
     </div>
   );
 }
