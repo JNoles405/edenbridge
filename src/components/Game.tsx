@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, buySmuggled, gazetteYears, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
+  BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, buySmuggled, gazetteYears, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
@@ -447,9 +447,9 @@ export default function Game() {
 
   // Render loop reads the latest values through a ref.
   const landPrice = state && mode.kind === "land" ? Object.entries(landCost(state)).map(([r, v]) => `${RESOURCE_META[r as Resource].icon} ${fmt(v as number)}`).join("  ") : null;
-  const frame = useRef({ state, analysis, terrain, ghost, hover, selectedId, movingId: null as number | null, landMode: null as { price: string } | null, exploreMode: false, prefs, suggest: null as { x: number; y: number; size: number } | null });
+  const frame = useRef({ state, analysis, terrain, ghost, hover, selectedId, movingId: null as number | null, landMode: null as { price: string; drain: string } | null, exploreMode: false, prefs, suggest: null as { x: number; y: number; size: number } | null });
   useEffect(() => {
-    frame.current = { state, analysis, terrain, ghost, hover: photo ? null : hover, selectedId: photo ? null : selectedId, movingId: mode.kind === "move" ? mode.id : null, landMode: landPrice ? { price: landPrice } : null, exploreMode: mode.kind === "explore", prefs, suggest: shownSuggest };
+    frame.current = { state, analysis, terrain, ghost, hover: photo ? null : hover, selectedId: photo ? null : selectedId, movingId: mode.kind === "move" ? mode.id : null, landMode: landPrice ? { price: landPrice, drain: Object.entries(drainCost(state!)).map(([r, v]) => `${RESOURCE_META[r as Resource].icon} ${fmt(v as number)}`).join("  ") } : null, exploreMode: mode.kind === "explore", prefs, suggest: shownSuggest };
   });
 
   useEffect(() => {
@@ -638,8 +638,15 @@ export default function Game() {
     if (mode.kind === "land") {
       if (!inside) return;
       const p = plotOf(t.x, t.y);
-      if (landOf(state).includes(p)) return;
-      if (apply(buyLand(state, p, Date.now()))) { sound.play("fanfare"); flash("🗺️ New land! Build on it right away", true); }
+      if (landOf(state).includes(p)) {
+        // Owned marsh: tap to drain it.
+        if (!wetPlot(state, p)) return;
+        const why = drainBlocker(state, p);
+        if (why) { flash(why); return; }
+        if (apply(drainMarsh(state, p, Date.now()))) { sound.play("hammer"); flash(`💧 The marsh is drained: farms here yield ${Math.round((MARSH_MULT - 1) * 100)}% more`, true); }
+        return;
+      }
+      if (apply(buyLand(state, p, Date.now()))) { sound.play("fanfare"); flash(wetPlot(state, p) ? "🗺️ New land, but it is marsh: tap it again to drain it before building" : "🗺️ New land! Build on it right away", true); }
       return;
     }
     const id = inside ? analysis.occupancy[t.y * MAP_SIZE + t.x] : 0;
@@ -865,7 +872,7 @@ export default function Game() {
                   <span>
                     {mode.kind === "build"
                       ? mode.type === "road" ? "Drag to paint roads" : mode.type === "wall" ? "Drag to build a run of wall · gates go on roads (tap a road)" : `Placing ${BUILDINGS[mode.type].name} — tap to build`
-                      : mode.kind === "land" ? "Tap a glowing plot to buy it"
+                      : mode.kind === "land" ? "Tap a glowing plot to buy it, or your own marsh to drain it"
                       : mode.kind === "explore" ? (state.scouting ? `Scouts are out: back in ${fmtTime((state.scouting.back - now) / 1000)}` : `Tap a blue plot to scout it (${scoutCost(state).coins} coins, ${scoutCost(state).bread} bread)`)
                       : "Tap a new spot to move it"}
                     <span className="hidden text-stone-400 sm:inline"> · Esc or right-click to stop</span>

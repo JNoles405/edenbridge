@@ -1,3 +1,4 @@
+import { marshBlocker } from "./marsh";
 import { midwinterTreeAllowed } from "./midwinter";
 import { PATHS, PATH_TOWNHALL, pathCost, type TownPath } from "./paths";
 import { FINE_VALUE } from "./fine";
@@ -47,6 +48,8 @@ export function checkPlacement(state: GameState, type: BuildingType, x: number, 
   if (def.limit && state.buildings.filter((b) => b.type === type).length >= def.limit) return "Limit reached";
   if (type === "midwinter" && !midwinterTreeAllowed(seasonAt(state, state.time).season === "winter", state.time)) return "Only in winter (or during the Midwinter festival): the midwinter tree goes up when the snow comes";
   const own = new Set(landOf(state));
+  const wet = marshBlocker(state, footprint({ type, x, y }));
+  if (wet) return wet;
   for (const [tx, ty] of footprint({ type, x, y })) {
     if (tx < 0 || ty < 0 || tx >= MAP_SIZE || ty >= MAP_SIZE) return "Out of bounds";
     const t = terrainAt(terrain, tx, ty);

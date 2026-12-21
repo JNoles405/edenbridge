@@ -6,7 +6,7 @@
 
 import { isMidwinter } from "../game/midwinter";
 import { drawFireworks, lifeDraws } from "./life";
-import { weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap } from "@/game";
+import { wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
 import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
 import { cartAt, cartRoutes, drawCart } from "./carts";
@@ -39,7 +39,7 @@ export interface FrameInput {
   selectedId: number | null;
   movingId: number | null;
   /** Show which plots can be bought, with the price. */
-  landMode?: { price: string } | null;
+  landMode?: { price: string; drain: string } | null;
   /** Explore mode: plots that can be scouted glow blue. */
   exploreMode?: boolean;
   /** Display settings (default on). */
@@ -170,6 +170,35 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
         forSale ? "rgba(255,225,120,0.9)" : toScout ? "rgba(140,200,255,0.9)" : undefined, 1.5);
       if (f.state.scouting?.plot === p) poly(ctx, tileDiamond(px * PLOT, py * PLOT, PLOT), "rgba(140,200,255,0.12)", "rgba(140,200,255,0.9)", 2);
       if (forSale && f.landMode) tags.push(P(px * PLOT + PLOT / 2, py * PLOT + PLOT / 2));
+    }
+  }
+
+  // Marsh not yet drained: muddy ground with puddles and reeds (marsh.ts). Drawn under the fog, so unseen marsh stays hidden.
+  const drainTags: [number, number][] = [];
+  {
+    const own = new Set(landOf(f.state));
+    for (const p of wetPlots(f.state)) {
+      const { px, py } = plotXY(p);
+      if (!visible(...P(px * PLOT + PLOT / 2, py * PLOT + PLOT / 2))) continue;
+      poly(ctx, tileDiamond(px * PLOT, py * PLOT, PLOT, 0.15), "rgba(70,78,40,0.42)");
+      for (let k = 0; k < 7; k++) {
+        const fx = px * PLOT + 0.6 + hash(p, k) * (PLOT - 1.4), fy = py * PLOT + 0.6 + hash(k, p) * (PLOT - 1.4);
+        const [cx, cy] = P(fx, fy);
+        ctx.fillStyle = "rgba(90,120,130,0.55)";
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 9 + hash(p, k + 9) * 9, 4 + hash(p, k + 19) * 3, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = "rgba(70,90,40,0.9)";
+      ctx.lineWidth = 1.2;
+      for (let k = 0; k < 16; k++) {
+        const fx = px * PLOT + 0.4 + hash(p, k + 40) * (PLOT - 0.8), fy = py * PLOT + 0.4 + hash(k + 40, p) * (PLOT - 0.8);
+        const [cx, cy] = P(fx, fy), sway = Math.sin(t / 900 + k) * 1.2;
+        ctx.beginPath();
+        for (const dx of [-2, 0, 2]) { ctx.moveTo(cx + dx, cy); ctx.lineTo(cx + dx * 1.6 + sway, cy - 8 - hash(p, k + dx) * 5); }
+        ctx.stroke();
+      }
+      if (f.landMode && own.has(p)) drainTags.push(P(px * PLOT + PLOT / 2, py * PLOT + PLOT / 2));
     }
   }
 
@@ -496,18 +525,19 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     ctx.fillText(SITES[k.kind].icon, cx, cy + 1);
   }
   // Price tags on plots for sale, above everything on the ground.
-  for (const [cx, cy] of f.landMode ? tags : []) {
+  const tagged: [number, number, string, string][] = f.landMode ? [...tags.map(([x, y]) => [x, y, f.landMode!.price, "#fde68a"] as [number, number, string, string]), ...drainTags.map(([x, y]) => [x, y, `💧 Drain: ${f.landMode!.drain}`, "#a7f3d0"] as [number, number, string, string])] : [];
+  for (const [cx, cy, text, color] of tagged) {
     const k = 1 / Math.min(1, f.camera.zoom);
     ctx.font = `600 ${Math.round(12 * k)}px system-ui, sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    const w = ctx.measureText(f.landMode!.price).width + 14 * k;
+    const w = ctx.measureText(text).width + 14 * k;
     ctx.fillStyle = "rgba(15,20,32,0.85)";
     ctx.beginPath();
     ctx.roundRect(cx - w / 2, cy - 10 * k, w, 20 * k, 10 * k);
     ctx.fill();
-    ctx.fillStyle = "#fde68a";
-    ctx.fillText(f.landMode!.price, cx, cy + 0.5);
+    ctx.fillStyle = color;
+    ctx.fillText(text, cx, cy + 0.5);
   }
   // Cloud shadows fall only on the island, not on the sky around it.
   ctx.save();

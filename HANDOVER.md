@@ -429,6 +429,9 @@ Game.tsx's `apply` takes a Result, not a function.
 - **The Midwinter festival (`game/midwinter.ts`) follows the real calendar**, 18 December to 2 January UTC, whatever season the town is in. `midwinterYear(now)` is the year of the festival's December, or null outside it. `state.midwinter` stores that year, so a new festival starts the gift calendar over without any reset code. There is one gift a day (each 20% bigger than the last, +2 reputation every fourth) and one feast a day (bread and wood, plus fish or ale if the town makes them, scaled by Town Hall level, paid at 2.2× value, +2 reputation and half a festival). While it runs, the Midwinter Tree can be placed in any season (`midwinterTreeAllowed` in `checkPlacement`).
 - **Lanterns are drawn in `drawBuilding`, not `drawBuildingBody`.** The body has two paths, sprite and code-drawn fallback, and the sprite one returns early. An overlay hooked into only one path disappears whenever the other is used (in tests, or before sprites load). The renderer passes `midwinter` to buildings and to `drawSeasonFall`, which adds a light snow outside winter.
 
+- **Marsh (`game/marsh.ts`)**: about 18% of plots outside the first land are marsh, seeded per plot (`roll(seed, plot, 97)`), like the explore sites. A marsh plot can be bought, but `checkPlacement` refuses any footprint tile on it until it is drained (`drainMarsh`: 400 coins + 200 per marsh already drained, 120 stone, 80 planks, at once; `state.drained`). Farms, hop gardens and sheep on drained marsh get `MARSH_MULT` 1.25 inside `outputMult`, stacking with a fertile-meadow site. **A marsh plot that already has a building on it counts as drained.** Old saves bought land before marsh existed, and their buildings must keep working. In land mode, tapping an owned wet plot drains it, and the renderer draws a "💧 Drain" price tag on it. Wet plots are drawn as an olive tint with puddles and reeds, above the fog shade, so a player can see marsh before buying it.
+- Most of the "special ground" idea already existed as the explore sites (rich seam, fertile meadow, old grove, hot spring, ruin). Marsh is the only new kind.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -640,6 +643,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 
 - **Midwinter festival (18 Dec – 2 Jan, real dates).** A card with a daily gift calendar and a daily feast order. Lanterns on homes and the Town Hall, light snow, the Midwinter Tree in any season, a sleigh-bell sound, and the honour "Midwinter Feast" for 3 feasts.
+
+- **Marsh land.** Some plots are boggy: buy them, then pay to drain them before building. Farms on drained marsh grow 25% more. Marsh shows as reedy, muddy ground, and is drained by tapping it in Buy land mode.
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -1093,6 +1098,9 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - `game/midwinter.test.ts` (4): the calendar edges (17 Dec no, 18 Dec yes, 2 Jan yes, 3 Jan no; 13 days left on 21 Dec); one gift a day, growing, starting over the next year; feast refused without goods, otherwise +2 reputation, festival time, once a day; the tree refused in summer outside the festival and allowed during it. `render/midwinter.test.ts` (2): a home gets 5 or more lantern fills and extra light during the festival and none without; a quarry gets none.
 - In the dev pane on 21 Dec 2026, on the owner's town: the card showed "13 days left" with a gift and a feast. 282 canvas pixels within ±40 of the lantern colours. Light snow is visible. Opening the gift (writes blocked) gave the toast "A Midwinter gift!" and "Today's gift is open"; the save was restored (36 buildings, no `midwinter` saved). The sleigh bells were not heard.
 - **Edited an existing test:** `features.test.ts` "midwinter tree" used T0 = 1 January, which is now inside the festival. It now steps past the festival before checking winter-only placement.
+
+- `game/marsh.test.ts` (3): over 20 seeds, about 1 in 6 plots are marsh and none are in the first land; placement on wet marsh is refused with "Marsh"; draining costs the stated coins and more each time, works once, then placement is allowed; a farm on drained marsh gets 1.25 and a quarry 1; draining unowned land is refused; an old save's farm on marsh counts as drained. All 230 earlier tests still pass with marsh blocking placement, so no existing test placed on marsh.
+- Dev pane, owner's town (seed 7): marsh plots 0, 7, 17, 24, 46, 47; 46 and 47 are next to their land. With the camera on plot (6,5), the olive tint and reed tufts were visible; the puddles are faint. Not done in the browser: buying and draining (it would spend the owner's coins), and the land-mode drain tag.
 
 ## 9. Outstanding
 

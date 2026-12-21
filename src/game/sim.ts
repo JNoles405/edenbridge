@@ -175,6 +175,8 @@ export interface GameState {
   raidsHeld?: number;
   /** The last guild war week whose prize was claimed (see rivalry.ts). */
   warClaimed?: number;
+  /** Marsh plots the town has drained (see marsh.ts). */
+  drained?: number[];
   /** This year's Midwinter festival: gifts opened and feasts sent (see midwinter.ts). */
   midwinter?: import("./midwinter").Midwinter;
   /** Caravans on the road to distant markets, and the last one home (see caravans.ts). */

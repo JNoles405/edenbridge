@@ -42,6 +42,7 @@ export * from "./difficulty";
 export * from "./social";
 export * from "./rivalry";
 export * from "./midwinter";
+export * from "./marsh";
 export * from "./world";
 export * from "./pace";
 export * from "./dilemmas";
