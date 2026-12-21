@@ -1,6 +1,6 @@
 // Nature, ambient life and short-lived effects.
 
-import { MAP_SIZE, RESOURCE_META, outputMult, type Analysis, type GameState, type Resource } from "@/game";
+import { BUILDINGS, MAP_SIZE, RESOURCE_META, outputMult, type Analysis, type GameState, type Resource } from "@/game";
 import { P, hash, line, type Ctx } from "./draw";
 import { drawSpriteAt, type SpriteLook } from "./sprites";
 import { scene } from "./seasonArt";
@@ -415,12 +415,20 @@ export function drawPopups(ctx: Ctx, dt: number, zoom: number) {
 
 // ------------------------------------------------------------------ walkers
 
-export interface Walker { fx: number; fy: number; tx: number; ty: number; p: number; speed: number; color: string; who: string; carry: string | null }
+export interface Walker {
+  fx: number; fy: number; tx: number; ty: number; p: number; speed: number; color: string; who: string; carry: string | null;
+  /** Heading home for the night: the road tile by a home, and steps left before giving up. */
+  home?: { x: number; y: number; steps: number };
+  /** Out after dark with a lantern (the night watch). */
+  lantern?: boolean;
+}
+/** How many stay out on the roads after dark, with lanterns. */
+const NIGHT_WATCH = 2;
 const CARRY_FALLBACK: Record<string, string> = { carry_log: "#a7703f", carry_sack: "#e6c86e", carry_stone: "#9aa3ad" };
 export const walkers: Walker[] = [];
 const COLORS = ["#c0392b", "#2980b9", "#8e44ad", "#16a085", "#d35400", "#2c3e50", "#7f8c8d"];
 
-export function updateWalkers(state: GameState, a: Analysis, dt: number) {
+export function updateWalkers(state: GameState, a: Analysis, dt: number, night = false) {
   const roadIds = new Set(state.buildings.filter((b) => b.type === "road" && b.level > 0).map((b) => b.id));
   const roads = state.buildings.filter((b) => roadIds.has(b.id));
   if (!roads.length) {
@@ -431,19 +439,61 @@ export function updateWalkers(state: GameState, a: Analysis, dt: number) {
     x >= 0 && y >= 0 && x < MAP_SIZE && y < MAP_SIZE && roadIds.has(a.occupancy[y * MAP_SIZE + x]);
   // Idle residents wander the roads (workers are drawn at their jobs by
   // people.ts), plus a few errand-runners so a fully employed town isn't empty.
-  const target = a.residents ? Math.min(40, a.idle + 2 + Math.floor(a.residents / 12)) : 0;
+  const day = a.residents ? Math.min(40, a.idle + 2 + Math.floor(a.residents / 12)) : 0;
+  // At dusk most go home (they walk to a road by a home and step inside); a
+  // couple keep watch with lanterns. At dawn the town fills up again.
+  const target = night ? Math.min(day, NIGHT_WATCH) : day;
+  if (night) {
+    const homes = state.buildings.filter((b) => (b.type === "house" || b.type === "townhouse") && b.level > 0);
+    const doorRoads: [number, number][] = [];
+    for (const h of homes) {
+      const s = BUILDINGS[h.type].size;
+      for (let k = -1; k <= s; k++)
+        for (const [x, y] of [[h.x + k, h.y - 1], [h.x + k, h.y + s], [h.x - 1, h.y + k], [h.x + s, h.y + k]] as [number, number][])
+          if (isRoad(x, y)) doorRoads.push([x, y]);
+    }
+    walkers.forEach((w, i) => {
+      w.lantern = i < target;
+      if (i < target || w.home || !doorRoads.length) return;
+      let best = doorRoads[0], bd = Infinity;
+      for (const [x, y] of doorRoads) {
+        const d = Math.abs(x - w.tx) + Math.abs(y - w.ty);
+        if (d < bd) { bd = d; best = [x, y]; }
+      }
+      w.home = { x: best[0], y: best[1], steps: 30 };
+    });
+  } else {
+    for (const w of walkers) { w.lantern = false; delete w.home; }
+  }
   while (walkers.length < target) {
     const r = roads[Math.floor(Math.random() * roads.length)];
     const carry = Math.random() < 0.3 ? ["carry_log", "carry_sack", "carry_stone"][Math.floor(Math.random() * 3)] : null;
     const i = walkers.length;
     walkers.push({ fx: r.x, fy: r.y, tx: r.x, ty: r.y, p: 1, speed: 0.5 + Math.random() * 0.4, color: COLORS[i % COLORS.length], who: VILLAGERS[i % VILLAGERS.length], carry });
   }
-  walkers.length = Math.min(walkers.length, target);
+  // By day the surplus simply leaves; by night it walks home first.
+  if (!night) walkers.length = Math.min(walkers.length, target);
+  for (let i = walkers.length - 1; i >= 0; i--) {
+    const w = walkers[i];
+    if (w.home && w.p >= 1 && ((w.tx === w.home.x && w.ty === w.home.y) || w.home.steps <= 0)) walkers.splice(i, 1);
+  }
   for (const w of walkers) {
-    w.p += (dt / 1000) * w.speed;
+    w.p += (dt / 1000) * w.speed * (w.home ? 1.3 : 1);
     if (w.p < 1) continue;
     w.fx = w.tx;
     w.fy = w.ty;
+    if (w.home) {
+      w.home.steps--;
+      const h = w.home;
+      const steps = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => isRoad(w.fx + dx, w.fy + dy));
+      steps.sort((p, q) => Math.abs(w.fx + p[0] - h.x) + Math.abs(w.fy + p[1] - h.y) - (Math.abs(w.fx + q[0] - h.x) + Math.abs(w.fy + q[1] - h.y)) || Math.random() - 0.5);
+      if (steps.length && !(w.fx === h.x && w.fy === h.y)) {
+        w.tx = w.fx + steps[0][0];
+        w.ty = w.fy + steps[0][1];
+        w.p = 0;
+      }
+      continue;
+    }
     if (!isRoad(w.fx, w.fy)) {
       const r = roads[Math.floor(Math.random() * roads.length)];
       w.fx = w.tx = r.x;
@@ -463,6 +513,21 @@ export function walkerPos(w: Walker) {
   return { x: w.fx + (w.tx - w.fx) * w.p + 0.5, y: w.fy + (w.ty - w.fy) * w.p + 0.5 };
 }
 
+/** A small swinging lantern with a warm halo. */
+function lantern(ctx: Ctx, x: number, y: number, t: number) {
+  const sw = Math.sin(t / 260) * 1.2;
+  const g = ctx.createRadialGradient(x + sw, y + 3, 0, x + sw, y + 3, 14);
+  g.addColorStop(0, "rgba(255,214,120,0.55)");
+  g.addColorStop(1, "rgba(255,214,120,0)");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x + sw, y + 3, 14, 0, Math.PI * 2);
+  ctx.fill();
+  line(ctx, [x, y], [x + sw, y + 2], "#3a2a1a", 0.8);
+  ctx.fillStyle = "#ffd36e";
+  ctx.fillRect(x + sw - 1.6, y + 2, 3.2, 3.6);
+}
+
 export function drawWalker(ctx: Ctx, w: Walker, t: number) {
   const { x, y } = walkerPos(w);
   const [sx, sy] = P(x, y);
@@ -471,9 +536,11 @@ export function drawWalker(ctx: Ctx, w: Walker, t: number) {
   // that also turned everyone walking along y a quarter-turn, so they crab-walked.)
   const [fdx, fdy] = moving ? [w.tx - w.fx, w.ty - w.fy] : [1, 0];
   if (drawCharacter(ctx, w.who, moving ? "walk" : "idle", fdx, fdy, t + w.speed * 7000, sx, sy)) {
-    if (w.carry) drawCarry(ctx, w.carry, sx, sy);
+    if (w.carry && !w.lantern) drawCarry(ctx, w.carry, sx, sy);
+    if (w.lantern) lantern(ctx, sx + 4, sy - 9, t + w.speed * 5000);
     return;
   }
+  if (w.lantern) lantern(ctx, sx + 3, sy - 7, t);
   const bob = Math.abs(Math.sin(t / 120 + w.speed * 10)) * 1.5;
   ctx.fillStyle = "rgba(0,0,0,0.25)";
   ctx.beginPath();

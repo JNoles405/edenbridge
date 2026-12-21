@@ -217,6 +217,10 @@ Native `<select>` options get a dark background in globals.css (`color-scheme: d
 
 Besides the windmill sails, `drawSpriteBuilding` draws: `sawBlade` (bench + upright blade at the front edge; spins and throws sawdust while active), `mineCart` (a track along the front edge and a cart that eases out full and back empty, 8 s round trip, while active), `gulls` (over an active fishery), `bunting` (two flag strings at the Town Hall when `Look.festival`, set by the renderer from `festivalUntil`), `snowman` (every third home by id, in winter). They are placed from the footprint, not from baked pins.
 
+### Villagers at night (render/effects.ts)
+
+`updateWalkers(state, a, dt, night)`: at night the target drops to `NIGHT_WATCH` (2), who get `lantern` (drawn, plus a light the renderer adds). The rest get `home` — the nearest road tile beside a house or townhouse — and step greedily along roads toward it (30 steps at most), then vanish. By day surplus walkers are cut at once, as before. `window.edenPhase = 0.85` pins night for testing.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -341,6 +345,8 @@ Eight dilemmas with two choices each, shown as a card on the left.
 ### Town paths
 
 ### Sawmill blade, mine cart, fishery gulls, festival bunting, winter snowmen
+
+### Villagers walk home at dusk
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -544,6 +550,10 @@ Also: the daily-gift test assumed nothing else changes reputation over a simulat
 
 - Browser (user's save): the sawmill bench and blade draw at the front; two canvas grabs 120 ms apart over it differ in 800 bytes (spinning). On a copy set to winter with a festival on: bunting across the Town Hall square and snowmen by homes; the mine track and cart draw. Save restored afterwards.
 - Not seen: the cart moving and the gulls — the test mine and fishery were not on rock or water, so they were idle.
+
+### Villagers at night, verified
+
+Browser with `edenPhase` 0.85: after 10 s the roads were empty except a lantern-carrier. Not measured: how many walked home versus timed out.
 
 ## 9. Outstanding
 

@@ -201,8 +201,8 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   }
 
   // Depth-sorted object layer.
-  updateWalkers(f.state, f.analysis, dt);
   const night = day.sun < 0.05;
+  updateWalkers(f.state, f.analysis, dt, night);
   updateWorkers(f.state, f.analysis, f.terrain, t, dt, night);
   const lights: Light[] = [];
   type Obj = { depth: number; draw: () => void };
@@ -322,6 +322,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     const { x, y } = walkerPos(wk);
     if (!visible(...P(x, y))) continue;
     objs.push({ depth: x + y + 0.02, draw: () => drawWalker(ctx, wk, t) });
+    if (wk.lantern) lights.push([x, y, 10, 34]);
   }
   if (f.ghost) {
     const gh = f.ghost, s = BUILDINGS[gh.type].size;
