@@ -8,7 +8,8 @@
     "start": "next start",
     "bake": "node scripts/bake/server.mjs",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "balance": "node scripts/balance.mjs"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.15.3",

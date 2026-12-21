@@ -1,0 +1,196 @@
+// A simple player for balance runs: every hour it claims finished goals,
+// settles strikes, puts idle residents to work, and builds or upgrades by a
+// fixed list of priorities (bread first, then homes, then raw materials, then
+// the Town Hall). It plays like a steady, not clever, player, so the numbers
+// it reports are what a new player could expect. Pure: no clock, no DOM.
+
+import {
+  BUILDINGS, CENTER, MAP_SIZE, PLOTS, buyLand, buyablePlots, RESOURCES, advance, analyze, assignWorkers, checkPlacement, claimGoal, currentGoal,
+  jobsAt, netRates, upgradeCost, place, settleStrike, upgrade, upgradeBlocker,
+  type Analysis, type BuildingType, type GameState, type Resource,
+} from "@/game";
+
+export const HOUR = 3_600_000;
+/** The starter road ring sits on lines CENTER-1 and CENTER+3: the bot's road grid lines up with it. */
+const GRID0 = CENTER - 1;
+
+const ok = (r: { ok: boolean; state?: GameState }, s: GameState) => (r.ok ? r.state! : s);
+
+/** Tiles of connected roads. */
+function roadTiles(s: GameState, a: Analysis) {
+  return s.buildings.filter((b) => b.type === "road" && b.level > 0 && a.reports.get(b.id)?.connected !== false).map((b) => [b.x, b.y] as const);
+}
+
+const onGridLine = (v: number) => (((v - GRID0) % 4) + 4) % 4 === 0;
+/** True when a building's footprint would sit on a road line of the grid (those stay free for roads). */
+const crossesGrid = (x: number, y: number, n: number) => {
+  for (let i = 0; i < n; i++) if (onGridLine(x + i) || onGridLine(y + i)) return true;
+  return false;
+};
+
+/** A free spot for a building touching a road, nearest the middle first. */
+export function findSpot(s: GameState, type: BuildingType): { x: number; y: number } | null {
+  const a = analyze(s), n = BUILDINGS[type].size, mid = MAP_SIZE / 2;
+  const seen = new Set<string>(), spots: { x: number; y: number; d: number }[] = [];
+  for (const [rx, ry] of roadTiles(s, a)) {
+    for (let x = rx - n; x <= rx + 1; x++) for (let y = ry - n; y <= ry + 1; y++) {
+      const touches = (x + n === rx || x === rx + 1) ? ry >= y && ry < y + n : (y + n === ry || y === ry + 1) ? rx >= x && rx < x + n : false;
+      if (!touches) continue;
+      const k = `${x},${y}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      if (type !== "road" && crossesGrid(x, y, n)) continue;
+      if (checkPlacement(s, type, x, y)) continue;
+      spots.push({ x, y, d: Math.abs(x + n / 2 - mid) + Math.abs(y + n / 2 - mid) });
+    }
+  }
+  spots.sort((p, q) => p.d - q.d);
+  return spots[0] ?? null;
+}
+
+/** Lay one road tile reaching away from the middle, to open new frontage. */
+function extendRoad(s: GameState, now: number): GameState {
+  const a = analyze(s), mid = MAP_SIZE / 2;
+  const options: { x: number; y: number; d: number }[] = [];
+  for (const [rx, ry] of roadTiles(s, a)) {
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const x = rx + dx, y = ry + dy;
+      // Roads only on a grid every 4 tiles, so 3x3 blocks stay free between them.
+      const onGrid = onGridLine(x) || onGridLine(y);
+      if (onGrid && !checkPlacement(s, "road", x, y)) options.push({ x, y, d: Math.abs(x - mid) + Math.abs(y - mid) });
+    }
+  }
+  if (!options.length) return s;
+  // Grow outward but not too far: the nearest few, chosen by a stable rule.
+  options.sort((p, q) => p.d - q.d || p.x - q.x || p.y - q.y);
+  const pick = options[Math.min(options.length - 1, (s.buildings.length * 7) % Math.min(6, options.length))];
+  return ok(place(s, "road", pick.x, pick.y, now), s);
+}
+
+/** Buy the nearest plot that can be bought (it costs coins, stone and planks). */
+function buyPlot(s: GameState, now: number): GameState {
+  const mid = (PLOTS - 1) / 2;
+  const plots = buyablePlots(s).sort((p, q) => Math.hypot(p % PLOTS - mid, Math.floor(p / PLOTS) - mid) - Math.hypot(q % PLOTS - mid, Math.floor(q / PLOTS) - mid) || p - q);
+  for (const p of plots) { const r = buyLand(s, p, now); if (r.ok) return r.state; }
+  return s;
+}
+
+/** Riverbank buildings: find the valid spot nearest a road and lay a straight road to it. */
+function roadToWater(s: GameState, type: BuildingType, now: number): GameState | null {
+  const a = analyze(s), roads = roadTiles(s, a), n = BUILDINGS[type].size;
+  let best: { x: number; y: number; rx: number; ry: number; d: number } | null = null;
+  for (let x = 0; x < MAP_SIZE - n; x++) for (let y = 0; y < MAP_SIZE - n; y++) {
+    if (checkPlacement(s, type, x, y)) continue;
+    for (const [rx, ry] of roads) {
+      const d = Math.abs(rx - x) + Math.abs(ry - y);
+      if (!best || d < best.d) best = { x, y, rx, ry, d };
+    }
+  }
+  if (!best || best.d > 14) return null;
+  // Walk from the road toward the spot's edge (x-1 or below it), one tile at a time.
+  let t = s, cx = best.rx, cy = best.ry;
+  const tx = best.x - 1 >= 0 ? best.x - 1 : best.x + n, ty = best.y;
+  for (let i = 0; i < 30 && (cx !== tx || cy !== ty); i++) {
+    if (cx !== tx) cx += Math.sign(tx - cx); else cy += Math.sign(ty - cy);
+    if (cx >= best.x && cx < best.x + n && cy >= best.y && cy < best.y + n) break;
+    const r = place(t, "road", cx, cy, now);
+    if (r.ok) t = r.state;
+  }
+  const r = place(t, type, best.x, best.y, now);
+  return r.ok ? r.state : null;
+}
+
+function build(s: GameState, type: BuildingType, now: number): GameState {
+  if (BUILDINGS[type].unlockAt > analyze(s).townhallLevel) return s;
+  let spot = findSpot(s, type);
+  if (!spot && BUILDINGS[type].onWater) {
+    const t = roadToWater(s, type, now);
+    if (t) return t;
+    return type === "fishery" ? build(s, "farm", now) : s;
+  }
+  if (!spot) {
+    // One new road tile, or a new plot, then one more look.
+    let t = extendRoad(s, now);
+    spot = t === s ? null : findSpot(t, type);
+    if (!spot) { const u = buyPlot(t, now); if (u !== t) { t = u; spot = findSpot(t, type); } }
+    s = t;
+  }
+  return spot ? ok(place(s, type, spot.x, spot.y, now), s) : s;
+}
+
+/** Fill jobs with idle residents, food first. */
+function staff(s: GameState, now: number): GameState {
+  const order: BuildingType[] = ["farm", "bakery", "fishery", "woodcutter", "quarry", "sawmill"];
+  const rank = (t: BuildingType) => (order.includes(t) ? order.indexOf(t) : order.length);
+  const ids = [...s.buildings].filter((b) => BUILDINGS[b.type].workers && b.level >= 1).sort((p, q) => rank(p.type) - rank(q.type)).map((b) => b.id);
+  for (const id of ids) {
+    const a = analyze(s);
+    if (a.idle <= 0) break;
+    const b = s.buildings.find((x) => x.id === id)!;
+    const want = jobsAt(b.type, b.level) - (b.workers ?? 0);
+    if (want > 0) s = ok(assignWorkers(s, id, (b.workers ?? 0) + Math.min(want, a.idle), now), s);
+  }
+  return s;
+}
+
+const have = (s: GameState, t: BuildingType) => s.buildings.filter((b) => b.type === t).length;
+
+/** One hour of play. */
+export function botHour(s0: GameState, now: number): GameState {
+  let s = advance(s0, now);
+  for (let i = 0; i < 3 && currentGoal(s); i++) { const r = claimGoal(s, now); if (!r.ok) break; s = r.state; }
+  for (const b of s.buildings) if (b.strike) s = ok(settleStrike(s, b.id, now), s);
+  s = staff(s, now);
+  for (let k = 0; k < 2; k++) {
+    const a = analyze(s), r = netRates(s, a), th = a.townhallLevel;
+    const low = (res: Resource, rate: number) => r[res] < rate;
+    const hallCost = upgradeCost("townhall", th + 1);
+    const need = (res: Resource) => (hallCost[res] ?? 0) > s.resources[res] && r[res] < ((hallCost[res] ?? 0) - s.resources[res]) / 24;
+    const unlocked = (t: BuildingType) => BUILDINGS[t].unlockAt <= th;
+    const homes = have(s, "house") + have(s, "townhouse");
+    const g = currentGoal(s)?.show;
+    let next: BuildingType | null = null;
+    // The starter goals teach the right order: follow them while they ask for a building.
+    if (g && "build" in g && unlocked(g.build) && k === 0) next = g.build;
+    else if (homes > 0 && (r.bread + r.fish < 0 || s.resources.bread + s.resources.fish < 30)) {
+      // Food: bread once a bakery is possible (one per farm), fish before that.
+      if (unlocked("bakery") && have(s, "bakery") < have(s, "farm")) next = "bakery";
+      else if (unlocked("bakery") && have(s, "farm") <= have(s, "bakery")) next = "farm";
+      else if (have(s, "fishery") < 1 + th) next = "fishery";
+      else next = "farm";
+    }
+    // Raw materials: enough to gather the next Town Hall's cost in about a day.
+    else if (need("wood") && have(s, "woodcutter") < 2 + 2 * th) next = "woodcutter";
+    else if (need("stone") && unlocked("quarry") && have(s, "quarry") < 1 + 2 * th) next = "quarry";
+    // Enough homes for this Town Hall: save up for the next level instead.
+    else if (a.idle < 2 && homes < 3 + 3 * th) next = th >= 4 && s.resources.coins > 600 && have(s, "townhouse") < have(s, "house") / 2 ? "townhouse" : "house";
+    else if (low("stone", 3) && unlocked("quarry") && have(s, "quarry") < 1 + th) next = "quarry";
+    // Tools (from Town Hall 6 on): a mine for iron, then a smithy.
+    else if ((hallCost.tools ?? 0) > s.resources.tools && unlocked("mine") && have(s, "mine") < 1) next = "mine";
+    else if ((hallCost.tools ?? 0) > s.resources.tools && unlocked("smithy") && have(s, "smithy") < 1) next = "smithy";
+    else if (low("planks", 2) && unlocked("sawmill") && have(s, "sawmill") < th) next = "sawmill";
+    else if (RESOURCES.some((res) => res !== "coins" && s.resources[res] > a.storage * 0.9) && unlocked("warehouse")) next = "warehouse";
+    else if (unlocked("well") && have(s, "well") < Math.floor(homes / 6)) next = "well";
+    // Idle hands: a workplace for whatever the next Town Hall is shortest of.
+    else if (a.idle > 8) {
+      const short = (["stone", "wood", "planks"] as Resource[]).sort((p, q) => s.resources[p] / Math.max(1, hallCost[p] ?? 0) - s.resources[q] / Math.max(1, hallCost[q] ?? 0))[0];
+      next = short === "stone" ? "quarry" : short === "planks" && unlocked("sawmill") ? "sawmill" : "woodcutter";
+    }
+    if (next) {
+      const t = build(s, next, now);
+      if (t !== s) { s = staff(t, now); continue; }
+    }
+    // Nothing to build (or could not): upgrade the Town Hall, else the cheapest house.
+    const hall = s.buildings.find((b) => b.type === "townhall")!;
+    if (!upgradeBlocker(s, hall.id)) { s = ok(upgrade(s, hall.id, now), s); continue; }
+    // Other upgrades only from what is left after saving for the Town Hall.
+    const spare = (b: { type: BuildingType; level: number }) => {
+      const c = upgradeCost(b.type, b.level + 1);
+      return RESOURCES.every((res) => s.resources[res] >= (c[res] ?? 0) + (hallCost[res] ?? 0));
+    };
+    const cand = s.buildings.filter((b) => (b.type === "house" || b.type === "farm" || b.type === "bakery") && !upgradeBlocker(s, b.id) && spare(b)).sort((p, q) => p.level - q.level)[0];
+    if (cand) s = ok(upgrade(s, cand.id, now), s);
+    else break;
+  }
+  return s;
+}

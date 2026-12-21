@@ -397,6 +397,8 @@ Game.tsx's `apply` takes a Result, not a function.
 - Shortcuts go through `keyRef` (refreshed in an effect, not during render: the React lint forbids writing a ref in render) and are ignored while typing in an input, textarea or select: Esc, Ctrl/Cmd+Z, C, R, L, E, ? (lists them).
 - Prefs `textSize` (1, 1.15, 1.3) sets the root font size, which every rem-sized class follows; `colourBlind` makes the placement ghost blue (fits) / orange with a cross (does not). Both are in Settings → Display.
 
+- **Balance bot (`src/sim/`).** `bot.ts` plays one hour at a time through the real commands (claims goals, settles strikes, staffs jobs, builds by priority, saves for the next Town Hall). `balance.run.test.ts` is skipped by `npm test` and runs only through `npm run balance` (which sets `BALANCE=1` via `scripts/balance.mjs`, so it works in Windows shells). It writes `docs/balance-runs.md`; `docs/BALANCE.md` holds the hand-written reading of the numbers. The bot lays roads only on grid lines every 4 tiles from `CENTER-1` (where the starter ring sits) and never places buildings on those lines.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -582,6 +584,9 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 ### Undo, copy, keyboard shortcuts, text size, colour-blind colours
 
+- **Balance simulator.** `npm run balance` plays seeds 7 and 42 on normal, plus seed 7 on easy and hard, for 14 days and writes `docs/balance-runs.md`. First findings are in `docs/BALANCE.md`: coins pile up unspent; Town Hall 6 needs about 4,900 wood and 4,900 stone against about 5,500 storage, plus tools; at Town Hall 1 the only food is fish; easy is barely faster than normal after day 1. No game numbers changed yet.
+- **blender-mcp set up (owner's request; no official Blender connector exists).** The add-on `addon.py` (v2.11, from github.com/ahujasid/blender-mcp) is installed and enabled in Blender 4.5 as `blender_mcp`. It was read first: telemetry is off by default, and it listens on localhost only. The MCP server is registered for this project (local scope) as `blender` → `uvx blender-mcp` with `DISABLE_TELEMETRY=true`. To use it: open Blender 4.5, press Connect in the sidebar's MCP tab, and start a new Claude Code session.
+
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
 - **Clerk without keys makes its own.** In development, @clerk/nextjs "keyless" mode creates temporary keys and an unclaimed app. That is an account nobody asked for, so `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=1` is set in next.config.ts, and the provider, proxy and hooks mount only with real keys. Do not run `npx clerk init` for the same reason.
@@ -695,6 +700,9 @@ Edits to `src/render/*` were not picked up by the running page (no reload, old c
 ### Synthetic pointer events do not drive the placement ghost
 
 Dispatching `pointermove` at the canvas from a script did not show the ghost; a real hover from the browser tool did. Check the ghost's colour by sampling canvas pixels (`getImageData`) at the hover point, not by eye: the screenshot is too coarse.
+
+- **The balance bot boxes itself in unless roads keep a grid.** Free-form road growth and buildings hugging the roads left no frontage: 95 road tiles and no spot for anything. Fixed with the 4-tile grid, aligned to the starter ring at `CENTER-1` (a grid anchored at `MAP_SIZE/2` misses the ring and never grows). Fisheries need their own path-to-river search (`roadToWater`), or a town at Town Hall 1 starves.
+- **`console.log` from vitest tests doesn't reach the Bash tool's output here.** Write debug output to a file in the scratchpad instead.
 
 ## 8. How things are verified
 
@@ -981,6 +989,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - No new game tests (all UI). 182 pass; tsc and lint clean.
 - Browser on the owner's town, writes blocked: R showed "Drag to paint roads", E the scouting bar, ? the shortcut list. A cottage placed from the build bar showed "↩ Undo Cottage" and builders 1/2; Ctrl+Z showed "↩ Undid Cottage", builders 0/2, chip gone. Settings: colour-blind toggle and "Large" text (root font 18.4 px, the whole interface grew). With the colour-blind pref written to a copy of the prefs, a real hover over open grass drew a blue ghost outline (pixels 49, 90, 157). Save and prefs restored (16 px, original prefs, no backups).
 - Not seen: the orange cross on a bad spot; Copy pressed in the inspector; undo of a move, a demolition or a road stroke.
+
+- Balance pass: about 1 minute for 4 towns × 14 days. Seed 42 on normal reaches Town Hall 6 on day 8.8. Seed 7 on normal stops at 5 (no reachable rock for a mine). `npm test`: 182 pass, 1 skipped (the balance run).
 
 ## 9. Outstanding
 
