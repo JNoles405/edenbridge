@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  pathCost, PATHS,
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildSeconds, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoost, hasTech, TECHS,
   STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, festivalCost, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
@@ -226,7 +227,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
   const rep = analysis.reports.get(building.id)!;
   const c = building.construction;
   const blocker = upgradeBlocker(state, building.id);
-  const nextCost = building.level < def.maxLevel ? upgradeCost(building.type, building.level + 1) : null;
+  const nextCost = building.level < def.maxLevel ? pathCost(state, upgradeCost(building.type, building.level + 1)) : null;
   // What it really turns out now: mood speeds or slows workplaces, a strike stops them.
   const m = outputMult(state, building, now);
   const season = seasonAt(state, now);
@@ -253,7 +254,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
       <div className="flex items-start justify-between">
         <div>
           <h2 className="font-display text-2xl text-amber-100">{def.name}</h2>
-          <p className="text-xs text-stone-400">Level {building.level} / {def.maxLevel}</p>
+          <p className="text-xs text-stone-400">Level {building.level} / {def.maxLevel}{building.type === "townhall" && state.path && <> · {PATHS[state.path].icon} {PATHS[state.path].name}</>}</p>
         </div>
         <button onClick={onClose} className="rounded-lg px-2 text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
       </div>

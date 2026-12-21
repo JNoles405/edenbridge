@@ -207,6 +207,12 @@ Native `<select>` options get a dark background in globals.css (`color-scheme: d
 - `ORDER_VALUE.fine` = 40; Ambergate and Sunreach buy it. `sellFine(state, now)` sells whole units for `FINE_VALUE` coins.
 - Adding a resource needs `RESOURCES`, `RESOURCE_META`, `START_RESOURCES` (a full Record, so tsc catches it) and `ORDER_VALUE`.
 
+### Town paths (src/game/paths.ts)
+
+- `GameState.path`: trade | craft | faith, set once by `choosePath(state, path, now)` from Town Hall 5.
+- Trade multiplies `payMult` (research.ts), so orders and caravan prices both follow. Craft goes through `pathCost(state, upgradeCost(...))` in `upgradeBlocker`, `upgrade` and the Inspector's next-level cost; it applies to upgrades only, not to placing a new building. Faith is a mood factor.
+- Server spec arg kind `path`.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -327,6 +333,8 @@ Eight dilemmas with two choices each, shown as a card on the left.
 ### Neighbour requests and friendship
 
 ### Fine goods
+
+### Town paths
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -520,6 +528,11 @@ Also: the daily-gift test assumed nothing else changes reputation over a simulat
 
 - 1 test (2% of a sawmill's planks; ×2 careful, ×0.5 rush; none from a woodcutter; selling 5.7 gives 5 × 40 coins; selling none refused); 141 in total.
 - Browser (user's save): the Trade panel shows the fine goods row; the save's `fine` rose from 0 after a reload. Selling not clicked; a caravan with fine goods not sent.
+
+### Town paths, verified
+
+- 1 test (refused below Town Hall 5; trade ×1.15 pay; can't choose twice; craft cost rounded to 5 and charged by `upgrade`; faith +6 mood factor and chronicle); 142 in total.
+- Browser on a copy of the user's save raised to Town Hall 5: the card shows the three paths; Craft (with the confirm accepted) closes it and toasts. Save restored (Town Hall 4, no path).
 
 ## 9. Outstanding
 

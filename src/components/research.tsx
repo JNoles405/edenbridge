@@ -3,7 +3,7 @@
 import { useState } from "react";
 import {
   ACHIEVEMENTS, MARKETS, MAX_CARAVANS, caravanBlocker, caravanLoad, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, goalMet, hasTech, researchBlocker, seasonAdvice,
-  RESOURCES, DILEMMA_META, FINE_VALUE, questsOf, friendshipOf, MAX_FRIENDSHIP, FRIEND_ROUTE_BONUS, canChoose, type Option, type Resource, type Analysis, type GameState, type TechId,
+  RESOURCES, DILEMMA_META, FINE_VALUE, PATHS, PATH_TOWNHALL, type TownPath, questsOf, friendshipOf, MAX_FRIENDSHIP, FRIEND_ROUTE_BONUS, canChoose, type Option, type Resource, type Analysis, type GameState, type TechId,
 } from "@/game";
 import { Cost, PANEL, ResIcon, fmt, fmtTime } from "./ui";
 
@@ -235,6 +235,26 @@ export function VisitorCard({ state, storage, now, onAccept, onDismiss }: {
           className="rounded-lg bg-violet-500/90 px-2.5 py-1 font-semibold text-white transition hover:bg-violet-400 disabled:bg-white/10 disabled:text-stone-500">
           {meta.accept}
         </button>
+      </div>
+    </div>
+  );
+}
+
+/** The once-only choice of path at Town Hall 5 (paths.ts). */
+export function PathCard({ state, analysis, onChoose }: { state: GameState; analysis: Analysis; onChoose: (p: TownPath) => void }) {
+  if (state.path || analysis.townhallLevel < PATH_TOWNHALL) return null;
+  return (
+    <div className="pointer-events-auto w-full rounded-xl border border-sky-300/40 bg-sky-950/85 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
+      <span className="text-sm font-semibold text-stone-100">🧭 Choose the town&apos;s path</span>
+      <p className="mt-1 text-xs text-stone-300">Edenbridge has grown into a real town. Which way will it go? This is for good.</p>
+      <div className="mt-2 space-y-1.5">
+        {(Object.keys(PATHS) as TownPath[]).map((p) => (
+          <button key={p} onClick={() => { if (confirm(`Take the ${PATHS[p].name}? It cannot be changed.`)) onChoose(p); }}
+            className="block w-full rounded-lg bg-sky-400/15 px-2.5 py-1.5 text-left text-xs hover:bg-sky-400/25">
+            <span className="font-semibold text-stone-100">{PATHS[p].icon} {PATHS[p].name}</span>
+            <span className="block text-stone-400">{PATHS[p].text}</span>
+          </button>
+        ))}
       </div>
     </div>
   );

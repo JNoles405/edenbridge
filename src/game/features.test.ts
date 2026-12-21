@@ -732,3 +732,25 @@ describe("fine goods", () => {
     expect(sellFine(s, T0)).toEqual({ ok: false, error: "No fine goods to sell" });
   });
 });
+
+describe("town paths", () => {
+  it("chosen once at Town Hall 5: trade pays more, craft upgrades cheaper, faith lifts mood", async () => {
+    const { choosePath, payMult, pathCost, upgradeCost, moodFactors, analyze, upgrade } = await import("./index");
+    const s = town([]);
+    expect(choosePath(s, "trade", T0)).toEqual({ ok: false, error: "Needs Town Hall level 5" });
+    s.buildings.find((b) => b.type === "townhall")!.level = 5;
+    const trade = ok(choosePath(s, "trade", T0));
+    expect(payMult(trade) / payMult(s)).toBeCloseTo(1.15);
+    expect(choosePath(trade, "faith", T0)).toEqual({ ok: false, error: "The town has already chosen its path" });
+    const craft = ok(choosePath(s, "craft", T0));
+    const full = upgradeCost("townhall", 6);
+    const cheap = pathCost(craft, full);
+    for (const [r, v] of Object.entries(full)) expect(cheap[r as "coins"]).toBe(Math.max(5, Math.round((v! * 0.85) / 5) * 5));
+    craft.resources = { ...craft.resources, ...Object.fromEntries(Object.entries(full).map(([r, v]) => [r, v! * 2])) };
+    const up = ok(upgrade(craft, craft.buildings.find((b) => b.type === "townhall")!.id, T0));
+    expect(up.resources.coins).toBeCloseTo(craft.resources.coins - cheap.coins!, 0);
+    const faith = ok(choosePath(s, "faith", T0));
+    expect(moodFactors(faith, analyze(faith), 1, T0).find((f) => f.label === "Path of Faith")?.value).toBe(6);
+    expect(faith.chronicle!.at(-1)!.text).toContain("Path of Faith");
+  });
+});

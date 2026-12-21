@@ -1,3 +1,4 @@
+import { PATHS, PATH_TOWNHALL, pathCost, type TownPath } from "./paths";
 import { FINE_VALUE } from "./fine";
 import { deliverQuest, questsOf } from "./quests";
 import { applyOption, canChoose } from "./dilemmas";
@@ -85,7 +86,7 @@ export function upgradeBlocker(state: GameState, id: number): string | null {
   if (b.level >= def.maxLevel) return "Max level";
   const th = state.buildings.find((x) => x.type === "townhall")!;
   if (b.type !== "townhall" && b.level >= th.level) return `Town Hall must reach level ${b.level + 1}`;
-  if (!canAfford(state.resources, upgradeCost(b.type, b.level + 1))) return "Not enough resources";
+  if (!canAfford(state.resources, pathCost(state, upgradeCost(b.type, b.level + 1)))) return "Not enough resources";
   if (analyze(state).buildersBusy >= MAX_BUILDERS) return "All builders are busy";
   return null;
 }
@@ -96,7 +97,7 @@ export function upgrade(state: GameState, id: number, now: number): Result {
   if (err) return { ok: false, error: err };
   const next = structuredClone(s);
   const b = next.buildings.find((x) => x.id === id)!;
-  pay(next, upgradeCost(b.type, b.level + 1));
+  pay(next, pathCost(state, upgradeCost(b.type, b.level + 1)));
   b.construction = { toLevel: b.level + 1, startedAt: now, endsAt: now + buildSeconds(b.type, b.level + 1) * 1000 };
   return { ok: true, state: next };
 }
@@ -154,6 +155,18 @@ export function setShift(state: GameState, id: number, on: boolean, now: number)
   const nb = next.buildings.find((v) => v.id === id)!;
   if (on) nb.nightShift = true;
   else delete nb.nightShift;
+  return { ok: true, state: next };
+}
+
+/** Choose the town's path, once, from Town Hall 5 (paths.ts). */
+export function choosePath(state: GameState, path: TownPath, now: number): Result {
+  const s = advance(state, now);
+  if (s.path) return { ok: false, error: "The town has already chosen its path" };
+  if (!PATHS[path]) return { ok: false, error: "No such path" };
+  if (analyze(s).townhallLevel < PATH_TOWNHALL) return { ok: false, error: `Needs Town Hall level ${PATH_TOWNHALL}` };
+  const next = structuredClone(s);
+  next.path = path;
+  chronicle(next, now, `The town took the ${PATHS[path].name}.`);
   return { ok: true, state: next };
 }
 

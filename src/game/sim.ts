@@ -22,6 +22,7 @@ import { wonderTaxMult } from "./wonders";
 import { guildTaxMult, type GuildInfo } from "./social";
 import { paceOf, type Pace } from "./pace";
 import { fineShare } from "./fine";
+import type { TownPath } from "./paths";
 import { resolveQuests, type QuestSlot } from "./quests";
 import { nextDilemmaTick, resolveDilemmas, type Dilemma, type Modifier } from "./dilemmas";
 import { nextWeatherChange } from "./weather";
@@ -100,6 +101,8 @@ export interface GameState {
   achievements?: string[];
   /** An event waiting for the player's choice, and timed effects of past choices (see dilemmas.ts). */
   dilemma?: Dilemma;
+  /** The town's path, chosen once at Town Hall 5 (see paths.ts). */
+  path?: TownPath;
   /** Neighbour requests and friendship, by neighbour id (see quests.ts). */
   quests?: Record<number, QuestSlot>;
   friendship?: Record<number, number>;

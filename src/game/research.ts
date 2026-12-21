@@ -3,6 +3,7 @@
 // finish. A study's effect starts the moment it finishes (an event in advance()).
 
 import { type BuildingType, type ResourceBag, SEASONS } from "./config";
+import { pathPayMult } from "./paths";
 import { seasonOutput } from "./seasons";
 import type { GameState } from "./sim";
 
@@ -92,7 +93,7 @@ export const leveeBonus = (s: GameState) => (hasTech(s, "stone_levees") ? 2 : 0)
 export const careMult = (s: GameState) => (hasTech(s, "herb_lore") ? 2 : 1);
 export const firewoodMult = (s: GameState) => (hasTech(s, "thick_walls") ? 0.7 : 1);
 export const storageMult = (s: GameState) => (hasTech(s, "granaries") ? 1.25 : 1);
-export const payMult = (s: GameState) => (hasTech(s, "trade_charter") ? 1.2 : 1);
+export const payMult = (s: GameState) => (hasTech(s, "trade_charter") ? 1.2 : 1) * pathPayMult(s);
 export const TOWN_CRIERS_MOOD = 5;
 
 /** Finish the current study if its time has come. Mutates `s`. */
