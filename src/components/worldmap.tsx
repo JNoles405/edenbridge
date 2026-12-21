@@ -14,6 +14,11 @@ const BASE_PX = 800; // overview image size; 5 world units a pixel
 const TILE = 64; // detail tile size in world units
 const TILE_PX = 256; // detail tile size in pixels (4 px a unit)
 const MAX_TILES = 120;
+// Each tile is drawn with a border of this many pixels on every side, and only
+// its inside is shown. Scenery that spills over an edge is then drawn by both
+// tiles alike, and smoothing at the edge samples real ground, not empty space:
+// no seams between tiles.
+const PAD = 24;
 const CLUSTER_PX = 34;
 
 type RGB = [number, number, number];
@@ -76,25 +81,30 @@ function hash(x: number, y: number) {
 
 function drawTile(tx: number, ty: number) {
   const c = document.createElement("canvas");
-  c.width = c.height = TILE_PX;
+  const size = TILE_PX + 2 * PAD;
+  c.width = c.height = size;
   const ctx = c.getContext("2d")!;
-  const img = ctx.createImageData(TILE_PX, TILE_PX), d = img.data;
-  const k = TILE / TILE_PX, x0 = tx * TILE, y0 = ty * TILE;
-  // Ground at half resolution, doubled up: plenty for a painted look.
-  for (let py = 0; py < TILE_PX; py += 2)
-    for (let px = 0; px < TILE_PX; px += 2) {
+  const img = ctx.createImageData(size, size), d = img.data;
+  const k = TILE / TILE_PX, x0 = tx * TILE - PAD * k, y0 = ty * TILE - PAD * k;
+  // Ground at half resolution, doubled up: plenty for a painted look. PAD is
+  // even, so the 2x2 blocks line up across neighbouring tiles.
+  for (let py = 0; py < size; py += 2)
+    for (let px = 0; px < size; px += 2) {
       const [r, g, b] = ground(x0 + px * k, y0 + py * k, 6);
       for (const [ox, oy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-        const i = ((py + oy) * TILE_PX + px + ox) * 4;
+        const i = ((py + oy) * size + px + ox) * 4;
         d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255;
       }
     }
   ctx.putImageData(img, 0, 0);
-  // Scenery on a jittered grid, back to front so nearer things overlap.
-  const cell = 3;
-  for (let gy = 0; gy < TILE / cell; gy++)
-    for (let gx = 0; gx < TILE / cell; gx++) {
-      const wx = x0 + (gx + hash(tx * 97 + gx, ty * 89 + gy)) * cell, wy = y0 + (gy + hash(tx * 31 + gx, ty * 37 + gy + 7)) * cell;
+  // Scenery on one jittered grid for the whole world, back to front so nearer
+  // things overlap. Every cell that reaches into this canvas is drawn.
+  const cell = 3, span = size * k;
+  const gx0 = Math.floor(x0 / cell) - 1, gy0 = Math.floor(y0 / cell) - 1;
+  const gx1 = Math.ceil((x0 + span) / cell) + 1, gy1 = Math.ceil((y0 + span) / cell) + 1;
+  for (let gy = gy0; gy <= gy1; gy++)
+    for (let gx = gx0; gx <= gx1; gx++) {
+      const wx = (gx + hash(gx * 97, gy * 89 + 3)) * cell, wy = (gy + hash(gx * 31 + 5, gy * 37 + 7)) * cell;
       const b = biomeAt(wx, wy, 6), rnd = hash(Math.floor(wx * 3), Math.floor(wy * 3));
       const sx = (wx - x0) / k, sy = (wy - y0) / k;
       if (b === "forest" || (b === "grass" && rnd < 0.12) || (b === "hills" && rnd < 0.18)) tree(ctx, sx, sy, 0.8 + rnd * 0.5, rnd);
@@ -348,9 +358,11 @@ export function WorldMap({ state, townhall, now, others, me, onPlace, onClose }:
               if (tiles.size > MAX_TILES) tiles.delete(tiles.keys().next().value!);
             }
             if (t) {
-              const [sx, sy] = toScreen(tx * TILE, ty * TILE);
+              // Snap both edges to whole pixels so neighbours meet exactly, and show only the inside.
+              const [ax, ay] = toScreen(tx * TILE, ty * TILE), [bx2, by2] = toScreen((tx + 1) * TILE, (ty + 1) * TILE);
+              const sx = Math.round(ax), sy = Math.round(ay);
               ctx.globalAlpha = Math.min(1, (v.scale - 1.3) / 0.7);
-              ctx.drawImage(t, sx, sy, TILE * v.scale + 0.5, TILE * v.scale + 0.5);
+              ctx.drawImage(t, PAD, PAD, TILE_PX, TILE_PX, sx, sy, Math.round(bx2) - sx, Math.round(by2) - sy);
               ctx.globalAlpha = 1;
             }
           }

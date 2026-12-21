@@ -484,6 +484,10 @@ Also: the daily-gift test assumed nothing else changes reputation over a simulat
 
 The service worker serves sprites and music cache-first. Replacing a sprite under the same file name will not reach players who already have it until `CACHE` in public/sw.js is bumped.
 
+### World map tile seams
+
+Detail tiles showed hard lines: scenery near an edge was cut off (the neighbour never drew the overflow), and drawing a scaled canvas with smoothing blends its edge pixels with transparency. Fixed by drawing each tile with a `PAD` (24 px) border of real ground, placing scenery on one world-wide jittered grid (so both tiles draw the same tree at the same spot), drawing only the inside (`drawImage(t, PAD, PAD, TILE_PX, TILE_PX, ...)`) and snapping both tile edges to whole pixels. Keep PAD even (the ground is drawn in 2x2 blocks) and at least as large as the biggest scenery sprite.
+
 ## 8. How things are verified
 
 - Server groundwork (2026-12-21). Tests: real saves accepted; bad JSON, an unknown version, a save an hour in the future, negative coins, an unknown building type and an oversized save refused; versions 1 then 2, a stale version-1 save refused with the current version returned, a second first-upload refused, accounts kept apart; the Postgres store issues an insert-if-absent for a first save, an update guarded by `version = expected` after, and reads the row on a conflict; a command over the network gives exactly the browser's result; unknown commands, `toString`, `__proto__`, fractional, missing and huge arguments refused without throwing; every building type passes the argument check; the five sign-in cases. On the dev server: GET and PUT /api/city both answer 503 "Cloud saves are not set up yet". **Not tested**: the SQL against a real Neon database.
@@ -642,6 +646,10 @@ Browser: opening Research the first time showed its hint and stored `["research"
 
 - 1 test: blocked below Town Hall 10; same name and a 1-letter name refused; the new town has a fresh map, the new name, generation 1 with the ancestor, honours kept, extra coins, +10% on a farm's output; the cap at +50%; input untouched. 148 in total.
 - Browser, on a protected copy of the owner's save set to Town Hall 10: the menu entry shows; the dialog lists what is kept and gained (+10%, 2,000 coins); Found is disabled until a name is typed; founding "Ashford" showed Ashford / Hamlet / 2,600 coins in the top bar with storage writes blocked. The save was restored afterwards (36 buildings, Town Hall 4, no backup, not patched).
+
+### Tile seams, verified
+
+Browser, world map zoomed so ~40 tiles show: the largest column-to-column colour jumps (16 vs a median of 2.8) all fall between x 276–293, the town labels in the middle; none repeat at the tile spacing.
 
 ## 9. Outstanding
 
