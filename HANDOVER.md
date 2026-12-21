@@ -406,6 +406,9 @@ Game.tsx's `apply` takes a Result, not a function.
 
 - **Families (`game/families.ts`) are derived, not stored.** A household comes from `hash(seed, home id, slot)`: surname, names, and whole-number starting ages (two adults, children, and sometimes a grandparent). Age = (base + whole game years) mod `LIFESPAN` (72), and the generation is the quotient, so a slot past old age becomes a newborn with a new name. A year is 4 seasons (`YEAR_MS`). Because ages are whole numbers at whole years, coming of age can only happen when a year turns. `resolveFamilies(s, state.time, now)` runs last in `advance` and does nothing unless a year boundary was crossed.
 
+- **Factions (`game/factions.ts`).** Favour is read from the town, not stored: the faction's share of jobs (via `tradeJobs`), plus the larder for farmers, planks and skilled hands for the guilds, trade routes and reputation for merchants, plus +15 for a backing this year. Only `mayor` and `backing` are saved. `resolveElection(s, state.time, now)` runs last in `advance`, after `resolveFamilies`, when the season year turns (from Town Hall 3). The mayor's effects come in through `mayorWorkMult` in `outputMult` (mood.ts) and `mayorTaxMult` in the new `taxMult`.
+- **`taxMult(state)` (sim.ts)** is the single product of the town-wide tax multipliers (wonders, the guild, laws, the council, the mayor). Both the hourly simulation and `netRates` use it.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -601,6 +604,9 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Families and generations.** Tap a home to meet its household: names, ages, what each does (little one / helps at home / at school / works in a trade / retired), lodgers in bigger homes, and "Wants next" (road, food, firewood in winter, cleaner air, a school, something pleasant nearby). Each game year the young people who come of age are written in the Chronicle. With a school, each joins the trade with the most unskilled jobs as a skilled worker (same +25% as a course). Elders retiring is flavour only. The save holds nothing new.
 
+- **Factions and yearly elections.** Farmers, Guilds and Merchants each show favour (0–100), what they want, and what their mayor would do, in the Council panel. When the year turns (from Town Hall 3) the most-favoured faction's mayor takes office: farmers give food +10% and workshops −5%; guilds give workshops and raw trades +10% and taxes −5%; merchants give taxes +10% and food −5%. Once a year the town can back a faction for 200×Town Hall coins (+15 favour until the vote).
+- **Fix: `netRates` now includes the tax multipliers.** It had left out wonders, the guild, laws and the council, so the coins-per-hour in the top bar didn't match what the town earned whenever one of them applied. This bug predates this work.
+
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
 - **Clerk without keys makes its own.** In development, @clerk/nextjs "keyless" mode creates temporary keys and an unclaimed app. That is an account nobody asked for, so `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=1` is set in next.config.ts, and the provider, proxy and hooks mount only with real keys. Do not run `npx clerk init` for the same reason.
@@ -720,6 +726,8 @@ Dispatching `pointermove` at the canvas from a script did not show the ghost; a 
 
 
 - **The middle of a 2×2 footprint is a tile corner.** The ghost's origin comes from the tapped tile (`off = floor((size-1)/2)` is 0 for size 2), so tapping the visual middle of a 2×2 mark lands one tile off and reports "Tile occupied". `ghostAt` snaps to the suggestion when the tap falls inside it.
+
+- **`netRates` and `advance` can drift apart.** A multiplier added to the hourly simulation but not to `netRates` won't show in the top bar's rates or the balance bot's decisions. Tax multipliers now share `taxMult`; per-building output shares `outputMult`. New town-wide effects should go through one of the two.
 
 ## 8. How things are verified
 
@@ -1015,6 +1023,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Transfer codes in the dev pane (writes blocked, `window.confirm` replaced to record the question and answer No): Copy gave the toast "Transfer code copied (2,066 characters)". A code built from the stored save, pasted with line breaks every 70 characters, reached "Load this city (36 buildings)?". A cut-short code gave "damaged or cut short" and no question. The town was unchanged afterwards (36 buildings). `transfer.test.ts`: round trip, wrapped lines, smaller than the JSON, three error cases.
 
 - Families on the owner's town in the dev pane: a cottage showed "The Elsworths, 6 living here" with two adults in masonry, three children, one retired elder, and "Wants next: A school". `families.test.ts` (7): same household every time, different between homes; lodgers in a level-3 home; ageing and a new generation after 72 years; every slot comes of age exactly once in 72 years, whether counted in one span or split in two; with a school the skilled count rises (capped by jobs), without one it doesn't; runs inside `advance` only when a year turns; wants and roles.
+
+- Factions on the owner's town in the dev pane (Town Hall 4; writes blocked, backup restored afterwards): Council showed "Next vote when the year turns, in 2h 34m. No mayor yet." with Guilds 70 (leading), Farmers 45, Merchants 33. Backing the merchants gave the toast, Merchants went to 48, the button read "Backed this year", and the other two were disabled. Restored: 36 buildings, no backing saved. `factions.test.ts` (5): a farming town favours farmers; backing costs coins, adds 15, and can be done once a year; election only at a year turn and from Town Hall 3; a backing can swing the vote and is used up; mayor effects reach `outputMult` and `netRates` coins.
 
 ## 9. Outstanding
 

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  BUILDINGS, CENTER, suggestSpot, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
+  BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
@@ -776,7 +776,8 @@ export default function Game() {
             {left === "chronicle" && <ChroniclePanel state={state} onClose={() => setLeft(null)} />}
             {left === "honours" && <HonoursPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
               onClaimWeekly={(m) => { if (apply(claimWeekly(state, m, Date.now()))) { sound.play("fanfare"); flash("Weekly challenge met!", true); } }} />}
-            {left === "council" && <CouncilPanel state={state} onClose={() => setLeft(null)}
+            {left === "council" && <CouncilPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
+              onBack={(f) => { if (apply(backFaction(state, f, Date.now()))) flash(`🗳️ The town backs the ${FACTIONS[f].name.toLowerCase()} in this year's vote`, true); }}
               onAppoint={(seat, who) => { if (apply(appoint(state, seat, who, Date.now()))) flash(who ? `${councillorName(who)} takes a seat on the council` : "The seat stands empty", true); }} />}
             {left === "laws" && <LawsPanel state={state} now={now} onClose={() => setLeft(null)}
               onPass={(id) => { if (apply(passLaw(state, id, Date.now()))) { sound.play("fanfare"); flash(`${LAWS[id].icon} ${LAWS[id].name} is now the law`, true); } }} />}

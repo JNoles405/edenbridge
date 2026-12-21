@@ -12,6 +12,7 @@ export * from "./research";
 export * from "./goals";
 export * from "./guide";
 export * from "./families";
+export * from "./factions";
 export * from "./visitors";
 export * from "./chronicle";
 export * from "./bridges";

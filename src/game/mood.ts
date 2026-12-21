@@ -3,6 +3,7 @@ import { disasterMult } from "./omens";
 import { lawMoods, lawWorkMult } from "./laws";
 import { specBeauty, specMood } from "./specs";
 import { councilWorkMult } from "./council";
+import { mayorWorkMult } from "./factions";
 import { siteMult, springMood } from "./explore";
 import { WORLD_EVENTS, worldEventAt, worldMood, worldOutputMult } from "./worldevents";
 import { weatherMult } from "./weather";
@@ -48,7 +49,7 @@ export function outputMult(s: GameState, b: Building, t = s.time) {
   const silt = b.silt !== undefined && t < b.silt ? SILT_MULT : 1;
   const wolves = b.type === "woodcutter" && wolvesAbout(s, t) ? WOLF_MULT : 1;
   const shift = b.nightShift ? NIGHT_SHIFT_MULT : 1;
-  return workMult(contentmentOf(s)) * techOutput(s, b.type, seasonAt(s, t).index) * silt * wolves * shift * skillMult(s, b.type) * weatherMult(s, b.type, t) * modifierMult(s, b.type, t) * legacyMult(s) * folkMult(s, b.type) * disasterMult(s, b.type, t) * worldOutputMult(b.type, t) * lawWorkMult(s, !!BUILDINGS[b.type].consumes) * councilWorkMult(s) * siteMult(s, b);
+  return workMult(contentmentOf(s)) * techOutput(s, b.type, seasonAt(s, t).index) * silt * wolves * shift * skillMult(s, b.type) * weatherMult(s, b.type, t) * modifierMult(s, b.type, t) * legacyMult(s) * folkMult(s, b.type) * disasterMult(s, b.type, t) * worldOutputMult(b.type, t) * lawWorkMult(s, !!BUILDINGS[b.type].consumes) * councilWorkMult(s) * siteMult(s, b) * mayorWorkMult(s, b.type);
 }
 
 /**

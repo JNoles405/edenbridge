@@ -21,6 +21,7 @@ import { TECHS } from "./research";
 import { resolveHonours } from "./achievements";
 import { TRADES, resolveSchool, type School } from "./school";
 import { resolveFamilies } from "./families";
+import { mayorTaxMult, resolveElection, type Faction } from "./factions";
 import type { Daily } from "./daily";
 import { wonderTaxMult } from "./wonders";
 import { specOf } from "./specs";
@@ -122,6 +123,9 @@ export interface GameState {
   scouting?: { plot: number; back: number };
   /** Who sits in each council seat (see council.ts). */
   council?: Partial<Record<Seat, Councillor>>;
+  /** This year's mayor and the faction the town backed for the next vote (factions.ts). */
+  mayor?: { faction: Faction; year: number };
+  backing?: { faction: Faction; year: number };
   /** Laws passed, in order (see laws.ts). */
   laws?: { id: LawId; at: number }[];
   /** The town's history (see chronicle.ts). */
@@ -487,7 +491,7 @@ function step(state: GameState, a: Analysis, res: Record<Resource, number>, t: n
   }
   if (Object.keys(luxury).length) state.luxury = luxury;
   // A burning cottage pays no taxes (m is 0).
-  const taxWonder = wonderTaxMult(state) * guildTaxMult(state) * lawTaxMult(state) * councilTaxMult(state);
+  const taxWonder = taxMult(state);
   // The council's wages (council.ts), paid as the hours pass.
   res.coins = Math.max(0, res.coins - councilWage(state) * h);
   for (const [r, m] of houses) {
@@ -617,6 +621,7 @@ export function advance(state: GameState, now: number): GameState {
   resolveDiplomacy(s, now);
   recordHistory(s, now);
   resolveFamilies(s, state.time, now);
+  resolveElection(s, state.time, now);
   return s;
 }
 
@@ -640,6 +645,9 @@ export function migrate(state: GameState): GameState {
 }
 
 /** Net per-hour rates at full supply, for the HUD. */
+/** Every town-wide multiplier on home taxes: wonders, the guild, laws, the council and the mayor. */
+export const taxMult = (state: GameState) => wonderTaxMult(state) * guildTaxMult(state) * lawTaxMult(state) * councilTaxMult(state) * mayorTaxMult(state);
+
 export function netRates(state: GameState, a: Analysis = analyze(state)) {
   const net = Object.fromEntries(RESOURCES.map((r) => [r, 0])) as Record<Resource, number>;
   const season = seasonAt(state, state.time).index, bread = breadMult(season);
@@ -648,7 +656,9 @@ export function netRates(state: GameState, a: Analysis = analyze(state)) {
     const r = a.reports.get(b.id);
     if (!r) continue;
     const m = outputMult(state, b);
-    for (const [k, v] of Object.entries(r.produces) as [Resource, number][]) net[k] += v * m;
+    // Home taxes also carry the town-wide tax multipliers, as the simulation applies them.
+    const tax = isHome(b.type) ? taxMult(state) : 1;
+    for (const [k, v] of Object.entries(r.produces) as [Resource, number][]) net[k] += v * m * (k === "coins" ? tax : 1);
     if (isHome(b.type)) {
       food += (r.consumes.bread ?? 0) * bread;
       for (const g of LUXURIES) net[g] -= r.consumes[g] ?? 0;

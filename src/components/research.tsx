@@ -8,6 +8,7 @@ import {
   campsAt, attackForce, CAMP_RAID, gazetteYears, gazetteFor, buildingTally, SEASON_META, SEASONS, type Sample,
   isAlly, rivalOf, rivalScore, allyCost, peaceCost, allyDefence, ALLY_AT, ALLY_DEFENCE, CONTEST_MS,
   SEATS, SEAT_IDS, SKILLS, COUNCIL_TOWNHALL, COUNCIL_WAGE, eligible, councillorName, councillorIcon, councilWage, type Seat, type Councillor,
+  factionFavour, frontRunner, FACTIONS, FACTION_IDS, backBlocker, backingCost, BACKING_FAVOUR, seasonAt, type Faction,
 } from "@/game";
 import { Cost, PANEL, ResIcon, fmt, fmtTime } from "./ui";
 
@@ -878,7 +879,9 @@ export function LawsPanel({ state, now, onClose, onPass }: { state: GameState; n
 }
 
 /** The council: three seats filled from the townsfolk (see game/council.ts). */
-export function CouncilPanel({ state, onClose, onAppoint }: { state: GameState; onClose: () => void; onAppoint: (seat: Seat, who: Councillor | null) => void }) {
+export function CouncilPanel({ state, analysis, now, onClose, onAppoint, onBack }: {
+  state: GameState; analysis: Analysis; now: number; onClose: () => void; onAppoint: (seat: Seat, who: Councillor | null) => void; onBack: (f: Faction) => void;
+}) {
   const th = state.buildings.find((b) => b.type === "townhall")?.level ?? 1;
   const who = eligible(state);
   const wage = councilWage(state);
@@ -918,6 +921,46 @@ export function CouncilPanel({ state, onClose, onAppoint }: { state: GameState; 
         })}
       </div>
       <p className="mt-3 text-[11px] text-stone-400">Help the townsfolk and they will take a seat too: each is better at some work than others.</p>
+      <FactionsView state={state} analysis={analysis} now={now} th={th} onBack={onBack} />
     </aside>
+  );
+}
+
+/** The factions, their favour and wants, this year's mayor, and backing one for the next vote (factions.ts). */
+function FactionsView({ state, analysis, now, th, onBack }: { state: GameState; analysis: Analysis; now: number; th: number; onBack: (f: Faction) => void }) {
+  const fav = factionFavour(state, analysis, now);
+  const lead = frontRunner(state, analysis, now);
+  const season = seasonAt(state, now);
+  const toVote = Math.max(0, season.startsAt + (4 - season.index) * (season.endsAt - season.startsAt) - now);
+  const mayor = state.mayor;
+  return (
+    <div className="mt-4">
+      <h3 className="text-sm font-semibold text-stone-100">🗳️ Factions and the mayor</h3>
+      <p className="mt-0.5 text-[11px] text-stone-400">
+        {th < COUNCIL_TOWNHALL ? `Elections start at Town Hall ${COUNCIL_TOWNHALL}.`
+          : <>Next vote when the year turns, in {fmtTime(Math.ceil(toVote / 1000))}. {mayor ? <>Mayor: <b className="text-amber-100">{FACTIONS[mayor.faction].icon} {FACTIONS[mayor.faction].name}</b> ({FACTIONS[mayor.faction].mayor}).</> : "No mayor yet."}</>}
+      </p>
+      <div className="mt-2 space-y-2">
+        {FACTION_IDS.map((f) => {
+          const why = backBlocker(state, f, now);
+          return (
+            <div key={f} className="rounded-xl bg-white/5 p-2.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-stone-100">{FACTIONS[f].icon} {FACTIONS[f].name}{f === lead && th >= COUNCIL_TOWNHALL && <span className="ml-1 text-[10px] font-normal text-emerald-300">leading</span>}</span>
+                <span className="tabular-nums text-stone-300">{fav[f].favour}</span>
+              </div>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-amber-300" style={{ width: `${fav[f].favour}%` }} /></div>
+              <p className="mt-1 text-stone-400">Wants: {fav[f].wants}. Their mayor: {FACTIONS[f].mayor}.</p>
+              {th >= COUNCIL_TOWNHALL && (
+                <button disabled={!!why} title={why ?? undefined} onClick={() => onBack(f)}
+                  className="mt-1.5 rounded-lg bg-sky-400/20 px-2 py-0.5 text-[11px] text-sky-100 hover:bg-sky-400/30 disabled:bg-white/5 disabled:text-stone-500">
+                  {state.backing?.faction === f ? "✓ Backed this year" : `Back them: ${backingCost(th)} coins, +${BACKING_FAVOUR} favour`}
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
   );
 }
