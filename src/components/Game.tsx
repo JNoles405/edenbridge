@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
-  netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
+  netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
@@ -15,7 +15,7 @@ import { DEFAULT_PREFS, SettingsPanel, downloadSave, loadPrefs, savePrefs, type 
 import { InviteCatcher, NeighboursPanel, VisitModal, WorldMapOnline, catchInvite, helpRef } from "./social";
 import { WorldMap } from "./worldmap";
 import { FirstHint } from "./hints";
-import { BridgesPanel, ChroniclePanel, DailyCard, DilemmaCard, PathCard, RaidCard, HonoursPanel, GoalCard, ResearchPanel, VisitorCard } from "./research";
+import { AdvisorCard, BridgesPanel, ChroniclePanel, DailyCard, DilemmaCard, PathCard, RaidCard, HonoursPanel, GoalCard, ResearchPanel, VisitorCard } from "./research";
 
 const SAVE_KEY = "edenbridge.save.v1";
 const ZOOM_MIN = 0.35, ZOOM_MAX = 2.6;
@@ -51,6 +51,19 @@ export default function Game() {
   const [mode, setMode] = useState<Mode>({ kind: "none" });
   const [newCity, setNewCity] = useState(false);
   const [daughter, setDaughter] = useState(false);
+  /** "Show me" from a goal or the advisor: open a panel, select a building, or start placing one. */
+  const showFix = (f: AdviceFix) => {
+    if (!state) return;
+    if ("panel" in f) return toggleLeft(f.panel);
+    if ("id" in f) { setMode({ kind: "none" }); setSelectedId(f.id); return; }
+    if ("select" in f) {
+      const b = state.buildings.find((x) => x.type === f.select);
+      if (b) { setMode({ kind: "none" }); setSelectedId(b.id); }
+      return;
+    }
+    setSelectedId(null); setInfoHidden(false); setMode({ kind: "build", type: f.build });
+    flash(`Tap a green spot to place the ${BUILDINGS[f.build].name.toLowerCase()}`, true);
+  };
   const [visiting, setVisiting] = useState<string | null>(null);
   useEffect(() => { if (CLOUD) catchInvite(); }, []);
   // Installable and offline-capable in production builds (public/sw.js). Not in dev: it would cache hot-reloaded files.
@@ -104,6 +117,7 @@ export default function Game() {
   const terrain = useMemo(() => (state ? terrainOf(state) : null), [state]);
   const analysis = useMemo(() => (state ? analyze(state) : null), [state]);
   const rates = useMemo(() => (state && analysis ? netRates(state, analysis) : null), [state, analysis]);
+  const advice = useMemo(() => (state && analysis && rates ? advise(state, analysis, rates) : []), [state, analysis, rates]);
 
   const flash = useCallback((msg: string, good = false) => {
     sound.play(good ? "chime" : "error");
@@ -548,6 +562,7 @@ export default function Game() {
             )}
             {left === null && !((selected || (mode.kind === "build" && !infoHidden)) && narrow()) && (
               <div className="flex w-full flex-col gap-2 sm:w-72">
+              <AdvisorCard advice={advice} onFix={showFix} />
               <PathCard state={state} analysis={analysis}
                 onChoose={(p) => { if (apply(choosePath(state, p, Date.now()))) { sound.play("fanfare"); flash(`${PATHS[p].icon} The town takes the ${PATHS[p].name}`, true); } }} />
               <DilemmaCard state={state} now={now}
@@ -561,16 +576,7 @@ export default function Game() {
                 onClaim={() => { const c = nextClaim(state, Date.now()); if (apply(claimDaily(state, Date.now()))) { sound.play("fanfare"); flash(c.index === 6 ? "👑 The crown's weekly gift! Seven days in a row." : `🎁 Day ${c.streak} gift collected`, true); } }} />
               <GoalCard state={state} analysis={analysis} now={now}
                 onClaim={() => { const g = currentGoal(state); if (g && apply(claimGoal(state, Date.now()))) flash(`🎯 Goal done: ${g.title}. Reward collected!`, true); }}
-                onShow={(show) => {
-                  if ("panel" in show) return toggleLeft(show.panel);
-                  if ("select" in show) {
-                    const b = state.buildings.find((x) => x.type === show.select);
-                    if (b) { setMode({ kind: "none" }); setSelectedId(b.id); }
-                    return;
-                  }
-                  setSelectedId(null); setInfoHidden(false); setMode({ kind: "build", type: show.build });
-                  flash(`Tap a green spot to place the ${BUILDINGS[show.build].name.toLowerCase()}`, true);
-                }} />
+                onShow={(show) => showFix(show)} />
               </div>
             )}
             {left === "bridges" && (

@@ -30,3 +30,4 @@ export * from "./quests";
 export * from "./fine";
 export * from "./paths";
 export * from "./legacy";
+export * from "./advisor";

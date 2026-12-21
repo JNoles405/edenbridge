@@ -263,6 +263,12 @@ Signed out with accounts not set up (`CLOUD` false), the menu shows an "Accounts
 
 Each `Goal` may carry `show: GoalShow` — `{ build }` (enter build mode for that type; the build menu opens its group by itself), `{ select }` (select the first building of that type) or `{ panel }` (orders / research / mood). GoalCard shows "👉 Show me" until the goal is met. `STEWARD` (Steward Hale) speaks the first six hints and welcomes a town with no cottages.
 
+### Advisor (game/advisor.ts)
+
+`advise(state, analysis, netRates)` returns `Advice[]` worst first: level 3 fire / strike / food < 2 h / wood < 1 h; level 2 flood / food < 6 h / wood < 3 h / no road / mood < 40; level 1 idle residents (points at a workplace with room), empty jobs, sickness, a full store. Each has a `fix`: a `GoalShow` or `{ id }`. Game.tsx `showFix` handles both goals and advice. `AdvisorCard` shows the top urgent item, or a folded "N tips" header when nothing is urgent.
+
+Food is judged by `netRates`, which assumes full input supply: a bakery keeping pace with a town at 0 bread counts as fed, and the advisor stays quiet. That matches `fed: 1` in the save.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -407,6 +413,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 ### Daughter towns (prestige)
 
 ### Guided first hour
+
+### Advisor
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -660,6 +668,11 @@ Browser, world map zoomed so ~40 tiles show: the largest column-to-column colour
 ### Guided first hour, verified
 
 Browser, new city in memory with storage writes blocked: the steward's welcome shows; "Show me" on the first goal entered build mode for the cottage with the Homes & roads tab pressed and the placing toast. The owner's save was untouched (36 buildings, seed 7).
+
+### Advisor, verified
+
+- 1 test: food at 0 gives a level-3 "build a farm" (no grain); a fire goes first with `fix: { id }`; the list is sorted.
+- Browser, protected copy of the owner's save with bread and fish at 0: the bakery kept pace, so no food warning (correct by netRates); the card showed "2 tips" — 26 idle residents, and stone full at ~98k — and "Build a warehouse" entered placing mode. Save restored (36 buildings, 28 bread, no backup, not patched).
 
 ## 9. Outstanding
 

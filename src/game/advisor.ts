@@ -1,0 +1,71 @@
+// The advisor: the town's most pressing problems, worst first, each with the
+// quickest fix. Pure: it reads a state, its analysis and its net rates.
+
+import { BUILDINGS, type BuildingType } from "./config";
+import type { GoalShow } from "./goals";
+import { contentmentOf } from "./mood";
+import type { Analysis, GameState, netRates } from "./sim";
+
+export type AdviceFix = GoalShow | { id: number };
+
+export interface Advice {
+  /** 3 urgent, 2 soon, 1 worth knowing. */
+  level: 1 | 2 | 3;
+  icon: string;
+  text: string;
+  fix?: AdviceFix;
+  fixLabel?: string;
+}
+
+const name = (t: BuildingType) => BUILDINGS[t].name.toLowerCase();
+const hm = (hours: number) => (hours < 1 ? `${Math.max(1, Math.round(hours * 60))} minutes` : `${Math.round(hours * 10) / 10} hours`);
+
+export function advise(s: GameState, a: Analysis, rates: ReturnType<typeof netRates>): Advice[] {
+  const out: Advice[] = [];
+  const unlocked = (t: BuildingType) => BUILDINGS[t].unlockAt <= a.townhallLevel;
+
+  for (const b of s.buildings) {
+    if (b.fire) out.push({ level: 3, icon: "🔥", text: `The ${name(b.type)} is on fire!`, fix: { id: b.id }, fixLabel: "Look" });
+    else if (b.strike) out.push({ level: 3, icon: "✊", text: `Workers at the ${name(b.type)} are on strike.`, fix: { id: b.id }, fixLabel: "Settle it" });
+    else if (b.flood) out.push({ level: 2, icon: "🌊", text: `The ${name(b.type)} is flooded and idle.`, fix: { id: b.id }, fixLabel: "Look" });
+  }
+
+  // Food: bread and fish together.
+  const food = s.resources.bread + s.resources.fish, foodRate = rates.bread + rates.fish;
+  if (a.residents > 0 && foodRate < -0.01) {
+    const hours = food / -foodRate;
+    if (hours < 6) {
+      const fix: GoalShow = s.resources.grain > 40 && unlocked("bakery") ? { build: "bakery" } : { build: "farm" };
+      out.push({ level: hours < 2 ? 3 : 2, icon: "🍞", text: food < 1 ? "The town has no food: cottages pay half and grow unhappy." : `Food runs out in ${hm(hours)}.`, fix, fixLabel: `Build a ${name(fix.build)}` });
+    }
+  }
+  // Wood, when something burns or uses it faster than it is cut.
+  if (rates.wood < -0.01) {
+    const hours = s.resources.wood / -rates.wood;
+    if (hours < 3) out.push({ level: hours < 1 ? 3 : 2, icon: "🪵", text: `Wood runs out in ${hm(hours)}.`, fix: { build: "woodcutter" }, fixLabel: "Build a woodcutter" });
+  }
+
+  // Buildings that cannot work for want of a road.
+  const cut = s.buildings.find((b) => b.level >= 1 && BUILDINGS[b.type].needsRoad !== false && a.reports.get(b.id)?.connected === false);
+  if (cut) out.push({ level: 2, icon: "🛤️", text: `The ${name(cut.type)} has no road to the Town Hall.`, fix: { id: cut.id }, fixLabel: "Show it" });
+
+  const contentment = contentmentOf(s);
+  if (contentment < 40) out.push({ level: 2, icon: "😟", text: `The town is unhappy (mood ${Math.round(contentment)}). Work slows and strikes may follow.`, fix: { panel: "mood" }, fixLabel: "Why?" });
+
+  // Hands and jobs.
+  if (a.idle > 0) {
+    const room = s.buildings.find((b) => { const r = a.reports.get(b.id); return r?.active && r.jobs > 0 && (b.workers ?? 0) < r.jobs; });
+    out.push(room
+      ? { level: 1, icon: "🧑‍🔧", text: `${a.idle} ${a.idle === 1 ? "resident has" : "residents have"} no work, and the ${name(room.type)} has room.`, fix: { id: room.id }, fixLabel: "Staff it" }
+      : { level: 1, icon: "🧑‍🔧", text: `${a.idle} ${a.idle === 1 ? "resident has" : "residents have"} no work. Build a workplace.`, fix: { build: "woodcutter" }, fixLabel: "Build a woodcutter" });
+  }
+  const empty = a.workersNeeded - a.assigned;
+  if (a.idle === 0 && empty > 0) out.push({ level: 1, icon: "🏠", text: `${empty} ${empty === 1 ? "job is" : "jobs are"} empty: the town needs more residents.`, fix: { build: "house" }, fixLabel: "Build a cottage" });
+  if (a.sick > 0) out.push({ level: 1, icon: "🤒", text: `${a.sick} ${a.sick === 1 ? "resident is" : "residents are"} ill and cannot work.`, fix: { panel: "mood" }, fixLabel: "Mood" });
+
+  // Full stores waste what is made.
+  const full = (Object.keys(rates) as (keyof typeof rates)[]).find((r) => r !== "coins" && rates[r] > 0.01 && s.resources[r] >= a.storage - 0.5);
+  if (full && unlocked("warehouse")) out.push({ level: 1, icon: "📦", text: `The ${full} store is full: new ${full} is wasted.`, fix: { build: "warehouse" }, fixLabel: "Build a warehouse" });
+
+  return out.sort((x, y) => y.level - x.level);
+}

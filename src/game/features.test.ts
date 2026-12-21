@@ -816,3 +816,25 @@ describe("daughter towns", () => {
     expect(top.legacy).toBeUndefined();
   });
 });
+
+describe("advisor", () => {
+  it("puts fires first, warns when food runs short, and points at the fix", async () => {
+    const { advise, analyze, netRates } = await import("./index");
+    const s = town([
+      { type: "house", level: 1, x: CENTER + 4, y: CENTER },
+      { type: "house", level: 1, x: CENTER + 4, y: CENTER + 2 },
+    ]);
+    s.resources.bread = 0.5; s.resources.fish = 0; s.resources.grain = 0;
+    const a = analyze(s);
+    const calm = advise(s, a, netRates(s, a));
+    const food = calm.find((x) => x.icon === "🍞");
+    expect(food).toMatchObject({ level: 3, fix: { build: "farm" } });
+    const burning = structuredClone(s);
+    burning.buildings[burning.buildings.length - 1].fire = { since: T0 } as never;
+    const b = analyze(burning);
+    const list = advise(burning, b, netRates(burning, b));
+    expect(list[0]).toMatchObject({ level: 3, icon: "🔥", fix: { id: burning.buildings[burning.buildings.length - 1].id } });
+    // Worst first throughout.
+    expect(list.map((x) => x.level)).toEqual([...list.map((x) => x.level)].sort((p, q) => q - p));
+  });
+});

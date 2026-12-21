@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import {
-  ACHIEVEMENTS, MARKETS, MAX_CARAVANS, caravanBlocker, caravanLoad, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, STEWARD, type GoalShow, goalMet, hasTech, researchBlocker, seasonAdvice,
+  ACHIEVEMENTS, MARKETS, MAX_CARAVANS, caravanBlocker, caravanLoad, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, STEWARD, type GoalShow, type Advice, type AdviceFix, goalMet, hasTech, researchBlocker, seasonAdvice,
   RESOURCES, DILEMMA_META, FINE_VALUE, PATHS, PATH_TOWNHALL, type TownPath, questsOf, friendshipOf, MAX_FRIENDSHIP, FRIEND_ROUTE_BONUS, canChoose, type Option, type Resource, type Analysis, type GameState, type TechId,
 } from "@/game";
 import { Cost, PANEL, ResIcon, fmt, fmtTime } from "./ui";
@@ -537,5 +537,30 @@ function CaravanMarkets({ state, analysis, now, onSend }: {
         })}
       </ul>
     </section>
+  );
+}
+
+/** The advisor (advisor.ts): the most pressing problem, with a button to the fix. */
+export function AdvisorCard({ advice, onFix }: { advice: Advice[]; onFix: (f: AdviceFix) => void }) {
+  const [open, setOpen] = useState(false);
+  const top = advice.filter((a) => a.level >= 2);
+  if (!advice.length) return null;
+  const shown = open ? advice.slice(0, 6) : top.slice(0, 1);
+  const tone = (l: number) => (l === 3 ? "text-rose-200" : l === 2 ? "text-amber-100" : "text-stone-300");
+  return (
+    <div className={`pointer-events-auto w-full rounded-xl border px-3 py-2 shadow-xl backdrop-blur-md sm:w-72 ${top[0]?.level === 3 ? "border-rose-400/50 bg-rose-950/85" : top.length ? "border-amber-300/40 bg-slate-950/85" : "border-white/10 bg-slate-950/70"}`}>
+      <button onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between text-left">
+        <span className="text-xs font-semibold text-stone-100">🧭 Advisor</span>
+        <span className="text-[11px] text-stone-400">{top.length ? (advice.length > 1 ? `${advice.length} things ${open ? "▾" : "▸"}` : "") : `${advice.length} ${advice.length === 1 ? "tip" : "tips"} ${open ? "▾" : "▸"}`}</span>
+      </button>
+      <ul className="mt-1 space-y-1">
+        {shown.map((a, i) => (
+          <li key={i} className="flex items-center justify-between gap-2 text-xs">
+            <span className={tone(a.level)}>{a.icon} {a.text}</span>
+            {a.fix && <button onClick={() => onFix(a.fix!)} className="shrink-0 rounded-lg bg-white/10 px-2 py-0.5 text-[11px] text-stone-100 hover:bg-white/20">{a.fixLabel ?? "Fix"}</button>}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
