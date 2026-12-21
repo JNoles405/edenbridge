@@ -11,6 +11,7 @@
 import { ORDER_VALUE, type Resource, type ResourceBag } from "./config";
 import { roll } from "./fire";
 import type { Analysis, GameState } from "./sim";
+import { routeFriendMult } from "./quests";
 
 export interface Neighbour {
   id: number;
@@ -79,6 +80,6 @@ export function activeRoutes(s: GameState, a: Analysis) {
     .map((nb) => {
       const v = s.bridges!.volume[nb.id];
       const r = routeRates(nb);
-      return { nb, send: r.out * v, get: r.back * v };
+      return { nb, send: r.out * v, get: r.back * v * routeFriendMult(s, nb.id) };
     });
 }

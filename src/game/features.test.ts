@@ -658,3 +658,53 @@ describe("dilemmas (events with choices)", () => {
     expect(modifierMult(s, "sawmill", T0 + 7 * HOUR)).toBe(1);
   });
 });
+
+describe("neighbour quests", () => {
+  async function questTown() {
+    const { advance } = await import("./index");
+    const s = town([
+      { type: "woodcutter", level: 1, x: CENTER + 3, y: CENTER - 3, workers: 0 },
+      { type: "quarry", level: 1, x: CENTER - 4, y: CENTER + 3, workers: 0 },
+    ]);
+    s.buildings.find((b) => b.type === "townhall")!.level = 2;
+    s.resources = { ...s.resources, wood: 900, stone: 900, coins: 1000 };
+    return advance(s, T0 + 60_000);
+  }
+
+  it("each neighbour asks for a good the town makes, the same way each time", async () => {
+    const { questsOf, neighbourTowns } = await import("./index");
+    const s = await questTown(), again = await questTown();
+    const qs = questsOf(s, 2);
+    expect(qs.length).toBe(neighbourTowns(s.seed).length);
+    for (const q of qs) expect(["wood", "stone"]).toContain(q.good);
+    expect(qs).toEqual(questsOf(again, 2));
+  });
+
+  it("delivering pays, raises friendship and the route's return, and brings the next request", async () => {
+    const { questsOf, fulfilQuest, friendshipOf, routeFriendMult } = await import("./index");
+    const s = await questTown();
+    const q = questsOf(s, 2)[0];
+    const r = ok(fulfilQuest(s, q.town.id, s.time));
+    expect(r.resources[q.good]).toBeCloseTo(s.resources[q.good] - q.amount, 0);
+    expect(r.resources.coins).toBeCloseTo(s.resources.coins + q.reward.coins!, 0);
+    expect(friendshipOf(r, q.town.id)).toBe(1);
+    expect(routeFriendMult(r, q.town.id)).toBeCloseTo(1.03);
+    expect(questsOf(r, 2).find((x) => x.town.id === q.town.id)!.n).toBe(1);
+    const poor = structuredClone(s);
+    poor.resources[q.good] = 0;
+    expect(fulfilQuest(poor, q.town.id, s.time)).toEqual({ ok: false, error: "Not enough goods" });
+  });
+
+  it("a request left a day runs out, costing friendship, and a new one comes", async () => {
+    const { questsOf, fulfilQuest, friendshipOf, advance, QUEST_MS } = await import("./index");
+    let s = await questTown();
+    const q = questsOf(s, 2)[0];
+    s = ok(fulfilQuest(s, q.town.id, s.time));
+    s = ok(fulfilQuest(s, q.town.id, s.time));
+    expect(friendshipOf(s, q.town.id)).toBe(2);
+    const later = advance(s, s.time + QUEST_MS + 1000);
+    expect(friendshipOf(later, q.town.id)).toBe(1);
+    expect(questsOf(later, 2).find((x) => x.town.id === q.town.id)!.n).toBe(3);
+    expect(later.chronicle!.some((c) => c.text.includes(q.town.name) && c.text.includes("gave up"))).toBe(true);
+  });
+});

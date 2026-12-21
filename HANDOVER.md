@@ -194,6 +194,12 @@ Native `<select>` options get a dark background in globals.css (`color-scheme: d
 - Unanswered after `DILEMMA_MS` (4 h): `advance` applies the LAST option and the chronicle says no answer was given. So the last option is always the do-nothing one.
 - Modifiers multiply output in mood.ts next to the weather multiplier; `advance` splits time at each modifier's end.
 
+### Neighbour requests (src/game/quests.ts)
+
+- `GameState.quests[id] = {n, since}` and `friendship[id]` (0..10). The request itself is not stored: `questOf` rebuilds it from seed, town id and `n`, choosing only goods some building in the town produces (so every request can be met) — half the time the neighbour's own `wants`.
+- `resolveQuests` runs once at the end of `advance` (not an event split: nothing it changes affects rates except the route bonus, and that only after a delivery). It starts slots at Town Hall 2 and steps lapsed ones forward a day at a time, −1 friendship each.
+- `routeFriendMult` (+3% per heart) multiplies what `activeRoutes` brings back. Command `fulfilQuest(state, townId, now)`.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -310,6 +316,8 @@ Rush / Steady / Careful per workshop, from the owner's question about tweaking p
 ### Events with choices
 
 Eight dilemmas with two choices each, shown as a card on the left.
+
+### Neighbour requests and friendship
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -493,6 +501,11 @@ Also: the daily-gift test assumed nothing else changes reputation over a simulat
 
 - 4 tests (same seed gives the same dilemma; answering pays and writes the chronicle once and leaves the input alone; unanswered runs out into the last option; a modifier applies only to its types and only until it ends); 137 in total.
 - Browser on a copy of the user's save with a feast dilemma: the card shows both choices with costs and effects; "Hold the feast" is disabled at 25 bread (needs 120); "Not this year" closes the card and toasts its outcome. Save restored afterwards (36 buildings, no dilemma, backup cleared).
+
+### Neighbour requests, verified
+
+- 3 tests (requests are for goods the town makes and repeat for the same seed; delivering pays, +1 friendship, ×1.03 route, next request; a lapsed request costs a heart and writes the chronicle); 140 in total.
+- Browser (user's save): the Trade panel shows a request under each of the three towns, e.g. Ashford: send 110 grain for 690 coins, 23h 59m left. Deliver not clicked.
 
 ## 9. Outstanding
 

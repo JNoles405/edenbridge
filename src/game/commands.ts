@@ -1,3 +1,4 @@
+import { deliverQuest, questsOf } from "./quests";
 import { applyOption, canChoose } from "./dilemmas";
 import { paceChoices, type Pace } from "./pace";
 import { BARD_MS, BUILDINGS, FESTIVAL_MS, MAP_SIZE, ORDER_REFILL_MS, buildSeconds, upgradeCost, type BuildingType, type Resource, type ResourceBag } from "./config";
@@ -152,6 +153,18 @@ export function setShift(state: GameState, id: number, on: boolean, now: number)
   const nb = next.buildings.find((v) => v.id === id)!;
   if (on) nb.nightShift = true;
   else delete nb.nightShift;
+  return { ok: true, state: next };
+}
+
+/** Deliver the goods a neighbour asked for (quests.ts). */
+export function fulfilQuest(state: GameState, townId: number, now: number): Result {
+  const s = advance(state, now);
+  const q = questsOf(s, analyze(s).townhallLevel).find((x) => x.town.id === townId);
+  if (!q) return { ok: false, error: "No request from that town" };
+  if (s.resources[q.good] < q.amount) return { ok: false, error: "Not enough goods" };
+  const next = structuredClone(s);
+  deliverQuest(next, q, now);
+  chronicle(next, now, `The town delivered ${q.amount} ${q.good} to ${q.town.name}.`);
   return { ok: true, state: next };
 }
 

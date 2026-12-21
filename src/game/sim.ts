@@ -21,6 +21,7 @@ import type { Daily } from "./daily";
 import { wonderTaxMult } from "./wonders";
 import { guildTaxMult, type GuildInfo } from "./social";
 import { paceOf, type Pace } from "./pace";
+import { resolveQuests, type QuestSlot } from "./quests";
 import { nextDilemmaTick, resolveDilemmas, type Dilemma, type Modifier } from "./dilemmas";
 import { nextWeatherChange } from "./weather";
 import { MARKETS, resolveCaravans, type Caravan, type CaravanResult } from "./caravans";
@@ -98,6 +99,9 @@ export interface GameState {
   achievements?: string[];
   /** An event waiting for the player's choice, and timed effects of past choices (see dilemmas.ts). */
   dilemma?: Dilemma;
+  /** Neighbour requests and friendship, by neighbour id (see quests.ts). */
+  quests?: Record<number, QuestSlot>;
+  friendship?: Record<number, number>;
   modifiers?: Modifier[];
   /** Whoever is visiting the town (see visitors.ts). */
   visitor?: Visitor;
@@ -521,6 +525,7 @@ export function advance(state: GameState, now: number): GameState {
   }
   s.time = now;
   if (ordersDue(s, now)) refreshOrders(s, analyze(s), now);
+  for (const name of resolveQuests(s, analyze(s).townhallLevel, now)) chronicle(s, now, `${name} gave up waiting for their delivery, and thought a little less of the town.`);
   // Titles and achievements are checked once, at the end: they only ever add coins and reputation.
   resolveHonours(s, analyze(s), now);
   return s;

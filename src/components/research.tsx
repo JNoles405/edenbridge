@@ -3,7 +3,7 @@
 import { useState } from "react";
 import {
   ACHIEVEMENTS, MARKETS, MAX_CARAVANS, caravanBlocker, caravanLoad, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, goalMet, hasTech, researchBlocker, seasonAdvice,
-  RESOURCES, DILEMMA_META, canChoose, type Option, type Resource, type Analysis, type GameState, type TechId,
+  RESOURCES, DILEMMA_META, questsOf, friendshipOf, MAX_FRIENDSHIP, FRIEND_ROUTE_BONUS, canChoose, type Option, type Resource, type Analysis, type GameState, type TechId,
 } from "@/game";
 import { Cost, PANEL, ResIcon, fmt, fmtTime } from "./ui";
 
@@ -309,8 +309,8 @@ export function ChroniclePanel({ state, onClose }: { state: GameState; onClose: 
 }
 
 /** Bridges: the three neighbouring towns, their bridges and trade routes. */
-export function BridgesPanel({ state, analysis, now, onBuild, onRoute, onSend, onClose }: {
-  state: GameState; analysis: Analysis; now: number;
+export function BridgesPanel({ state, analysis, now, onBuild, onRoute, onSend, onClose, onQuest }: {
+  state: GameState; analysis: Analysis; now: number; onQuest: (townId: number) => void;
   onBuild: (id: number) => void; onRoute: (id: number, volume: number) => void;
   onSend: (market: number, good: Resource, amount: number, guarded: boolean) => void; onClose: () => void;
 }) {
@@ -333,16 +333,31 @@ export function BridgesPanel({ state, analysis, now, onBuild, onRoute, onSend, o
           const open = state.bridges?.open.includes(nb.id) ?? false;
           const v = state.bridges?.volume[nb.id] ?? 0;
           const { out, back } = routeRates(nb);
+          const quest = questsOf(state, analysis.townhallLevel).find((q) => q.town.id === nb.id);
+          const friends = friendshipOf(state, nb.id);
           return (
             <li key={nb.id} className="rounded-xl bg-white/5 p-3 ring-1 ring-white/10">
               <div className="flex items-baseline justify-between">
                 <span className="font-display text-lg text-amber-100">{nb.name}</span>
                 {open && <span className={`text-xs ${live.has(nb.id) ? "text-emerald-300" : "text-stone-400"}`}>{live.has(nb.id) ? "trading" : v ? "waiting" : "route closed"}</span>}
               </div>
-              <p className="text-xs text-stone-400">{nb.blurb}</p>
+              <p className="text-xs text-stone-400">{nb.blurb}{friends > 0 && <> · <span className="text-rose-200">{"♥".repeat(Math.min(friends, MAX_FRIENDSHIP))}</span> friendship (+{Math.round(friends * FRIEND_ROUTE_BONUS * 100)}% on the route)</>}</p>
               <p className="mt-1 flex flex-wrap items-center gap-1 text-sm text-stone-200">
                 Wants <ResIcon r={nb.wants} /> {RESOURCE_META[nb.wants].label}, pays in <ResIcon r={nb.sells} /> {RESOURCE_META[nb.sells].label}
               </p>
+              {quest && (
+                <div className="mt-2 rounded-lg bg-amber-300/10 px-2.5 py-2 text-xs ring-1 ring-amber-200/20">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-amber-100">📜 Request</span>
+                    <span className="tabular-nums text-stone-400">{fmtTime(Math.max(0, quest.until - now) / 1000)} left</span>
+                  </div>
+                  <p className="mt-1 flex flex-wrap items-center gap-1 text-stone-300">
+                    Send <Cost cost={{ [quest.good]: quest.amount }} have={state.resources} /> for <Cost cost={quest.reward} have={PLENTY} /> and +1 reputation
+                  </p>
+                  <button disabled={state.resources[quest.good] < quest.amount} onClick={() => onQuest(nb.id)}
+                    className="mt-1.5 w-full rounded-lg bg-amber-400/25 py-1.5 font-semibold text-amber-50 hover:bg-amber-400/35 disabled:opacity-40">Deliver</button>
+                </div>
+              )}
               <p className="text-xs text-stone-400">Each load: {out} {RESOURCE_META[nb.wants].label.toLowerCase()} → {fmt(back)} {RESOURCE_META[nb.sells].label.toLowerCase()} an hour</p>
               {!open ? (
                 <button disabled={!hasPost || !canAfford(state.resources, nb.cost)} onClick={() => onBuild(nb.id)}
