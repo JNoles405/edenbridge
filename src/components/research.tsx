@@ -9,7 +9,7 @@ import {
   isAlly, rivalOf, rivalScore, allyCost, peaceCost, allyDefence, ALLY_AT, ALLY_DEFENCE, CONTEST_MS,
   SEATS, SEAT_IDS, COUNCIL_TOWNHALL, RANKS, rankOf, skillOf, servedHours, hoursToNextRank, COUNCIL_WAGE, eligible, councillorName, councillorIcon, councilWage, type Seat, type Councillor,
   wallDefence, isNight, nightLots, dealsTonight, catchChance, nightEdge, smuggleBlocker, SMUGGLER_TOWNHALL, CAUGHT_REPUTATION, factionFavour, frontRunner, FACTIONS, FACTION_IDS, backBlocker, backingCost, BACKING_FAVOUR, seasonAt, type Faction,
-  isMidwinter, midwinterGift, feastOrder, midwinterDaysLeft, FEAST_REPUTATION,
+  isMidwinter, midwinterGift, feastOrder, midwinterDaysLeft, FEAST_REPUTATION, openChapter, storyOf, stageBlocker,
 } from "@/game";
 import { Cost, PANEL, ResIcon, fmt, fmtTime } from "./ui";
 
@@ -1041,6 +1041,57 @@ export function MidwinterCard({ state, now, onGift, onFeast }: { state: GameStat
             </div>
           ) : <p className="text-stone-500">🍖 Today&apos;s feast is sent. Another tomorrow.</p>}
           <p className="text-[10px] text-stone-500">While the festival lasts, the Midwinter Tree can go up in any season.</p>
+        </div>
+      )}
+    </aside>
+  );
+}
+
+/** The town's story: the open chapter, its stage, and the two endings to choose from (story.ts). */
+export function StoryCard({ state, analysis, onStage, onEnding }: { state: GameState; analysis: Analysis; onStage: () => void; onEnding: (pick: number) => void }) {
+  const [open, setOpen] = useState(true);
+  const c = openChapter(state, analysis);
+  if (!c) return null;
+  const st = storyOf(state), stage = c.stages[st.stage];
+  const why = stage ? stageBlocker(state, analysis) : null;
+  const prog = stage?.progress?.(state, analysis);
+  return (
+    <aside className="pointer-events-auto w-full rounded-xl border border-violet-300/40 bg-slate-950/85 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
+      <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between text-left">
+        <span className="text-sm font-semibold text-violet-100">{c.icon} {c.title}</span>
+        <span className="text-[11px] tabular-nums text-stone-400">{stage ? `${st.stage + 1} of ${c.stages.length}` : "the ending"} {open ? "▾" : !why ? "· ✨ ▸" : "▸"}</span>
+      </button>
+      {open && (
+        <div className="mt-2 space-y-2 text-xs">
+          {st.stage === 0 && <p className="italic text-stone-400">{c.intro}</p>}
+          {stage ? (
+            <>
+              <p className="text-stone-300">{stage.text}</p>
+              <div className="rounded-lg bg-white/5 p-2">
+                <div className="font-semibold text-stone-100">{stage.task}</div>
+                {stage.wants && <div className="mt-1 flex flex-wrap items-center gap-1"><Cost cost={stage.wants} have={state.resources} /></div>}
+                {prog && (
+                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
+                    <div className="h-full rounded-full bg-violet-400" style={{ width: `${Math.round((prog[0] / prog[1]) * 100)}%` }} />
+                  </div>
+                )}
+                <div className="mt-1.5 flex items-center justify-between gap-2">
+                  <span className="text-stone-500">{why ?? "Ready"}</span>
+                  <button onClick={onStage} disabled={!!why} className="shrink-0 rounded-lg bg-violet-400 px-2.5 py-0.5 font-semibold text-slate-950 hover:bg-violet-300 disabled:bg-white/10 disabled:text-stone-500">{stage.wants ? "Send" : "Go on"}</button>
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="text-stone-300">How does the story end? The choice lasts.</p>
+              {c.endings.map((e, i) => (
+                <button key={i} onClick={() => onEnding(i)} className="w-full rounded-lg bg-white/5 p-2 text-left hover:bg-violet-400/20">
+                  <div className="font-semibold text-violet-100">{e.label}</div>
+                  <div className="text-emerald-300">{e.perkText}</div>
+                </button>
+              ))}
+            </>
+          )}
         </div>
       )}
     </aside>

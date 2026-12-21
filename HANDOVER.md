@@ -434,6 +434,8 @@ Game.tsx's `apply` takes a Result, not a function.
 
 - **Councillor ranks (`council.ts` RANKS)** are the "named heroes" idea. The named characters with their own skills already existed (the council, filled from the townsfolk); what was missing was growth. `state.councilXp` keeps the hours served per councillor, not per seat, so changing seats keeps the experience. It is added in `resolveCouncilXp(s, state.time, now)` at the end of `advance()`, next to `resolveFamilies`. Ranks: Seasoned at 4 hours, Veteran at 12, Legendary at 30. Each rank adds +1 to the councillor's skill in every seat (`skillOf`), which feeds `councilWorkMult`, `councilTaxMult` and `councilDefence`. Rank-ups get a Chronicle line.
 
+- **Story chapters (`game/story.ts`)**: three chapters in order: The Old Bridge (Town Hall 3), The Fever Year (4), The Iron Crown (5). Each has three stages: hand over goods (`wants`) or reach something in the town (`needs`, plus `progress` for the bar). The chapter ends with a choice between two endings, each a lasting `Perk`: output for some building types or for all, mood, or defence per Town Hall level. State is `state.story {chapter, stage, endings[]}`; `stage === stages.length` means the ending is waiting to be chosen. Perks are read from `endings` every time and never stored, so retuning a perk changes old saves too. They are wired into `outputMult` (`storyOutputMult`, workplaces only), `moodFactors` ("The town's story") and `defenceOf` (`storyDefence`). A chapter opens at its Town Hall level once the guided goals are done, or one Town Hall level later if the goals are not done, so new players are not given two quest lines at once. The type is named `StoryStage` because families.ts already exports `Stage`.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -649,6 +651,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 - **Marsh land.** Some plots are boggy: buy them, then pay to drain them before building. Farms on drained marsh grow 25% more. Marsh shows as reedy, muddy ground, and is drained by tapping it in Buy land mode.
 
 - **Councillors grow with service.** Hours in a council seat count towards Seasoned, Veteran and Legendary ranks, each +1 skill in every seat. The Council panel shows stars, hours served and hours to the next rank.
+
+- **Story chapters.** Three town-wide stories (The Old Bridge, The Fever Year, The Iron Crown) open at Town Hall 3, 4 and 5. Each has three stages, then a choice between two endings with lasting perks. A violet card on the left shows the current stage.
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -1107,6 +1111,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Dev pane, owner's town (seed 7): marsh plots 0, 7, 17, 24, 46, 47; 46 and 47 are next to their land. With the camera on plot (6,5), the olive tint and reed tufts were visible; the puddles are faint. Not done in the browser: buying and draining (it would spend the owner's coins), and the land-mode drain tag.
 
 - `game/council.test.ts` (2): after 4.5 hours Hale is Seasoned, his steward and treasurer skill are +1, `councilWorkMult` follows, and there is a Chronicle line; Legendary after 31 hours with no next rank; no hours without a seat; hours are kept across a seat change (5 h + 1 h = 6 h). In the dev pane the Council panel shows the new line. The owner's seats are empty, so no ranks show on their town.
+
+- `game/story.test.ts` (4): chapters open at their Town Hall level only when the goals are done, or one level later otherwise; a goods stage takes exactly the goods; a needs stage refuses until it is met; an ending advances to the next chapter, writes the Chronicle, and gives bakeries ×1.1 in both `storyOutputMult` and `outputMult`; the mood and defence perks add up; nothing is open after the last chapter. In the dev pane the owner's town (Town Hall 4) shows "🌉 The Old Bridge, 1 of 3" with the stone and plank cost and Send enabled. Not pressed, to keep the owner's save.
 
 ## 9. Outstanding
 

@@ -179,6 +179,8 @@ export interface GameState {
   /** Marsh plots the town has drained (see marsh.ts). */
   drained?: number[];
   /** Hours each councillor has served (see council.ts RANKS). */
+  /** Story chapters: which is open, its stage, and the endings chosen (see story.ts). */
+  story?: import("./story").Story;
   councilXp?: Partial<Record<import("./council").Councillor, number>>;
   /** This year's Midwinter festival: gifts opened and feasts sent (see midwinter.ts). */
   midwinter?: import("./midwinter").Midwinter;
