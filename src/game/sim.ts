@@ -20,6 +20,7 @@ import { TRADES, resolveSchool, type School } from "./school";
 import type { Daily } from "./daily";
 import { wonderTaxMult } from "./wonders";
 import { guildTaxMult, type GuildInfo } from "./social";
+import { paceOf, type Pace } from "./pace";
 import { nextWeatherChange } from "./weather";
 import { MARKETS, resolveCaravans, type Caravan, type CaravanResult } from "./caravans";
 import { RAID_WARN_MS, nextRaidTick, resolveRaids, type Raid, type RaidResult } from "./raids";
@@ -50,6 +51,8 @@ export interface Building {
   silt?: number;
   /** The crew works through the night: more output, less mood (see mood.ts). */
   nightShift?: boolean;
+  /** Rushed or careful work (see pace.ts); missing: steady. */
+  pace?: Pace;
 }
 
 export interface GameState {
@@ -322,8 +325,9 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
       district = 1 + Math.min(DISTRICT_CAP, near) * DISTRICT_BONUS;
     }
     const out = ls * work * terrainMult * district * (isHome(b.type) ? harmonyMult(harmony) : 1);
-      for (const [r, v] of Object.entries(def.produces ?? {}) as [Resource, number][]) produces[r] = v * out;
-      for (const [r, v] of Object.entries(def.consumes ?? {}) as [Resource, number][]) consumes[r] = v * ls * work;
+      const pace = paceOf(b);
+      for (const [r, v] of Object.entries(def.produces ?? {}) as [Resource, number][]) produces[r] = v * out * (pace?.out ?? 1);
+      for (const [r, v] of Object.entries(def.consumes ?? {}) as [Resource, number][]) consumes[r] = v * ls * work * (pace?.inputs ?? 1);
     }
     reports.set(b.id, { id: b.id, active, connected, district, terrainMult, harmony, jobs, staffed, produces, consumes });
   }

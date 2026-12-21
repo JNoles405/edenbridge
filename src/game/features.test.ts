@@ -556,3 +556,47 @@ describe("world map", () => {
     expect(h.x).toBeCloseTo(m.x);
   });
 });
+
+describe("workshop pace", () => {
+  it("rush makes more for the same inputs per item; careful makes less from fewer; both cost or spare as stated", async () => {
+    const { setPace, PACE, RUSH_MOOD, RUSH_MOOD_CAP, fireChance } = await import("./index");
+    // A sawmill with a full crew; enough residents from the starting cottages plus a few more.
+    const s0 = town([
+      { type: "sawmill", level: 1, x: CENTER + 3, y: CENTER - 3, workers: 2 },
+      { type: "house", level: 3, x: CENTER - 4, y: CENTER - 4 },
+      { type: "house", level: 3, x: CENTER - 4, y: CENTER + 4 },
+    ]);
+    const mill = s0.buildings.find((b) => b.type === "sawmill")!;
+    const rep = (s: GameState) => analyze(s).reports.get(mill.id)!;
+    const r0 = rep(s0);
+    expect(r0.produces.planks).toBeGreaterThan(0);
+    const rush = ok(setPace(s0, mill.id, "rush", T0)), careful = ok(setPace(s0, mill.id, "careful", T0));
+    expect(rep(rush).produces.planks! / r0.produces.planks!).toBeCloseTo(PACE.rush.out);
+    expect(rep(rush).consumes.wood! / r0.consumes.wood!).toBeCloseTo(PACE.rush.inputs);
+    expect(rep(careful).produces.planks! / r0.produces.planks!).toBeCloseTo(PACE.careful.out);
+    // Careful: fewer inputs per plank.
+    expect(rep(careful).consumes.wood! / rep(careful).produces.planks!).toBeLessThan(r0.consumes.wood! / r0.produces.planks!);
+    // Rush raises the fire risk and costs mood, capped.
+    const m1 = rush.buildings.find((b) => b.id === mill.id)!;
+    expect(fireChance(rush, m1) / fireChance(s0, mill)).toBeCloseTo(PACE.rush.fire);
+    expect(moodFactors(rush, analyze(rush), 1, T0).find((f) => f.label === "A rushed workshop")?.value).toBe(RUSH_MOOD);
+    const many = structuredClone(rush);
+    for (let i = 0; i < 10; i++) many.buildings.push({ id: 950 + i, type: "sawmill", level: 1, x: 2 + i * 3, y: 2, pace: "rush" });
+    expect(moodFactors(many, analyze(many), 1, T0).find((f) => f.label.endsWith("rushed workshops"))?.value).toBe(RUSH_MOOD_CAP);
+    // Back to steady; input untouched.
+    const back = ok(setPace(rush, mill.id, null, T0));
+    expect(back.buildings.find((b) => b.id === mill.id)!.pace).toBeUndefined();
+    expect(m1.pace).toBe("rush");
+  });
+
+  it("refuses careful work without inputs, homes, and repeats", async () => {
+    const { setPace } = await import("./index");
+    const s0 = town([{ type: "quarry", level: 1, x: CENTER, y: CENTER - 3, workers: 0 }]);
+    const q = s0.buildings.find((b) => b.type === "quarry")!;
+    expect(setPace(s0, q.id, "careful", T0).ok).toBe(false);
+    expect(setPace(s0, q.id, "rush", T0).ok).toBe(true);
+    expect(setPace(s0, q.id, null, T0).ok).toBe(false);
+    const hall = s0.buildings.find((b) => b.type === "townhall")!;
+    expect(setPace(s0, hall.id, "rush", T0).ok).toBe(false);
+  });
+});

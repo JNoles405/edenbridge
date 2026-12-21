@@ -1,3 +1,4 @@
+import { paceChoices, type Pace } from "./pace";
 import { BARD_MS, BUILDINGS, FESTIVAL_MS, MAP_SIZE, ORDER_REFILL_MS, buildSeconds, upgradeCost, type BuildingType, type Resource, type ResourceBag } from "./config";
 import { MAX_BUILDERS, advance, analyze, footprint, jobsAt, type GameState } from "./sim";
 import { festivalCost, strikePay } from "./mood";
@@ -150,6 +151,20 @@ export function setShift(state: GameState, id: number, on: boolean, now: number)
   const nb = next.buildings.find((v) => v.id === id)!;
   if (on) nb.nightShift = true;
   else delete nb.nightShift;
+  return { ok: true, state: next };
+}
+
+/** Set a workshop's pace (null: steady). See pace.ts. */
+export function setPace(state: GameState, id: number, pace: Pace | null, now: number): Result {
+  const s = advance(state, now);
+  const b = s.buildings.find((v) => v.id === id);
+  if (!b) return { ok: false, error: "No such building" };
+  if (pace && !paceChoices(b).includes(pace)) return { ok: false, error: pace === "careful" ? "Only workshops with inputs can work carefully" : "Only workshops and fields can be rushed" };
+  if ((b.pace ?? null) === pace) return { ok: false, error: "Already working at that pace" };
+  const next = structuredClone(s);
+  const nb = next.buildings.find((v) => v.id === id)!;
+  if (pace) nb.pace = pace;
+  else delete nb.pace;
   return { ok: true, state: next };
 }
 

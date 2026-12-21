@@ -1,5 +1,6 @@
 import { wonderMood } from "./wonders";
 import { weatherMult } from "./weather";
+import { rushMood } from "./pace";
 import {
   BUILDINGS, CONTENTMENT_BASE, CONTENTMENT_START, CONTENTMENT_TAU_MS, CONTENT_FED, CONTENT_HARMONY_CAP, CONTENT_HARMONY_PER,
   CONTENT_HUNGER, CONTENT_IDLE, CONTENT_PER_STRIKE, FESTIVAL_BONUS, FESTIVAL_BREAD_PER_RESIDENT, FESTIVAL_COINS,
@@ -86,6 +87,8 @@ export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, w
   if (strikes) out.push({ label: strikes > 1 ? `${strikes} strikes` : "A strike", value: CONTENT_PER_STRIKE * strikes });
   if (a.sick > 0 && a.residents > 0) out.push({ label: `Sickness (${a.sick} ill)`, value: CONTENT_SICK * a.sick / a.residents });
   const shifts = s.buildings.filter((b) => b.nightShift && b.level >= 1).length;
+  const rush = rushMood(s);
+  if (rush) out.push({ label: rush.n > 1 ? `${rush.n} rushed workshops` : "A rushed workshop", value: rush.value });
   if (shifts) out.push({ label: shifts > 1 ? `${shifts} night shifts` : "A night shift", value: Math.max(NIGHT_SHIFT_MOOD_CAP, CONTENT_PER_SHIFT * shifts) });
   const fires = s.buildings.filter((b) => b.fire).length;
   if (fires) out.push({ label: fires > 1 ? `${fires} fires` : "A fire", value: CONTENT_PER_FIRE * fires });

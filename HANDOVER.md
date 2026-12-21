@@ -175,6 +175,12 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 - The map is an SVG with a viewBox (drag to pan, wheel or +/− to zoom). Scenery is seeded and kept 5 units clear of places. Tapping a market or neighbour opens the Trade panel; a player opens `VisitModal`.
 - Signed in, `WorldMapOnline` (social.tsx) fetches `towns` and the account id; otherwise the map shows the game's own places only.
 
+### Workshop pace (src/game/pace.ts)
+
+- `Building.pace`: `rush` | `careful` (missing = steady). `analyze` multiplies the report's `produces` by `PACE[p].out` and `consumes` by `PACE[p].inputs`, so rates, time away and input shortages follow without other changes.
+- Rush: ×1.3 out and in, `fireChance` ×1.6, mood `RUSH_MOOD` (−1.5) per rushed building, capped at `RUSH_MOOD_CAP` (−8). Careful: ×0.8 out from ×0.6 in, offered only where the building has inputs (`paceChoices`).
+- Command `setPace(state, id, pace | null, now)`; server spec `setPace` with arg kind `pace` (null, "rush" or "careful").
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -282,6 +288,10 @@ Volumes for master, music, effects and ambience; a choice of track; weather and 
 
 The player's town among its neighbours, markets and (later) other players' villages.
 
+### Workshop pace
+
+Rush / Steady / Careful per workshop, from the owner's question about tweaking production output.
+
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
 - **Clerk without keys makes its own.** In development, @clerk/nextjs "keyless" mode creates temporary keys and an unclaimed app. That is an account nobody asked for, so `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=1` is set in next.config.ts, and the provider, proxy and hooks mount only with real keys. Do not run `npx clerk init` for the same reason.
@@ -349,6 +359,10 @@ It calls `localStorage.removeItem(SAVE_KEY)`, which the usual `setItem` patch do
 ### `git add -A` picks up files the owner drops into the repo
 
 The owner put a Pixabay mp3 and its licence certificate in the repo root during a session, and a windmill commit took them in. The certificate (it names the owner's Pixabay account) is now in git history at be0975b. It was moved to `.assets/music/` (git-ignored) in the next commit; removing it from history would need a force-push, which is the owner's call. Before committing, check `git status` for files you did not make.
+
+### The save-pause patch must be applied after the reload has happened
+
+`localStorage.setItem(backup); setTimeout(() => location.reload(), 50)` and then a second call that patches `Storage.prototype.setItem` can run before the reload, so the patch is wiped and the test writes to the real save. This happened once (the sawmill was left on Rush); the backup restored it. Patch only after waiting for the new page (check `!!Storage.prototype._set` is false first, then patch, then check it is true), and confirm `patched` before clicking anything.
 
 ## 8. How things are verified
 
@@ -438,6 +452,11 @@ The owner put a Pixabay mp3 and its licence certificate in the repo root during 
 - 3 tests (places are the same each time, markets at trip-proportional distances and locked by Town Hall, players at fixed wrapped spots, caravan position at a quarter and half of the trip); 130 in total.
 - Browser on the user's save: map opened from the menu; zoomed out it shows all four markets with Sunreach locked; tapping Saltmere then "Send a caravan" opened the Trade panel.
 - Not seen: other players on the map (needs accounts), or a caravan marker on the road (the user's save has none out).
+
+### Workshop pace, verified
+
+- 2 tests (rush ×1.3 out and in, careful ×0.8 out with fewer inputs per item, rush fire ×1.6, mood −1.5 and the −8 cap, steady again, input untouched; careful refused without inputs, Town Hall refused, repeat refused); 132 in total.
+- Browser on the user's sawmill: Steady +40 planks/h from −80 wood; Careful +32 from −48; Rush +52 from −104; the pace row and its explanations show. (The save was written during this check and then restored from the backup taken just before it: seed 7, 36 buildings, no pace, seasonEpoch unchanged.)
 
 ## 9. Outstanding
 

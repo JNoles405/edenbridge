@@ -5,7 +5,7 @@ import {
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildSeconds, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoost, hasTech, TECHS,
   STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, festivalCost, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
-  titleOf, ISLANDS, DIFFICULTY, type Island, type Difficulty, isWonder, wonderEffect, upgradeBlocker, upgradeCost, BASIC_RESOURCES, LUXURIES, LUX_BASE, LUX_EACH, isHome, type Analysis, type Building, type BuildingType, type GameState, type Resource,
+  titleOf, ISLANDS, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, type Pace, type Island, type Difficulty, isWonder, wonderEffect, upgradeBlocker, upgradeCost, BASIC_RESOURCES, LUXURIES, LUX_BASE, LUX_EACH, isHome, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
 } from "@/game";
 
@@ -217,8 +217,8 @@ export function BuildMenu({ state, analysis, active, onPick }: {
   );
 }
 
-export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onCourse, onCancelCourse }: {
-  state: GameState; analysis: Analysis; building: Building; now: number; onTrade?: () => void; onShift?: (on: boolean) => void;
+export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onCourse, onCancelCourse }: {
+  state: GameState; analysis: Analysis; building: Building; now: number; onTrade?: () => void; onShift?: (on: boolean) => void; onPace?: (p: Pace | null) => void;
   onCourse?: (t: Trade) => void; onCancelCourse?: () => void;
   onUpgrade: () => void; onAssign: (count: number) => void; onMove: () => void; onDemolish: () => void; onSettle: () => void; onClose: () => void;
 }) {
@@ -419,6 +419,28 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
 
       {building.type === "school" && building.level >= 1 && onCourse && onCancelCourse && (
         <SchoolCard state={state} now={now} onCourse={onCourse} onCancel={onCancelCourse} />
+      )}
+
+      {onPace && building.level >= 1 && paceChoices(building).length > 0 && (
+        <div className="mt-3 rounded-xl bg-white/5 p-3 text-sm">
+          <div className="mb-2">⚙️ Pace</div>
+          <div className="grid grid-cols-3 gap-1">
+            {(["rush", null, "careful"] as (Pace | null)[]).filter((p) => p === null || paceChoices(building).includes(p)).map((p) => {
+              const on = (building.pace ?? null) === p;
+              return (
+                <button key={p ?? "steady"} onClick={() => !on && onPace(p)} aria-pressed={on}
+                  className={`rounded-lg px-2 py-1 text-xs font-medium ${on ? "bg-amber-300/30 text-amber-100 ring-1 ring-amber-200/50" : "bg-white/10 hover:bg-white/20"}`}>
+                  {p ? `${PACE[p].icon} ${PACE[p].name}` : "⚖️ Steady"}
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-1 text-xs opacity-70">
+            {building.pace === "rush" ? `×${PACE.rush.out} output and inputs, ×${PACE.rush.fire} fire risk, ${RUSH_MOOD} mood for the town (rushed workshops cost up to ${RUSH_MOOD_CAP}).`
+              : building.pace === "careful" ? `×${PACE.careful.out} output from ×${PACE.careful.inputs} inputs: each item takes a quarter less.`
+              : paceChoices(building).includes("careful") ? "Rush for more output at a price, or work carefully to save inputs." : "Rush for more output, at a price in fire risk and mood."}
+          </p>
+        </div>
       )}
 
       {def.workers && def.produces && onShift && building.level >= 1 && (

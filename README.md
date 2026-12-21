@@ -50,6 +50,7 @@ Play the live build at https://edenbridge-xi.vercel.app (deployed from `main`).
 - 🏘️ **Neighbours** (needs sign-in, off until the server is set up): visit other towns, lend a hand (5 a day), guilds (+2% taxes per member, up to 20%), a player market, and invite links that bring a friend a welcome gift and you a settler.
 - ⚙️ **Settings** (Edenbridge menu): master, music, effects and ambience volumes; the music track; weather and villagers on the map. The bakery windmill's sails turn while it works.
 - 🧭 **World map** (Edenbridge menu): a parchment map of your town, its three neighbours, the four caravan markets (farther the longer the trip) and caravans on the road; tap a place to trade or visit. Other players' villages appear once accounts are on.
+- ⚙️ **Workshop pace** (in a workshop's panel): Rush (×1.3 output and inputs, ×1.6 fire risk, −1.5 mood each, up to −8), Steady, or Careful (×0.8 output from ×0.6 inputs; workshops with inputs only).
 - Esc or right-click leaves build mode.
 
 ## Credits

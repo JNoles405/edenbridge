@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
-  netRates, newGame, seasonAt, setShift, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
+  netRates, newGame, seasonAt, setShift, setPace, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
@@ -591,6 +591,7 @@ export default function Game() {
                 onAssign={(n) => apply(assignWorkers(state, selected.id, n, Date.now()))}
                 onCourse={(t) => { if (apply(startCourse(state, t, Date.now()))) flash(`🎓 A course in ${TRADES[t].name.toLowerCase()} has begun`, true); }}
                 onCancelCourse={() => { if (apply(cancelCourse(state, Date.now()))) flash("The course was stopped", true); }}
+                onPace={(p) => { if (apply(setPace(state, selected.id, p, Date.now()))) flash(p === "rush" ? "🔥 The crew is pushed hard" : p === "careful" ? "🪶 The crew works carefully, sparing materials" : "⚖️ Back to a steady pace", true); }}
                 onShift={(on) => { if (apply(setShift(state, selected.id, on, Date.now()))) flash(on ? "🌙 The crew will work through the night" : "☀️ Back to day work only", true); }}
                 onMove={() => setMode({ kind: "move", id: selected.id })}
                 onDemolish={() => {

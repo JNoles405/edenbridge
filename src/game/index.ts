@@ -24,3 +24,4 @@ export * from "./weather";
 export * from "./difficulty";
 export * from "./social";
 export * from "./world";
+export * from "./pace";
