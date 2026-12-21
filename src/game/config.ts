@@ -64,7 +64,8 @@ export type BuildingType =
   | "observatory"
   | "glassworks"
   | "jeweller"
-  | "printer";
+  | "printer"
+  | "midwinter";
 
 /** Per-hour rates at level 1; scaled by `levelScale(level)`. */
 export interface BuildingDef {
@@ -242,6 +243,11 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     size: 2, maxLevel: 10, unlockAt: 6, cost: { coins: 600, stone: 150, planks: 120, glass: 20 }, buildSeconds: 120,
     produces: { books: 8 }, consumes: { planks: 15, cloth: 10 }, workers: 3, needsRoad: true,
   },
+  midwinter: {
+    type: "midwinter", name: "Midwinter Tree", blurb: "A great fir hung with lanterns. It can only be raised in winter, when the snow comes, but it stays all year: +12 harmony within 3 tiles, and beauty for the mood.",
+    size: 1, maxLevel: 1, unlockAt: 1, cost: { coins: 250, wood: 80 }, buildSeconds: 30,
+    harmony: 12, harmonyRadius: 3, needsRoad: false, beauty: 3,
+  },
   school: {
     type: "school", name: "School", blurb: "Runs timed courses that turn residents into skilled workers of one trade. A skilled crew works up to 25% faster. A bigger school teaches more at once.",
     size: 2, maxLevel: 10, unlockAt: 3, cost: { coins: 300, stone: 150, planks: 60 }, buildSeconds: 90,
@@ -277,7 +283,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
 export const BUILD_ORDER: BuildingType[] = [
   "road", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery", "flowerbed", "banner", "statue", "tradepost",
   "townhouse", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "school", "watchtower", "gardens", "colossus", "observatory",
-  "glassworks", "jeweller", "printer",
+  "glassworks", "jeweller", "printer", "midwinter",
 ];
 
 /** The build bar's tabs. Every type in BUILD_ORDER belongs to exactly one (a test checks). */
@@ -288,7 +294,7 @@ export const BUILD_GROUPS: { id: string; icon: string; name: string; types: Buil
   { id: "crafts", icon: "🧶", name: "Crafts", types: ["sheepfarm", "weaver", "hopfarm", "brewery"] },
   { id: "iron", icon: "⚒️", name: "Iron & fine crafts", types: ["mine", "smithy", "glassworks", "jeweller", "printer"] },
   { id: "safety", icon: "🛡️", name: "Safety, care & school", types: ["well", "herbalist", "levee", "watchtower", "school"] },
-  { id: "decor", icon: "🌷", name: "Decor", types: ["flowerbed", "garden", "banner", "fountain", "statue"] },
+  { id: "decor", icon: "🌷", name: "Decor", types: ["flowerbed", "garden", "banner", "fountain", "statue", "midwinter"] },
   { id: "wonders", icon: "🏛️", name: "Wonders", types: ["gardens", "colossus", "observatory"] },
 ];
 

@@ -303,6 +303,11 @@ Game.tsx's `apply` takes a Result, not a function.
 - game/omens.ts: `disasterOf(s, t)` is pure. From Town Hall 3, a roll on (seed, season start, 61) < 0.5 gives summer a drought, autumn a plague, winter a siege (spring has its floods). The omen shows 15 min into the season, the disaster strikes 45 min later and lasts 45 min. `preparedness` compares, live: well levels against fields/2 (drought), herbalist levels against homes/8 (plague), `towerDefence` against 15 × Town Hall level (siege). `disasterMult` goes into `outputMult`: drought fields 0.4 / prepared 0.9; plague all workplaces 0.7 / 0.95; siege outdoor work 0.5 / 1. `nextOmenChange` splits `advance()` spans at strike and end.
 - No new state and no new UI card: the advisor carries the omen (level 3 with a "Build a well/herbalist/watchtower" fix while unprepared; level 1 when ready).
 
+### Weekly challenges and the midwinter tree
+
+- game/weekly.ts: weeks run Monday to Monday UTC from `WEEK_EPOCH` (2026-01-05). `advance()` ends with `rollWeek`, which stores `state.weekly = {week, base: metrics(s), claimed}` on the first tick of a new week. `weeklyChallenges(s, now)` picks 3 of reputation / levels / buildings / folk / expeditions (expeditions only from Town Hall 2) by `roll(seed, week, 71, i)`, and measures progress as metrics now − base. `claimWeekly` pays `400 × Town Hall level` coins and 2 reputation, once each. Server command `claimWeekly` (arg kind `weekly`). UI: a "This week" block at the top of the Honours panel.
+- Midwinter Tree (`midwinter`): a 1×1 decoration (+12 harmony within 3, beauty 3). `checkPlacement` refuses it outside winter; once built it stays. Drawn as the `tree_a2` sprite (snowy in winter) with twinkling lanterns, a star, and a night light.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -459,6 +464,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 ### Fine crafts: glassworks, jeweller, printing house
 
 ### Smoke from workshops; droughts, plagues and sieges with omens
+
+### Weekly challenges and the midwinter tree
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -760,6 +767,12 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Browser: the owner's save (protected copy), shifted 25 minutes into a summer with a drought, showed: "A drought is coming. It strikes in 35 minutes. One level of well for every two fields keeps them watered. (0 of 1.)" Save restored.
 - Not seen in the browser: the disaster while it strikes, the smoke line in a cottage's panel, or the grey smoke ring.
 - Balance note: in the owner's town, the bakery and sawmill sit within two tiles of cottages, so those cottages now pay 5–10% less tax.
+
+### Weekly and midwinter, verified
+
+- 4 tests: the week snapshot and no expeditions below Town Hall 2; claim refused until met, paid once; a fresh snapshot when the week turns; the tree refused outside winter and allowed in it. 165 in total.
+- Browser: the owner's save took its week-50 snapshot on load. The Honours panel listed buildings 0/4, levels 0/6 and townsfolk 0/2, each paying 1,600 coins and 2 reputation. Two trees on a protected winter copy, at night, drew with lanterns and a star. Save restored.
+- Not done: claiming in the browser (nothing was met).
 
 ## 9. Outstanding
 

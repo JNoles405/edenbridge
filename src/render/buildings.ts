@@ -5,7 +5,7 @@ import { BUILDINGS, type Building } from "@/game";
 import {
   P, box, castShadow, doorL, gable, hash, line, poly, pyramid, tileDiamond, windowL, windowR, type Ctx, type Pt,
 } from "./draw";
-import { drawSprite, hasSprite, spriteHeight, spritePin } from "./sprites";
+import { drawSprite, drawSpriteAt, hasSprite, spriteHeight, spritePin } from "./sprites";
 import { drawFx, hasFx } from "./fx";
 
 const ROOF_BY_LEVEL = ["#b5523b", "#b5523b", "#a8473a", "#9a3f45", "#3f5f8f", "#2f4f7f", "#5a3f8f", "#7a2f5a", "#2f6f5f", "#c08a2a", "#c08a2a"];
@@ -729,6 +729,30 @@ export function drawBuilding(ctx: Ctx, b: Building, L: Look): Light[] {
       line(ctx, [px, py], [px, py - 34], "#4a3426", 2);
       ctx.fillStyle = "#3b6fd8";
       ctx.fillRect(px, py - 34, 13, 9);
+      break;
+    }
+    case "midwinter": {
+      castShadow(ctx, x0 + 0.25, y0 + 0.25, x1 - 0.25, y1 - 0.25, 50, sun);
+      if (!drawSpriteAt(ctx, "tree_a2", ...P(x0 + 0.5, y0 + 0.5), 1.35, L.season === "winter" ? "snowy" : undefined)) box(ctx, x0 + 0.3, y0 + 0.3, x1 - 0.3, y1 - 0.3, 40, "#2f6b3a");
+      // Lanterns in a spiral, twinkling, glowing at night; a star on top.
+      const [cx, cy] = P(x0 + 0.5, y0 + 0.5);
+      for (let k = 0; k < 9; k++) {
+        const f = k / 9, ang = f * Math.PI * 5 + 0.6;
+        const x = cx + Math.cos(ang) * (13 - f * 9), y = cy - 10 - f * 38 + Math.sin(ang) * 3;
+        const on = 0.55 + 0.45 * Math.sin(t / 300 + k * 1.7);
+        ctx.fillStyle = [`rgba(255,90,80,${on})`, `rgba(255,215,90,${on})`, `rgba(120,190,255,${on})`][k % 3];
+        ctx.beginPath();
+        ctx.arc(x, y, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = "#ffe27a";
+      ctx.beginPath();
+      for (let k = 0; k < 10; k++) {
+        const r = k % 2 ? 2.2 : 5, a = (k / 10) * Math.PI * 2 - Math.PI / 2;
+        ctx.lineTo(cx + Math.cos(a) * r, cy - 54 + Math.sin(a) * r);
+      }
+      ctx.fill();
+      if (glow > 0) lights.push([x0 + 0.5, y0 + 0.5, 30, 34]);
       break;
     }
     case "statue": {

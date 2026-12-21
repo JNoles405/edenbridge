@@ -1013,3 +1013,53 @@ describe("smoke", () => {
     if (near.active) expect(f?.value).toBeLessThan(0);
   });
 });
+
+describe("weekly challenges", () => {
+  it("snapshots the town at the week's start and counts from there", async () => {
+    const { advance, weekOf, weeklyChallenges, metrics } = await import("./index");
+    const s = advance(town([{ type: "house", x: 10, y: 10, level: 1 }]), T0 + 1000);
+    expect(s.weekly?.week).toBe(weekOf(T0 + 1000));
+    expect(s.weekly?.base).toEqual(metrics(s));
+    const list = weeklyChallenges(s, s.time);
+    expect(list).toHaveLength(3);
+    expect(list.every((c) => c.progress === 0 && !c.done)).toBe(true);
+    // Expeditions need Town Hall 2: not offered to a level-1 town.
+    expect(list.some((c) => c.id === "expeditions")).toBe(false);
+  });
+
+  it("pays a met challenge once, and refuses one not met", async () => {
+    const { advance, weeklyChallenges, claimWeekly, weeklyReward } = await import("./index");
+    let s = advance(town([]), T0 + 1000);
+    const c = weeklyChallenges(s, s.time)[0];
+    expect(claimWeekly(s, c.id, s.time + 1).ok).toBe(false);
+    // Meet it by hand: move the snapshot back.
+    s = { ...s, weekly: { ...s.weekly!, base: { ...s.weekly!.base, [c.id]: s.weekly!.base[c.id] - 50 } } };
+    const before = s.resources.coins, rep = s.reputation ?? 0;
+    const after = ok(claimWeekly(s, c.id, s.time + 1));
+    expect(after.resources.coins).toBeCloseTo(before + weeklyReward(s).coins, 0);
+    expect(after.reputation).toBe(rep + 2);
+    expect(claimWeekly(after, c.id, after.time + 1).ok).toBe(false);
+  });
+
+  it("starts a fresh snapshot when the week turns", async () => {
+    const { advance, weekOf, WEEK_MS } = await import("./index");
+    const s = advance(town([]), T0 + 1000);
+    const later = advance(s, T0 + WEEK_MS + 1000);
+    expect(later.weekly?.week).toBe(weekOf(T0 + 1000) + 1);
+    expect(later.weekly?.claimed).toEqual([]);
+  });
+});
+
+describe("midwinter tree", () => {
+  it("can only be raised in winter", async () => {
+    const { checkPlacement, seasonAt, SEASON_MS } = await import("./index");
+    const s = town([]);
+    let t = T0;
+    while (seasonAt(s, t).season === "winter") t += SEASON_MS;
+    const notWinter = { ...s, time: t };
+    expect(checkPlacement(notWinter, "midwinter", CENTER + 4, CENTER + 4)).toMatch(/Only in winter/);
+    while (seasonAt(s, t).season !== "winter") t += SEASON_MS;
+    const winter = { ...s, time: t };
+    expect(checkPlacement(winter, "midwinter", CENTER + 4, CENTER + 4)).toBeNull();
+  });
+});

@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   ACHIEVEMENTS, MARKETS, MAX_CARAVANS, caravanBlocker, caravanLoad, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, STEWARD, type GoalShow, type Advice, type AdviceFix, FOLK, folkBlocker, folkStep, folkWaiting, type FolkId, EXPEDITIONS, EXPEDITION_TOWNHALL, FRAGMENTS_FOR_RUIN, expeditionBlocker, type ExpeditionKind, goalMet, hasTech, researchBlocker, seasonAdvice,
   RESOURCES, DILEMMA_META, FINE_VALUE, PATHS, PATH_TOWNHALL, type TownPath, questsOf, friendshipOf, MAX_FRIENDSHIP, FRIEND_ROUTE_BONUS, canChoose, type Option, type Resource, type Analysis, type GameState, type TechId,
+  weeklyChallenges, weeklyReward, weekEndsAt, type Metric,
 } from "@/game";
 import { Cost, PANEL, ResIcon, fmt, fmtTime } from "./ui";
 
@@ -415,9 +416,10 @@ export function BridgesPanel({ state, analysis, now, onBuild, onRoute, onSend, o
 }
 
 /** Honours: the town's title and its achievements. */
-export function HonoursPanel({ state, analysis, onClose }: { state: GameState; analysis: Analysis; onClose: () => void }) {
+export function HonoursPanel({ state, analysis, now, onClose, onClaimWeekly }: { state: GameState; analysis: Analysis; now: number; onClose: () => void; onClaimWeekly: (m: Metric) => void }) {
   const t = state.title ?? 0, next = TITLES[t + 1];
   const got = new Set(state.achievements ?? []);
+  const weekly = weeklyChallenges(state, now), reward = weeklyReward(state);
   return (
     <aside className={PANEL}>
       <div className="flex items-start justify-between">
@@ -441,6 +443,28 @@ export function HonoursPanel({ state, analysis, onClose }: { state: GameState; a
             <p className="mt-1 text-right text-xs tabular-nums text-stone-400">{analysis.residents} / {next.residents}</p>
           </>
         ) : <p className="mt-1 text-xs text-stone-300">The greatest title of all.</p>}
+      </div>
+      <div className="mt-3 rounded-xl bg-sky-400/10 p-3 text-sm">
+        <div className="flex items-baseline justify-between">
+          <h3 className="font-display text-lg text-sky-100">This week</h3>
+          <span className="text-xs tabular-nums text-stone-400">new ones in {(() => { const h = Math.max(0, weekEndsAt(now) - now) / 3_600_000; return h >= 24 ? `${Math.floor(h / 24)}d ${Math.floor(h % 24)}h` : fmtTime(h * 3600); })()}</span>
+        </div>
+        <p className="text-xs text-stone-400">Each pays {reward.coins.toLocaleString("en")} coins and {reward.reputation} reputation.</p>
+        <ul className="mt-2 grid gap-1.5">
+          {weekly.map((c) => (
+            <li key={c.id} className="rounded-lg bg-black/20 p-2">
+              <div className="flex items-center justify-between gap-2">
+                <span>{c.icon} {c.text}</span>
+                {c.claimed ? <span className="text-xs text-emerald-300">✓ Claimed</span>
+                  : c.done ? <button onClick={() => onClaimWeekly(c.id)} className="rounded-md bg-sky-400/30 px-2 py-0.5 text-xs font-semibold text-sky-50 hover:bg-sky-400/40">Claim</button>
+                  : <span className="text-xs tabular-nums text-stone-400">{c.progress} / {c.target}</span>}
+              </div>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-black/40">
+                <div className="h-full rounded-full bg-sky-300" style={{ width: `${(c.progress / c.target) * 100}%` }} />
+              </div>
+            </li>
+          ))}
+        </ul>
       </div>
       <ul className="mt-3 grid gap-1.5">
         {ACHIEVEMENTS.map((a) => (

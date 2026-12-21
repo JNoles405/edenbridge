@@ -30,6 +30,7 @@ import { resolveQuests, type QuestSlot } from "./quests";
 import { nextDilemmaTick, resolveDilemmas, type Dilemma, type Modifier } from "./dilemmas";
 import { nextWeatherChange } from "./weather";
 import { nextOmenChange } from "./omens";
+import { rollWeek, type Weekly } from "./weekly";
 import { MARKETS, resolveCaravans, type Caravan, type CaravanResult } from "./caravans";
 import { RAID_WARN_MS, nextRaidTick, resolveRaids, type Raid, type RaidResult } from "./raids";
 
@@ -116,6 +117,8 @@ export interface GameState {
   /** The party out on an expedition, if any (expeditions.ts). */
   expedition?: Expedition;
   expeditionSeq?: number;
+  /** This week's challenge snapshot (weekly.ts). Missing in old saves: advance() sets it. */
+  weekly?: Weekly;
   /** Map fragments found, toward a ruin; and ruins found. */
   fragments?: number;
   ruins?: number;
@@ -571,6 +574,7 @@ export function advance(state: GameState, now: number): GameState {
   for (const name of resolveQuests(s, analyze(s).townhallLevel, now)) chronicle(s, now, `${name} gave up waiting for their delivery, and thought a little less of the town.`);
   // Titles and achievements are checked once, at the end: they only ever add coins and reputation.
   resolveHonours(s, analyze(s), now);
+  rollWeek(s, now);
   return s;
 }
 

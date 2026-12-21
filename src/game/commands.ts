@@ -17,6 +17,7 @@ import { MAX_VOLUME, neighbourTowns } from "./bridges";
 import { resolveHonours } from "./achievements";
 import { dayOf, giftFor, nextClaim } from "./daily";
 import { militiaCost, militiaSize } from "./raids";
+import { seasonAt } from "./seasons";
 import { printStudyMult, wonderStudyMult } from "./wonders";
 import { landBlocker, landCost, landOf, plotOf } from "./land";
 import { caravanBlocker, guardCost, marketById, marketPrice } from "./caravans";
@@ -43,6 +44,7 @@ export function checkPlacement(state: GameState, type: BuildingType, x: number, 
   const a = analyze(state, terrain);
   if (a.townhallLevel < def.unlockAt) return `Needs Town Hall level ${def.unlockAt}`;
   if (def.limit && state.buildings.filter((b) => b.type === type).length >= def.limit) return "Limit reached";
+  if (type === "midwinter" && seasonAt(state, state.time).season !== "winter") return "Only in winter: the midwinter tree goes up when the snow comes";
   const own = new Set(landOf(state));
   for (const [tx, ty] of footprint({ type, x, y })) {
     if (tx < 0 || ty < 0 || tx >= MAP_SIZE || ty >= MAP_SIZE) return "Out of bounds";
