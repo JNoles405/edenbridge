@@ -131,6 +131,23 @@ export default function Game() {
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [worldOpen, setWorldOpen] = useState(false);
+  /** Photo mode: no interface, a time-of-day slider, and a button to save the picture. */
+  const [photo, setPhoto] = useState(false);
+  const [photoPhase, setPhotoPhase] = useState<number | null>(null);
+  useEffect(() => {
+    // The renderer reads window.edenPhase (daylight.ts) to pin the time of day.
+    const w = window as { edenPhase?: number };
+    if (photo && photoPhase !== null) w.edenPhase = photoPhase;
+    else delete w.edenPhase;
+  }, [photo, photoPhase]);
+  const savePhoto = () => {
+    const c = canvasRef.current;
+    if (!c) return;
+    const a = document.createElement("a");
+    a.href = c.toDataURL("image/png");
+    a.download = `${(state?.name ?? "edenbridge").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
+    a.click();
+  };
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const camera = useRef<Camera>({ ...centerOn(CENTER + 1.5, CENTER + 1.5), zoom: 1.1 });
@@ -388,7 +405,7 @@ export default function Game() {
   const landPrice = state && mode.kind === "land" ? Object.entries(landCost(state)).map(([r, v]) => `${RESOURCE_META[r as Resource].icon} ${fmt(v as number)}`).join("  ") : null;
   const frame = useRef({ state, analysis, terrain, ghost, hover, selectedId, movingId: null as number | null, landMode: null as { price: string } | null, prefs });
   useEffect(() => {
-    frame.current = { state, analysis, terrain, ghost, hover, selectedId, movingId: mode.kind === "move" ? mode.id : null, landMode: landPrice ? { price: landPrice } : null, prefs };
+    frame.current = { state, analysis, terrain, ghost, hover: photo ? null : hover, selectedId: photo ? null : selectedId, movingId: mode.kind === "move" ? mode.id : null, landMode: landPrice ? { price: landPrice } : null, prefs };
   });
 
   useEffect(() => {
@@ -600,7 +617,23 @@ export default function Game() {
         setNow(Date.now());
       }} />}
 
-      {state && analysis && rates && (
+      {photo && (
+        <div className="absolute inset-x-0 bottom-4 flex justify-center px-3">
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-slate-950/70 px-4 py-2 text-sm text-stone-200 shadow-xl ring-1 ring-white/10 backdrop-blur">
+            <label className="flex items-center gap-2">
+              <span>🌅</span>
+              <input type="range" min={0} max={0.999} step={0.005} value={photoPhase ?? 0.35} aria-label="Time of day"
+                onChange={(e) => setPhotoPhase(Number(e.target.value))} className="w-40 accent-amber-300" />
+              <span>🌙</span>
+            </label>
+            <button onClick={() => setPhotoPhase(null)} className="rounded-lg px-2 py-1 text-xs text-stone-400 hover:bg-white/10">Real time</button>
+            <button onClick={savePhoto} className="rounded-xl bg-amber-400/30 px-3 py-1.5 font-semibold text-amber-50 hover:bg-amber-400/40">📷 Save picture</button>
+            <button onClick={() => { setPhoto(false); setPhotoPhase(null); }} className="rounded-xl bg-white/10 px-3 py-1.5 hover:bg-white/15">✕ Done</button>
+          </div>
+        </div>
+      )}
+
+      {state && analysis && rates && !photo && (
         <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3">
           <TopBar state={state} analysis={analysis} rates={rates} onMenu={() => setMenuOpen((v) => !v)}
             ordersOpen={left === "orders"} onOrders={() => toggleLeft("orders")}
@@ -750,6 +783,8 @@ export default function Game() {
             onClick={() => { toggleLeft("chronicle"); setMenuOpen(false); }}>📖 Town chronicle</button>
           <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
             onClick={() => { toggleLeft("honours"); setMenuOpen(false); }}>🏅 Honours</button>
+          <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
+            onClick={() => { setPhoto(true); setMenuOpen(false); setSelectedId(null); setMode({ kind: "none" }); }}>📷 Photo mode</button>
           <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
             onClick={() => { toggleLeft("bridges"); setMenuOpen(false); }}>🌉 Trade</button>
           {CLOUD && cloud?.signedIn && (

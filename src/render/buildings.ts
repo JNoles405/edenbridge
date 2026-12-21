@@ -52,6 +52,38 @@ export function drawLamp(ctx: Ctx, x: number, y: number, glow: number) {
   ctx.fill();
 }
 
+/**
+ * A building's frontage grows with its level: lantern posts either side of the
+ * front from level 5 (lit at night), and flower boxes along it from level 8.
+ */
+function frontage(ctx: Ctx, x0: number, y1: number, s: number, level: number, glow: number, lights: Light[]) {
+  if (level >= 8) {
+    for (let k = 0; k < 2; k++) {
+      const [x, y] = P(x0 + 0.55 + k * (s - 1.1), y1 + 0.08, 0);
+      ctx.fillStyle = "#6b4a2f";
+      ctx.fillRect(x - 6, y - 3, 12, 4);
+      for (let j = 0; j < 4; j++) {
+        ctx.fillStyle = ["#ff7aa8", "#ffd34d", "#ffffff", "#c77dff"][(j + k) % 4];
+        ctx.beginPath();
+        ctx.arc(x - 4.5 + j * 3, y - 4, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+  for (const fx of [0.12, s - 0.12]) {
+    const [bx, by] = P(x0 + fx, y1 + 0.12, 0), [tx, ty] = P(x0 + fx, y1 + 0.12, 22);
+    ctx.strokeStyle = "#2b2b30";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(bx, by);
+    ctx.lineTo(tx, ty);
+    ctx.stroke();
+    ctx.fillStyle = glow > 0 ? `rgba(255,214,120,${0.5 + 0.5 * glow})` : "#d9c58a";
+    ctx.fillRect(tx - 2.5, ty - 4, 5, 5);
+    if (glow > 0) lights.push([x0 + fx, y1 + 0.12, 22, 18]);
+  }
+}
+
 /** The glassworks' furnace mouth at the front, glowing and flickering while it works. */
 function furnace(ctx: Ctx, x0: number, y1: number, t: number, on: boolean, lights: Light[]) {
   const [x, y] = P(x0 + 0.35, y1 - 0.05, 6);
@@ -418,6 +450,7 @@ function drawSpriteBuilding(ctx: Ctx, b: Building, L: Look): Light[] | null {
   if (b.type === "townhall" && L.festival) bunting(ctx, x0, y0, s, L.t);
   if ((b.type === "house" || b.type === "townhouse") && L.season === "winter") snowman(ctx, x0, y1, b.id);
   if (look.flags) pennants(ctx, b, spriteHeight(key) * look.scale, look, L.t);
+  if (BUILDINGS[b.type].maxLevel > 1 && b.level >= 5) frontage(ctx, x0, y1, s, b.level, L.glow, lights);
   if (b.type === "townhall") braziers(ctx, x0, y1, L.t, lights);
   if ((b.type === "house" || b.type === "townhouse" || b.type === "smithy" || b.type === "glassworks") && L.active) smoke(ctx, P(x0 + 1.15, y0 + 0.7, 70), L.t + b.id * 700);
   // Warm window light spilling out the front at night.
