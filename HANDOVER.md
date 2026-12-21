@@ -281,6 +281,14 @@ mood.ts imports townsfolk.ts and townsfolk.ts imports mood.ts: safe only because
 
 Game.tsx's `apply` takes a Result, not a function.
 
+### Weather on screen and the soundscape
+
+- render/weather.ts: `wetness(state, now)` (0..1: fills over 20 min of rain or storm, dries over the hour after, judged from `weatherAt` now and in the previous slot) drives road puddles in renderer.ts (roads with `hash(id, 11) < 0.4`). `fogAt(phase, season, kind)` gives dawn mist (phase < 0.14 or > 0.95), drawn as drifting radial banks plus a light wash. Rain also draws splash rings.
+- sprites.ts: look `"roofsnow"` lays a white gradient over the top of a building sprite with `source-atop`; buildings.ts uses it all winter, like the ground's snow layer. Looks are cached per sprite in `variants`: a change to a look needs a full page reload to show.
+- sound.ts `Scene` gains `workshops`, `festival`, `phase`: a dawn chorus (birds ×3.7 in phase 0.01–0.16), an owl at night, anvil clinks from staffed workshops, and a `crowd` noise loop with cheers during festivals.
+- vitest.config.ts now exists only to map `@/` to `src/`, so render code can be tested.
+- The left column of cards is capped at 38vh and scrolls on narrow screens: with the advisor, townsfolk and expeditions it covered most of a phone screen.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -431,6 +439,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 ### Townsfolk
 
 ### Expeditions
+
+### Weather you can see, a fuller soundscape, and a capped card column on phones
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -703,6 +713,12 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - 1 test: Town Hall 2 needed; cost paid; one party at a time; not back early; the find matches `expeditionFind`; over 2,000 rolls every kind appears and treks find rare goods > 1.2× as often; the last fragment finds the ruin (fragments 0, ruins 1, fine + 20).
 - Browser, protected copy of the owner's save with scouts due back: the teal "is back!" card showed; "Hear what they found" gave "a scrap of an old map (1 of 3)". Save restored (36 buildings, no expedition, no fragments, no backup, not patched).
+
+### Weather and sound, verified
+
+- 2 tests (render/weather.test.ts): wetness 0 → 0.5 at 10 min → 1, then 0.5 half an hour after the rain stops and 0 after an hour; fog only at dawn, thinner in summer. 153 in total.
+- Browser: mist at dawn measured on the canvas (mean luminance 106 vs 97 and spread 31 vs 36 at phase 0.02 vs 0.16, despite dawn's darker tint); roof snow seen on a protected winter copy of the owner's save after a full reload; the card column measured at 338 px of 889 with 395 px of content, scrolling. Save restored.
+- Not verified: puddles and splashes on screen (no rain at the time; the wetness maths is tested), and none of the new sounds were heard.
 
 ## 9. Outstanding
 

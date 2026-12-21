@@ -20,6 +20,12 @@ export interface Scene {
   /** Woodcutters at work, construction sites, for the work sounds. */
   woodcutters: number;
   sites: number;
+  /** Staffed workshops (sawmill, smithy, weaver...), for the clink of metalwork. */
+  workshops?: number;
+  /** A festival is on: a crowd murmurs and cheers. */
+  festival?: boolean;
+  /** Time of day, 0..1 (daylight.ts): dawn is just after 0. */
+  phase?: number;
 }
 
 /** Which music plays: the generated seasonal tune, or a recorded track (public/music, credited in the README). */
@@ -63,7 +69,7 @@ class Engine {
   settings: AudioSettings = DEFAULTS;
   scene: Scene = { season: "spring", sun: 1, fires: 0, rain: 0, woodcutters: 0, sites: 0 };
   /** Continuous layers: their gains are steered toward the scene. */
-  loops: Partial<Record<"wind" | "rain" | "fire" | "crickets", { gain: GainNode; stop: () => void }>> = {};
+  loops: Partial<Record<"wind" | "rain" | "fire" | "crickets" | "crowd", { gain: GainNode; stop: () => void }>> = {};
   nextNote = 0;
   bar = 0;
   beat = 0;
@@ -116,6 +122,9 @@ class Engine {
     this.loops.rain = this.noiseLoop("highpass", 1800, 0.4, 0.05);
     this.loops.fire = this.crackleLoop();
     this.loops.crickets = this.cricketLoop();
+    // A festival crowd: low murmuring noise, silent until there is a festival.
+    this.loops.crowd = this.noiseLoop("bandpass", 650, 1.4, 0.06);
+    this.loops.crowd.gain.gain.value = 0;
     this.nextNote = ctx.currentTime + 0.5;
     this.timer = setInterval(() => this.tick(), 120);
   }
@@ -189,6 +198,7 @@ class Engine {
     // Crickets on summer and spring nights.
     const crickets = !winter && s.season !== "autumn" ? Math.max(0, 0.4 - s.sun) * 0.25 * (1 - s.rain) : 0;
     this.loops.crickets?.gain.gain.setTargetAtTime(crickets, t, 2);
+    this.loops.crowd?.gain.gain.setTargetAtTime(s.festival ? 0.12 : 0, t, 1.5);
   }
 
   // ------------------------------------------------------------ building blocks
@@ -315,7 +325,15 @@ class Engine {
     }
     if (!this.settings.sound) return;
     // Birds by day (not in winter or rain).
-    if (s.sun > 0.3 && s.season !== "winter" && s.rain < 0.3 && Math.random() < 0.06) this.bird(now + Math.random() * 0.3);
+    // A dawn chorus: many more birds in the first part of the morning.
+    const dawn = s.phase !== undefined && s.phase > 0.01 && s.phase < 0.16;
+    if (s.sun > 0.3 && s.season !== "winter" && s.rain < 0.3 && Math.random() < (dawn ? 0.22 : 0.06)) this.bird(now + Math.random() * 0.3);
+    // An owl now and then at night.
+    if (s.sun < 0.1 && s.rain < 0.3 && Math.random() < 0.004) this.owl(now + Math.random() * 0.3);
+    // Metalwork from the workshops by day.
+    if (s.sun > 0.15 && (s.workshops ?? 0) > 0 && Math.random() < Math.min(0.06, 0.012 * (s.workshops ?? 0))) this.clink(now + Math.random() * 0.2);
+    // Cheers from the festival crowd.
+    if (s.festival && Math.random() < 0.012) this.cheer(now + Math.random() * 0.2);
     // Work: axe chops from the woods, hammering at sites. Far off and quiet.
     if (s.sun > 0.15 && s.woodcutters > 0 && Math.random() < Math.min(0.08, 0.015 * s.woodcutters)) this.play("chop", 0.35);
     if (s.sites > 0 && Math.random() < 0.05 * Math.min(2, s.sites)) this.play("hammer", 0.3);
@@ -340,6 +358,26 @@ class Engine {
       const octave = Math.random() < 0.3 ? 12 : 0;
       this.note(midi(sc.root + sc.steps[degree] + octave), at, sc.tempo * 2.5, 0.07, this.musicBus, "triangle", 2600, 0.4);
     }
+  }
+
+  /** Two soft falling hoots. */
+  private owl(at: number) {
+    for (const [dt, f] of [[0, 420], [0.45, 380]] as const) {
+      this.note(f, at + dt, 0.35, 0.03, this.ambBus, "sine", 900, 0.15);
+    }
+  }
+
+  /** A hammer on an anvil, far off: a ringing high note on a short knock. */
+  private clink(at: number) {
+    const f = 1900 + Math.random() * 500;
+    this.note(f, at, 0.25, 0.018, this.ambBus, "triangle", 5000, 0.1);
+    this.note(f * 2.7, at, 0.12, 0.008, this.ambBus, "sine", 8000, 0);
+    this.burst(at, 0.02, 0.06, "bandpass", 3000, this.ambBus, 3);
+  }
+
+  /** A short rising cheer from the crowd. */
+  private cheer(at: number) {
+    for (let i = 0; i < 3; i++) this.burst(at + i * 0.12, 0.35, 0.05, "bandpass", 900 + i * 250 + Math.random() * 200, this.ambBus, 1.5);
   }
 
   private bird(at: number) {

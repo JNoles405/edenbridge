@@ -58,7 +58,8 @@ const LOOKS: Record<string, [GlobalCompositeOperation, string, number][]> = {
   bare: [["saturation", "#808080", 0.7], ["screen", "#b9c6d6", 0.45]],
   snowy: [["saturation", "#808080", 0.4], ["screen", "#d8e3f0", 0.55]],
 };
-export type SpriteLook = keyof typeof LOOKS;
+/** "roofsnow": white laid over the top of a building sprite, where its roof is. */
+export type SpriteLook = keyof typeof LOOKS | "roofsnow";
 const variants = new Map<string, HTMLCanvasElement>();
 
 function variant(key: string, img: HTMLImageElement, look: string) {
@@ -70,7 +71,17 @@ function variant(key: string, img: HTMLImageElement, look: string) {
     c.height = img.naturalHeight;
     const g = c.getContext("2d")!;
     g.drawImage(img, 0, 0);
-    for (const [op, color, alpha] of LOOKS[look]) {
+    if (look === "roofsnow") {
+      // Only on the sprite's own pixels, fading out down the walls.
+      g.globalCompositeOperation = "source-atop";
+      const grad = g.createLinearGradient(0, 0, 0, c.height * 0.55);
+      grad.addColorStop(0, "rgba(248,250,255,0.95)");
+      grad.addColorStop(0.6, "rgba(240,245,252,0.8)");
+      grad.addColorStop(1, "rgba(236,242,250,0)");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, c.width, c.height);
+    }
+    for (const [op, color, alpha] of LOOKS[look] ?? []) {
       g.globalCompositeOperation = op;
       g.globalAlpha = alpha;
       g.fillStyle = color;
@@ -95,9 +106,9 @@ export function drawSpriteAt(ctx: Ctx, key: string, px: number, py: number, scal
 }
 
 /** Draw a sprite with its footprint centre at tile point (x, y). */
-export function drawSprite(ctx: Ctx, key: string, x: number, y: number, scale = 1) {
+export function drawSprite(ctx: Ctx, key: string, x: number, y: number, scale = 1, look?: SpriteLook) {
   const [px, py] = P(x, y);
-  return drawSpriteAt(ctx, key, px, py, scale);
+  return drawSpriteAt(ctx, key, px, py, scale, look);
 }
 
 /** Where a sprite's pinned part sits on screen, for a sprite drawn at tile (x, y). */

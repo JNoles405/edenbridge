@@ -10,7 +10,7 @@ import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./
 import { drawBuilding, drawLamp, drawRoad, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
 import { daylight, multiplyColor } from "./daylight";
 import { loadFx } from "./fx";
-import { drawWeather } from "./weather";
+import { drawWeather, fogAt, wetness } from "./weather";
 import { drawSeasonFall, drawSeasonGround, seasonGrade, setScene } from "./seasonArt";
 import { P, TH, TW, hash, poly, tileDiamond, type Ctx } from "./draw";
 import {
@@ -161,6 +161,25 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
 
   // Roads and ground highlights.
   for (const b of f.state.buildings) if (b.type === "road" && b.id !== f.movingId && visible(...P(b.x + 0.5, b.y + 0.5))) drawRoad(ctx, b);
+  // Puddles on the roads while it rains, drying in the hour after.
+  const wet = f.weatherFx === false ? 0 : wetness(f.state, f.now);
+  if (wet > 0.02) {
+    for (const b of f.state.buildings) {
+      if (b.type !== "road" || hash(b.id, 11) > 0.4) continue;
+      const ox = 0.25 + hash(b.id, 12) * 0.5, oy = 0.25 + hash(b.id, 13) * 0.5, size = 0.12 + hash(b.id, 14) * 0.14;
+      const [cx, cy] = P(b.x + ox, b.y + oy);
+      if (!visible(cx, cy)) continue;
+      const rx = size * TW * (0.6 + 0.4 * wet), ry = rx * (TH / TW);
+      ctx.fillStyle = `rgba(120,150,180,${0.55 * wet})`;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = `rgba(225,238,250,${0.45 * wet})`;
+      ctx.beginPath();
+      ctx.ellipse(cx - rx * 0.25, cy - ry * 0.25, rx * 0.35, ry * 0.25, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   // Silted farms show dark wet earth; flooded buildings stand in rippling water.
   for (const b of f.state.buildings) {
     const s = BUILDINGS[b.type].size;
@@ -406,7 +425,10 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   drawPopups(ctx, dt, z);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   drawSeasonFall(ctx, w, h, dt, t);
-  if (f.weatherFx !== false) drawWeather(ctx, w, h, dt, t, weatherAt(f.state, f.now).kind, f.state.lightning?.at, f.now);
+  if (f.weatherFx !== false) {
+    const kind = weatherAt(f.state, f.now).kind;
+    drawWeather(ctx, w, h, dt, t, kind, f.state.lightning?.at, f.now, fogAt(day.phase, seasonAt(f.state, f.now).season, kind));
+  }
 
   // Vignette.
   ctx.setTransform(1, 0, 0, 1, 0, 0);

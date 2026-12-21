@@ -43,6 +43,9 @@ function load(): { state: GameState; away: { seconds: number; gains: ResourceBag
   return { state: newGame(Math.floor(Math.random() * 2 ** 31), now), away: null };
 }
 
+/** Buildings that clink and clatter in the soundscape. */
+const WORKSHOPS: BuildingType[] = ["sawmill", "smithy", "weaver", "brewery", "bakery"];
+
 type Mode = { kind: "none" } | { kind: "build"; type: BuildingType } | { kind: "move"; id: number } | { kind: "land" };
 
 export default function Game() {
@@ -147,6 +150,9 @@ export default function Game() {
       rain: { rain: 0.6, storm: 1, snow: 0, clear: 0, cloudy: 0 }[weatherAt(state, t).kind],
       woodcutters: state.buildings.filter((b) => b.type === "woodcutter" && (analysis.reports.get(b.id)?.staffed ?? 0) > 0).length,
       sites: state.buildings.filter((b) => b.construction && b.type !== "road").length,
+      workshops: state.buildings.filter((b) => WORKSHOPS.includes(b.type) && (analysis.reports.get(b.id)?.staffed ?? 0) > 0).length,
+      festival: (state.festivalUntil ?? 0) > t,
+      phase: daylight(t).phase,
     });
   }, [state, analysis]);
   // A thunk for each new building, a bell for each one finished.
@@ -561,7 +567,8 @@ export default function Game() {
                 onSelect={(id) => { setSelectedId(id); if (narrow()) setLeft(null); }} />
             )}
             {left === null && !((selected || (mode.kind === "build" && !infoHidden)) && narrow()) && (
-              <div className="flex w-full flex-col gap-2 sm:w-72">
+              <div className="no-scrollbar pointer-events-auto flex max-h-[38vh] w-full flex-col gap-2 overflow-y-auto sm:max-h-full sm:w-72">
+              {/* Capped and scrollable, so on a phone the cards never cover more than the top of the town. */}
               <AdvisorCard advice={advice} onFix={showFix} />
               <FolkCard state={state} now={now} onHelp={(id) => {
                 if (apply(helpFolk(state, id, Date.now()))) {

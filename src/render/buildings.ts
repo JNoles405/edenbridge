@@ -345,7 +345,8 @@ function drawSpriteBuilding(ctx: Ctx, b: Building, L: Look): Light[] | null {
   // Higher levels stand a little taller and fly pennants (see levelLook).
   const look = levelLook(b);
   castShadow(ctx, x0 + inset, y0 + inset, x1 - inset, y1 - inset, spriteHeight(key) * 0.75 * look.scale, L.sun);
-  drawSprite(ctx, key, x0 + s / 2, y0 + s / 2, look.scale);
+  // Snow lies on the roofs all winter, as it does on the ground.
+  drawSprite(ctx, key, x0 + s / 2, y0 + s / 2, look.scale, L.season === "winter" ? "roofsnow" : undefined);
   if (b.type === "bakery") sails(ctx, spritePin(key, x0 + s / 2, y0 + s / 2, look.scale), L.active ? L.t : 0, b.id);
   if (b.type === "sawmill") sawBlade(ctx, x0, y1, s, L.t, L.active, b.id);
   if (b.type === "mine") mineCart(ctx, x0, y1, s, L.t, L.active, b.id);
