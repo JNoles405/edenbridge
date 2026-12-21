@@ -1114,3 +1114,29 @@ describe("notices", () => {
     expect(notices(next, { ...next, time: next.time + 1000 }).map((n) => n.tag)).not.toContain("expedition");
   });
 });
+
+describe("merchants", () => {
+  it("a merchant's house pays 40% with no luxuries, rising to all of it with ale, books, glass and fine goods", async () => {
+    const { advance, analyze: an, LUX_BASE, luxTax, classCounts } = await import("./index");
+    const make = (n: number) => {
+      const s = town([{ type: "manor", level: 1, x: CENTER, y: CENTER - 3 }]);
+      Object.assign(s.resources, { bread: 400, ale: n, books: n, glass: n, fine: n });
+      return s;
+    };
+    const none = make(0), full = make(300);
+    const m = none.buildings.find((b) => b.type === "manor")!;
+    const tax = an(none).reports.get(m.id)!.produces.coins!;
+    const a0 = advance(none, T0 + HOUR), a1 = advance(full, T0 + HOUR);
+    expect(a1.luxury).toEqual({ ale: 1, books: 1, glass: 1, fine: 1 });
+    expect(a1.resources.books).toBeCloseTo(300 - 2, 0);
+    const extra = (a1.resources.coins - a0.resources.coins) / tax;
+    expect(extra).toBeGreaterThan((1 - LUX_BASE) * 0.85);
+    expect(extra).toBeLessThan((1 - LUX_BASE) * 1.25);
+    // Half the luxuries in half measure: the same rule as townhouses.
+    expect(luxTax({ cloth: 3, ale: 3 }, { cloth: 1, ale: 0 })).toBeCloseTo(0.7);
+    expect(luxTax({ bread: 3 }, {})).toBe(1);
+    const counts = classCounts(full);
+    expect(counts.find((c) => c.home === "manor")!.n).toBe(10);
+    expect(counts.reduce((n, c) => n + c.n, 0)).toBe(an(full).residents);
+  });
+});

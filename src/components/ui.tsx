@@ -7,7 +7,7 @@ import {
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildSeconds, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoost, hasTech, TECHS,
   STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, festivalCost, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
-  titleOf, ISLANDS, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, type Pace, type Island, type Difficulty, isWonder, wonderEffect, upgradeBlocker, upgradeCost, BASIC_RESOURCES, LUXURIES, LUX_BASE, LUX_EACH, isHome, type Analysis, type Building, type BuildingType, type GameState, type Resource,
+  titleOf, ISLANDS, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, type Pace, type Island, type Difficulty, isWonder, wonderEffect, upgradeBlocker, upgradeCost, BASIC_RESOURCES, classCounts, luxTax as luxTaxOf, luxuriesOf, isHome, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
   SMOKE, SMOKE_RADIUS, smokeMult, WORLD_EVENTS, worldEventAt,
 } from "@/game";
@@ -108,7 +108,7 @@ export function TopBar({ state, analysis, rates, onMenu, ordersOpen, onOrders, m
           {fires > 0 && <span className="ml-1 text-xs">· 🔥{fires}</span>}
           {floods > 0 && <span className="ml-1 text-xs">· 🌊{floods}</span>}
         </button>
-        <div title={`${analysis.residents} residents · ${analysis.idle} idle · ${analysis.sick} ill · ${vacancies} empty jobs. Select a workplace to assign workers.`}
+        <div title={`${analysis.residents} residents (${classCounts(state, analysis).filter((c) => c.n > 0).map((c) => `${c.n} ${c.name.toLowerCase()}`).join(", ") || "none yet"}) · ${analysis.idle} idle · ${analysis.sick} ill · ${vacancies} empty jobs. Select a workplace to assign workers.`}
           className={`rounded-xl px-2 py-1 text-sm tabular-nums ${tone}`}>
           👥 {analysis.residents}
           {analysis.idle > 0 && <span className="ml-1 text-xs">· {analysis.idle} idle</span>}
@@ -239,7 +239,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
   const home = isHome(building.type) && rep.active;
   // A cottage eats half bread, half fish when the town has both (see step() in sim.ts).
   // A townhouse pays more taxes the more of its luxuries the town can sell it (see step() in sim.ts).
-  const luxTax = home && LUXURIES.some((g) => rep.consumes[g]) ? LUX_BASE + LUXURIES.reduce((n, g) => n + LUX_EACH * (state.luxury?.[g] ?? 0), 0) : 1;
+  const luxTax = home ? luxTaxOf(rep.consumes, state.luxury) : 1;
   const fishShare = state.resources.fish >= 1 ? (state.resources.bread >= 1 ? 0.5 : 1) : 0;
   const flows = [
     ...Object.entries(rep.produces).map(([r, v]) => ({ r: r as Resource, v: v * m * (r === "coins" ? luxTax : 1) })),
@@ -386,11 +386,11 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
               <span>💨 Smoke from workshops nearby</span><span className="tabular-nums text-rose-300">×{smokeMult(rep.smoke).toFixed(2)} taxes</span>
             </div>
           )}
-          {home && LUXURIES.some((g) => rep.consumes[g]) && (() => {
+          {home && luxuriesOf(rep.consumes).length > 0 && (() => {
             const lux = luxTax;
             return (
               <div className="flex justify-between text-stone-400">
-                <span>Cloth and ale {LUXURIES.map((g) => `${Math.round((state.luxury?.[g] ?? 0) * 100)}%`).join(" · ")}</span>
+                <span>Luxuries {luxuriesOf(rep.consumes).map((g) => `${RESOURCE_META[g].icon} ${Math.round((state.luxury?.[g] ?? 0) * 100)}%`).join(" · ")}</span>
                 <span className={`tabular-nums ${lux < 1 ? "text-amber-300" : "text-emerald-300"}`}>×{lux.toFixed(2)} taxes</span>
               </div>
             );

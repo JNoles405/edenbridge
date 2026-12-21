@@ -179,6 +179,7 @@ export function spriteKey(b: Pick<Building, "id" | "type">): string | null {
   switch (b.type) {
     case "house": return hash(b.id, 17) > 0.5 ? "house_b" : "house_a";
     case "townhouse": return hash(b.id, 17) > 0.5 ? "townhouse_b" : "townhouse_a";
+    case "manor": return "townhouse_b";
     case "weaver": case "brewery": case "mine": case "smithy": case "school": case "watchtower": case "gardens": case "colossus": case "observatory": return b.type;
     case "townhall": case "woodcutter": case "quarry": case "bakery":
     case "sawmill": case "warehouse": case "fountain": case "well": case "herbalist": case "levee": case "fishery": case "banner": case "tradepost": return b.type;
@@ -190,7 +191,7 @@ export function spriteKey(b: Pick<Building, "id" | "type">): string | null {
   }
 }
 
-const CRAFT_LOOK: Partial<Record<Building["type"], "glassy" | "gilded" | "inked">> = { glassworks: "glassy", jeweller: "gilded", printer: "inked" };
+const CRAFT_LOOK: Partial<Record<Building["type"], "glassy" | "gilded" | "inked">> = { glassworks: "glassy", jeweller: "gilded", printer: "inked", manor: "gilded" };
 
 /** Sprite version of a building. Returns null if its sprite has not loaded yet. */
 /** How a building's level shows: a slightly bigger model, and pennants from level 4. */
@@ -448,11 +449,11 @@ function drawSpriteBuilding(ctx: Ctx, b: Building, L: Look): Light[] | null {
   if (b.type === "mine") mineCart(ctx, x0, y1, s, L.t, L.active, b.id);
   if (b.type === "fishery" && L.active) gulls(ctx, x0, y0, s, L.t, b.id);
   if (b.type === "townhall" && L.festival) bunting(ctx, x0, y0, s, L.t);
-  if ((b.type === "house" || b.type === "townhouse") && L.season === "winter") snowman(ctx, x0, y1, b.id);
+  if ((b.type === "house" || b.type === "townhouse" || b.type === "manor") && L.season === "winter") snowman(ctx, x0, y1, b.id);
   if (look.flags) pennants(ctx, b, spriteHeight(key) * look.scale, look, L.t);
   if (BUILDINGS[b.type].maxLevel > 1 && b.level >= 5) frontage(ctx, x0, y1, s, b.level, L.glow, lights);
   if (b.type === "townhall") braziers(ctx, x0, y1, L.t, lights);
-  if ((b.type === "house" || b.type === "townhouse" || b.type === "smithy" || b.type === "glassworks") && L.active) smoke(ctx, P(x0 + 1.15, y0 + 0.7, 70), L.t + b.id * 700);
+  if ((b.type === "house" || b.type === "townhouse" || b.type === "manor" || b.type === "smithy" || b.type === "glassworks") && L.active) smoke(ctx, P(x0 + 1.15, y0 + 0.7, 70), L.t + b.id * 700);
   // Warm window light spilling out the front at night.
   if (L.glow > 0) lights.push([x0 + s / 2, y1 - 0.25, 10, 26 + s * 12]);
   return lights;
@@ -504,7 +505,7 @@ export function drawBuilding(ctx: Ctx, b: Building, L: Look): Light[] {
       if (glow > 0) lights.push([x0 + 1.5, y1 - 0.2, 14, 70], [x1 - 0.2, y0 + 1.5, 14, 60]);
       break;
     }
-    case "herbalist": case "fishery": case "townhouse": case "weaver": case "brewery": case "smithy": case "school": case "glassworks": case "jeweller": case "printer": // look like a cottage until their sprites load
+    case "herbalist": case "fishery": case "townhouse": case "manor": case "weaver": case "brewery": case "smithy": case "school": case "glassworks": case "jeweller": case "printer": // look like a cottage until their sprites load
     case "house": {
       const h = 15 + Math.min(lvl, 6) * 2;
       const wall = lvl >= 5 ? "#efe7d8" : lvl >= 3 ? "#f2e2bf" : "#e9d3a8";

@@ -51,6 +51,7 @@ export type BuildingType =
   | "statue"
   | "tradepost"
   | "townhouse"
+  | "manor"
   | "sheepfarm"
   | "weaver"
   | "hopfarm"
@@ -198,6 +199,11 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     size: 2, maxLevel: 10, unlockAt: 4, cost: { coins: 300, stone: 100, planks: 60 }, buildSeconds: 90,
     produces: { coins: 110 }, consumes: { bread: 8, cloth: 3, ale: 3 }, residents: 8, needsRoad: true,
   },
+  manor: {
+    type: "manor", name: "Merchant's House", blurb: "Homes merchants, the town's richest class. They pay three times a townhouse's taxes, but only when the town can sell them ale, books, glass and fine goods: without them, less than half.",
+    size: 2, maxLevel: 10, unlockAt: 7, cost: { coins: 900, stone: 250, planks: 120, glass: 40 }, buildSeconds: 150,
+    produces: { coins: 330 }, consumes: { bread: 10, ale: 3, books: 2, glass: 2, fine: 0.5 }, residents: 10, needsRoad: true,
+  },
   sheepfarm: {
     type: "sheepfarm", name: "Sheep Farm", blurb: "Grazes sheep for wool. Spring shearing gives the most.",
     size: 3, maxLevel: 10, unlockAt: 4, cost: { coins: 200, wood: 120, planks: 30 }, buildSeconds: 60,
@@ -283,12 +289,12 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
 export const BUILD_ORDER: BuildingType[] = [
   "road", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery", "flowerbed", "banner", "statue", "tradepost",
   "townhouse", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "school", "watchtower", "gardens", "colossus", "observatory",
-  "glassworks", "jeweller", "printer", "midwinter",
+  "glassworks", "jeweller", "printer", "midwinter", "manor",
 ];
 
 /** The build bar's tabs. Every type in BUILD_ORDER belongs to exactly one (a test checks). */
 export const BUILD_GROUPS: { id: string; icon: string; name: string; types: BuildingType[] }[] = [
-  { id: "homes", icon: "🏠", name: "Homes & roads", types: ["road", "house", "townhouse"] },
+  { id: "homes", icon: "🏠", name: "Homes & roads", types: ["road", "house", "townhouse", "manor"] },
   { id: "production", icon: "🪓", name: "Production", types: ["woodcutter", "quarry", "sawmill", "warehouse", "tradepost"] },
   { id: "food", icon: "🌾", name: "Food", types: ["farm", "bakery", "fishery"] },
   { id: "crafts", icon: "🧶", name: "Crafts", types: ["sheepfarm", "weaver", "hopfarm", "brewery"] },
@@ -307,15 +313,30 @@ export const costScale = (level: number) => Math.pow(1.75, level - 1);
 export const timeScale = (level: number) => Math.pow(1.6, level - 1);
 
 /** Buildings people live in. */
-export const HOME_TYPES: BuildingType[] = ["house", "townhouse"];
+export const HOME_TYPES: BuildingType[] = ["house", "townhouse", "manor"];
+/** The social classes, one per kind of home: cottagers, burghers, merchants. */
+export const CLASSES: { home: BuildingType; name: string; icon: string }[] = [
+  { home: "house", name: "Cottagers", icon: "🧑‍🌾" },
+  { home: "townhouse", name: "Burghers", icon: "🧑‍💼" },
+  { home: "manor", name: "Merchants", icon: "🎩" },
+];
 export const isHome = (type: BuildingType) => HOME_TYPES.includes(type);
 /**
- * Luxuries: goods only townhouses want. A townhouse pays LUX_BASE of its taxes
- * with none, plus LUX_EACH for each luxury fully supplied (shares in between).
+ * Luxuries: goods only the upper classes want (townhouses cloth and ale;
+ * merchants' houses ale, books, glass and fine goods). A home pays LUX_BASE of
+ * its taxes with none of the luxuries it wants, rising evenly to all of them
+ * with every one fully supplied (`luxTax`). Each good's share is shared by
+ * every home that wants it.
  */
-export const LUXURIES: Resource[] = ["cloth", "ale"];
+export const LUXURIES: Resource[] = ["cloth", "ale", "books", "glass", "fine"];
 export const LUX_BASE = 0.4;
-export const LUX_EACH = 0.3;
+/** The luxuries a home wants, from its consumption report or definition. */
+export const luxuriesOf = (consumes: Partial<Record<Resource, number>> | undefined) => LUXURIES.filter((g) => (consumes?.[g] ?? 0) > 0);
+export function luxTax(consumes: Partial<Record<Resource, number>> | undefined, shares: Partial<Record<Resource, number>> | undefined) {
+  const wants = luxuriesOf(consumes);
+  if (!wants.length) return 1;
+  return LUX_BASE + (1 - LUX_BASE) * wants.reduce((s, g) => s + (shares?.[g] ?? 0), 0) / wants.length;
+}
 /** Upgrades to this level and above need tools (smithy chain). */
 export const TOOLS_FROM_LEVEL = 6;
 
@@ -504,7 +525,7 @@ export const FIRE_CHANCE = 0.006;
 /** Relative fire risk by building type; types not listed never burn. */
 export const FIRE_RISK: Partial<Record<BuildingType, number>> = {
   house: 1, woodcutter: 1, farm: 1, warehouse: 1, herbalist: 1, fishery: 1, sawmill: 1.5, bakery: 2,
-  townhouse: 1, school: 1, sheepfarm: 1, hopfarm: 1, weaver: 1, brewery: 1.5, smithy: 2, glassworks: 2, printer: 1.5,
+  townhouse: 1, manor: 1, school: 1, sheepfarm: 1, hopfarm: 1, weaver: 1, brewery: 1.5, smithy: 2, glassworks: 2, printer: 1.5,
 };
 /** Each neighbouring building within one tile adds this much risk, up to FIRE_CROWD_CAP extra. */
 export const FIRE_CROWD = 0.2;

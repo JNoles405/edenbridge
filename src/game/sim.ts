@@ -1,6 +1,6 @@
 import {
   ADJACENCY_BONUS, ADJACENCY_CAP, SMOKE, SMOKE_RADIUS, SMOKE_TAX_CAP, BASE_STORAGE, DISTRICT_BONUS, DISTRICT_CAP, DISTRICT_TYPES, BUILDINGS, MAP_SIZE, RESOURCES, START_RESOURCES,
-  CONTENTMENT_START, LUXURIES, LUX_BASE, LUX_EACH, UNFED_HOUSE_FACTOR, isHome, levelScale, type BuildingType, type Resource,
+  CONTENTMENT_START, CLASSES, LUXURIES, luxTax, UNFED_HOUSE_FACTOR, isHome, levelScale, type BuildingType, type Resource,
 } from "./config";
 import { outputMult, stepMood } from "./mood";
 import type { Legacy } from "./legacy";
@@ -91,7 +91,7 @@ export interface GameState {
   varied?: boolean;
   /** Share of the bread need met in the last step (for the HUD). */
   fed?: number;
-  /** Share of the townhouses' luxuries (cloth, ale) met in the last step, per good (for the HUD). */
+  /** Share of the luxuries the upper classes want met in the last step, per good (for the HUD). */
   luxury?: Partial<Record<Resource, number>>;
   /** Start of the city's first spring. Missing in old saves: advance() sets it. */
   seasonEpoch?: number;
@@ -462,11 +462,19 @@ function step(state: GameState, a: Analysis, res: Record<Resource, number>, t: n
   // A burning cottage pays no taxes (m is 0).
   const taxWonder = wonderTaxMult(state) * guildTaxMult(state);
   for (const [r, m] of houses) {
-    let lux = 1;
-    if (LUXURIES.some((g) => r.consumes[g])) lux = LUX_BASE + LUXURIES.reduce((s, g) => s + (r.consumes[g] ? LUX_EACH * (luxury[g] ?? 0) : LUX_EACH), 0);
+    const lux = luxTax(r.consumes, luxury);
     capAdd(res, "coins", (r.produces.coins ?? 0) * h * factor * m * lux * taxWonder, a.storage);
   }
   stepMood(state, a, fed, t, dtMs, warm);
+}
+
+/** Residents of each class in working homes, as `analyze` counts them (the Town Hall's own are cottagers). */
+export function classCounts(state: GameState, a: Analysis = analyze(state)) {
+  return CLASSES.map((c) => ({
+    ...c,
+    n: state.buildings.filter((b) => (b.type === c.home || (c.home === "house" && b.type === "townhall")) && a.reports.get(b.id)?.active)
+      .reduce((s, b) => s + Math.round((BUILDINGS[b.type].residents ?? 0) * levelScale(b.level)), 0),
+  }));
 }
 
 /** Longest real time we catch up on after an absence. */

@@ -444,7 +444,7 @@ export function updateWalkers(state: GameState, a: Analysis, dt: number, night =
   // couple keep watch with lanterns. At dawn the town fills up again.
   const target = night ? Math.min(day, NIGHT_WATCH) : day;
   if (night) {
-    const homes = state.buildings.filter((b) => (b.type === "house" || b.type === "townhouse") && b.level > 0);
+    const homes = state.buildings.filter((b) => (b.type === "house" || b.type === "townhouse" || b.type === "manor") && b.level > 0);
     const doorRoads: [number, number][] = [];
     for (const h of homes) {
       const s = BUILDINGS[h.type].size;

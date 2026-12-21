@@ -324,6 +324,13 @@ Game.tsx's `apply` takes a Result, not a function.
 - components/notify.ts sends them only when `document.hidden` and permission is granted, through the service worker's `showNotification` (phones need it) or `new Notification`. Game.tsx compares each new state with the last one (same seed only, so loading another town does not fire a burst). Settings → Notifications (`prefs.notify`, off by default) asks permission from the click.
 - No push server: nothing arrives once the game is closed, and a phone may pause a background page. Real push (Web Push with VAPID keys, sent by a server cron) needs the server set up first, and is listed under Outstanding.
 
+### Social classes: merchants (config.ts CLASSES, sim.ts classCounts)
+
+- `CLASSES` names one class per home type: cottagers (house, and the Town Hall's own residents), burghers (townhouse), merchants (`manor`, "Merchant's House", Town Hall 7, 2×2, 330 coins and 10 residents at level 1, wants bread 10, ale 3, books 2, glass 2, fine 0.5).
+- The luxury rule is now general: `luxTax(consumes, shares)` = `LUX_BASE` + (1 − `LUX_BASE`) × the mean share of the luxuries that home wants. For a townhouse (two luxuries) this is exactly the old 0.4 + 0.3 + 0.3, so its taxes did not change. `LUXURIES` lists every luxury good; each good's share is split across all the homes that want it (ale goes to burghers and merchants alike). `LUX_EACH` is gone.
+- `classCounts(state, analysis)` counts only active homes, like `analysis.residents` (a test checks they sum to it). The population chip's tooltip lists them. The inspector's luxury line now lists each wanted good with its icon.
+- Art: the `townhouse_b` sprite with the `gilded` look (the jeweller's look too).
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -488,6 +495,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 ### World events (shared by every town, from the date)
 
 ### Notifications while the game is in the background
+
+### Merchants: a third social class
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -812,6 +821,12 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - 1 test: built, fire, raid and expedition notices; nothing for an unchanged state; the expedition only once. 168 in total.
 - Browser: Settings shows the Notifications section. The browser pane reports permission "denied", so clicking the switch exercised the blocked path: it stayed off and showed the help note; prefs saved `notify: false`.
 - Not verified: a notification actually appearing (needs a browser where the owner grants permission), and on a phone.
+
+### Merchants, verified
+
+- 1 test: 40% of taxes with no luxuries, full taxes with all four, books used up, `luxTax` for a half-supplied townhouse is 0.7, class counts sum to the residents. The townhouse test is unchanged and still passes. 169 in total.
+- Browser, on a protected copy: the build bar shows Merchant's House locked at Town Hall 7. A placed one without a road made the advisor say it had no road, and the inspector opened with its blurb. The first tooltip version counted it while the residents total did not (it had no road); fixed by counting from the analysis. Save restored.
+- Not seen: a working merchant's house with the luxury line (needs Town Hall 7 and a road).
 
 ## 9. Outstanding
 
