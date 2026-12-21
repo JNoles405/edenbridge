@@ -7,7 +7,7 @@ import {
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildSeconds, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoost, hasTech, TECHS,
   STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, festivalCost, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
-  titleOf, ISLANDS, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, upgradeBlocker, upgradeCost, BASIC_RESOURCES, classCounts, luxTax as luxTaxOf, luxuriesOf, isHome, type Analysis, type Building, type BuildingType, type GameState, type Resource,
+  titleOf, ISLANDS, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, upgradeBlocker, upgradeCost, BASIC_RESOURCES, classCounts, luxTax as luxTaxOf, luxuriesOf, isHome, householdOf, homeWants, memberRole, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
   SMOKE, SMOKE_RADIUS, smokeMult, WORLD_EVENTS, worldEventAt,
 } from "@/game";
@@ -399,6 +399,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
           })()}
         </div>
       )}
+      {isHome(building.type) && building.level >= 1 && <FamilyView state={state} analysis={analysis} building={building} now={now} />}
 
       {def.heals && rep.active && (
         <div className="mt-3 rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-100">
@@ -884,6 +885,31 @@ export function DaughterTownDialog({ state, onFound, onDownload, onCancel }: {
             className="flex-1 rounded-xl bg-emerald-400 py-2 font-semibold text-slate-950 hover:bg-emerald-300 disabled:opacity-50">Found it</button>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** The household living in a home (families.ts): names, ages, what each does, and what the home wants next. */
+function FamilyView({ state, analysis, building, now }: { state: GameState; analysis: Analysis; building: Building; now: number }) {
+  const fam = householdOf(state, building, now);
+  const wants = homeWants(state, analysis, building, now);
+  const stageIcon = { child: "🧒", worker: "🧑", elder: "🧓" } as const;
+  return (
+    <div className="mt-3 rounded-xl bg-white/5 p-3 text-sm">
+      <div className="flex items-baseline justify-between">
+        <span className="font-semibold text-stone-100">👪 The {fam.surname}s</span>
+        <span className="text-[11px] text-stone-400">{fam.members.length + fam.lodgers} living here</span>
+      </div>
+      <ul className="mt-1.5 space-y-0.5 text-xs">
+        {fam.members.map((m, j) => (
+          <li key={j} className="flex justify-between gap-2">
+            <span className="text-stone-200">{stageIcon[m.stage]} {m.name}, {m.age}</span>
+            <span className="text-right text-stone-400">{memberRole(state, building, m, j)}</span>
+          </li>
+        ))}
+      </ul>
+      {fam.lodgers > 0 && <p className="mt-1 text-[11px] text-stone-400">…and {fam.lodgers} lodger{fam.lodgers === 1 ? "" : "s"}.</p>}
+      <p className="mt-2 text-xs"><span className="text-stone-400">Wants next:</span> <span className={wants.startsWith("Nothing") ? "text-emerald-300" : "text-amber-200"}>{wants}</span></p>
     </div>
   );
 }

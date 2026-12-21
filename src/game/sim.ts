@@ -20,6 +20,7 @@ import { activeRoutes, type BridgeState } from "./bridges";
 import { TECHS } from "./research";
 import { resolveHonours } from "./achievements";
 import { TRADES, resolveSchool, type School } from "./school";
+import { resolveFamilies } from "./families";
 import type { Daily } from "./daily";
 import { wonderTaxMult } from "./wonders";
 import { specOf } from "./specs";
@@ -615,6 +616,7 @@ export function advance(state: GameState, now: number): GameState {
   resolveScouting(s, now);
   resolveDiplomacy(s, now);
   recordHistory(s, now);
+  resolveFamilies(s, state.time, now);
   return s;
 }
 
