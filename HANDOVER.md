@@ -358,7 +358,7 @@ It calls `localStorage.removeItem(SAVE_KEY)`, which the usual `setItem` patch do
 
 ### `git add -A` picks up files the owner drops into the repo
 
-The owner put a Pixabay mp3 and its licence certificate in the repo root during a session, and a windmill commit took them in. The certificate (it names the owner's Pixabay account) is now in git history at be0975b. It was moved to `.assets/music/` (git-ignored) in the next commit; removing it from history would need a force-push, which is the owner's call. Before committing, check `git status` for files you did not make.
+The owner put a Pixabay mp3 and its licence certificate in the repo root during a session, and a windmill commit took them in. The certificate (it names the owner's Pixabay account) was moved to `.assets/music/` (git-ignored), and on the owner's say-so it was scrubbed from history with `git filter-branch --index-filter` and a force-push to main (2026-12-21); commits from the windmill one onward have new hashes. Before committing, check `git status` for files you did not make.
 
 ### The save-pause patch must be applied after the reload has happened
 
