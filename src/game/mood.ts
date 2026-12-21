@@ -1,6 +1,7 @@
 import { wonderMood } from "./wonders";
 import { disasterMult } from "./omens";
 import { lawMoods, lawWorkMult } from "./laws";
+import { specBeauty, specMood } from "./specs";
 import { WORLD_EVENTS, worldEventAt, worldMood, worldOutputMult } from "./worldevents";
 import { weatherMult } from "./weather";
 import { rushMood } from "./pace";
@@ -55,13 +56,14 @@ export function outputMult(s: GameState, b: Building, t = s.time) {
  */
 export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, warm = 1): MoodFactor[] {
   const out: MoodFactor[] = [{ label: "Base", value: CONTENTMENT_BASE }];
-  const beauty = s.buildings.reduce((n, b) => n + (b.level >= 1 ? BUILDINGS[b.type].beauty ?? 0 : 0), 0);
+  const beauty = s.buildings.reduce((n, b) => n + (b.level >= 1 ? BUILDINGS[b.type].beauty ?? 0 : 0), 0) + specBeauty(s);
   if (beauty > 0) out.push({ label: beauty >= BEAUTY_CAP ? "A beautiful town" : "Town beauty", value: Math.min(BEAUTY_CAP, beauty) });
   if (hasTech(s, "town_criers")) out.push({ label: "Town criers", value: TOWN_CRIERS_MOOD });
   if (wonderMood(s)) out.push({ label: "Hanging Gardens", value: wonderMood(s) });
   if (pathMood(s)) out.push({ label: "Path of Faith", value: pathMood(s) });
   if (folkMood(s)) out.push({ label: "Sister Ada's blessing", value: folkMood(s) });
   out.push(...lawMoods(s));
+  if (specMood(s)) out.push({ label: "Inns", value: specMood(s) });
   if (worldMood(t)) out.push({ label: WORLD_EVENTS[worldEventAt(t)!.id].name, value: worldMood(t) });
   let homes = 0, harmonySum = 0, unshaded = 0, smoky = 0, breadNeeded = false;
   for (const b of s.buildings) {

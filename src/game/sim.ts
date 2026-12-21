@@ -22,6 +22,7 @@ import { resolveHonours } from "./achievements";
 import { TRADES, resolveSchool, type School } from "./school";
 import type { Daily } from "./daily";
 import { wonderTaxMult } from "./wonders";
+import { specOf } from "./specs";
 import { lawBreadMult, lawTaxMult, type LawId } from "./laws";
 import { guildTaxMult, type GuildInfo } from "./social";
 import { paceOf, type Pace } from "./pace";
@@ -64,6 +65,8 @@ export interface Building {
   nightShift?: boolean;
   /** Rushed or careful work (see pace.ts); missing: steady. */
   pace?: Pace;
+  /** A specialisation chosen from level 5 (see specs.ts). */
+  spec?: string;
 }
 
 export interface GameState {
@@ -380,10 +383,12 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
     }
     const out = ls * work * terrainMult * district * (isHome(b.type) ? harmonyMult(harmony) * smokeMult(smoke) : 1);
       const pace = paceOf(b);
-      for (const [r, v] of Object.entries(def.produces ?? {}) as [Resource, number][]) produces[r] = v * out * (pace?.out ?? 1);
+      const spec = specOf(b);
+      for (const [r, v] of Object.entries(def.produces ?? {}) as [Resource, number][]) produces[r] = v * out * (pace?.out ?? 1) * (spec?.out ?? 1);
       for (const [r, v] of Object.entries(def.consumes ?? {}) as [Resource, number][]) consumes[r] = v * ls * work * (pace?.inputs ?? 1);
       const fine = fineShare(state, b);
       if (fine) produces.fine = Object.entries(produces).reduce((n, [r, v]) => n + (r === "coins" ? 0 : v ?? 0), 0) * fine;
+      for (const [r, v] of Object.entries(spec?.extra ?? {}) as [Resource, number][]) produces[r] = (produces[r] ?? 0) + v * out;
     }
     reports.set(b.id, { id: b.id, active, connected, district, terrainMult, harmony, smoke, jobs, staffed, produces, consumes });
   }

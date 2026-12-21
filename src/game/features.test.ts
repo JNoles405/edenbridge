@@ -1175,3 +1175,41 @@ describe("laws", () => {
     expect((gain(taxed) - gain(bare(taxed))) / (gain(s) - gain(bare(s)))).toBeCloseTo(1.2, 1);
   });
 });
+
+describe("specialised buildings", () => {
+  it("choose a path from level 5, once, and change the report", async () => {
+    const { specialise, specBlocker, analyze: an, SPEC_COST, towerDefence } = await import("./index");
+    const s = town([{ type: "farm", level: 4, x: CENTER + 3, y: CENTER, workers: 6 }, { type: "smithy", level: 5, x: CENTER, y: CENTER - 3, workers: 3 }]);
+    s.resources.coins = 5000;
+    const farm = s.buildings.find((b) => b.type === "farm")!, smithy = s.buildings.find((b) => b.type === "smithy")!;
+    expect(specBlocker(s, farm.id, "granary")).toMatch(/level 5/);
+    farm.level = 5;
+    const before = an(s).reports.get(farm.id)!.produces.grain!;
+    const g = ok(specialise(s, farm.id, "granary", T0));
+    expect(g.resources.coins).toBeCloseTo(5000 - SPEC_COST.coins, 0);
+    expect(an(g).reports.get(farm.id)!.produces.grain! / before).toBeCloseTo(1.25);
+    expect(specialise(g, farm.id, "orchard", T0).ok).toBe(false);
+    expect(specBlocker(g, farm.id, "nonsense")).toBe("No such path");
+    // The smithy in a town of its own, so the farm does not take its workers.
+    const t = town([{ type: "smithy", level: 5, x: CENTER, y: CENTER - 3, workers: 3 }]);
+    t.resources.coins = 5000;
+    const sm = t.buildings.find((b) => b.type === "smithy")!;
+    expect(an(t).reports.get(sm.id)!.staffed).toBeGreaterThan(0);
+    const arm = ok(specialise(t, sm.id, "armoury", T0));
+    expect(towerDefence(arm)).toBeGreaterThan(towerDefence(t));
+    expect(an(arm).reports.get(sm.id)!.produces.tools! / an(t).reports.get(sm.id)!.produces.tools!).toBeCloseTo(0.8);
+    void smithy;
+  });
+
+  it("a hunting lodge adds fish, an orchard adds beauty", async () => {
+    const { specialise, analyze: an, moodFactors } = await import("./index");
+    const s = town([{ type: "woodcutter", level: 5, x: CENTER + 3, y: CENTER, workers: 2 }, { type: "farm", level: 5, x: CENTER - 4, y: CENTER, workers: 6 }]);
+    s.resources.coins = 5000;
+    const wc = s.buildings.find((b) => b.type === "woodcutter")!, farm = s.buildings.find((b) => b.type === "farm")!;
+    const h = ok(specialise(s, wc.id, "hunting", T0));
+    expect(an(h).reports.get(wc.id)!.produces.fish!).toBeGreaterThan(0);
+    const beauty = (x: typeof s) => moodFactors(x, an(x), 1, T0).filter((f) => /beaut/i.test(f.label)).reduce((n, f) => n + f.value, 0);
+    const o = ok(specialise(h, farm.id, "orchard", T0));
+    expect(beauty(o) - beauty(h)).toBe(3);
+  });
+});

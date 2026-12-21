@@ -7,7 +7,7 @@ import {
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildSeconds, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoost, hasTech, TECHS,
   STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, festivalCost, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
-  titleOf, ISLANDS, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, type Pace, type Island, type Difficulty, isWonder, wonderEffect, upgradeBlocker, upgradeCost, BASIC_RESOURCES, classCounts, luxTax as luxTaxOf, luxuriesOf, isHome, type Analysis, type Building, type BuildingType, type GameState, type Resource,
+  titleOf, ISLANDS, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, upgradeBlocker, upgradeCost, BASIC_RESOURCES, classCounts, luxTax as luxTaxOf, luxuriesOf, isHome, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
   SMOKE, SMOKE_RADIUS, smokeMult, WORLD_EVENTS, worldEventAt,
 } from "@/game";
@@ -221,8 +221,9 @@ export function BuildMenu({ state, analysis, active, onPick }: {
   );
 }
 
-export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onCourse, onCancelCourse }: {
+export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse }: {
   state: GameState; analysis: Analysis; building: Building; now: number; onTrade?: () => void; onShift?: (on: boolean) => void; onPace?: (p: Pace | null) => void;
+  onSpec?: (spec: string) => void;
   onCourse?: (t: Trade) => void; onCancelCourse?: () => void;
   onUpgrade: () => void; onAssign: (count: number) => void; onMove: () => void; onDemolish: () => void; onSettle: () => void; onClose: () => void;
 }) {
@@ -429,6 +430,34 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
       {building.type === "school" && building.level >= 1 && onCourse && onCancelCourse && (
         <SchoolCard state={state} now={now} onCourse={onCourse} onCancel={onCancelCourse} />
       )}
+
+      {onSpec && specChoices(building.type).length > 0 && (() => {
+        const mine = specOf(building);
+        if (mine) return (
+          <div className="mt-3 rounded-xl bg-amber-300/10 p-3 text-sm">
+            <div className="font-semibold text-amber-100">{mine.icon} {mine.name}</div>
+            <p className="mt-1 text-xs text-stone-300">{mine.text}</p>
+          </div>
+        );
+        return (
+          <div className="mt-3 rounded-xl bg-white/5 p-3 text-sm">
+            <div className="mb-1">🛠️ Specialise {building.level < SPEC_LEVEL && <span className="text-xs text-stone-400">from level {SPEC_LEVEL}</span>}</div>
+            <p className="mb-2 text-xs text-stone-400">Choose a path for good ({SPEC_COST.coins} coins).</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {specChoices(building.type).map(([id, sp]) => {
+                const why = specBlocker(state, building.id, id);
+                return (
+                  <button key={id} disabled={!!why} onClick={() => onSpec(id)} title={why ?? undefined}
+                    className="rounded-lg bg-white/10 p-2 text-left text-xs hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-50">
+                    <div className="font-semibold text-stone-100">{sp.icon} {sp.name}</div>
+                    <div className="mt-0.5 text-stone-300">{sp.text}</div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
 
       {onPace && building.level >= 1 && paceChoices(building).length > 0 && (
         <div className="mt-3 rounded-xl bg-white/5 p-3 text-sm">

@@ -338,6 +338,13 @@ Game.tsx's `apply` takes a Result, not a function.
 - Like the wonder and guild taxes, the tax law is applied in `step()` only; the HUD's net coin rate does not show it.
 - Server command `passLaw` (arg kind `law`). UI: menu → 📜 Laws (`LawsPanel` in research.tsx), with a confirm step because a law cannot be undone.
 
+### Specialised buildings (game/specs.ts)
+
+- `Building.spec` (a key of `SPECS[type]`), set once by `specialise(state, id, spec, now)` from `SPEC_LEVEL` 5 for `SPEC_COST` 500 coins. Six types, two paths each: farm granary/orchard, woodcutter forester/hunting, bakery bakehouse/pastry, brewery alehouse/inn, weaver clothier/dyer, smithy toolworks/armoury.
+- Effects live in `analyze` like pace: `out` multiplies the report's `produces`, and `extra` goods (fish, fine) are added after the fine-goods share, scaled by the same staffing/terrain/district factor. `specBeauty` adds to the town's beauty in `moodFactors`; `specMood` (inns, +3 each, three at most) is its own mood factor "Inns"; armouries add `defence` × level scale × staffing to `towerDefence`.
+- Art: `drawBuilding` now wraps `drawBuildingBody` and adds `specSign`, a hanging board with the path's icon at the front corner, for sprite and code-drawn buildings alike.
+- Server command `specialise` (args int, `spec`: lower-case letters; the command checks the path exists for that type).
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -507,6 +514,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 ### Town laws
 
+### Specialised buildings
+
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
 - **Clerk without keys makes its own.** In development, @clerk/nextjs "keyless" mode creates temporary keys and an unclaimed app. That is an account nobody asked for, so `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=1` is set in next.config.ts, and the provider, proxy and hooks mount only with real keys. Do not run `npx clerk init` for the same reason.
@@ -602,6 +611,12 @@ After a code change, the first `location.reload()` in the dev pane is often foll
 `load()` in Game.tsx caught any error from `migrate` / `advance` as "corrupt save" and started a new game, which the autosave effect then wrote over the real save. It happened for real: during an edit, the dev server hot-reloaded while sim.ts used `SMOKE` before its import line was added, `analyze` threw, and the owner's 36-building town was overwritten with a fresh one. It was recovered from a copy in the session log. The same would happen to every player after a deploy with a load-time bug.
 
 Now: if a save exists but will not load, nothing is saved. The raw save is copied to `edenbridge.save.rescue.<time>` (once; React's dev double-run is de-duplicated), and `BrokenSave` offers Try again, Download the save, or Start a new town (the copy stays). **Never reintroduce a code path that writes `edenbridge.save.v1` after a failed load.** When editing several files that depend on each other while the dev pane has a save open, make the edits in one write (or protect the save first), because each intermediate state is served.
+
+### Staffing goes in building order in tests too
+
+A test town from `town()` has only the Town Hall's residents. A farm listed first took every worker and the smithy after it had none, so its output was 0 and a ratio of outputs was NaN. Give each workplace under test a town of its own, or check `staffed > 0` first.
+
+A throwaway test file that imported `features.test.ts` hung vitest for two minutes (it re-runs that file's suites): do not import a test file from another.
 
 ## 8. How things are verified
 
@@ -841,6 +856,12 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - 2 tests: pass once, the excluded pair, the cooldown, Town Hall gating, guild charters only on converters, the chronicle; the tithe's mood factor and a cottage's taxes ×1.2 in the simulation (first written against the whole coin gain, which includes the Town Hall's own untaxed income, so it read 1.08). 171 in total.
 - Browser, with storage writes blocked: the panel listed all eight with their mood effects; passing Long working days marked it the law, barred A day of rest, and started the 2 h wait. The save was unchanged and has no laws after reload.
+
+### Specialised buildings, verified
+
+- 2 tests: the level gate, the cost, ×1.25 grain, no second path, unknown path refused; an armoury raises defence and makes ×0.8 tools; a hunting lodge adds fish; an orchard adds exactly 3 beauty. 173 in total.
+- Browser, on a protected copy with the farm raised to level 5: the inspector offered Granary farm and Orchard; choosing Granary took grain from +255/h to +318/h (×1.25), replaced the choice with the path's card, flashed the toast, and drew the sign board at the farm's corner. Save restored (farm back to level 2, no spec).
+- Not seen: the other five types' paths on screen.
 
 ## 9. Outstanding
 

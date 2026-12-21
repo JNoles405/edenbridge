@@ -1,7 +1,7 @@
 // Code-drawn building art. One function per building type, all in tile space,
 // so any of them can later be swapped for a sprite without touching the rest.
 
-import { BUILDINGS, type Building } from "@/game";
+import { BUILDINGS, specOf, type Building } from "@/game";
 import {
   P, box, castShadow, doorL, gable, hash, line, poly, pyramid, tileDiamond, windowL, windowR, type Ctx, type Pt,
 } from "./draw";
@@ -460,6 +460,35 @@ function drawSpriteBuilding(ctx: Ctx, b: Building, L: Look): Light[] | null {
 }
 
 export function drawBuilding(ctx: Ctx, b: Building, L: Look): Light[] {
+  const lights = drawBuildingBody(ctx, b, L);
+  const sp = specOf(b);
+  if (sp) specSign(ctx, b, sp.icon);
+  return lights;
+}
+
+/** A hanging sign by the front corner showing a specialised building's path (specs.ts). */
+function specSign(ctx: Ctx, b: Building, icon: string) {
+  const s = BUILDINGS[b.type].size;
+  const [bx, by] = P(b.x + s - 0.1, b.y + s - 0.1, 0), [tx, ty] = P(b.x + s - 0.1, b.y + s - 0.1, 26);
+  ctx.strokeStyle = "#4a3422";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(bx, by);
+  ctx.lineTo(tx, ty);
+  ctx.lineTo(tx + 8, ty);
+  ctx.stroke();
+  ctx.fillStyle = "#e9d7a8";
+  ctx.strokeStyle = "#6b4a2f";
+  ctx.lineWidth = 1;
+  ctx.fillRect(tx + 1, ty + 2, 14, 12);
+  ctx.strokeRect(tx + 1, ty + 2, 14, 12);
+  ctx.font = "9px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(icon, tx + 8, ty + 8.5);
+}
+
+function drawBuildingBody(ctx: Ctx, b: Building, L: Look): Light[] {
   const sprited = drawSpriteBuilding(ctx, b, L);
   if (sprited) return sprited;
   const s = BUILDINGS[b.type].size;
