@@ -560,7 +560,17 @@ export default function Game() {
               <DailyCard state={state} analysis={analysis} now={now}
                 onClaim={() => { const c = nextClaim(state, Date.now()); if (apply(claimDaily(state, Date.now()))) { sound.play("fanfare"); flash(c.index === 6 ? "👑 The crown's weekly gift! Seven days in a row." : `🎁 Day ${c.streak} gift collected`, true); } }} />
               <GoalCard state={state} analysis={analysis} now={now}
-                onClaim={() => { const g = currentGoal(state); if (g && apply(claimGoal(state, Date.now()))) flash(`🎯 Goal done: ${g.title}. Reward collected!`, true); }} />
+                onClaim={() => { const g = currentGoal(state); if (g && apply(claimGoal(state, Date.now()))) flash(`🎯 Goal done: ${g.title}. Reward collected!`, true); }}
+                onShow={(show) => {
+                  if ("panel" in show) return toggleLeft(show.panel);
+                  if ("select" in show) {
+                    const b = state.buildings.find((x) => x.type === show.select);
+                    if (b) { setMode({ kind: "none" }); setSelectedId(b.id); }
+                    return;
+                  }
+                  setSelectedId(null); setInfoHidden(false); setMode({ kind: "build", type: show.build });
+                  flash(`Tap a green spot to place the ${BUILDINGS[show.build].name.toLowerCase()}`, true);
+                }} />
               </div>
             )}
             {left === "bridges" && (

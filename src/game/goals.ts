@@ -15,7 +15,14 @@ export interface Goal {
   reward: ResourceBag;
   /** How far along the town is, as [have, want]. */
   progress: (s: GameState, a: Analysis) => [number, number];
+  /** What "Show me" does: place a building, select one, or open a panel. */
+  show?: GoalShow;
 }
+
+export type GoalShow = { build: BuildingType } | { select: BuildingType } | { panel: "orders" | "research" | "mood" };
+
+/** The steward who guides a new town through its first goals. */
+export const STEWARD = { name: "Steward Hale", icon: "🧑‍🌾" };
 
 /** Finished, working buildings of a type (or any level for roads). */
 function working(s: GameState, a: Analysis, type: BuildingType) {
@@ -26,31 +33,31 @@ const staffedOf = (s: GameState, a: Analysis, type: BuildingType) =>
 const count = (n: number, want: number): [number, number] => [Math.min(n, want), want];
 
 export const GOALS: Goal[] = [
-  { title: "Build 2 cottages", hint: "Cottages house the residents who work and pay taxes. Build them beside a road.",
+  { title: "Build 2 cottages", show: { build: "house" }, hint: "Cottages house the residents who work and pay taxes. Build them beside a road.",
     reward: { coins: 100, wood: 60 }, progress: (s, a) => count(working(s, a, "house"), 2) },
-  { title: "Staff a woodcutter", hint: "Workplaces need residents. A woodcutter by the forest cuts more.",
+  { title: "Staff a woodcutter", show: { build: "woodcutter" }, hint: "Workplaces need residents. A woodcutter by the forest cuts more.",
     reward: { coins: 80, stone: 30 }, progress: (s, a) => count(staffedOf(s, a, "woodcutter"), 2) },
-  { title: "Open a quarry", hint: "Stone builds bigger things. Quarries cut more beside rocks.",
+  { title: "Open a quarry", show: { build: "quarry" }, hint: "Stone builds bigger things. Quarries cut more beside rocks.",
     reward: { coins: 100, wood: 40 }, progress: (s, a) => count(working(s, a, "quarry"), 1) },
-  { title: "Plant a farm", hint: "Grain becomes bread, and bread feeds cottages. Farms grow more beside water.",
+  { title: "Plant a farm", show: { build: "farm" }, hint: "Grain becomes bread, and bread feeds cottages. Farms grow more beside water.",
     reward: { coins: 100, bread: 30 }, progress: (s, a) => count(working(s, a, "farm"), 1) },
-  { title: "Deliver an order", hint: "The 📜 Orders board pays coins and reputation for goods.",
+  { title: "Deliver an order", show: { panel: "orders" }, hint: "The 📜 Orders board pays coins and reputation for goods.",
     reward: { coins: 120 }, progress: (s) => count(s.reputation ?? 0, 1) },
-  { title: "Raise the Town Hall to level 2", hint: "A bigger Town Hall unlocks the bakery, sawmill, warehouse and new studies.",
+  { title: "Raise the Town Hall to level 2", show: { select: "townhall" }, hint: "A bigger Town Hall unlocks the bakery, sawmill, warehouse and new studies.",
     reward: { coins: 150, stone: 60 }, progress: (_s, a) => count(a.townhallLevel, 2) },
-  { title: "Bake bread", hint: "A bakery turns grain into bread. Hungry cottages pay half and grow unhappy.",
+  { title: "Bake bread", show: { build: "bakery" }, hint: "A bakery turns grain into bread. Hungry cottages pay half and grow unhappy.",
     reward: { coins: 120, grain: 60 }, progress: (s, a) => count(working(s, a, "bakery"), 1) },
-  { title: "Dig a well", hint: "Summer sets wooden buildings on fire. A well puts out fires within 3 tiles.",
+  { title: "Dig a well", show: { build: "well" }, hint: "Summer sets wooden buildings on fire. A well puts out fires within 3 tiles.",
     reward: { coins: 80, stone: 30 }, progress: (s, a) => count(working(s, a, "well"), 1) },
-  { title: "Begin a study", hint: "📚 Research changes the rules: faster farms, longer reach, warmer homes.",
+  { title: "Begin a study", show: { panel: "research" }, hint: "📚 Research changes the rules: faster farms, longer reach, warmer homes.",
     reward: { coins: 150 }, progress: (s) => count(s.research?.current || s.research?.done.length ? 1 : 0, 1) },
-  { title: "Store 300 wood for winter", hint: "In winter every cottage burns wood. Cold homes sulk, fall ill and strike.",
+  { title: "Store 300 wood for winter", show: { build: "woodcutter" }, hint: "In winter every cottage burns wood. Cold homes sulk, fall ill and strike.",
     reward: { coins: 150, planks: 20 }, progress: (s) => count(Math.floor(s.resources.wood), 300) },
-  { title: "Catch fish", hint: "A fishery on the riverbank feeds cottages too, and a varied diet cheers them.",
+  { title: "Catch fish", show: { build: "fishery" }, hint: "A fishery on the riverbank feeds cottages too, and a varied diet cheers them.",
     reward: { coins: 120, wood: 60 }, progress: (s, a) => count(working(s, a, "fishery"), 1) },
-  { title: "Grow to 40 residents", hint: "More homes, more hands. Keep jobs and food in step with them.",
+  { title: "Grow to 40 residents", show: { build: "house" }, hint: "More homes, more hands. Keep jobs and food in step with them.",
     reward: { coins: 300, planks: 40 }, progress: (_s, a) => count(a.residents, 40) },
-  { title: "A content town: mood 65", hint: "Gardens and fountains near homes, full bellies, warm hearths, a festival now and then.",
+  { title: "A content town: mood 65", show: { panel: "mood" }, hint: "Gardens and fountains near homes, full bellies, warm hearths, a festival now and then.",
     reward: { coins: 400 }, progress: (s) => count(Math.floor(contentmentOf(s)), 65) },
 ];
 

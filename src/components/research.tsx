@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import {
-  ACHIEVEMENTS, MARKETS, MAX_CARAVANS, caravanBlocker, caravanLoad, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, goalMet, hasTech, researchBlocker, seasonAdvice,
+  ACHIEVEMENTS, MARKETS, MAX_CARAVANS, caravanBlocker, caravanLoad, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, STEWARD, type GoalShow, goalMet, hasTech, researchBlocker, seasonAdvice,
   RESOURCES, DILEMMA_META, FINE_VALUE, PATHS, PATH_TOWNHALL, type TownPath, questsOf, friendshipOf, MAX_FRIENDSHIP, FRIEND_ROUTE_BONUS, canChoose, type Option, type Resource, type Analysis, type GameState, type TechId,
 } from "@/game";
 import { Cost, PANEL, ResIcon, fmt, fmtTime } from "./ui";
@@ -157,8 +157,8 @@ export function DailyCard({ state, analysis, now, onClaim }: {
   );
 }
 
-export function GoalCard({ state, analysis, now, onClaim }: {
-  state: GameState; analysis: Analysis; now: number; onClaim: () => void;
+export function GoalCard({ state, analysis, now, onClaim, onShow }: {
+  state: GameState; analysis: Analysis; now: number; onClaim: () => void; onShow: (show: GoalShow) => void;
 }) {
   const [folded, setFolded] = useState(false);
   const g = currentGoal(state);
@@ -179,7 +179,13 @@ export function GoalCard({ state, analysis, now, onClaim }: {
           </button>
           {!folded && (
             <>
-              <p className="mt-1 text-xs text-stone-300">{g.hint}</p>
+              {goalIndex(state) === 0 && !state.buildings.some((b) => b.type === "house") && (
+                <p className="mt-1 text-xs text-amber-100/90">{STEWARD.icon} <b>{STEWARD.name}:</b> Welcome to {state.name ?? "Edenbridge"}! The land is yours to shape. I&apos;ll walk you through the first season, one task at a time.</p>
+              )}
+              <p className="mt-1 text-xs text-stone-300">{goalIndex(state) < 6 && <span className="text-amber-100/80">{STEWARD.icon} </span>}{g.hint}</p>
+              {g.show && !met && (
+                <button onClick={() => onShow(g.show!)} className="mt-1.5 rounded-lg bg-sky-400/20 px-2 py-0.5 text-[11px] text-sky-100 hover:bg-sky-400/30">👉 Show me</button>
+              )}
               <div className="mt-2 flex items-center gap-2">
                 <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
                   <div className={`h-full rounded-full ${met ? "bg-emerald-400" : "bg-amber-300"}`} style={{ width: `${(have / want) * 100}%` }} />

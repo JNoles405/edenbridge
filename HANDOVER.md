@@ -259,6 +259,10 @@ Signed out with accounts not set up (`CLOUD` false), the menu shows an "Accounts
 - UI: a "Found a daughter town" menu entry at Town Hall 10 opens `DaughterTownDialog` (ui.tsx), which offers the old town's save file first (`downloadSave`, now exported from settings.tsx) and asks to confirm. The seed comes from Math.random in Game.tsx, never in src/game.
 - Server command `foundDaughterTown` (args int, name).
 
+### Guided first hour (goals.ts)
+
+Each `Goal` may carry `show: GoalShow` — `{ build }` (enter build mode for that type; the build menu opens its group by itself), `{ select }` (select the first building of that type) or `{ panel }` (orders / research / mood). GoalCard shows "👉 Show me" until the goal is met. `STEWARD` (Steward Hale) speaks the first six hints and welcomes a town with no cottages.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -401,6 +405,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 ### Ranks, gifts and guild projects (off until accounts)
 
 ### Daughter towns (prestige)
+
+### Guided first hour
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -650,6 +656,10 @@ Browser: opening Research the first time showed its hint and stored `["research"
 ### Tile seams, verified
 
 Browser, world map zoomed so ~40 tiles show: the largest column-to-column colour jumps (16 vs a median of 2.8) all fall between x 276–293, the town labels in the middle; none repeat at the tile spacing.
+
+### Guided first hour, verified
+
+Browser, new city in memory with storage writes blocked: the steward's welcome shows; "Show me" on the first goal entered build mode for the cottage with the Homes & roads tab pressed and the placing toast. The owner's save was untouched (36 buildings, seed 7).
 
 ## 9. Outstanding
 
