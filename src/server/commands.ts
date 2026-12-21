@@ -5,7 +5,7 @@
 
 import {
   BUILDINGS, TECHS, acceptVisitor, assignWorkers, buildBridge, cancelResearch, claimGoal, declineOrder, deliverFair,
-  demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, foundDaughterTown, helpFolk, FOLK, type FolkId, startExpedition, returnExpedition, EXPEDITIONS, type ExpeditionKind, CHALLENGES, claimWeekly, type Metric, LAWS, passLaw, type LawId, specialise, SEATS, SKILLS, appoint, type Seat, type Councillor, scout, attackCamp, type TownPath, settleStrike, startResearch, upgrade,
+  demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, foundDaughterTown, helpFolk, FOLK, type FolkId, startExpedition, returnExpedition, EXPEDITIONS, type ExpeditionKind, CHALLENGES, claimWeekly, type Metric, LAWS, passLaw, type LawId, specialise, SEATS, SKILLS, appoint, type Seat, type Councillor, scout, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, type TownPath, settleStrike, startResearch, upgrade,
   type BuildingType, type GameState, type Result, type TechId,
 } from "../game";
 
@@ -63,6 +63,10 @@ export const COMMANDS: Record<string, Spec> = {
   passLaw: spec<[LawId]>(["law"], (s, [l], n) => passLaw(s, l, n)),
   scout: spec<[number]>(["int"], (s, [p], n) => scout(s, p, n)),
   attackCamp: spec<[number]>(["int"], (s, [id], n) => attackCamp(s, id, n)),
+  signAlliance: spec<[number]>(["int"], (s, [id], n) => signAlliance(s, id, n)),
+  declareRivalry: spec<[number]>(["int"], (s, [id], n) => declareRivalry(s, id, n)),
+  holdContest: spec<[number]>(["int"], (s, [id], n) => holdContest(s, id, n)),
+  makePeace: spec<[number]>(["int"], (s, [id], n) => makePeace(s, id, n)),
   appoint: spec<[Seat, Councillor | null]>(["seat", "councillor"], (s, [seat, who], n) => appoint(s, seat, who, n)),
   specialise: spec<[number, string]>(["int", "spec"], (s, [id, p], n) => specialise(s, id, p, n)),
   helpFolk: spec<[FolkId]>(["folk"], (s, [id], n) => helpFolk(s, id, n)),

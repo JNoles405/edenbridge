@@ -14,6 +14,7 @@ import { lawRaidMult } from "./laws";
 import { specOf } from "./specs";
 import { councilDefence } from "./council";
 import { campRaidMult } from "./camps";
+import { allyDefence } from "./diplomacy";
 import { jobsAt, type Analysis, type GameState } from "./sim";
 
 export const RAID_FROM_LEVEL = 3;
@@ -59,7 +60,7 @@ export function towerDefence(s: GameState) {
     const staffed = Math.min(1, (b.workers ?? 0) / Math.max(1, jobsAt(b.type, b.level)));
     d += TOWER_GUARD * levelScale(b.level) * staffed;
   }
-  d += councilDefence(s);
+  d += councilDefence(s) + allyDefence(s);
   // Armouries (specs.ts) arm the town too.
   for (const b of s.buildings) {
     const def = b.level >= 1 ? specOf(b)?.defence : 0;

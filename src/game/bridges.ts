@@ -76,7 +76,7 @@ export const tradeOpen = (s: GameState, a: Analysis) =>
 export function activeRoutes(s: GameState, a: Analysis) {
   if (!s.bridges || !tradeOpen(s, a)) return [];
   return neighbourTowns(s.seed)
-    .filter((nb) => s.bridges!.open.includes(nb.id) && (s.bridges!.volume[nb.id] ?? 0) > 0)
+    .filter((nb) => s.bridges!.open.includes(nb.id) && (s.bridges!.volume[nb.id] ?? 0) > 0 && !(s.rivals ?? []).some((r) => r.id === nb.id))
     .map((nb) => {
       const v = s.bridges!.volume[nb.id];
       const r = routeRates(nb);

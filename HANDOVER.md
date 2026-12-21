@@ -371,6 +371,13 @@ Game.tsx's `apply` takes a Result, not a function.
 - Render: three tents round a flickering fire and a black flag at the plot's centre. `window.edenCamps` (testing hook, like `edenPhase`) lists the camps with their CSS-pixel screen position.
 - UI: `CampsCard` in the left column, folded by default; Attack is green when the force would win, grey "(too strong)" otherwise.
 
+### Diplomacy (game/diplomacy.ts)
+
+- `state.allies: number[]` and `state.rivals: Rival[]` (`{id, since, base, contestAt?, wins?, losses?}`), keyed by neighbour id from `neighbourTowns(seed)`.
+- Alliance: `signAlliance` needs friendship ≥ `ALLY_AT` 6 (quests.ts) and 400 × Town Hall coins. Each ally adds `ALLY_DEFENCE` 15 × Town Hall to `towerDefence` (so to raids and to camp attacks). `resolveDiplomacy` at the end of `advance()` drops an ally whose friendship is below `ALLY_KEEP` 4, with a chronicle line.
+- Rivalry: `declareRivalry` (not with an ally) sets that route's volume to 0, and `activeRoutes` skips rivals even if a volume is set again. The rival's claimed size is `rivalScore = base × (1 + 0.04 × days since)`, `base = max(20, 0.95 × residents at declaration)`, so a town that stops growing starts losing. `holdContest` once per `CONTEST_MS` (24 h): more residents wins 150 × Town Hall coins and +3 reputation, a loss costs 1 reputation. `makePeace` costs 300 × Town Hall coins and sets friendship with them to 0. `state.lastContest` is for the toast.
+- UI: a `Diplomacy` row per town in the Trade panel (the rivalry asks to confirm). Server commands `signAlliance`, `declareRivalry`, `holdContest`, `makePeace` (int).
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -547,6 +554,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 ### Exploring: fog, scouts and sites
 
 ### Bandit camps
+
+### Alliances and rivalries with the neighbours
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -915,6 +924,12 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - 2 tests: no camps below Town Hall 3; a camp found by stepping 12 h ticks stands until exactly `until`; raids ×>1 while it stands; a weak force loses its bread and the camp stays; four level-5 watchtowers win, pay ≥ 6 × strength, clear it, and a second attack is refused. 179 in total.
 - Browser on the owner's town with writes blocked and the page clock 12 h ahead: the card "A bandit camp — raids ×1.5", 75 bandits against a force of 11, Attack greyed ("too strong", and the bread had run out in the simulated hours). Tents and fire seen on plot 41 after enlarging them. The black flag was not seen in the crop. Save unchanged.
 - Not seen: a winning attack on screen and its toast; the two new notices.
+
+### Diplomacy, verified
+
+- 2 tests: alliance refused below 6 friendship, adds defence, refused twice, lapses after an advance with friendship 3; rivalry zeroes the route, base = max(20, 0.95 × residents) (the first test expected base < residents, but the 20 floor is larger than a small test town), the contest result follows the sizes, a second contest the same day is refused, the rival triples in 60 days, peace costs coins and clears it. 181 in total.
+- Browser on the owner's town, writes blocked: every town shows "Alliance (1600 coins, needs ♥6)" and "Declare rivalry"; declaring Ashford (after the confirm) showed "They claim 45 people; you have 47"; the contest toast read "You beat Ashford, 47 to 45: +600 coins, +3 reputation", then "Next contest in 24h 0m"; Make peace removed the rivalry. Save unchanged after reload.
+- Not seen: signing an alliance on screen (no town has 6 friendship in that save).
 
 ## 9. Outstanding
 

@@ -1334,3 +1334,39 @@ describe("bandit camps", () => {
     expect(attackCamp(won, c.id, t).ok).toBe(false);
   });
 });
+
+describe("diplomacy", () => {
+  it("an alliance needs friendship, adds defence, and lapses when friendship falls", async () => {
+    const { signAlliance, allyBlocker, towerDefence, advance, ALLY_AT } = await import("./index");
+    const s = town([]);
+    s.resources.coins = 100_000;
+    expect(allyBlocker(s, 1)).toMatch(/friendship/);
+    const f = { ...s, friendship: { 1: ALLY_AT } };
+    const a = ok(signAlliance(f, 1, T0));
+    expect(a.allies).toEqual([1]);
+    expect(towerDefence(a)).toBeGreaterThan(towerDefence(f));
+    expect(signAlliance(a, 1, T0).ok).toBe(false);
+    const lapsed = advance({ ...a, friendship: { 1: 3 } }, T0 + HOUR);
+    expect(lapsed.allies).toEqual([]);
+  });
+
+  it("a rivalry stops trade, holds one contest a day, and peace costs coins", async () => {
+    const { declareRivalry, holdContest, makePeace, rivalScore, CONTEST_MS, analyze } = await import("./index");
+    const s = town([{ type: "house", level: 3, x: CENTER, y: CENTER - 3 }]);
+    s.resources.coins = 100_000;
+    s.bridges = { open: [2], volume: { 2: 2 } };
+    const r = ok(declareRivalry(s, 2, T0));
+    expect(r.bridges!.volume[2]).toBe(0);
+    expect(r.rivals![0].base).toBe(Math.max(20, Math.round(analyze(s).residents * 0.95)));
+    // The outcome follows the sizes.
+    const w = ok(holdContest(r, 2, T0 + 1000));
+    expect(w.lastContest!.won).toBe(analyze(r).residents > rivalScore(r.rivals![0], T0 + 1000));
+    expect(holdContest(w, 2, T0 + 2000).ok).toBe(false);
+    // Months later the rival has outgrown the town.
+    const late = T0 + 60 * CONTEST_MS;
+    expect(rivalScore(r.rivals![0], late)).toBeGreaterThan(r.rivals![0].base * 3);
+    const p = ok(makePeace(w, 2, T0 + 3000));
+    expect(p.rivals).toEqual([]);
+    expect(w.resources.coins - p.resources.coins).toBeGreaterThan(0);
+  });
+});

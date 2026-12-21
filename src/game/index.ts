@@ -26,6 +26,7 @@ export * from "./specs";
 export * from "./council";
 export * from "./explore";
 export * from "./camps";
+export * from "./diplomacy";
 export * from "./caravans";
 export * from "./wonders";
 export * from "./land";

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
-  netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
+  netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
@@ -703,6 +703,16 @@ export default function Game() {
               <BridgesPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
                 onSellFine={() => { const n = Math.floor(state.resources.fine); if (apply(sellFine(state, Date.now()))) flash(`✦ Sold ${n} fine goods for ${(n * FINE_VALUE).toLocaleString("en")} coins`, true); }}
                 onQuest={(id) => { const t = neighbourTowns(state.seed).find((x) => x.id === id); if (apply(fulfilQuest(state, id, Date.now()))) { sound.play("fanfare"); flash(`📜 Delivered to ${t?.name}. They won't forget it.`, true); } }}
+                onDiplo={(kind, id) => {
+                  const t = neighbourTowns(state.seed).find((x) => x.id === id)?.name;
+                  const now2 = Date.now();
+                  const r = kind === "ally" ? signAlliance(state, id, now2) : kind === "rival" ? declareRivalry(state, id, now2) : kind === "contest" ? holdContest(state, id, now2) : makePeace(state, id, now2);
+                  if (!apply(r) || !r.ok) return;
+                  if (kind === "ally") { sound.play("fanfare"); flash(`🤝 An alliance with ${t}!`, true); }
+                  else if (kind === "rival") flash(`⚔️ ${t} are your rivals now`, true);
+                  else if (kind === "peace") flash(`🕊️ Peace with ${t}`, true);
+                  else { const c = r.state.lastContest; if (c?.won) { sound.play("fanfare"); flash(`🏆 You beat ${t}, ${c.ours} to ${c.theirs}: +${c.coins} coins, +3 reputation`, true); } else if (c) flash(`${t} won the day, ${c.theirs} to ${c.ours}`); }
+                }}
                 onSend={(m, g, n, gd) => { if (apply(sendCaravan(state, m, g, n, gd, Date.now()))) flash(`🐪 The caravan sets off for ${MARKETS.find((x) => x.id === m)?.name}`, true); }}
                 onBuild={(id) => { if (apply(buildBridge(state, id, Date.now()))) flash("🌉 The bridge is built: goods start moving within the hour", true); }}
                 onRoute={(id, v) => apply(setRoute(state, id, v, Date.now()))} />

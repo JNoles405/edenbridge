@@ -6,6 +6,7 @@ import {
   RESOURCES, DILEMMA_META, FINE_VALUE, PATHS, PATH_TOWNHALL, type TownPath, questsOf, friendshipOf, MAX_FRIENDSHIP, FRIEND_ROUTE_BONUS, canChoose, type Option, type Resource, type Analysis, type GameState, type TechId,
   weeklyChallenges, weeklyReward, weekEndsAt, type Metric, LAWS, LAW_IDS, lawBlocker, lawsOf, nextLawAt, type LawId,
   campsAt, attackForce, CAMP_RAID,
+  isAlly, rivalOf, rivalScore, allyCost, peaceCost, allyDefence, ALLY_AT, ALLY_DEFENCE, CONTEST_MS,
   SEATS, SEAT_IDS, SKILLS, COUNCIL_TOWNHALL, COUNCIL_WAGE, eligible, councillorName, councillorIcon, councilWage, type Seat, type Councillor,
 } from "@/game";
 import { Cost, PANEL, ResIcon, fmt, fmtTime } from "./ui";
@@ -371,8 +372,9 @@ export function ChroniclePanel({ state, onClose }: { state: GameState; onClose: 
 }
 
 /** Bridges: the three neighbouring towns, their bridges and trade routes. */
-export function BridgesPanel({ state, analysis, now, onBuild, onRoute, onSend, onClose, onQuest, onSellFine }: {
+export function BridgesPanel({ state, analysis, now, onBuild, onRoute, onSend, onClose, onQuest, onSellFine, onDiplo }: {
   state: GameState; analysis: Analysis; now: number; onQuest: (townId: number) => void; onSellFine: () => void;
+  onDiplo: (kind: "ally" | "rival" | "contest" | "peace", townId: number) => void;
   onBuild: (id: number) => void; onRoute: (id: number, volume: number) => void;
   onSend: (market: number, good: Resource, amount: number, guarded: boolean) => void; onClose: () => void;
 }) {
@@ -425,6 +427,7 @@ export function BridgesPanel({ state, analysis, now, onBuild, onRoute, onSend, o
                     className="mt-1.5 w-full rounded-lg bg-amber-400/25 py-1.5 font-semibold text-amber-50 hover:bg-amber-400/35 disabled:opacity-40">Deliver</button>
                 </div>
               )}
+              <Diplomacy state={state} analysis={analysis} now={now} id={nb.id} name={nb.name} friends={friends} onDiplo={onDiplo} />
               <p className="text-xs text-stone-400">Each load: {out} {RESOURCE_META[nb.wants].label.toLowerCase()} → {fmt(back)} {RESOURCE_META[nb.sells].label.toLowerCase()} an hour</p>
               {!open ? (
                 <button disabled={!hasPost || !canAfford(state.resources, nb.cost)} onClick={() => onBuild(nb.id)}
@@ -447,6 +450,50 @@ export function BridgesPanel({ state, analysis, now, onBuild, onRoute, onSend, o
       <CaravanMarkets state={state} analysis={analysis} now={now} onSend={onSend} />
       <p className="mt-3 text-xs text-stone-500">These towns are run by the game for now. Trading with other players&apos; towns will come with a server.</p>
     </aside>
+  );
+}
+
+/** Alliance or rivalry with one neighbour (game/diplomacy.ts). */
+function Diplomacy({ state, analysis, now, id, name, friends, onDiplo }: {
+  state: GameState; analysis: Analysis; now: number; id: number; name: string; friends: number;
+  onDiplo: (kind: "ally" | "rival" | "contest" | "peace", townId: number) => void;
+}) {
+  const [confirm, setConfirm] = useState(false);
+  const th = analysis.townhallLevel, r = rivalOf(state, id);
+  const btn = "rounded-lg px-2.5 py-1 text-xs font-semibold disabled:opacity-40";
+  if (isAlly(state, id)) return (
+    <p className="mt-2 rounded-lg bg-emerald-400/10 px-2.5 py-1.5 text-xs text-emerald-200 ring-1 ring-emerald-300/20">🤝 Allies · they send {ALLY_DEFENCE * th} men against raids and camps (all allies: {allyDefence(state)}). Keep friendship at 4 or more.</p>
+  );
+  if (r) {
+    const theirs = rivalScore(r, now), wait = r.contestAt ? r.contestAt + CONTEST_MS - now : 0;
+    return (
+      <div className="mt-2 rounded-lg bg-rose-500/10 px-2.5 py-2 text-xs ring-1 ring-rose-300/20">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-semibold text-rose-100">⚔️ Rivals {r.wins || r.losses ? <span className="font-normal text-stone-400">· won {r.wins ?? 0}, lost {r.losses ?? 0}</span> : null}</span>
+          <button onClick={() => onDiplo("peace", id)} disabled={state.resources.coins < peaceCost(state).coins} className={`${btn} bg-white/10 text-stone-200 hover:bg-white/20`}>Make peace ({peaceCost(state).coins} 🪙)</button>
+        </div>
+        <p className="mt-1 text-stone-300">They claim {theirs} people; you have {analysis.residents}. No trade runs while you are rivals.</p>
+        <button onClick={() => onDiplo("contest", id)} disabled={wait > 0}
+          className={`${btn} mt-1.5 w-full ${analysis.residents > theirs ? "bg-emerald-400 text-slate-950 hover:bg-emerald-300" : "bg-rose-400/80 text-slate-950 hover:bg-rose-300"}`}>
+          {wait > 0 ? `Next contest in ${fmtTime(wait / 1000)}` : analysis.residents > theirs ? "Hold the day's contest (you would win)" : "Hold the day's contest (you would lose)"}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+      <button onClick={() => onDiplo("ally", id)} disabled={friends < ALLY_AT || state.resources.coins < allyCost(state).coins}
+        title={friends < ALLY_AT ? `Needs ${ALLY_AT} friendship` : undefined}
+        className={`${btn} bg-emerald-400/20 text-emerald-100 hover:bg-emerald-400/30`}>🤝 Alliance ({allyCost(state).coins} 🪙{friends < ALLY_AT ? `, needs ♥${ALLY_AT}` : ""})</button>
+      {confirm ? (
+        <>
+          <button onClick={() => { setConfirm(false); onDiplo("rival", id); }} className={`${btn} bg-rose-400 text-slate-950 hover:bg-rose-300`}>Yes, stop trade with {name}</button>
+          <button onClick={() => setConfirm(false)} className={`${btn} bg-white/10 text-stone-200`}>No</button>
+        </>
+      ) : (
+        <button onClick={() => setConfirm(true)} className={`${btn} bg-rose-400/15 text-rose-100 hover:bg-rose-400/25`}>⚔️ Declare rivalry</button>
+      )}
+    </div>
   );
 }
 

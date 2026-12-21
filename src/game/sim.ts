@@ -25,6 +25,7 @@ import { wonderTaxMult } from "./wonders";
 import { specOf } from "./specs";
 import { councilTaxMult, councilWage, type Councillor, type Seat } from "./council";
 import { resolveScouting } from "./explore";
+import { resolveDiplomacy, type Rival } from "./diplomacy";
 import { lawBreadMult, lawTaxMult, type LawId } from "./laws";
 import { guildTaxMult, type GuildInfo } from "./social";
 import { paceOf, type Pace } from "./pace";
@@ -105,6 +106,10 @@ export interface GameState {
   warm?: number;
   /** Bridges to neighbouring towns and their trade routes (see bridges.ts). */
   bridges?: BridgeState;
+  /** Allied and rival neighbours (see diplomacy.ts), and the last contest, for the toast. */
+  allies?: number[];
+  rivals?: Rival[];
+  lastContest?: { id: number; won: boolean; ours: number; theirs: number; coins: number };
   /** Bandit camps cleared (tick ids, see camps.ts) and the last attack's outcome, for the toast. */
   campsCleared?: number[];
   lastCamp?: { id: number; won: boolean; coins: number };
@@ -605,6 +610,7 @@ export function advance(state: GameState, now: number): GameState {
   resolveHonours(s, analyze(s), now);
   rollWeek(s, now);
   resolveScouting(s, now);
+  resolveDiplomacy(s, now);
   return s;
 }
 
