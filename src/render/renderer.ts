@@ -4,10 +4,10 @@
 // grade -> night tint + lights -> fireflies -> cloud bodies -> birds -> output
 // popups -> falling snow/leaves/petals -> vignette -> intro reveal.
 
-import { BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap } from "@/game";
+import { BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
 import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
-import { drawBuilding, drawLamp, drawRoad, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
+import { drawBuilding, drawLamp, drawRoad, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
 import { daylight, multiplyColor } from "./daylight";
 import { drawSeasonFall, drawSeasonGround, seasonGrade, setScene } from "./seasonArt";
 import { P, TH, TW, hash, poly, tileDiamond, type Ctx } from "./draw";
@@ -158,6 +158,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
 
   const ring = (x: number, y: number, s: number, r: number, fill: string, stroke: string, lw = 1.5) =>
     poly(ctx, [P(x - r, y - r), P(x + s + r, y - r), P(x + s + r, y + s + r), P(x - r, y + s + r)], fill, stroke, lw);
+  const visitor = f.state.visitor && f.now < f.state.visitor.leavesAt ? f.state.visitor : undefined;
   const sel = f.selectedId != null ? f.state.buildings.find((b) => b.id === f.selectedId) : undefined;
   if (sel) {
     const def = BUILDINGS[sel.type];
@@ -277,6 +278,10 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
           warnBadge(ctx, P(b.x + s / 2, b.y + s / 2, 34 + s * 10), t);
         } else if (b.strike) {
           strikeSign(ctx, P(b.x + s / 2, b.y + s / 2, 34 + s * 10), t);
+        } else if (visitor && b.type === "townhall") {
+          emojiBubble(ctx, P(b.x + s / 2, b.y + s / 2, 46 + s * 12), VISITOR_META[visitor.kind].icon, t, visitor.kind === "wolves" ? "#f43f5e" : "#a78bfa");
+        } else if (visitor?.kind === "wolves" && b.type === "woodcutter" && b.level >= 1) {
+          emojiBubble(ctx, P(b.x + s / 2, b.y + s / 2, 34 + s * 10), "🐺", t, "#f43f5e");
         }
         if (b.fire) {
           // Flames along the roof line, a few per building depending on its size.

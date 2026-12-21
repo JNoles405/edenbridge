@@ -282,6 +282,13 @@ export const CONTENT_COLD = -40;
 export const CONTENT_HEAT = -10;
 export const HEAT_SHADE = 25;
 export const CONTENT_SPRING = 5;
+
+// Visitors (see visitors.ts): a roll every half hour; a visitor stays 20 minutes.
+export const VISIT_TICK_MS = 30 * 60 * 1000;
+export const VISIT_CHANCE = 0.3;
+export const VISIT_MS = 20 * 60 * 1000;
+/** A bard's free festival. */
+export const BARD_MS = 60 * 60 * 1000;
 /** Mood when cottages ate both bread and fish in the last step. */
 export const CONTENT_VARIED = 5;
 

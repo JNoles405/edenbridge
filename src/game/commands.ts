@@ -1,10 +1,12 @@
-import { BUILDINGS, FESTIVAL_MS, MAP_SIZE, ORDER_REFILL_MS, buildSeconds, upgradeCost, type BuildingType, type Resource, type ResourceBag } from "./config";
+import { BARD_MS, BUILDINGS, FESTIVAL_MS, MAP_SIZE, ORDER_REFILL_MS, buildSeconds, upgradeCost, type BuildingType, type Resource, type ResourceBag } from "./config";
 import { MAX_BUILDERS, advance, analyze, footprint, jobsAt, type GameState } from "./sim";
 import { festivalCost, strikePay } from "./mood";
 import { generateTerrain, terrainAt } from "./terrain";
 import { riverside } from "./floods";
 import { TECHS, researchBlocker, type TechId } from "./research";
 import { currentGoal, goalMet } from "./goals";
+import { INSPECTOR_MOOD } from "./visitors";
+import { contentmentOf } from "./mood";
 
 /**
  * Every player action is a command: (state, args, now) -> result.
@@ -228,5 +230,34 @@ export function claimGoal(state: GameState, now: number): Result {
   for (const [r, v] of Object.entries(g.reward) as [Resource, number][])
     next.resources[r] = r === "coins" ? next.resources[r] + v : Math.max(next.resources[r], Math.min(a.storage, next.resources[r] + v));
   next.goal = (next.goal ?? 0) + 1;
+  return { ok: true, state: next };
+}
+
+/** Take up the visitor's offer: buy, listen, impress, hunt or feed. */
+export function acceptVisitor(state: GameState, now: number): Result {
+  const s = advance(state, now);
+  const v = s.visitor;
+  if (!v || now >= v.leavesAt) return { ok: false, error: "Nobody is visiting" };
+  if (v.wants && !canAfford(s.resources, v.wants)) return { ok: false, error: "Not enough resources" };
+  if (v.kind === "inspector" && contentmentOf(s) < INSPECTOR_MOOD) return { ok: false, error: `The town is too gloomy to impress the inspector (mood ${INSPECTOR_MOOD} needed)` };
+  const cap = analyze(s).storage;
+  if (v.kind === "merchant" && Object.keys(v.gives ?? {}).every((r) => s.resources[r as Resource] >= cap - 0.5)) return { ok: false, error: "No room in storage for the goods" };
+  const next = structuredClone(s);
+  if (v.wants) pay(next, v.wants);
+  for (const [r, n] of Object.entries(v.gives ?? {}) as [Resource, number][])
+    next.resources[r] = r === "coins" ? next.resources[r] + n : Math.max(next.resources[r], Math.min(cap, next.resources[r] + n));
+  if (v.kind === "bard") next.festivalUntil = Math.max(next.festivalUntil ?? 0, now) + BARD_MS;
+  if (v.kind === "inspector" || v.kind === "pilgrims") next.reputation = (next.reputation ?? 0) + 2;
+  delete next.visitor;
+  return { ok: true, state: next };
+}
+
+/** Send the visitor on their way (wolves cannot be sent away, only hunted). */
+export function dismissVisitor(state: GameState, now: number): Result {
+  const s = advance(state, now);
+  if (!s.visitor) return { ok: false, error: "Nobody is visiting" };
+  if (s.visitor.kind === "wolves") return { ok: false, error: "Wolves do not leave when asked" };
+  const next = structuredClone(s);
+  delete next.visitor;
   return { ok: true, state: next };
 }

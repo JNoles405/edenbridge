@@ -10,6 +10,7 @@ import { floodSeason, resolveFloods, type Flood } from "./floods";
 import { ordersDue, refreshOrders, type Fair, type OrderSlot } from "./orders";
 import { CENTER, generateTerrain, terrainAt, type TerrainMap } from "./terrain";
 import { type Research, resolveResearch, storageMult } from "./research";
+import { nextVisitTick, resolveVisitors, type Visitor } from "./visitors";
 
 export interface Construction {
   toLevel: number;
@@ -67,6 +68,8 @@ export interface GameState {
   seasonEpoch?: number;
   /** Share of the winter firewood need met in the last step (for the HUD). */
   warm?: number;
+  /** Whoever is visiting the town (see visitors.ts). */
+  visitor?: Visitor;
   /** Index of the guided goal the town is working on (see goals.ts); past the end when all are done. */
   goal?: number;
   /** The tech tree: finished studies and the one under way (see research.ts). */
@@ -354,6 +357,9 @@ export function advance(state: GameState, now: number): GameState {
     // Silt ends with summer, a season change, so it needs no event of its own.
     for (const b of s.buildings) if (b.flood && b.flood.endsAt > t) nextEvent = Math.min(nextEvent, b.flood.endsAt);
     for (const b of s.buildings) if (b.construction && b.construction.endsAt > t) nextEvent = Math.min(nextEvent, b.construction.endsAt);
+    // Visitors may arrive every half hour; wolves change output while they stay.
+    nextEvent = Math.min(nextEvent, nextVisitTick(s, t));
+    if (s.visitor && s.visitor.leavesAt > t) nextEvent = Math.min(nextEvent, s.visitor.leavesAt);
     // A finished study changes rates from that moment.
     const study = s.research?.current;
     if (study && study.endsAt > t) nextEvent = Math.min(nextEvent, study.endsAt);
@@ -377,6 +383,7 @@ export function advance(state: GameState, now: number): GameState {
     resolveFires(s, t);
     resolveFloods(s, t);
     resolveSickness(s, analyze(s), t);
+    resolveVisitors(s, analyze(s), t);
     // A finished workplace takes on idle residents, up to its new job count.
     if (finished.some((b) => BUILDINGS[b.type].workers)) {
       let idle = analyze(s).idle;

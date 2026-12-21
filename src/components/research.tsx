@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import {
-  GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, goalMet, hasTech, researchBlocker, seasonAdvice,
+  INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, goalMet, hasTech, researchBlocker, seasonAdvice,
   type Analysis, type GameState, type TechId,
 } from "@/game";
 import { Cost, PANEL, fmt, fmtTime } from "./ui";
@@ -131,5 +131,44 @@ export function GoalCard({ state, analysis, now, onClaim }: {
         </div>
       )}
     </aside>
+  );
+}
+
+/** Whoever is visiting: what they offer, and accept or send away. */
+export function VisitorCard({ state, storage, now, onAccept, onDismiss }: {
+  state: GameState; storage: number; now: number; onAccept: () => void; onDismiss: () => void;
+}) {
+  const v = state.visitor;
+  if (!v || now >= v.leavesAt) return null;
+  const meta = VISITOR_META[v.kind];
+  const gloomy = v.kind === "inspector" && contentmentOf(state) < INSPECTOR_MOOD;
+  const afford = !v.wants || canAfford(state.resources, v.wants);
+  const full = v.kind === "merchant" && Object.keys(v.gives ?? {}).every((r) => state.resources[r as keyof typeof state.resources] >= storage - 0.5);
+  const all = { coins: Infinity, wood: Infinity, stone: Infinity, grain: Infinity, planks: Infinity, bread: Infinity, fish: Infinity };
+  return (
+    <div className={`pointer-events-auto w-full rounded-xl border px-3 py-2 shadow-xl backdrop-blur-md sm:w-72 ${v.kind === "wolves" ? "border-rose-400/50 bg-rose-950/80" : "border-violet-300/40 bg-violet-950/80"}`}>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-sm font-semibold text-stone-100">{meta.icon} {meta.name}</span>
+        <span className="text-[11px] tabular-nums text-stone-400">leaves in {fmtTime((v.leavesAt - now) / 1000)}</span>
+      </div>
+      <p className="mt-1 text-xs text-stone-300">{meta.name} {meta.text}</p>
+      {(v.gives || v.wants) && (
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-400">
+          {v.wants && <span className="flex items-center gap-1">Costs <Cost cost={v.wants} have={state.resources} /></span>}
+          {v.gives && <span className="flex items-center gap-1">Gives <Cost cost={v.gives} have={all} /></span>}
+        </div>
+      )}
+      {full && <p className="mt-1 text-[11px] text-amber-300">No room in storage for these goods.</p>}
+      {gloomy && <p className="mt-1 text-[11px] text-amber-300">The town&apos;s mood is {Math.round(contentmentOf(state))}: cheer it up first.</p>}
+      <div className="mt-2 flex justify-end gap-2 text-xs">
+        {v.kind !== "wolves" && (
+          <button onClick={onDismiss} className="rounded-lg px-2.5 py-1 text-stone-400 hover:bg-white/10 hover:text-white">Send away</button>
+        )}
+        <button disabled={!afford || gloomy || full} onClick={onAccept}
+          className="rounded-lg bg-violet-500/90 px-2.5 py-1 font-semibold text-white transition hover:bg-violet-400 disabled:bg-white/10 disabled:text-stone-500">
+          {meta.accept}
+        </button>
+      </div>
+    </div>
   );
 }

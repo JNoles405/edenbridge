@@ -449,6 +449,26 @@ export function warnBadge(ctx: Ctx, [x, y]: Pt, t: number) {
 }
 
 
+/** A round bubble with an emoji, bobbing: a visitor at the Town Hall, wolves by a woodcutter. */
+export function emojiBubble(ctx: Ctx, [x, y]: Pt, emoji: string, t: number, ring = "#a78bfa") {
+  const yy = y + Math.sin(t / 380) * 2.5;
+  ctx.fillStyle = "rgba(0,0,0,0.25)";
+  ctx.beginPath();
+  ctx.ellipse(x, y + 16, 7, 2.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,0.95)";
+  ctx.strokeStyle = ring;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x, yy, 11, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.font = "13px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(emoji, x, yy + 1);
+}
+
 /** A placard on a pole over a striking workplace, swaying a little. */
 export function strikeSign(ctx: Ctx, [x, y]: Pt, t: number) {
   const sway = Math.sin(t / 420) * 0.08;

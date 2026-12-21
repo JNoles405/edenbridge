@@ -22,6 +22,7 @@ Play the live build at https://edenbridge-xi.vercel.app (deployed from `main`).
 - Drag to pan, scroll to zoom. On a phone: one finger pans, two fingers pinch to zoom; the + / − buttons work everywhere.
 - Pick a building from the bar at the bottom, then click the map to place it. Roads: drag to paint.
 - Click a building to see its output and to upgrade, move or demolish it.
+- 🐪 **Visitors** (top left): now and then someone comes to town for 20 minutes: a merchant, a bard, the royal inspector, hungry pilgrims, or in the cold seasons wolves that slow your woodcutters until you hire hunters.
 - 🎯 **Goals** (top left): a chain of small goals that teaches the game one system at a time, each with a reward. Before a season turns, a warning says what to get ready.
 - 📚 **Research** (top bar): study at the Town Hall to change the rules: faster farms and workshops, wells and levees that reach further, warmer cottages, better prices and more. One study at a time; higher tiers need a bigger Town Hall.
 - 🐟 **Fishery**: build it on the riverbank to catch fish. Cottages eat fish alongside bread, and a town that eats both is happier. Fish run in spring; the catch falls in winter.

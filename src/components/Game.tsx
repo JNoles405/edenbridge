@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, generateTerrain, move,
-  netRates, newGame, place, upgrade, upgradeCost, canAfford, startResearch, cancelResearch, TECHS, claimGoal, currentGoal,
+  netRates, newGame, place, upgrade, upgradeCost, canAfford, startResearch, cancelResearch, TECHS, claimGoal, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
 import { AwayModal, BuildMenu, Inspector, MoodPanel, OrdersBoard, TopBar, fmt } from "./ui";
-import { GoalCard, ResearchPanel } from "./research";
+import { GoalCard, ResearchPanel, VisitorCard } from "./research";
 
 const SAVE_KEY = "edenbridge.save.v1";
 const ZOOM_MIN = 0.35, ZOOM_MAX = 2.6;
@@ -122,6 +122,19 @@ export default function Game() {
     const before = seenStudies.current;
     seenStudies.current = done.length;
     if (before !== null && done.length > before) flash(`📚 Research complete: ${TECHS[done[done.length - 1]].name}. ${TECHS[done[done.length - 1]].blurb}`, true);
+  }, [state, flash]);
+
+  // Announce a visitor when they arrive (not one already there in the save on load).
+  const seenVisitor = useRef<number | null | undefined>(undefined);
+  useEffect(() => {
+    if (!state) return;
+    const at = state.visitor?.arrivedAt ?? null;
+    const before = seenVisitor.current;
+    seenVisitor.current = at;
+    if (before !== undefined && at !== null && at !== before) {
+      const m = VISITOR_META[state.visitor!.kind];
+      flash(`${m.icon} ${m.name} ${m.text}`, state.visitor!.kind !== "wolves");
+    }
   }, [state, flash]);
 
   // Tell the player when the river rises (not for floods already in the save on load).
@@ -377,8 +390,13 @@ export default function Game() {
                 onSelect={(id) => { setSelectedId(id); if (narrow()) setLeft(null); }} />
             )}
             {left === null && !(selected && narrow()) && (
+              <div className="flex w-full flex-col gap-2 sm:w-72">
+              <VisitorCard state={state} storage={analysis.storage} now={now}
+                onAccept={() => { const v = state.visitor; if (v && apply(acceptVisitor(state, Date.now()))) flash(`${VISITOR_META[v.kind].icon} ${v.kind === "wolves" ? "The hunters drive the wolves away." : v.kind === "inspector" ? "The inspector is impressed! A purse and +2 reputation." : v.kind === "bard" ? "The bard strikes up: an hour of festival!" : v.kind === "pilgrims" ? "The pilgrims bless the town: +2 reputation." : "A good bargain."}`, true); }}
+                onDismiss={() => apply(dismissVisitor(state, Date.now()))} />
               <GoalCard state={state} analysis={analysis} now={now}
                 onClaim={() => { const g = currentGoal(state); if (g && apply(claimGoal(state, Date.now()))) flash(`🎯 Goal done: ${g.title}. Reward collected!`, true); }} />
+              </div>
             )}
             {left === "research" && (
               <ResearchPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}

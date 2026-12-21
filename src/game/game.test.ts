@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   BUILDINGS, MAP_SIZE, ORDER_LIFETIME_MS, ORDER_REFILL_MS, ORDER_SLOTS, START_RESOURCES, advance, declineOrder, fulfilOrder, grossOutput, analyze, assignWorkers, migrate, generateTerrain, netRates, newGame, place, upgrade,
   deliverFair, FAIR_PREMIUM, FAIR_REPUTATION, ORDER_VALUE, type Resource,
+  acceptVisitor, dismissVisitor, visitorFor, VISIT_TICK_MS, VISIT_MS, wolvesAbout, type Visitor,
   claimGoal, currentGoal, goalMet, GOALS, seasonAdvice,
   startResearch, cancelResearch, TECHS, hasTech, firewoodNeed, careCapacity,
   seasonOutput, checkPlacement, terrainAt, riverside, leveeHolds, SILT_MULT, FLOOD_MS, outputMult, type BuildingType,
@@ -1096,5 +1097,88 @@ describe("season warnings", () => {
     const lateAutumn = T0 + 6 * HOUR - 10 * 60_000;
     expect(seasonAdvice({ ...s0, resources: { ...s0.resources, wood: 10 } }, lateAutumn, 8)).toMatch(/your wood lasts 1\.3 h/);
     expect(seasonAdvice({ ...s0, resources: { ...s0.resources, wood: 100 } }, lateAutumn, 8)).toBeNull();
+  });
+});
+
+describe("visitors", () => {
+  /** A town with homes, a woodcutter and plenty in store. */
+  function visitTown(seed = SEED): GameState {
+    const s0 = newGame(seed, T0);
+    let id = s0.nextId;
+    const bs: Building[] = [
+      { id: id++, type: "house", level: 3, x: CENTER, y: CENTER - 3 },
+      { id: id++, type: "house", level: 3, x: CENTER + 2, y: CENTER - 3 },
+      { id: id++, type: "woodcutter", level: 2, x: CENTER + 4, y: CENTER, workers: 9 },
+    ];
+    return { ...s0, buildings: [...s0.buildings, ...bs], nextId: id, resources: { ...s0.resources, coins: 5000, bread: 500 } };
+  }
+  const visits = (s: GameState, hours: number) => {
+    const seen: Visitor[] = [];
+    for (let m = 5; m <= hours * 60; m += 5) {
+      s = advance(s, T0 + m * 60_000);
+      if (s.visitor && !seen.some((v) => v.arrivedAt === s.visitor!.arrivedAt)) seen.push(s.visitor);
+    }
+    return seen;
+  };
+
+  it("come on half-hour ticks, stay 20 minutes, and are the same online and offline", () => {
+    const seen = visits(visitTown(), 8);
+    expect(seen.length).toBeGreaterThan(2);
+    expect(seen.length).toBeLessThan(12);
+    for (const v of seen) {
+      expect((v.arrivedAt - T0) % VISIT_TICK_MS).toBe(0);
+      expect(v.leavesAt - v.arrivedAt).toBe(VISIT_MS);
+    }
+    const away = advance(visitTown(), T0 + 8 * HOUR);
+    let online = visitTown();
+    for (let m = 1; m <= 480; m++) online = advance(online, T0 + m * 60_000);
+    expect(online.resources.wood).toBeCloseTo(away.resources.wood, 6);
+    expect(online.visitor).toEqual(away.visitor);
+  });
+
+  it("each kind does what it offers", () => {
+    const base = visitTown();
+    const t = T0 + 60_000;
+    const at = (v: Partial<Visitor> & { kind: Visitor["kind"] }) => ({ ...base, time: t, visitor: { arrivedAt: t, leavesAt: t + VISIT_MS, ...v } as Visitor });
+    const take = (st: GameState) => { const r = acceptVisitor(st, t); if (!r.ok) throw new Error(r.error); return r.state; };
+    // Merchant: coins for goods.
+    const m = take(at({ kind: "merchant", gives: { planks: 50 }, wants: { coins: 130 } }));
+    expect(m.resources.planks).toBe(base.resources.planks + 50);
+    expect(m.resources.coins).toBeCloseTo(base.resources.coins - 130, 0);
+    expect(m.visitor).toBeUndefined();
+    const full = at({ kind: "merchant", gives: { planks: 50 }, wants: { coins: 130 } });
+    full.resources = { ...full.resources, planks: analyze(full).storage };
+    expect(acceptVisitor(full, t)).toEqual({ ok: false, error: "No room in storage for the goods" });
+    // Bard: an hour of festival.
+    expect(take(at({ kind: "bard" })).festivalUntil).toBe(t + HOUR);
+    // Inspector: only for a content town.
+    expect(acceptVisitor({ ...at({ kind: "inspector", gives: { coins: 100 } }), contentment: 40 }, t))
+      .toEqual({ ok: false, error: "The town is too gloomy to impress the inspector (mood 60 needed)" });
+    const insp = take({ ...at({ kind: "inspector", gives: { coins: 100 } }), contentment: 80 });
+    expect(insp.reputation).toBe((base.reputation ?? 0) + 2);
+    // Pilgrims: bread for reputation.
+    const p = take(at({ kind: "pilgrims", wants: { bread: 20 } }));
+    expect(p.resources.bread).toBeCloseTo(base.resources.bread - 20, 0);
+    expect(p.reputation).toBe((base.reputation ?? 0) + 2);
+    // Wolves halve woodcutters until hunted; they cannot be waved off.
+    const w = at({ kind: "wolves", wants: { coins: 80 } });
+    const wc = w.buildings.find((b) => b.type === "woodcutter")!;
+    expect(wolvesAbout(w, t)).toBe(true);
+    expect(outputMult(w, wc, t) / outputMult(base, wc, t)).toBeCloseTo(0.5, 6);
+    expect(dismissVisitor(w, t)).toEqual({ ok: false, error: "Wolves do not leave when asked" });
+    expect(wolvesAbout(take(w), t)).toBe(false);
+    expect(dismissVisitor(at({ kind: "bard" }), t).ok).toBe(true);
+    expect(acceptVisitor(base, t)).toEqual({ ok: false, error: "Nobody is visiting" });
+  });
+
+  it("wolves only in autumn and winter, and only with woodcutters", () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const s = visitTown(seed), a = analyze(s);
+      for (let k = 1; k < 16; k++) {
+        const t = T0 + k * VISIT_TICK_MS;
+        const v = visitorFor(s, a, t);
+        if (v?.kind === "wolves") expect(["autumn", "winter"]).toContain(seasonAt(s, t).season);
+      }
+    }
   });
 });

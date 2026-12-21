@@ -6,6 +6,7 @@ import {
 } from "./config";
 import { seasonAt } from "./seasons";
 import { hasTech, techOutput, TOWN_CRIERS_MOOD } from "./research";
+import { WOLF_MULT, wolvesAbout } from "./visitors";
 // Types only: sim imports this module, so a runtime import back would be circular.
 import type { Analysis, Building, GameState } from "./sim";
 
@@ -30,7 +31,8 @@ export function outputMult(s: GameState, b: Building, t = s.time) {
   if (b.strike || b.fire || b.flood) return 0;
   if (!BUILDINGS[b.type].workers) return 1;
   const silt = b.silt !== undefined && t < b.silt ? SILT_MULT : 1;
-  return workMult(contentmentOf(s)) * techOutput(s, b.type, seasonAt(s, t).index) * silt;
+  const wolves = b.type === "woodcutter" && wolvesAbout(s, t) ? WOLF_MULT : 1;
+  return workMult(contentmentOf(s)) * techOutput(s, b.type, seasonAt(s, t).index) * silt * wolves;
 }
 
 /**
