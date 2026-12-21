@@ -10,6 +10,10 @@ import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/re
 import { AwayModal, BuildMenu, Inspector, OrdersBoard, TopBar, fmt } from "./ui";
 
 const SAVE_KEY = "edenbridge.save.v1";
+const ZOOM_MIN = 0.35, ZOOM_MAX = 2.6;
+
+/** Phone-width screen: only one side panel fits, so opening one closes the other. */
+const narrow = () => window.matchMedia("(max-width: 639px)").matches;
 
 function load(): { state: GameState; away: { seconds: number; gains: ResourceBag } | null } {
   const now = Date.now();
@@ -155,12 +159,43 @@ export default function Game() {
     });
   };
 
+  // Every finger currently on the canvas, and the two-finger gesture if there is one.
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ dist: number; mx: number; my: number } | null>(null);
+
+  /** Zoom by `factor`, keeping the world point under screen offset (mx, my) from the canvas centre fixed. */
+  const zoomAt = (mx: number, my: number, factor: number) => {
+    const cam = camera.current;
+    const wx = mx / cam.zoom + cam.x, wy = my / cam.zoom + cam.y;
+    cam.zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, cam.zoom * factor));
+    cam.x = wx - mx / cam.zoom;
+    cam.y = wy - my / cam.zoom;
+  };
+
+  const twoFingers = () => {
+    const [a, b] = [...pointers.current.values()];
+    const r = canvasRef.current!.getBoundingClientRect();
+    return {
+      dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+      mx: (a.x + b.x) / 2 - r.left - r.width / 2,
+      my: (a.y + b.y) / 2 - r.top - r.height / 2,
+    };
+  };
+
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button === 2) {
       setMode({ kind: "none" });
       return;
     }
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.current.size >= 2) {
+      // A second finger turns the gesture into a pinch: whatever the first
+      // finger started (a pan, a tap, road painting) is dropped.
+      drag.current = null;
+      pinch.current = pointers.current.size === 2 ? twoFingers() : pinch.current;
+      return;
+    }
     const painting = mode.kind === "build" && mode.type === "road";
     const t = tileAt(e);
     setHover(t);
@@ -169,6 +204,17 @@ export default function Game() {
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
+    if (pointers.current.has(e.pointerId)) pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const p = pinch.current;
+    if (p && pointers.current.size >= 2) {
+      const n = twoFingers();
+      zoomAt(n.mx, n.my, n.dist / p.dist);
+      // Two fingers moving together pan the map.
+      camera.current.x -= (n.mx - p.mx) / camera.current.zoom;
+      camera.current.y -= (n.my - p.my) / camera.current.zoom;
+      pinch.current = n;
+      return;
+    }
     const t = tileAt(e);
     setHover((h) => (h && h.x === t.x && h.y === t.y ? h : t));
     const d = drag.current;
@@ -186,14 +232,36 @@ export default function Game() {
       return;
     }
     const dx = e.clientX - d.sx, dy = e.clientY - d.sy;
-    if (!d.moved && Math.hypot(dx, dy) > 5) d.moved = true;
+    // Fingers wobble more than a mouse: a tap must not turn into a tiny pan.
+    if (!d.moved && Math.hypot(dx, dy) > (e.pointerType === "touch" ? 10 : 5)) d.moved = true;
     if (d.moved) {
       camera.current.x = d.cx - dx / camera.current.zoom;
       camera.current.y = d.cy - dy / camera.current.zoom;
     }
   };
 
+  const endPointer = (e: React.PointerEvent) => {
+    pointers.current.delete(e.pointerId);
+    if (!pinch.current) return false;
+    if (pointers.current.size < 2) {
+      pinch.current = null;
+      // The finger still down carries on panning, but can no longer tap.
+      const [rest] = [...pointers.current.values()];
+      drag.current = rest
+        ? { sx: rest.x, sy: rest.y, cx: camera.current.x, cy: camera.current.y, moved: true, painting: false, last: "" }
+        : null;
+    } else {
+      pinch.current = twoFingers();
+    }
+    return true;
+  };
+
+  const onPointerCancel = (e: React.PointerEvent) => {
+    if (!endPointer(e)) drag.current = null;
+  };
+
   const onPointerUp = (e: React.PointerEvent) => {
+    if (endPointer(e)) return;
     const d = drag.current;
     drag.current = null;
     if (!d || d.moved || d.painting || !state || !analysis) return;
@@ -212,17 +280,12 @@ export default function Game() {
     const inside = t.x >= 0 && t.y >= 0 && t.x < MAP_SIZE && t.y < MAP_SIZE;
     const id = inside ? analysis.occupancy[t.y * MAP_SIZE + t.x] : 0;
     setSelectedId(id || null);
+    if (id && narrow()) setOrdersOpen(false);
   };
 
   const onWheel = (e: React.WheelEvent) => {
-    const c = canvasRef.current!;
-    const r = c.getBoundingClientRect();
-    const cam = camera.current;
-    const mx = e.clientX - r.left - r.width / 2, my = e.clientY - r.top - r.height / 2;
-    const wx = mx / cam.zoom + cam.x, wy = my / cam.zoom + cam.y;
-    cam.zoom = Math.min(2.6, Math.max(0.35, cam.zoom * Math.exp(-e.deltaY * 0.0015)));
-    cam.x = wx - mx / cam.zoom;
-    cam.y = wy - my / cam.zoom;
+    const r = canvasRef.current!.getBoundingClientRect();
+    zoomAt(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2, Math.exp(-e.deltaY * 0.0015));
   };
 
   useEffect(() => {
@@ -242,26 +305,28 @@ export default function Game() {
     <div className="relative h-dvh w-full select-none overflow-hidden bg-slate-950">
       <canvas ref={canvasRef} className={`absolute inset-0 h-full w-full touch-none ${mode.kind !== "none" ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing"}`}
         onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}
-        onPointerLeave={() => setHover(null)} onWheel={onWheel} onContextMenu={(e) => e.preventDefault()} />
+        onPointerCancel={onPointerCancel} onPointerLeave={() => setHover(null)} onWheel={onWheel} onContextMenu={(e) => e.preventDefault()} />
 
       {!state && <div className="absolute inset-0 grid place-items-center font-display text-3xl text-amber-100">Edenbridge</div>}
 
       {state && analysis && rates && (
         <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3">
           <TopBar state={state} analysis={analysis} rates={rates} onMenu={() => setMenuOpen((v) => !v)}
-            ordersOpen={ordersOpen} onOrders={() => setOrdersOpen((v) => !v)} />
+            ordersOpen={ordersOpen} onOrders={() => {
+              if (!ordersOpen && narrow()) setSelectedId(null);
+              setOrdersOpen((v) => !v);
+            }} />
 
-          <div className="flex flex-1 items-start justify-between gap-3 py-3">
-            <div>
-              {ordersOpen && (
-                <OrdersBoard state={state} now={now} onClose={() => setOrdersOpen(false)}
-                  onDecline={(i) => apply(declineOrder(state, i, Date.now()))}
-                  onDeliver={(i) => {
-                    const o = state.orders?.[i]?.order;
-                    if (o && apply(fulfilOrder(state, i, Date.now()))) flash(`Delivered: +${fmt(o.coins)} coins, +${o.reputation} reputation`, true);
-                  }} />
-              )}
-            </div>
+          {/* min-h-0 lets a tall panel scroll inside this row instead of pushing the build menu off a phone screen. */}
+          <div className="flex min-h-0 flex-1 items-start gap-3 py-3">
+            {ordersOpen && (
+              <OrdersBoard state={state} now={now} onClose={() => setOrdersOpen(false)}
+                onDecline={(i) => apply(declineOrder(state, i, Date.now()))}
+                onDeliver={(i) => {
+                  const o = state.orders?.[i]?.order;
+                  if (o && apply(fulfilOrder(state, i, Date.now()))) flash(`Delivered: +${fmt(o.coins)} coins, +${o.reputation} reputation`, true);
+                }} />
+            )}
             {selected && mode.kind === "none" && (
               <Inspector state={state} analysis={analysis} building={selected} now={now}
                 onUpgrade={() => apply(upgrade(state, selected.id, Date.now()))}
@@ -277,14 +342,25 @@ export default function Game() {
           </div>
 
           <div className="flex flex-col items-center gap-2">
-            {mode.kind !== "none" && (
-              <div className="pointer-events-auto rounded-full bg-slate-950/80 px-4 py-1.5 text-sm text-stone-200 backdrop-blur">
-                {mode.kind === "build"
-                  ? mode.type === "road" ? "Drag to paint roads" : `Placing ${BUILDINGS[mode.type].name} — click to build`
-                  : "Click a new spot to move it"}
-                <span className="text-stone-400"> · Esc or right-click to stop</span>
+            <div className="flex w-full items-end justify-between gap-2">
+              <div className="w-10" />
+              {mode.kind !== "none" ? (
+                <div className="pointer-events-auto flex items-center gap-2 rounded-full bg-slate-950/80 py-1 pl-4 pr-1 text-sm text-stone-200 backdrop-blur">
+                  <span>
+                    {mode.kind === "build"
+                      ? mode.type === "road" ? "Drag to paint roads" : `Placing ${BUILDINGS[mode.type].name} — tap to build`
+                      : "Tap a new spot to move it"}
+                    <span className="hidden text-stone-400 sm:inline"> · Esc or right-click to stop</span>
+                  </span>
+                  <button onClick={() => setMode({ kind: "none" })}
+                    className="rounded-full bg-white/10 px-3 py-1 text-stone-100 hover:bg-white/20">Done</button>
+                </div>
+              ) : <div />}
+              <div className="pointer-events-auto flex flex-col overflow-hidden rounded-xl border border-white/10 bg-slate-950/70 text-lg text-stone-100 shadow-2xl backdrop-blur-md">
+                <button aria-label="Zoom in" onClick={() => zoomAt(0, 0, 1.25)} className="h-10 w-10 hover:bg-white/10">+</button>
+                <button aria-label="Zoom out" onClick={() => zoomAt(0, 0, 0.8)} className="h-10 w-10 border-t border-white/10 hover:bg-white/10">−</button>
               </div>
-            )}
+            </div>
             <BuildMenu state={state} analysis={analysis} active={mode.kind === "build" ? mode.type : null}
               onPick={(t) => { setSelectedId(null); setMode(t ? { kind: "build", type: t } : { kind: "none" }); }} />
           </div>
@@ -292,7 +368,7 @@ export default function Game() {
       )}
 
       {toast && (
-        <div className={`pointer-events-none absolute left-1/2 top-20 -translate-x-1/2 rounded-full px-4 py-2 text-sm font-medium text-white shadow-lg ${toast.good ? "bg-emerald-600/90" : "bg-rose-600/90"}`}>
+        <div className={`pointer-events-none absolute left-1/2 top-28 w-max max-w-[90vw] -translate-x-1/2 rounded-full text-center sm:top-20 px-4 py-2 text-sm font-medium text-white shadow-lg ${toast.good ? "bg-emerald-600/90" : "bg-rose-600/90"}`}>
           {toast.msg}
         </div>
       )}

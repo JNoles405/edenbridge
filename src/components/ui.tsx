@@ -29,6 +29,9 @@ function ResIcon({ r }: { r: Resource }) {
   );
 }
 
+/** Side panel: full width on a phone, a fixed column on wider screens; scrolls when taller than the space. */
+const PANEL = "pointer-events-auto max-h-full w-full overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-slate-950/80 p-4 text-stone-200 shadow-2xl backdrop-blur-md sm:w-80";
+
 export function Cost({ cost, have }: { cost: ResourceBag; have: Record<Resource, number> }) {
   return (
     <div className="flex flex-wrap gap-x-2 gap-y-1">
@@ -49,28 +52,29 @@ export function TopBar({ state, analysis, rates, onMenu, ordersOpen, onOrders }:
   const vacancies = analysis.workersNeeded - Math.round(analysis.workforce * analysis.workersNeeded);
   const tone = analysis.idle > 0 ? "bg-amber-400/20 text-amber-100" : vacancies > 0 ? "bg-rose-500/20 text-rose-200" : "bg-white/5 text-stone-200";
   return (
-    <header className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-slate-950/70 px-3 py-2 shadow-2xl backdrop-blur-md">
-      <button onClick={onMenu} className="mr-2 font-display text-xl tracking-wide text-amber-200 hover:text-amber-100">Edenbridge</button>
+    <header className="pointer-events-auto flex flex-wrap items-center gap-1.5 rounded-2xl border border-white/10 bg-slate-950/70 px-2 py-1.5 shadow-2xl backdrop-blur-md sm:gap-2 sm:px-3 sm:py-2">
+      <button onClick={onMenu} className="mr-1 font-display text-base tracking-wide text-amber-200 hover:text-amber-100 sm:mr-2 sm:text-xl">Edenbridge</button>
       {RESOURCES.map((r) => {
         const v = state.resources[r];
         const capped = r !== "coins" && v >= analysis.storage - 0.5;
         const rate = rates[r];
         return (
           <div key={r} title={`${RESOURCE_META[r].label}${r !== "coins" ? ` — storage ${fmt(analysis.storage)}` : ""}`}
-            className="flex items-center gap-1.5 rounded-xl bg-white/5 px-2 py-1">
+            className="flex items-center gap-1 rounded-xl bg-white/5 px-1.5 py-1 sm:gap-1.5 sm:px-2">
             <ResIcon r={r} />
             <span className={`text-sm font-semibold tabular-nums ${capped ? "text-amber-300" : "text-stone-100"}`}>{fmt(v)}</span>
-            <span className={`text-[11px] tabular-nums ${rate > 0 ? "text-emerald-400" : rate < 0 ? "text-rose-400" : "text-stone-500"}`}>
+            {/* Rates are hidden on a phone: six of them would take three rows. The Inspector still shows each building's flow. */}
+            <span className={`hidden text-[11px] tabular-nums sm:inline ${rate > 0 ? "text-emerald-400" : rate < 0 ? "text-rose-400" : "text-stone-500"}`}>
               {rate > 0 ? "+" : ""}{fmt(rate)}/h
             </span>
           </div>
         );
       })}
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
         <button onClick={onOrders} aria-pressed={ordersOpen}
           title={ready ? `${ready} order${ready > 1 ? "s" : ""} ready to deliver` : "Orders board"}
           className={`relative rounded-xl px-2.5 py-1 text-sm font-medium transition ${ordersOpen ? "bg-amber-300/25 text-amber-100" : "bg-white/5 text-stone-200 hover:bg-white/10"}`}>
-          📜 Orders
+          📜<span className="hidden sm:inline"> Orders</span>
           {ready > 0 && (
             <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-emerald-500 px-1 text-[11px] font-bold text-white shadow">{ready}</span>
           )}
@@ -134,7 +138,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
     ...Object.entries(rep.consumes).map(([r, v]) => ({ r: r as Resource, v: -v })),
   ];
   return (
-    <aside className="pointer-events-auto w-80 rounded-2xl border border-white/10 bg-slate-950/80 p-4 text-stone-200 shadow-2xl backdrop-blur-md">
+    <aside className={`${PANEL} ml-auto`}>
       <div className="flex items-start justify-between">
         <div>
           <h2 className="font-display text-2xl text-amber-100">{def.name}</h2>
@@ -246,7 +250,7 @@ export function AwayModal({ seconds, gains, onClose }: { seconds: number; gains:
   const items = (Object.entries(gains) as [Resource, number][]).filter(([, v]) => Math.abs(v) >= 1);
   return (
     <div className="pointer-events-auto fixed inset-0 z-20 grid place-items-center bg-black/50 backdrop-blur-sm">
-      <div className="w-96 rounded-3xl border border-white/10 bg-slate-900/95 p-6 text-stone-200 shadow-2xl">
+      <div className="w-[min(24rem,calc(100vw-2rem))] rounded-3xl border border-white/10 bg-slate-900/95 p-6 text-stone-200 shadow-2xl">
         <h2 className="font-display text-3xl text-amber-100">Welcome back</h2>
         <p className="mt-1 text-sm text-stone-400">Edenbridge kept working for {fmtTime(seconds)} while you were away.</p>
         <div className="mt-4 grid grid-cols-2 gap-2">
@@ -271,7 +275,7 @@ export function OrdersBoard({ state, now, onDeliver, onDecline, onClose }: {
   const bonus = Math.round((reputationMult(rep) - 1) * 100);
   const maxed = rep * REPUTATION_BONUS >= REPUTATION_BONUS_CAP;
   return (
-    <aside className="pointer-events-auto w-80 rounded-2xl border border-white/10 bg-slate-950/80 p-4 text-stone-200 shadow-2xl backdrop-blur-md">
+    <aside className={PANEL}>
       <div className="flex items-start justify-between">
         <div>
           <h2 className="font-display text-2xl text-amber-100">Orders</h2>

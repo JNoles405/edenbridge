@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Cinzel, Geist } from "next/font/google";
 import "./globals.css";
 
@@ -8,6 +8,16 @@ const cinzel = Cinzel({ variable: "--font-cinzel", subsets: ["latin"], weight: [
 export const metadata: Metadata = {
   title: "Edenbridge",
   description: "Grow a living city on the river valley of Edenbridge.",
+};
+
+// The game handles pinch itself (it zooms the map, not the page), so the
+// browser's page zoom is off; otherwise a pinch on a panel zooms the whole UI.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  themeColor: "#0d1d29",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -19,7 +19,7 @@ Play the live build at https://edenbridge-xi.vercel.app (deployed from `main`).
 
 ## Controls
 
-- Drag to pan, scroll to zoom.
+- Drag to pan, scroll to zoom. On a phone: one finger pans, two fingers pinch to zoom; the + / − buttons work everywhere.
 - Pick a building from the bar at the bottom, then click the map to place it. Roads: drag to paint.
 - Click a building to see its output and to upgrade, move or demolish it.
 - 📜 **Orders** (top bar) shows three requests for goods. Deliver them for coins and reputation; reputation raises what later orders pay. The badge counts orders you can fill now.
