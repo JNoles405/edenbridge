@@ -1,3 +1,4 @@
+import { wonderMood } from "./wonders";
 import {
   BUILDINGS, CONTENTMENT_BASE, CONTENTMENT_START, CONTENTMENT_TAU_MS, CONTENT_FED, CONTENT_HARMONY_CAP, CONTENT_HARMONY_PER,
   CONTENT_HUNGER, CONTENT_IDLE, CONTENT_PER_STRIKE, FESTIVAL_BONUS, FESTIVAL_BREAD_PER_RESIDENT, FESTIVAL_COINS,
@@ -48,6 +49,7 @@ export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, w
   const beauty = s.buildings.reduce((n, b) => n + (b.level >= 1 ? BUILDINGS[b.type].beauty ?? 0 : 0), 0);
   if (beauty > 0) out.push({ label: beauty >= BEAUTY_CAP ? "A beautiful town" : "Town beauty", value: Math.min(BEAUTY_CAP, beauty) });
   if (hasTech(s, "town_criers")) out.push({ label: "Town criers", value: TOWN_CRIERS_MOOD });
+  if (wonderMood(s)) out.push({ label: "Hanging Gardens", value: wonderMood(s) });
   let homes = 0, harmonySum = 0, unshaded = 0, breadNeeded = false;
   for (const b of s.buildings) {
     const r = a.reports.get(b.id);

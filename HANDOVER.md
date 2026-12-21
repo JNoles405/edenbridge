@@ -117,6 +117,13 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 - The server command list has a new arg kind `resource` (any resource but coins).
 - UI: a "Distant markets" section at the bottom of the Trade panel (was "Neighbours"; the menu button is now "🌉 Trade").
 
+### Wonders (src/game/wonders.ts)
+
+- Three building types with `limit: 1`, size 3, maxLevel 5, `needsRoad: false`, beauty 2: `gardens` (TH4), `colossus` and `observatory` (TH5). They live in their own "Wonders" build group.
+- Effects read the finished level (`wonderLevel`; a burning wonder counts 0): `wonderMood` (+3/level, a mood factor "Hanging Gardens"), `wonderTaxMult` (+8%/level on homes' taxes, in `step()`), `wonderStudyMult` (−8%/level on study time, applied in `startResearch`, so a study already under way is unchanged).
+- Sprites `gardens`, `colossus`, `observatory` in models.json (green well with trees, yellow castle, blue tower and church); 62 sprites baked.
+- Achievement `wonder`: any wonder at level 5.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -191,6 +198,10 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 ### Caravans to distant markets
 
 Added from the Torn / Kings of Chaos list: a timed, risky trade with price swings that rewards checking back, alongside the steady neighbour routes. The price is locked at departure so the payout shown on the button is what comes home (or half of it if robbed).
+
+### Wonders
+
+Added as long-term coin and goods sinks with permanent rewards, one of each so they stay special. Bonuses are flat per level and kept modest because they stack with research and luxuries.
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -286,6 +297,12 @@ Added from the Torn / Kings of Chaos list: a timed, risky trade with price swing
 - 4 tests (send and return, every refusal, guards and robbery rate, price slots); 110 tests in total.
 - Browser, on a copy of the owner's save with a Trading Post added: the panel listed the four markets (Sunreach locked at TH4), sending 400 wood to Saltmere showed 695 coins due in 2h and 1/2 on the road; a copy with a caravan due in 12 s showed the toast "The caravan is home from Saltmere with 695 coins". Save restored (36 buildings, backup cleared).
 - Not seen: a robbed caravan's toast, the guards checkbox in use, or the locked-price display after a price change.
+
+### Wonders, verified
+
+- 3 tests (one per town and TH gate, each bonus incl. fire switching it off, taxes really rise); 113 in total.
+- Browser, on a copy of the save with all three added: the sprites draw on the map and the Wonders tab lists them (Colossus and Observatory locked at TH4). Save restored.
+- Not seen: the "Wonder" bonus line in the building panel (clicks kept landing on other buildings); building one through the normal place flow.
 
 ## 9. Outstanding
 

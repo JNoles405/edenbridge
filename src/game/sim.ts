@@ -17,6 +17,7 @@ import { TECHS } from "./research";
 import { resolveHonours } from "./achievements";
 import { TRADES, resolveSchool, type School } from "./school";
 import type { Daily } from "./daily";
+import { wonderTaxMult } from "./wonders";
 import { MARKETS, resolveCaravans, type Caravan, type CaravanResult } from "./caravans";
 import { RAID_WARN_MS, nextRaidTick, resolveRaids, type Raid, type RaidResult } from "./raids";
 
@@ -386,10 +387,11 @@ function step(state: GameState, a: Analysis, res: Record<Resource, number>, t: n
   }
   if (Object.keys(luxury).length) state.luxury = luxury;
   // A burning cottage pays no taxes (m is 0).
+  const taxWonder = wonderTaxMult(state);
   for (const [r, m] of houses) {
     let lux = 1;
     if (LUXURIES.some((g) => r.consumes[g])) lux = LUX_BASE + LUXURIES.reduce((s, g) => s + (r.consumes[g] ? LUX_EACH * (luxury[g] ?? 0) : LUX_EACH), 0);
-    capAdd(res, "coins", (r.produces.coins ?? 0) * h * factor * m * lux, a.storage);
+    capAdd(res, "coins", (r.produces.coins ?? 0) * h * factor * m * lux * taxWonder, a.storage);
   }
   stepMood(state, a, fed, t, dtMs, warm);
 }

@@ -55,7 +55,10 @@ export type BuildingType =
   | "mine"
   | "smithy"
   | "school"
-  | "watchtower";
+  | "watchtower"
+  | "gardens"
+  | "colossus"
+  | "observatory";
 
 /** Per-hour rates at level 1; scaled by `levelScale(level)`. */
 export interface BuildingDef {
@@ -228,6 +231,21 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     size: 1, maxLevel: 10, unlockAt: 3, cost: { coins: 250, stone: 120, planks: 40 }, buildSeconds: 60,
     workers: 2, needsRoad: true,
   },
+  gardens: {
+    type: "gardens", name: "Hanging Gardens", blurb: "A wonder: terraces of flowers and fountains. Each level adds +3 to the whole town's mood. One per town.",
+    size: 3, maxLevel: 5, unlockAt: 4, cost: { coins: 2500, wood: 800, stone: 800, planks: 300 }, buildSeconds: 600,
+    needsRoad: false, limit: 1, beauty: 2,
+  },
+  colossus: {
+    type: "colossus", name: "Sun Colossus", blurb: "A wonder: a golden citadel that draws merchants and settlers. Each level adds +8% to every home's taxes. One per town.",
+    size: 3, maxLevel: 5, unlockAt: 5, cost: { coins: 3000, stone: 1000, planks: 300, iron: 200 }, buildSeconds: 600,
+    needsRoad: false, limit: 1, beauty: 2,
+  },
+  observatory: {
+    type: "observatory", name: "Star Observatory", blurb: "A wonder: a tower for the town's scholars. Each level makes studies 8% faster. One per town.",
+    size: 3, maxLevel: 5, unlockAt: 5, cost: { coins: 3000, stone: 800, planks: 400, tools: 100 }, buildSeconds: 600,
+    needsRoad: false, limit: 1, beauty: 2,
+  },
   levee: {
     type: "levee", name: "Levee", blurb: "Holds back spring floods from buildings within 3 tiles. (Farms it protects get no flood silt either.)",
     size: 1, maxLevel: 1, unlockAt: 1, cost: { coins: 40, stone: 30 }, buildSeconds: 15,
@@ -237,7 +255,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
 
 export const BUILD_ORDER: BuildingType[] = [
   "road", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery", "flowerbed", "banner", "statue", "tradepost",
-  "townhouse", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "school", "watchtower",
+  "townhouse", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "school", "watchtower", "gardens", "colossus", "observatory",
 ];
 
 /** The build bar's tabs. Every type in BUILD_ORDER belongs to exactly one (a test checks). */
@@ -249,6 +267,7 @@ export const BUILD_GROUPS: { id: string; icon: string; name: string; types: Buil
   { id: "iron", icon: "⚒️", name: "Iron", types: ["mine", "smithy"] },
   { id: "safety", icon: "🛡️", name: "Safety, care & school", types: ["well", "herbalist", "levee", "watchtower", "school"] },
   { id: "decor", icon: "🌷", name: "Decor", types: ["flowerbed", "garden", "banner", "fountain", "statue"] },
+  { id: "wonders", icon: "🏛️", name: "Wonders", types: ["gardens", "colossus", "observatory"] },
 ];
 
 

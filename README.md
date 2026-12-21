@@ -37,12 +37,13 @@ Play the live build at https://edenbridge-xi.vercel.app (deployed from `main`).
 - Workplaces need workers. New ones take idle residents when they finish building; use − and + (or Fill) in the building panel to move people between jobs. The 👥 counter shows how many residents are idle.
 - 🎵 **Sound and music** (Edenbridge menu): a soundtrack that changes with the seasons and the time of day, birds, crickets, wind, axes and hammers at work, crackling fires. All made in code; they start after your first tap.
 - 🌙 **Night shifts** (building panel): a workshop or field can work through the night for 35% more output, but each night shift costs the town 3 mood.
-- 🏅 **Honours** (Edenbridge menu): the town earns titles as it grows (Hamlet, Village, Town, Market Town, City, Great City), each with a purse of coins, and 23 achievements, each worth a point of reputation.
+- 🏅 **Honours** (Edenbridge menu): the town earns titles as it grows (Hamlet, Village, Town, Market Town, City, Great City), each with a purse of coins, and 24 achievements, each worth a point of reputation.
 - 🏘️ **Burghers and new goods** (Town Hall 4 and 5): Townhouses home burghers, who pay far more taxes when the town supplies cloth and ale. New chains: sheep → wool → weaver → cloth; hops → brewery → ale; iron mine → smithy → tools. Upgrades to level 6 and above need tools.
 - 🎓 **School** (Town Hall 3): timed courses train residents in a trade (farming, woodcraft, masonry, baking, fishing, crafts); a fully skilled crew works 25% faster.
 - 🎁 **Daily gift** (top left): claim a gift once a day (the day turns at midnight UTC). Days in a row climb a seven-day ladder to the crown's weekly gift; miss a day and it starts over. Gifts grow with the Town Hall.
 - 🗡️ **Bandit raids** (Town Hall 3): bands of bandits (never other players) are sighted half an hour before they strike. Staffed Watchtowers, and the militia (paid in bread), defend the town. Enough defence drives them off for a bounty; too little and they carry off a share of every stored good (never coins, never buildings).
 - 🐪 **Caravans to distant markets** (Trading Post, Town Hall 3): send up to 100 goods per Town Hall level to one of four far-off markets (Saltmere, Highcairn, Ambergate from Town Hall 4, Sunreach from Town Hall 5). Each buys only some goods, its prices change every six hours and are fixed when the caravan leaves. Farther markets pay more and add reputation, but take up to 12 hours and risk robbers taking half the takings unless you hire guards. Two caravans can be on the road at once.
+- 🏛️ **Wonders** (Wonders tab): three great monuments, one of each per town, raised to level 5 at great cost. The Hanging Gardens (Town Hall 4) add +3 mood per level, the Sun Colossus (Town Hall 5) +8% taxes per level, and the Star Observatory (Town Hall 5) makes studies 8% faster per level.
 - Esc or right-click leaves build mode.
 
 ## Credits

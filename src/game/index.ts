@@ -18,3 +18,4 @@ export * from "./school";
 export * from "./daily";
 export * from "./raids";
 export * from "./caravans";
+export * from "./wonders";

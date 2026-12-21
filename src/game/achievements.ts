@@ -69,6 +69,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "defender", name: "Stout Walls", icon: "🛡️", text: "Drive off a band of bandits.", met: (s) => (s.raidsHeld ?? 0) >= 1 },
   { id: "merchant", name: "Merchant Venturer", icon: "🐪", text: "Bring 10 caravans home from distant markets.", met: (s) => (s.caravansDone ?? 0) >= 10 },
   { id: "far_horizons", name: "Far Horizons", icon: "🌴", text: "Bring a caravan home safe from Sunreach.", met: (s) => !!s.farthest },
+  { id: "wonder", name: "Wonder of the Age", icon: "🏛️", text: "Raise a wonder to level 5.", met: (s) => s.buildings.some((b) => (b.type === "gardens" || b.type === "colossus" || b.type === "observatory") && b.level >= 5) },
   { id: "faithful", name: "Faithful", icon: "🎁", text: "Claim the daily gift seven days in a row.", met: (s) => (s.daily?.streak ?? 0) >= 7 },
   { id: "graduate", name: "Well Taught", icon: "🎯", text: "Finish every guided goal.", met: (s) => (s.goal ?? 0) >= GOALS.length },
 ];

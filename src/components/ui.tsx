@@ -5,7 +5,7 @@ import {
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildSeconds, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, breadMult, levelScale, seasonAt, seasonFactor, techBoost, hasTech, TECHS,
   STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, festivalCost, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
-  titleOf, upgradeBlocker, upgradeCost, BASIC_RESOURCES, LUXURIES, LUX_BASE, LUX_EACH, isHome, type Analysis, type Building, type BuildingType, type GameState, type Resource,
+  titleOf, isWonder, wonderEffect, upgradeBlocker, upgradeCost, BASIC_RESOURCES, LUXURIES, LUX_BASE, LUX_EACH, isHome, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
 } from "@/game";
 
@@ -361,6 +361,12 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
             <div className="flex justify-between text-stone-400" title={`Each working ${def.name.toLowerCase()} within 2 tiles adds 5%, up to 3.`}>
               <span>District</span>
               <span className={`tabular-nums ${rep.district > 1 ? "text-emerald-300" : ""}`}>{rep.district > 1 ? `+${Math.round((rep.district - 1) * 100)}%` : `build more ${def.name.toLowerCase()}s nearby`}</span>
+            </div>
+          )}
+          {isWonder(building.type) && (
+            <div className="flex justify-between text-stone-400">
+              <span>Wonder</span>
+              <span className="tabular-nums text-amber-200">{building.level >= 1 ? wonderEffect(building.type, building.level) : "not finished"}{building.level < def.maxLevel ? ` → ${wonderEffect(building.type, building.level + 1)}` : ""}</span>
             </div>
           )}
           {building.type === "tradepost" && onTrade && building.level >= 1 && (

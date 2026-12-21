@@ -360,3 +360,42 @@ describe("caravans", () => {
     expect(Math.max(...swings)).toBeLessThan(1.35);
   });
 });
+
+describe("wonders", () => {
+  const rich = (s: GameState) => { for (const r of Object.keys(s.resources) as (keyof GameState["resources"])[]) s.resources[r] = 50_000; return s; };
+
+  it("one of each per town, from its Town Hall level", async () => {
+    const { place } = await import("./index");
+    const s = rich(town([]));
+    s.buildings.find((b) => b.type === "townhall")!.level = 4;
+    expect(place(s, "colossus", 5, 5, T0).ok).toBe(false);
+    const s1 = ok(place(s, "gardens", CENTER + 5, CENTER, T0));
+    expect(place(s1, "gardens", CENTER - 5, CENTER, T0)).toEqual({ ok: false, error: "Limit reached" });
+  });
+
+  it("gardens lift the mood, the colossus raises taxes, the observatory speeds studies", async () => {
+    const { moodFactors, analyze, wonderTaxMult, startResearch, TECHS } = await import("./index");
+    const s = rich(town([
+      { type: "gardens", level: 2, x: 5, y: 5 },
+      { type: "colossus", level: 3, x: 10, y: 5 },
+      { type: "observatory", level: 5, x: 15, y: 5 },
+      { type: "farm", level: 1, x: 5, y: 12, workers: 0 },
+    ]));
+    const a = analyze(s);
+    expect(moodFactors(s, a, 1, T0).find((f) => f.label === "Hanging Gardens")?.value).toBe(6);
+    expect(wonderTaxMult(s)).toBeCloseTo(1.24);
+    const st = ok(startResearch(s, "crop_rotation", T0));
+    expect(st.research!.current!.endsAt - T0).toBe(Math.round(TECHS.crop_rotation.minutes * 60_000 * 0.6));
+    // A wonder on fire gives nothing until it is out.
+    s.buildings.find((b) => b.type === "colossus")!.fire = { since: T0, endsAt: T0 + HOUR, doused: false };
+    expect(wonderTaxMult(s)).toBe(1);
+  });
+
+  it("taxes really rise with the colossus", async () => {
+    const { advance } = await import("./index");
+    const homes = (extra: Omit<Building, "id">[]) => town([{ type: "house", level: 3, x: CENTER + 4, y: CENTER }, ...extra]);
+    const plain = homes([]), grand = homes([{ type: "colossus", level: 5, x: 5, y: 5 }]);
+    const gain = (s: GameState) => advance(s, T0 + HOUR).resources.coins - s.resources.coins;
+    expect(gain(grand)).toBeGreaterThan(gain(plain));
+  });
+});
