@@ -2,6 +2,7 @@ import { BUILDINGS, FESTIVAL_MS, MAP_SIZE, ORDER_REFILL_MS, buildSeconds, upgrad
 import { MAX_BUILDERS, advance, analyze, footprint, jobsAt, type GameState } from "./sim";
 import { festivalCost, strikePay } from "./mood";
 import { generateTerrain, terrainAt } from "./terrain";
+import { riverside } from "./floods";
 
 /**
  * Every player action is a command: (state, args, now) -> result.
@@ -30,6 +31,7 @@ export function checkPlacement(state: GameState, type: BuildingType, x: number, 
     if (t !== "grass") return `Blocked by ${t}`;
     if (a.occupancy[ty * MAP_SIZE + tx]) return "Tile occupied";
   }
+  if (def.onWater && !riverside(state, { id: 0, type, level: 1, x, y })) return "Must be built on the riverbank";
   return null;
 }
 

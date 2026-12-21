@@ -1,7 +1,7 @@
 // Static game data. Pure data, no logic: the client and (later) the server
 // both read it, so balance changes happen in one place.
 
-export const RESOURCES = ["coins", "wood", "stone", "grain", "planks", "bread"] as const;
+export const RESOURCES = ["coins", "wood", "stone", "grain", "planks", "bread", "fish"] as const;
 export type Resource = (typeof RESOURCES)[number];
 export type ResourceBag = Partial<Record<Resource, number>>;
 
@@ -12,6 +12,7 @@ export const RESOURCE_META: Record<Resource, { label: string; color: string; ico
   grain: { label: "Grain", color: "#e6c86e", icon: "✱" },
   planks: { label: "Planks", color: "#d49a5c", icon: "▤" },
   bread: { label: "Bread", color: "#d9893b", icon: "◗" },
+  fish: { label: "Fish", color: "#6fb3d9", icon: "≈" },
 };
 
 export const MAP_SIZE = 48;
@@ -32,7 +33,8 @@ export type BuildingType =
   | "fountain"
   | "well"
   | "herbalist"
-  | "levee";
+  | "levee"
+  | "fishery";
 
 /** Per-hour rates at level 1; scaled by `levelScale(level)`. */
 export interface BuildingDef {
@@ -62,6 +64,8 @@ export interface BuildingDef {
   /** Terrain that boosts output when within radius 2 of the footprint. */
   likes?: Terrain;
   needsRoad: boolean;
+  /** Must be built with water within one tile of its footprint (on the riverbank). */
+  onWater?: boolean;
   /** Free to place limit (e.g. one town hall). */
   limit?: number;
 }
@@ -73,7 +77,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     produces: { coins: 20 }, storage: 1000, residents: 4, needsRoad: false, limit: 1,
   },
   house: {
-    type: "house", name: "Cottage", blurb: "Homes residents who work your buildings and pay taxes. Eats bread; harmony nearby raises taxes.",
+    type: "house", name: "Cottage", blurb: "Homes residents who work your buildings and pay taxes. Eats bread and fish; harmony nearby raises taxes.",
     size: 2, maxLevel: 10, unlockAt: 1, cost: { coins: 60, wood: 40 }, buildSeconds: 20,
     produces: { coins: 30 }, consumes: { bread: 6 }, residents: 6, needsRoad: true,
   },
@@ -131,6 +135,11 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     size: 2, maxLevel: 10, unlockAt: 1, cost: { coins: 120, wood: 60, stone: 20 }, buildSeconds: 45,
     workers: 2, heals: 6, needsRoad: true,
   },
+  fishery: {
+    type: "fishery", name: "Fishery", blurb: "Catches fish from the river: food for cottages, who eat it alongside bread (a varied diet cheers them) or instead of it. Must stand on the riverbank. +15% per water tile within 2 tiles.",
+    size: 2, maxLevel: 10, unlockAt: 1, cost: { coins: 100, wood: 60 }, buildSeconds: 40,
+    produces: { fish: 30 }, workers: 2, likes: "water", onWater: true, needsRoad: true,
+  },
   levee: {
     type: "levee", name: "Levee", blurb: "Holds back spring floods from buildings within 3 tiles. (Farms it protects get no flood silt either.)",
     size: 1, maxLevel: 1, unlockAt: 1, cost: { coins: 40, stone: 30 }, buildSeconds: 15,
@@ -139,7 +148,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
 };
 
 export const BUILD_ORDER: BuildingType[] = [
-  "road", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee",
+  "road", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery",
 ];
 
 /** Output/consumption/residents/storage multiplier at a level. */
@@ -168,7 +177,7 @@ export function buildSeconds(type: BuildingType, toLevel: number): number {
 
 export const BASE_STORAGE = 500;
 export const START_RESOURCES: Record<Resource, number> = {
-  coins: 600, wood: 300, stone: 150, grain: 50, planks: 0, bread: 60,
+  coins: 600, wood: 300, stone: 150, grain: 50, planks: 0, bread: 60, fish: 0,
 };
 export const ADJACENCY_BONUS = 0.15;
 export const ADJACENCY_CAP = 1.5; // at most +150%
@@ -187,7 +196,7 @@ export const ORDER_REFILL_MS = 5 * 60_000;
 /** Each good asks for this many hours of the town's current output of it (min..max). */
 export const ORDER_HOURS: [number, number] = [0.5, 1.5];
 /** Coins per unit when sold through an order, before the premium. */
-export const ORDER_VALUE: Partial<Record<Resource, number>> = { wood: 1, stone: 1.3, grain: 1, planks: 3, bread: 2.5 };
+export const ORDER_VALUE: Partial<Record<Resource, number>> = { wood: 1, stone: 1.3, grain: 1, planks: 3, bread: 2.5, fish: 2 };
 /** Orders pay this multiple of the goods' value (min..max). */
 export const ORDER_PREMIUM: [number, number] = [1.4, 1.9];
 /** Each reputation point raises order payouts by 2%, up to +100%. */
@@ -257,6 +266,8 @@ export const SEASON_META: Record<Season, { label: string; icon: string; blurb: s
 export const SEASON_OUTPUT: Partial<Record<BuildingType, readonly [number, number, number, number]>> = {
   farm: [1.2, 1.4, 1, 0],
   woodcutter: [1, 1, 1.2, 1],
+  // Fish run in spring; the river ices over in winter.
+  fishery: [1.2, 1, 1, 0.6],
 };
 export const WINTER_BREAD = 1.3;
 /** Wood a level-1 cottage burns per hour in winter; scaled by levelScale. */
@@ -271,6 +282,8 @@ export const CONTENT_COLD = -40;
 export const CONTENT_HEAT = -10;
 export const HEAT_SHADE = 25;
 export const CONTENT_SPRING = 5;
+/** Mood when cottages ate both bread and fish in the last step. */
+export const CONTENT_VARIED = 5;
 
 // ---------------------------------------------------------------------------
 // Fire. Every FIRE_TICK_MS (counted from seasonEpoch) in summer, each wooden
@@ -286,7 +299,7 @@ export const FIRE_TICK_MS = 10 * 60 * 1000;
 export const FIRE_CHANCE = 0.006;
 /** Relative fire risk by building type; types not listed never burn. */
 export const FIRE_RISK: Partial<Record<BuildingType, number>> = {
-  house: 1, woodcutter: 1, farm: 1, warehouse: 1, herbalist: 1, sawmill: 1.5, bakery: 2,
+  house: 1, woodcutter: 1, farm: 1, warehouse: 1, herbalist: 1, fishery: 1, sawmill: 1.5, bakery: 2,
 };
 /** Each neighbouring building within one tile adds this much risk, up to FIRE_CROWD_CAP extra. */
 export const FIRE_CROWD = 0.2;

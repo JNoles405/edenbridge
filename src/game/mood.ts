@@ -2,7 +2,7 @@ import {
   BUILDINGS, CONTENTMENT_BASE, CONTENTMENT_START, CONTENTMENT_TAU_MS, CONTENT_FED, CONTENT_HARMONY_CAP, CONTENT_HARMONY_PER,
   CONTENT_HUNGER, CONTENT_IDLE, CONTENT_PER_STRIKE, FESTIVAL_BONUS, FESTIVAL_BREAD_PER_RESIDENT, FESTIVAL_COINS,
   FESTIVAL_COINS_PER_RESIDENT, IDLE_GRACE, MOOD_BEST, MOOD_STEADY, MOOD_WORST, STRIKE_AFTER_MS, STRIKE_BELOW,
-  STRIKE_ENDS_AT, STRIKE_PAY_PER_WORKER, CONTENT_PER_FIRE, CONTENT_PER_FLOOD, SILT_MULT, CONTENT_SICK, CONTENT_COLD, CONTENT_HEAT, CONTENT_SPRING, HEAT_SHADE, levelScale, type ResourceBag,
+  STRIKE_ENDS_AT, STRIKE_PAY_PER_WORKER, CONTENT_PER_FIRE, CONTENT_PER_FLOOD, SILT_MULT, CONTENT_SICK, CONTENT_COLD, CONTENT_HEAT, CONTENT_SPRING, CONTENT_VARIED, HEAT_SHADE, levelScale, type ResourceBag,
 } from "./config";
 import { seasonAt, seasonOutput } from "./seasons";
 // Types only: sim imports this module, so a runtime import back would be circular.
@@ -55,6 +55,7 @@ export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, w
     const f = Math.max(0, Math.min(1, fed));
     out.push({ label: f >= 1 ? "Well fed" : `Food (${Math.round(f * 100)}% fed)`, value: CONTENT_FED * f + CONTENT_HUNGER * (1 - f) });
   }
+  if (breadNeeded && s.varied) out.push({ label: "Varied food (bread and fish)", value: CONTENT_VARIED });
   if (homes > 0) {
     out.push({ label: "Harmony at home", value: Math.min(CONTENT_HARMONY_CAP, (harmonySum / homes) * CONTENT_HARMONY_PER) });
   }

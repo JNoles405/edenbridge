@@ -58,6 +58,8 @@ export interface GameState {
   grievance?: number;
   /** A festival raises the mood target until this time. */
   festivalUntil?: number;
+  /** Cottages ate both bread and fish in the last step (a varied diet lifts the mood). */
+  varied?: boolean;
   /** Share of the bread need met in the last step (for the HUD). */
   fed?: number;
   /** Start of the city's first spring. Missing in old saves: advance() sets it. */
@@ -304,10 +306,17 @@ function step(state: GameState, a: Analysis, res: Record<Resource, number>, t: n
     for (const [k, v] of Object.entries(r.consumes) as [Resource, number][]) res[k] = Math.max(0, res[k] - v * h * f);
     for (const [k, v] of Object.entries(r.produces) as [Resource, number][]) capAdd(res, k, v * h * f, a.storage);
   }
-  // Houses share the bread pool evenly (winter appetites are bigger).
+  // Houses share the food evenly (winter appetites are bigger): half bread and
+  // half fish when there is both; whichever is left makes up a shortfall.
   const breadNeed = houses.reduce((s, [r]) => s + (r.consumes.bread ?? 0) * h, 0) * breadMult(season);
-  const fed = breadNeed > 0 ? Math.min(1, res.bread / breadNeed) : 1;
-  res.bread = Math.max(0, res.bread - breadNeed * fed);
+  let ateBread = Math.min(res.bread, breadNeed / 2);
+  let ateFish = Math.min(res.fish, breadNeed / 2);
+  ateBread += Math.min(res.bread - ateBread, breadNeed - ateBread - ateFish);
+  ateFish += Math.min(res.fish - ateFish, breadNeed - ateBread - ateFish);
+  res.bread -= ateBread;
+  res.fish -= ateFish;
+  const fed = breadNeed > 0 ? (ateBread + ateFish) / breadNeed : 1;
+  if (breadNeed > 0) state.varied = ateBread > 0 && ateFish > 0;
   const factor = fed + (1 - fed) * UNFED_HOUSE_FACTOR;
   // A burning cottage pays no taxes (m is 0).
   for (const [r, m] of houses) capAdd(res, "coins", (r.produces.coins ?? 0) * h * factor * m, a.storage);
@@ -325,6 +334,8 @@ export function advance(state: GameState, now: number): GameState {
   if (now <= state.time) return state;
   const s: GameState = structuredClone(state);
   s.seasonEpoch ??= s.time;
+  // Saves from before a resource existed (fish) hold none of it.
+  for (const r of RESOURCES) s.resources[r] ??= 0;
   let t = Math.max(s.time, now - MAX_OFFLINE_MS);
   while (t < now) {
     const a = analyze(s);
@@ -379,8 +390,10 @@ export function advance(state: GameState, now: number): GameState {
  * Pure; returns the input untouched when there is nothing to do.
  */
 export function migrate(state: GameState): GameState {
-  if (!state.buildings.some((b) => BUILDINGS[b.type].workers && b.workers === undefined)) return state;
+  const missing = RESOURCES.some((r) => state.resources[r] === undefined);
+  if (!missing && !state.buildings.some((b) => BUILDINGS[b.type].workers && b.workers === undefined)) return state;
   const s = structuredClone(state);
+  for (const r of RESOURCES) s.resources[r] ??= 0;
   let free = analyze(s).idle;
   for (const b of s.buildings) {
     if (!BUILDINGS[b.type].workers || b.workers !== undefined) continue;
@@ -394,14 +407,20 @@ export function migrate(state: GameState): GameState {
 export function netRates(state: GameState, a: Analysis = analyze(state)) {
   const net = Object.fromEntries(RESOURCES.map((r) => [r, 0])) as Record<Resource, number>;
   const season = seasonAt(state, state.time).index, bread = breadMult(season);
+  let food = 0;
   for (const b of state.buildings) {
     const r = a.reports.get(b.id);
     if (!r) continue;
     const m = outputMult(state, b);
-    const cm = b.type === "house" ? bread : m;
     for (const [k, v] of Object.entries(r.produces) as [Resource, number][]) net[k] += v * m;
-    for (const [k, v] of Object.entries(r.consumes) as [Resource, number][]) net[k] -= v * cm;
+    if (b.type === "house") food += (r.consumes.bread ?? 0) * bread;
+    else for (const [k, v] of Object.entries(r.consumes) as [Resource, number][]) net[k] -= v * m;
   }
+  // Cottages eat half bread, half fish when there is both, else whichever there is.
+  const hasBread = state.resources.bread >= 1 || net.bread > 0, hasFish = state.resources.fish >= 1 || net.fish > 0;
+  const fishShare = hasFish ? (hasBread ? 0.5 : 1) : 0;
+  net.bread -= food * (1 - fishShare);
+  net.fish -= food * fishShare;
   net.wood -= firewoodNeed(state, a, season);
   return net;
 }

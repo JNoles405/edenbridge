@@ -346,6 +346,37 @@
       "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/neutral/fence_stone_straight.gltf",
       "tiles": 1,
       "fill": 0.85
+    },
+    "fishery": {
+      "parts": [
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_home_A_red.gltf",
+          "k": 1.45,
+          "x": -0.35,
+          "z": -0.35
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/props/barrel.gltf",
+          "tiles": 1,
+          "fill": 0.32,
+          "x": 0.55,
+          "z": 0.1
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/props/bucket_water.gltf",
+          "tiles": 1,
+          "fill": 0.25,
+          "x": 0.2,
+          "z": 0.62
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/props/crate_open.gltf",
+          "tiles": 1,
+          "fill": 0.36,
+          "x": 0.62,
+          "z": 0.6
+        }
+      ]
     }
   }
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   BUILDINGS, MAP_SIZE, ORDER_LIFETIME_MS, ORDER_REFILL_MS, ORDER_SLOTS, START_RESOURCES, advance, declineOrder, fulfilOrder, grossOutput, analyze, assignWorkers, migrate, generateTerrain, netRates, newGame, place, upgrade,
   deliverFair, FAIR_PREMIUM, FAIR_REPUTATION, ORDER_VALUE, type Resource,
-  terrainAt, riverside, leveeHolds, SILT_MULT, FLOOD_MS, outputMult, type BuildingType,
+  seasonOutput, checkPlacement, terrainAt, riverside, leveeHolds, SILT_MULT, FLOOD_MS, outputMult, type BuildingType,
   CENTER, CONTENTMENT_START, SEASON_MS, seasonAt, upgradeBlocker, wellCovers, type Building, festivalCost, holdFestival, moodFactors, moodTarget, settleStrike, workMult, type GameState,
 } from "./index";
 
@@ -872,5 +872,91 @@ describe("autumn harvest fair", () => {
     const s = advance(foodTown(), T0 + 3 * HOUR);
     const back = advance(s, autumn + SEASON_MS + 60_000);
     expect(back.fair?.order).toBeUndefined();
+  });
+});
+
+describe("fishery and fish", () => {
+  /** A free grass spot near the centre for a 2×2, by the river or away from it. */
+  function spot2(s: GameState, wantRiver: boolean) {
+    const t = generateTerrain(s.seed);
+    for (let r = 3; r < 20; r++) for (let y = CENTER - r; y <= CENTER + r; y++) for (let x = CENTER - r; x <= CENTER + r; x++) {
+      let free = true;
+      for (let dy = 0; dy < 2 && free; dy++) for (let dx = 0; dx < 2 && free; dx++) if (terrainAt(t, x + dx, y + dy) !== "grass") free = false;
+      if (!free || riverside(s, { id: 0, type: "fishery", level: 1, x, y }) !== wantRiver) continue;
+      if (s.buildings.some((o) => { const n = BUILDINGS[o.type].size; return x < o.x + n + 1 && o.x < x + 3 && y < o.y + n + 1 && o.y < y + 3; })) continue;
+      return { x, y };
+    }
+    throw new Error("no spot");
+  }
+  /** Two cottages and nothing to eat but what we put in store. */
+  function hungryTown(bread: number, fish: number): GameState {
+    const s0 = newGame(SEED, T0);
+    let id = s0.nextId;
+    const homes: Building[] = [
+      { id: id++, type: "house", level: 2, x: CENTER, y: CENTER + 4 },
+      { id: id++, type: "house", level: 2, x: CENTER + 4, y: CENTER + 4 },
+    ];
+    return { ...s0, buildings: [...s0.buildings, ...homes], nextId: id, resources: { ...s0.resources, bread, fish } };
+  }
+
+  it("a fishery must stand on the riverbank", () => {
+    const s = { ...newGame(SEED, T0), resources: { ...START_RESOURCES, coins: 5000, wood: 5000 } };
+    const inland = spot2(s, false), bank = spot2(s, true);
+    expect(place(s, "fishery", inland.x, inland.y, T0)).toEqual({ ok: false, error: "Must be built on the riverbank" });
+    expect(place(s, "fishery", bank.x, bank.y, T0).ok).toBe(true);
+  });
+
+  it("catches fish, more in spring, less on the winter ice", () => {
+    // A map where a riverbank spot touches the starting road ring, so the fishery works.
+    let town: GameState | undefined;
+    for (let seed = 1; seed < 300 && !town; seed++) {
+      const s0 = newGame(seed, T0);
+      for (let y = CENTER - 4; y <= CENTER + 5 && !town; y++) for (let x = CENTER - 4; x <= CENTER + 5 && !town; x++) {
+        if (checkPlacement(s0, "fishery", x, y) !== null) continue;
+        const st = { ...s0, buildings: [...s0.buildings, { id: s0.nextId, type: "fishery" as const, level: 1, x, y, workers: 2 }], nextId: s0.nextId + 1 };
+        if (analyze(st).reports.get(s0.nextId)!.active) town = st;
+      }
+    }
+    if (!town) throw new Error("no map with a working riverbank spot");
+    const catchOver = (from: number) => {
+      const st = advance({ ...town, time: from, resources: { ...town.resources, fish: 0 } }, from + HOUR);
+      return st.resources.fish;
+    };
+    // (Spring is measured by its rate: on the riverbank, a spring flood can stop the catch for a while.)
+    const summer = catchOver(T0 + 2 * HOUR + 10 * 60_000), autumn = catchOver(T0 + 4 * HOUR + 10 * 60_000), winter = catchOver(T0 + 6 * HOUR + 10 * 60_000);
+    expect(summer).toBeGreaterThan(30);
+    expect(autumn / summer).toBeCloseTo(1, 1);
+    expect(winter / summer).toBeCloseTo(0.6, 1);
+    expect(seasonOutput("fishery", 0)).toBe(1.2);
+  });
+
+  it("cottages eat bread and fish half and half, and either alone keeps them fed", () => {
+    const onFish = advance(hungryTown(0, 500), T0 + HOUR);
+    expect(onFish.fed).toBeCloseTo(1, 6);
+    expect(onFish.resources.fish).toBeLessThan(500);
+    expect(moodFactors(onFish, analyze(onFish), onFish.fed!, onFish.time, 1).find((x) => x.label === "Well fed")).toBeDefined();
+    const onBread = advance(hungryTown(500, 0), T0 + HOUR);
+    expect(onBread.fed).toBeCloseTo(1, 6);
+    expect(onBread.varied).toBe(false);
+    const mixed = advance(hungryTown(500, 500), T0 + HOUR);
+    expect(mixed.resources.bread).toBeLessThan(500);
+    expect(500 - mixed.resources.bread).toBeCloseTo(500 - mixed.resources.fish, 6);
+    expect(mixed.varied).toBe(true);
+    expect(moodFactors(mixed, analyze(mixed), 1, mixed.time, 1)).toContainEqual({ label: "Varied food (bread and fish)", value: 5 });
+    // A little bread: it goes, and fish covers the rest.
+    const short = advance(hungryTown(2, 500), T0 + HOUR);
+    expect(short.resources.bread).toBeCloseTo(0, 6);
+    expect(short.fed).toBeCloseTo(1, 6);
+    const starving = advance(hungryTown(0, 0), T0 + HOUR);
+    expect(starving.fed).toBe(0);
+  });
+
+  it("an old save with no fish in store still runs", () => {
+    const old = structuredClone(hungryTown(10, 0)) as GameState;
+    delete (old.resources as Partial<Record<Resource, number>>).fish;
+    const next = advance(old, T0 + HOUR);
+    expect(next.resources.fish).toBe(0);
+    expect(Number.isNaN(next.resources.bread)).toBe(false);
+    expect(migrate(old).resources.fish).toBe(0);
   });
 });

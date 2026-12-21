@@ -153,9 +153,15 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
   const season = seasonAt(state, now);
   const wm = workMult(contentmentOf(state)), sk = seasonOutput(building.type, season.index);
   const home = building.type === "house" && rep.active;
+  // A cottage eats half bread, half fish when the town has both (see step() in sim.ts).
+  const fishShare = state.resources.fish >= 1 ? (state.resources.bread >= 1 ? 0.5 : 1) : 0;
   const flows = [
     ...Object.entries(rep.produces).map(([r, v]) => ({ r: r as Resource, v: v * m })),
-    ...Object.entries(rep.consumes).map(([r, v]) => ({ r: r as Resource, v: -v * (home ? breadMult(season.index) : m) })),
+    ...Object.entries(rep.consumes).flatMap(([r, v]) => {
+      const need = v * (home ? breadMult(season.index) : m);
+      if (!home || r !== "bread" || fishShare === 0) return [{ r: r as Resource, v: -need }];
+      return [{ r: "bread" as Resource, v: -need * (1 - fishShare) }, { r: "fish" as Resource, v: -need * fishShare }].filter((f) => f.v !== 0);
+    }),
   ];
   // Winter: a cottage burns firewood.
   if (home && season.season === "winter") flows.push({ r: "wood", v: -FIREWOOD_PER_HOUSE * levelScale(building.level) });

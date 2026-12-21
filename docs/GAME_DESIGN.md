@@ -19,7 +19,7 @@ genre of Elvenar and Imperia Online but is meant to beat them on three fronts:
 
 ## Systems (first playable slice)
 
-- **Resources:** coins, wood, stone, grain, planks, bread. Storage is capped (Town Hall + Warehouses).
+- **Resources:** coins, wood, stone, grain, planks, bread, fish. Storage is capped (Town Hall + Warehouses).
 - **Population and workers:** houses provide residents; each workplace has a number of jobs (more per level) and the player assigns residents to it. Output scales with the share of jobs filled. A newly finished or upgraded workplace takes idle residents automatically; after that, moving people between jobs is the player's call. Idle residents earn their house's taxes but produce nothing, and wander the roads.
 - **Orders board:** three slots of timed requests (4 hours) for one to three kinds of goods, sized to 0.5–1.5 hours of the town's own output of each, so they are always reachable and grow with the town. Delivering pays 1.4–1.9× the goods' value in coins plus one reputation per kind of good; each reputation point adds 2% to later orders (up to +100%). Declining or delivering empties the slot for 5 minutes. A new city opens with three small orders for starting goods, which teaches the loop on the first screen.
 - **Contentment and strikes:** the town has one mood, 0–100, that drifts toward a target (half-way in about 20 minutes). The target is 50, plus up to +10 when everyone is fed (down to −40 when bread runs out), plus up to +25 from harmony at homes, minus up to 20 for idle residents (the first two are not counted), minus 5 per strike, plus 20 during a festival. Mood sets work speed: ×1 between 40 and 60, up to ×1.2 at 100, down to ×0.7 at 0. After 15 minutes below 25, the biggest crew strikes: it makes nothing, its workers picket outside under a STRIKE sign, and it stays out until the mood is back to 45 or the player pays 30 coins per striker. A festival (100 coins + 5 per resident, 2 bread per resident) adds +20 for two hours. The mood chip in the top bar opens a panel showing every factor.
@@ -27,6 +27,7 @@ genre of Elvenar and Imperia Online but is meant to beat them on three fronts:
 - **Roads:** a building only works if one of its edge tiles touches a road network connected to the Town Hall.
 - **Terrain adjacency:** woodcutters gain output per forest tile nearby, quarries per rock tile, farms per water tile. Forest, rock and water tiles cannot be built on.
 - **Harmony:** gardens and fountains radiate harmony; houses within range earn more coins.
+- **Fish:** a Fishery on the riverbank catches fish (×1.2 in spring, ×0.6 in winter). Cottages eat half bread and half fish when the town has both, and either alone feeds them; eating both is a varied diet (+5 mood).
 - **Chains:** farms → grain → bakery → bread → houses. Unfed houses earn half. Woodcutter → wood → sawmill → planks, needed for higher-tier upgrades.
 
 ## Depth: candidate mechanics (owner to choose)
