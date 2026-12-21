@@ -15,3 +15,14 @@ body {
 .no-scrollbar {
   scrollbar-width: none;
 }
+
+/* The game is dark throughout: native controls (drop-down lists, number
+   spinners, scrollbars) follow, and list options get a dark background so
+   their light text is readable on every browser. */
+:root {
+  color-scheme: dark;
+}
+select option {
+  background: #0f172a;
+  color: #e7e5e4;
+}
