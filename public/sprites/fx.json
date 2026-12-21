@@ -1,0 +1,17 @@
+{
+ "fps": 24,
+ "sheets": {
+  "flame": {
+   "w": 55,
+   "h": 80,
+   "cols": 6,
+   "frames": 24
+  },
+  "ground": {
+   "w": 76,
+   "h": 56,
+   "cols": 6,
+   "frames": 24
+  }
+ }
+}

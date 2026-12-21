@@ -101,6 +101,8 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 
 - **School and skilled workers** (`src/game/school.ts`). Courses work like Torn's education: one at a time for the whole town, paid up front (`COURSE_COST`), `COURSE_MS` (20 min) long, ending on their own as an `advance()` event (`resolveSchool`, written to the chronicle). A course teaches `courseSeats()` residents (4 × levelScale of the best school) one of six `TRADES`, never more than that trade has jobs. Skilled residents are a count per trade in `state.school.skilled`, not people on particular buildings: `skillMult(s, type)` = 1 + `SKILL_BONUS` (0.25) × skilled ÷ the trade's jobs (capped at 1), and it is one more factor in `outputMult`. School needs Town Hall 3; the panel is in the school's inspector, and every trained workplace shows a 🎓 row. New achievement "Master Craftsmen" (19 in all).
 
+- **Fire art** (`src/render/fx.ts`). Burning buildings draw the painted flames of the Fire VFX Pack by Dolkyns: "Real Flame" on the roof line and "Ground Flame" at the base (a doused fire gets only small roof flames). `scripts/fire-sheets.mjs` (uses `sharp`, already in node_modules via Next) crops each 256 px frame to the box the flame fills across all frames and scales it to 80 px (flame) and 56 px (ground), giving `public/sprites/fx_flame.png`, `fx_ground.png` and `fx.json` (24 frames, 6 columns, 24 fps). `drawFx(ctx, key, x, y, height, t, offset)` picks the frame from the clock. The code-drawn flames remain the fallback until the sheets load; the smoke and steam are still code-drawn (the pack has none).
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -166,6 +168,8 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 
 - **2026-12-21 — school with timed courses.** The owner agreed to all of the Torn / Kings of Chaos ideas; timed courses came first. Checked in the dev browser on a copy of the save with a school added: the six trades with skilled/jobs counts, Teach greyed out with 20 bread (a course costs 150 coins and 30 bread), and with bread added a masonry course started, took 30 bread, showed "4 learning" with 19m 59s left and greyed out the other buttons. The course finishing was not watched live (20 minutes); tests cover it. Save restored. 101 tests.
 
+- **2026-12-21 — fire art from the Fire VFX Pack.** The owner asked for https://dolkyns.itch.io/fire-vfx-pack-animated-2d-effects and approved the 163 MB download. It is free ("name your own price"; taken with "No thanks, just take me to the downloads", nothing paid). Checked in the dev browser on the owner's own town, which had three cottages burning: the flames show on the roofs, both sheets load (200), and the frames change over time. Not seen: a doused fire with the new art.
+
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
 - **Clerk without keys makes its own.** In development, @clerk/nextjs "keyless" mode creates temporary keys and an unclaimed app. That is an account nobody asked for, so `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=1` is set in next.config.ts, and the provider, proxy and hooks mount only with real keys. Do not run `npx clerk init` for the same reason.
@@ -206,6 +210,8 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 - No Python on this machine; use Node or shell for scripted edits.
 
 - **Adding a resource touches every literal `Record<Resource, number>`.** TypeScript catches them (two in research.tsx were full literals of Infinity; they now use a `PLENTY` built from `RESOURCES`). Saves without the new goods are fine: `advance()` and `migrate()` set any missing resource to 0.
+
+- **The fire pack's licence is not CC0.** It allows use and modification in a game (credit optional; credited in the README anyway) but forbids passing the files on by themselves, as standalone files or as reusable sheets. So only the small derived sheets are committed, never the pack, and nobody should copy `fx_*.png` out as an asset. The pack's raw zip is in `.assets/fire-vfx/` (git-ignored); rerun `node scripts/fire-sheets.mjs` after unzipping the Real Flame and Ground Flame Orange spritesheets there. **Chrome left the download as a `.tmp` in Downloads** (complete, 171,647,766 bytes, waiting on a prompt the browser tools cannot see); it was copied out and checked with `unzip -t`.
 
 ## 8. How things are verified
 

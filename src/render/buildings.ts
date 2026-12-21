@@ -6,6 +6,7 @@ import {
   P, box, castShadow, doorL, gable, hash, line, poly, pyramid, tileDiamond, windowL, windowR, type Ctx, type Pt,
 } from "./draw";
 import { drawSprite, hasSprite, spriteHeight } from "./sprites";
+import { drawFx, hasFx } from "./fx";
 
 const ROOF_BY_LEVEL = ["#b5523b", "#b5523b", "#a8473a", "#9a3f45", "#3f5f8f", "#2f4f7f", "#5a3f8f", "#7a2f5a", "#2f6f5f", "#c08a2a", "#c08a2a"];
 
@@ -658,6 +659,16 @@ export function fireFx(ctx: Ctx, pts: Pt[], t: number, doused: boolean, seed: nu
     ctx.beginPath();
     ctx.arc(bx + Math.sin(p * 5 + i) * 6 + p * 14, by - 18 - p * 60 * k, r, 0, Math.PI * 2);
     ctx.fill();
+  }
+  // The pack's painted flames once loaded: a bed of fire at the base and tall
+  // flames on the roof; a doused fire is a few small ones.
+  if (hasFx("flame")) {
+    pts.forEach(([bx, by], i) => {
+      const o = (seed * 7 + i * 0.37) % 1;
+      if (!doused) drawFx(ctx, "ground", bx, by + 3, 22 * k * 0.7, t, o + 0.5, 0.95);
+      drawFx(ctx, "flame", bx + (i % 2 ? 2 : -2), by + 2, (30 + (i % 3) * 6) * k * 0.8, t, o);
+    });
+    return;
   }
   ctx.save();
   ctx.globalCompositeOperation = "lighter";

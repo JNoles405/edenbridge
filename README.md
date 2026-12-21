@@ -46,6 +46,8 @@ Play the live build at https://edenbridge-xi.vercel.app (deployed from `main`).
 
 Models by Kay Lousberg (CC0), rendered into sprites by `scripts/bake`: [KayKit Medieval Hexagon Pack](https://kaylousberg.itch.io/kaykit-medieval-hexagon) (buildings, conifers, rocks), [KayKit Forest Nature Pack](https://kaylousberg.itch.io/kaykit-forest) (broadleaf trees, bushes) , [KayKit Resource Bits](https://kaylousberg.itch.io/resource-bits) (resource piles) and [KayKit Character Pack: Adventurers](https://kaylousberg.itch.io/kaykit-adventurers) (townsfolk and workers, animated).
 
+Flames on burning buildings: [Fire VFX Pack](https://dolkyns.itch.io/fire-vfx-pack-animated-2d-effects) by Dolkyns, used under its licence (use and modification in games allowed; the files may not be passed on by themselves). Scaled down by `scripts/fire-sheets.mjs`.
+
 ## More
 
 - Game design: [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md)

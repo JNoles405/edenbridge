@@ -9,6 +9,7 @@ import { drawSprite, loadSprites } from "./sprites";
 import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
 import { drawBuilding, drawLamp, drawRoad, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
 import { daylight, multiplyColor } from "./daylight";
+import { loadFx } from "./fx";
 import { drawSeasonFall, drawSeasonGround, seasonGrade, setScene } from "./seasonArt";
 import { P, TH, TW, hash, poly, tileDiamond, type Ctx } from "./draw";
 import {
@@ -101,6 +102,7 @@ function popScale(t: number, id: number) {
 
 export function drawFrame(ctx: Ctx, f: FrameInput) {
   loadSprites(); // once; a no-op after the first frame
+  loadFx();
   loadCharacters();
   const t = performance.now();
   const dt = lastT ? Math.min(100, t - lastT) : 16;
