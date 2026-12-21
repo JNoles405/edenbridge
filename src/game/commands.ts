@@ -11,6 +11,7 @@ import { chronicle } from "./chronicle";
 import { MAX_VOLUME, neighbourTowns } from "./bridges";
 import { resolveHonours } from "./achievements";
 import { dayOf, giftFor, nextClaim } from "./daily";
+import { militiaCost, militiaSize } from "./raids";
 import { COURSE_COST, COURSE_MS, TRADES, courseBlocker, courseSeats, tradeJobs, type Trade } from "./school";
 
 /**
@@ -267,6 +268,22 @@ export function cancelCourse(state: GameState, now: number): Result {
     next.resources[r] = r === "coins" ? next.resources[r] + back : Math.max(next.resources[r], Math.min(cap, next.resources[r] + back));
   }
   next.school = { skilled: next.school!.skilled };
+  return { ok: true, state: next };
+}
+
+/** Call out the militia against the bandits on their way: costs bread, adds defenders. */
+export function callMilitia(state: GameState, now: number): Result {
+  const s = advance(state, now);
+  if (!s.raid) return { ok: false, error: "No bandits are coming" };
+  if (s.raid.militia) return { ok: false, error: "The militia is already out" };
+  const a = analyze(s);
+  const size = militiaSize(a);
+  if (size < 1) return { ok: false, error: "Not enough residents for a militia" };
+  const cost = militiaCost(a);
+  if (!canAfford(s.resources, cost)) return { ok: false, error: "Not enough bread to feed the militia" };
+  const next = structuredClone(s);
+  pay(next, cost);
+  next.raid = { ...s.raid, militia: size };
   return { ok: true, state: next };
 }
 

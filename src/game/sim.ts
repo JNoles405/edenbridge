@@ -17,6 +17,7 @@ import { TECHS } from "./research";
 import { resolveHonours } from "./achievements";
 import { TRADES, resolveSchool, type School } from "./school";
 import type { Daily } from "./daily";
+import { RAID_WARN_MS, nextRaidTick, resolveRaids, type Raid, type RaidResult } from "./raids";
 
 export interface Construction {
   toLevel: number;
@@ -92,6 +93,10 @@ export interface GameState {
   goal?: number;
   /** The tech tree: finished studies and the one under way (see research.ts). */
   research?: Research;
+  /** Bandits on their way, and how the last raid went (see raids.ts). */
+  raid?: Raid;
+  lastRaid?: RaidResult;
+  raidsHeld?: number;
   /** The daily gift streak (see daily.ts). */
   daily?: Daily;
   /** Skilled workers and the course under way (see school.ts). */
@@ -409,6 +414,9 @@ export function advance(state: GameState, now: number): GameState {
     // Visitors may arrive every half hour; wolves change output while they stay.
     nextEvent = Math.min(nextEvent, nextVisitTick(s, t));
     if (s.visitor && s.visitor.leavesAt > t) nextEvent = Math.min(nextEvent, s.visitor.leavesAt);
+    // Bandits may be sighted on a raid tick, and fight when they arrive.
+    nextEvent = Math.min(nextEvent, nextRaidTick(s, t));
+    if (s.raid && s.raid.at > t) nextEvent = Math.min(nextEvent, s.raid.at);
     // A finished study changes rates from that moment.
     const study = s.research?.current;
     if (study && study.endsAt > t) nextEvent = Math.min(nextEvent, study.endsAt);
@@ -444,6 +452,11 @@ export function advance(state: GameState, now: number): GameState {
     if (flooded.length) chronicle(s, t, `The river burst its banks and flooded ${flooded.length === 1 ? `the ${BUILDINGS[flooded[0].type].name.toLowerCase()}` : `${flooded.length} buildings`}.`);
     resolveSickness(s, analyze(s), t);
     resolveVisitors(s, analyze(s), t);
+    const fought = resolveRaids(s, analyze(s), t);
+    if (fought) chronicle(s, t, fought.held
+      ? `Bandits came, ${fought.strength} strong, and were driven off by ${fought.defence} defenders. The town paid a bounty of ${fought.bounty} coins.`
+      : `Bandits, ${fought.strength} strong, overran ${fought.defence} defenders and made off with ${Object.values(fought.lost ?? {}).reduce((x, y) => x + (y ?? 0), 0).toLocaleString("en")} goods.`);
+    if (s.raid && s.raid.at === t + RAID_WARN_MS) chronicle(s, t, `Bandits were sighted on the road, ${s.raid.strength} strong.`);
     // A finished workplace takes on idle residents, up to its new job count.
     if (finished.some((b) => BUILDINGS[b.type].workers)) {
       let idle = analyze(s).idle;

@@ -54,7 +54,8 @@ export type BuildingType =
   | "brewery"
   | "mine"
   | "smithy"
-  | "school";
+  | "school"
+  | "watchtower";
 
 /** Per-hour rates at level 1; scaled by `levelScale(level)`. */
 export interface BuildingDef {
@@ -222,6 +223,11 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     size: 2, maxLevel: 10, unlockAt: 3, cost: { coins: 300, stone: 150, planks: 60 }, buildSeconds: 90,
     workers: 2, needsRoad: true,
   },
+  watchtower: {
+    type: "watchtower", name: "Watchtower", blurb: "Guards keep watch for bandits. A fully staffed tower adds 20 defence (more at higher levels). Bandits who meet enough defence are driven off for a bounty; otherwise they steal a share of your stored goods.",
+    size: 1, maxLevel: 10, unlockAt: 3, cost: { coins: 250, stone: 120, planks: 40 }, buildSeconds: 60,
+    workers: 2, needsRoad: true,
+  },
   levee: {
     type: "levee", name: "Levee", blurb: "Holds back spring floods from buildings within 3 tiles. (Farms it protects get no flood silt either.)",
     size: 1, maxLevel: 1, unlockAt: 1, cost: { coins: 40, stone: 30 }, buildSeconds: 15,
@@ -231,7 +237,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
 
 export const BUILD_ORDER: BuildingType[] = [
   "road", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery", "flowerbed", "banner", "statue", "tradepost",
-  "townhouse", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "school",
+  "townhouse", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "school", "watchtower",
 ];
 
 /** The build bar's tabs. Every type in BUILD_ORDER belongs to exactly one (a test checks). */
@@ -241,7 +247,7 @@ export const BUILD_GROUPS: { id: string; icon: string; name: string; types: Buil
   { id: "food", icon: "🌾", name: "Food", types: ["farm", "bakery", "fishery"] },
   { id: "crafts", icon: "🧶", name: "Crafts", types: ["sheepfarm", "weaver", "hopfarm", "brewery"] },
   { id: "iron", icon: "⚒️", name: "Iron", types: ["mine", "smithy"] },
-  { id: "safety", icon: "🛡️", name: "Safety, care & school", types: ["well", "herbalist", "levee", "school"] },
+  { id: "safety", icon: "🛡️", name: "Safety, care & school", types: ["well", "herbalist", "levee", "watchtower", "school"] },
   { id: "decor", icon: "🌷", name: "Decor", types: ["flowerbed", "garden", "banner", "fountain", "statue"] },
 ];
 

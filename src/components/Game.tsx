@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, generateTerrain, move,
-  netRates, newGame, seasonAt, setShift, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
+  netRates, newGame, seasonAt, setShift, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
@@ -11,7 +11,7 @@ import { AwayModal, BuildInfo, BuildMenu, Inspector, MoodPanel, OrdersBoard, Top
 import { sound, type AudioSettings } from "@/audio/sound";
 import { daylight } from "@/render/daylight";
 import { CLOUD, CloudMenu, CloudSync, type CloudStatus } from "./cloud";
-import { BridgesPanel, ChroniclePanel, DailyCard, HonoursPanel, GoalCard, ResearchPanel, VisitorCard } from "./research";
+import { BridgesPanel, ChroniclePanel, DailyCard, RaidCard, HonoursPanel, GoalCard, ResearchPanel, VisitorCard } from "./research";
 
 const SAVE_KEY = "edenbridge.save.v1";
 const ZOOM_MIN = 0.35, ZOOM_MAX = 2.6;
@@ -152,6 +152,28 @@ export default function Game() {
       sound.play("fanfare");
       flash(`🏅 Achievement: ${a?.name ?? "a new honour"}`, true);
     }
+  }, [state, flash]);
+
+  // Say when bandits are sighted and how the fight went (not for ones already in the save on load).
+  const seenRaid = useRef<{ at?: number; fought?: number } | null>(null);
+  useEffect(() => {
+    if (!state) return;
+    const now = { at: state.raid?.at, fought: state.lastRaid?.at };
+    const before = seenRaid.current;
+    seenRaid.current = now;
+    if (!before) return;
+    let msg = "", good = false;
+    if (now.fought !== before.fought && state.lastRaid) {
+      const r = state.lastRaid;
+      good = r.held;
+      msg = r.held ? `🛡️ The bandits were driven off! Bounty: ${r.bounty} coins`
+        : `🗡️ Bandits raided the stores and took ${Object.values(r.lost ?? {}).reduce((x, y) => x + (y ?? 0), 0).toLocaleString("en")} goods`;
+    } else if (now.at && now.at !== before.at) {
+      msg = `🗡️ Bandits sighted on the road, ${state.raid!.strength} strong!`;
+    }
+    if (!msg) return;
+    sound.play(good ? "fanfare" : "thunder");
+    flash(msg, good);
   }, [state, flash]);
 
   // Say when a fire breaks out (not for fires already burning when the page loads).
@@ -469,6 +491,8 @@ export default function Game() {
               <VisitorCard state={state} storage={analysis.storage} now={now}
                 onAccept={() => { const v = state.visitor; if (v && apply(acceptVisitor(state, Date.now()))) flash(`${VISITOR_META[v.kind].icon} ${v.kind === "wolves" ? "The hunters drive the wolves away." : v.kind === "inspector" ? "The inspector is impressed! A purse and +2 reputation." : v.kind === "bard" ? "The bard strikes up: an hour of festival!" : v.kind === "pilgrims" ? "The pilgrims bless the town: +2 reputation." : "A good bargain."}`, true); }}
                 onDismiss={() => apply(dismissVisitor(state, Date.now()))} />
+              <RaidCard state={state} analysis={analysis} now={now}
+                onMilitia={() => { if (apply(callMilitia(state, Date.now()))) flash("🛡️ The militia takes up arms", true); }} />
               <DailyCard state={state} analysis={analysis} now={now}
                 onClaim={() => { const c = nextClaim(state, Date.now()); if (apply(claimDaily(state, Date.now()))) { sound.play("fanfare"); flash(c.index === 6 ? "👑 The crown's weekly gift! Seven days in a row." : `🎁 Day ${c.streak} gift collected`, true); } }} />
               <GoalCard state={state} analysis={analysis} now={now}

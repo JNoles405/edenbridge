@@ -220,3 +220,72 @@ describe("daily gifts", () => {
     expect(nextClaim(s, T0 + 7 * DAY_MS).index).toBe(0); // day 8 starts the cycle again, streak 8
   });
 });
+
+describe("bandit raids", () => {
+  /** A town at Town Hall 3 with stored goods, and optionally staffed watchtowers. */
+  async function raided(towers: number) {
+    const s = town(Array.from({ length: towers }, (_, i) => ({ type: "watchtower" as const, level: 1, x: 3 + i * 2, y: 3, workers: 2 })));
+    s.buildings.find((b) => b.type === "townhall")!.level = 3;
+    s.resources.wood = 1000; s.resources.bread = 400; s.resources.coins = 5000;
+    s.raid = { at: T0 + HOUR, strength: 50 };
+    return s;
+  }
+
+  it("held off by enough defence: a bounty, reputation and the achievement", async () => {
+    const { resolveRaids, towerDefence, analyze } = await import("./index");
+    const s = await raided(3);
+    expect(towerDefence(s)).toBe(60);
+    const r = resolveRaids(s, analyze(s), T0 + HOUR)!;
+    expect(r).toMatchObject({ held: true, strength: 50, defence: 60, bounty: 200 });
+    expect(s.resources.coins).toBe(5200);
+    expect(s.resources.wood).toBe(1000);
+    expect(s.reputation).toBe(1);
+    expect(s.raid).toBeUndefined();
+    expect(s.raidsHeld).toBe(1);
+  });
+
+  it("not held: a share of every stored good is taken, never coins or buildings", async () => {
+    const { resolveRaids, analyze } = await import("./index");
+    const s = await raided(1); // 20 defence against 50: share = 0.1 + 0.25 * 0.6 = 0.25
+    const n = s.buildings.length, lv = s.buildings.map((b) => b.level);
+    const r = resolveRaids(s, analyze(s), T0 + HOUR)!;
+    expect(r.held).toBe(false);
+    expect(s.resources.wood).toBe(750);
+    expect(s.resources.bread).toBe(300);
+    expect(s.resources.coins).toBe(5000);
+    expect(r.lost).toMatchObject({ wood: 250, bread: 100 });
+    expect(s.buildings.length).toBe(n);
+    expect(s.buildings.map((b) => b.level)).toEqual(lv);
+    // With no defence at all the take is capped.
+    const bare = await raided(0);
+    resolveRaids(bare, analyze(bare), T0 + HOUR);
+    expect(bare.resources.wood).toBe(650);
+  });
+
+  it("the militia costs bread and adds defenders for that raid only", async () => {
+    const { callMilitia, analyze, militiaSize, defenceOf } = await import("./index");
+    const s = await raided(0);
+    for (let i = 0; i < 8; i++) s.buildings.push({ id: s.nextId++, type: "house", level: 3, x: 3 + i * 2, y: 8 });
+    const size = militiaSize(analyze(s));
+    expect(size).toBeGreaterThan(0);
+    const s1 = ok(callMilitia(s, T0));
+    expect(s1.raid!.militia).toBe(size);
+    expect(defenceOf(s1)).toBe(size);
+    expect(callMilitia(s1, T0)).toEqual({ ok: false, error: "The militia is already out" });
+    const calm = structuredClone(s); delete calm.raid;
+    expect(callMilitia(calm, T0)).toEqual({ ok: false, error: "No bandits are coming" });
+  });
+
+  it("no bandits below Town Hall 3; above it they come on some ticks, decided by the seed", async () => {
+    const { raidFor, analyze, RAID_TICK_MS, RAID_WARN_MS } = await import("./index");
+    const s = town([{ type: "house", level: 3, x: 5, y: 5 }]);
+    const ticks = Array.from({ length: 40 }, (_, i) => s.seasonEpoch! + (i + 1) * RAID_TICK_MS);
+    expect(ticks.every((t) => raidFor(s, analyze(s), t) === null)).toBe(true);
+    s.buildings.find((b) => b.type === "townhall")!.level = 3;
+    const raids = ticks.map((t) => raidFor(s, analyze(s), t)).filter(Boolean);
+    expect(raids.length).toBeGreaterThan(4);
+    expect(raids.length).toBeLessThan(30);
+    expect(raids[0]!.at % RAID_TICK_MS).toBe((s.seasonEpoch! + RAID_WARN_MS) % RAID_TICK_MS);
+    expect(raidFor(s, analyze(s), ticks[3])).toEqual(raidFor(s, analyze(s), ticks[3]));
+  });
+});

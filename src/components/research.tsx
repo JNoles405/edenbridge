@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import {
-  ACHIEVEMENTS, DAILY_GIFTS, giftFor, nextClaim, TITLES, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, goalMet, hasTech, researchBlocker, seasonAdvice,
+  ACHIEVEMENTS, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, goalMet, hasTech, researchBlocker, seasonAdvice,
   RESOURCES, type Resource, type Analysis, type GameState, type TechId,
 } from "@/game";
 import { Cost, PANEL, ResIcon, fmt, fmtTime } from "./ui";
@@ -93,6 +93,41 @@ export function ResearchPanel({ state, analysis, now, onStudy, onCancel, onClose
  * The current guided goal, and a warning about the season to come. Sits in
  * the left column when no other panel is open; folds down to one line.
  */
+/** Bandits on the road: their strength against the town's defence, and the militia. */
+export function RaidCard({ state, analysis, now, onMilitia }: {
+  state: GameState; analysis: Analysis; now: number; onMilitia: () => void;
+}) {
+  const r = state.raid;
+  if (!r || r.at <= now) return null;
+  const towers = towerDefence(state), def = defenceOf(state), size = militiaSize(analysis), cost = militiaCost(analysis);
+  const safe = def >= r.strength;
+  return (
+    <aside className={`pointer-events-auto w-full rounded-xl border bg-slate-950/85 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72 ${safe ? "border-emerald-400/50" : "border-rose-400/60"}`}>
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-semibold text-rose-100">🗡️ Bandits on the road</span>
+        <span className="text-[11px] tabular-nums text-stone-400">here in {fmtTime((r.at - now) / 1000)}</span>
+      </div>
+      <div className="mt-2 flex items-center gap-2 text-xs">
+        <span className="text-rose-200">{r.strength} bandits</span>
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-rose-500/30">
+          <div className={`h-full rounded-full ${safe ? "bg-emerald-400" : "bg-amber-300"}`} style={{ width: `${Math.min(100, (def / r.strength) * 100)}%` }} />
+        </div>
+        <span className={safe ? "text-emerald-200" : "text-amber-200"}>{def} defence</span>
+      </div>
+      <p className="mt-1 text-[11px] text-stone-400">
+        Watchtowers {towers}{r.militia ? ` · militia ${r.militia}` : ""}. {safe ? "Enough to drive them off, for a bounty." : "Not enough: they will steal a share of your stored goods (never coins)."}
+      </p>
+      {!r.militia && size > 0 && (
+        <div className="mt-2 flex items-center justify-between gap-2 text-xs">
+          <span className="flex items-center gap-1 text-stone-300">+{size} defenders for <Cost cost={cost} have={state.resources} /></span>
+          <button onClick={onMilitia} disabled={!canAfford(state.resources, cost)}
+            className="shrink-0 rounded-lg bg-rose-400 px-3 py-1 font-semibold text-slate-950 hover:bg-rose-300 disabled:opacity-40">Call the militia</button>
+        </div>
+      )}
+    </aside>
+  );
+}
+
 /** Today's gift, while it is unclaimed: the seven-day strip and a claim button. */
 export function DailyCard({ state, analysis, now, onClaim }: {
   state: GameState; analysis: Analysis; now: number; onClaim: () => void;

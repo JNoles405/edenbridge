@@ -548,6 +548,22 @@
           "z": -0.4
         }
       ]
+    },
+    "watchtower": {
+      "parts": [
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_tower_A_red.gltf",
+          "tiles": 1,
+          "fill": 0.8
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/props/flag_red.gltf",
+          "tiles": 1,
+          "fill": 0.3,
+          "x": 0.35,
+          "z": 0.35
+        }
+      ]
     }
   }
 }
