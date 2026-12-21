@@ -11,6 +11,7 @@ import { AwayModal, BuildInfo, BuildMenu, Inspector, MoodPanel, NewCityDialog, O
 import { sound, type AudioSettings } from "@/audio/sound";
 import { daylight } from "@/render/daylight";
 import { CLOUD, CloudMenu, CloudSync, type CloudStatus } from "./cloud";
+import { DEFAULT_PREFS, SettingsPanel, loadPrefs, savePrefs, type Prefs } from "./settings";
 import { InviteCatcher, NeighboursPanel, VisitModal, catchInvite, helpRef } from "./social";
 import { BridgesPanel, ChroniclePanel, DailyCard, RaidCard, HonoursPanel, GoalCard, ResearchPanel, VisitorCard } from "./research";
 
@@ -64,6 +65,8 @@ export default function Game() {
   const [infoHidden, setInfoHidden] = useState(false);
   const [cloud, setCloud] = useState<CloudStatus | null>(null);
   const [audio, setAudio] = useState<AudioSettings | null>(null);
+  const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const camera = useRef<Camera>({ ...centerOn(CENTER + 1.5, CENTER + 1.5), zoom: 1.1 });
@@ -105,6 +108,7 @@ export default function Game() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- read the saved audio settings once on the client
     setAudio(sound.settings);
+    setPrefs(loadPrefs());
     const unlock = () => sound.unlock();
     window.addEventListener("pointerdown", unlock);
     window.addEventListener("keydown", unlock);
@@ -312,9 +316,9 @@ export default function Game() {
 
   // Render loop reads the latest values through a ref.
   const landPrice = state && mode.kind === "land" ? Object.entries(landCost(state)).map(([r, v]) => `${RESOURCE_META[r as Resource].icon} ${fmt(v as number)}`).join("  ") : null;
-  const frame = useRef({ state, analysis, terrain, ghost, hover, selectedId, movingId: null as number | null, landMode: null as { price: string } | null });
+  const frame = useRef({ state, analysis, terrain, ghost, hover, selectedId, movingId: null as number | null, landMode: null as { price: string } | null, prefs });
   useEffect(() => {
-    frame.current = { state, analysis, terrain, ghost, hover, selectedId, movingId: mode.kind === "move" ? mode.id : null, landMode: landPrice ? { price: landPrice } : null };
+    frame.current = { state, analysis, terrain, ghost, hover, selectedId, movingId: mode.kind === "move" ? mode.id : null, landMode: landPrice ? { price: landPrice } : null, prefs };
   });
 
   useEffect(() => {
@@ -334,7 +338,7 @@ export default function Game() {
       if (f.state && f.analysis && f.terrain) {
         drawFrame(ctx, {
           state: f.state, analysis: f.analysis, terrain: f.terrain, now: Date.now(), camera: camera.current,
-          hover: f.hover, ghost: f.ghost, selectedId: f.selectedId, movingId: f.movingId, landMode: f.landMode,
+          hover: f.hover, ghost: f.ghost, selectedId: f.selectedId, movingId: f.movingId, landMode: f.landMode, weatherFx: f.prefs.weatherFx, villagers: f.prefs.villagers,
         });
       }
       raf = requestAnimationFrame(loop);
@@ -632,14 +636,8 @@ export default function Game() {
       {menuOpen && (
         <div className="absolute left-3 top-16 z-10 w-64 rounded-2xl border border-white/10 bg-slate-950/90 p-3 text-sm text-stone-200 shadow-2xl backdrop-blur">
           {CLOUD && <CloudMenu status={cloud} now={now} />}
-          {audio && (
-            <div className="mb-2 grid grid-cols-2 gap-2">
-              <button className={`rounded-xl py-2 ${audio.music ? "bg-sky-400/20 text-sky-100" : "bg-white/5 text-stone-400"}`}
-                onClick={() => { sound.unlock(); sound.setSettings({ music: !audio.music }); setAudio(sound.settings); }}>{audio.music ? "🎵 Music on" : "🎵 Music off"}</button>
-              <button className={`rounded-xl py-2 ${audio.sound ? "bg-sky-400/20 text-sky-100" : "bg-white/5 text-stone-400"}`}
-                onClick={() => { sound.unlock(); sound.setSettings({ sound: !audio.sound }); setAudio(sound.settings); }}>{audio.sound ? "🔊 Sounds on" : "🔇 Sounds off"}</button>
-            </div>
-          )}
+          <button className="mb-2 w-full rounded-xl bg-sky-400/15 py-2 text-sky-100 hover:bg-sky-400/25"
+            onClick={() => { setSettingsOpen(true); setMenuOpen(false); }}>⚙️ Settings{audio && !audio.music && !audio.sound ? " (muted)" : ""}</button>
           <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
             onClick={() => { toggleLeft("chronicle"); setMenuOpen(false); }}>📖 Town chronicle</button>
           <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
@@ -657,6 +655,8 @@ export default function Game() {
             onClick={() => { setNewCity(true); setMenuOpen(false); }}>Start a new city</button>
         </div>
       )}
+
+      {settingsOpen && <SettingsPanel prefs={prefs} onPrefs={(p) => { setPrefs(p); savePrefs(p); }} onClose={() => { setSettingsOpen(false); setAudio(sound.settings); }} />}
 
       {newCity && (
         <NewCityDialog onCancel={() => setNewCity(false)} onStart={(island, difficulty) => {

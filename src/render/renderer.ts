@@ -37,6 +37,9 @@ export interface FrameInput {
   movingId: number | null;
   /** Show which plots can be bought, with the price. */
   landMode?: { price: string } | null;
+  /** Display settings (default on). */
+  weatherFx?: boolean;
+  villagers?: boolean;
 }
 
 export function screenToTile(cam: Camera, w: number, h: number, sx: number, sy: number) {
@@ -314,8 +317,8 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
       },
     });
   }
-  objs.push(...workerDraws(ctx, t, night, visible));
-  for (const wk of walkers) {
+  if (f.villagers !== false) objs.push(...workerDraws(ctx, t, night, visible));
+  for (const wk of f.villagers === false ? [] : walkers) {
     const { x, y } = walkerPos(wk);
     if (!visible(...P(x, y))) continue;
     objs.push({ depth: x + y + 0.02, draw: () => drawWalker(ctx, wk, t) });
@@ -402,7 +405,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   drawPopups(ctx, dt, z);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   drawSeasonFall(ctx, w, h, dt, t);
-  drawWeather(ctx, w, h, dt, t, weatherAt(f.state, f.now).kind, f.state.lightning?.at, f.now);
+  if (f.weatherFx !== false) drawWeather(ctx, w, h, dt, t, weatherAt(f.state, f.now).kind, f.state.lightning?.at, f.now);
 
   // Vignette.
   ctx.setTransform(1, 0, 0, 1, 0, 0);

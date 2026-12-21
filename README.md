@@ -48,6 +48,7 @@ Play the live build at https://edenbridge-xi.vercel.app (deployed from `main`).
 - ⛈️ **Weather**: the sky changes every two hours (shown next to the season). Rain waters the fields (+15% for farms, hop gardens and sheep) and keeps summer fires from starting; storms slow outdoor work by 25% and their lightning may set a building alight as they begin; winter brings snow instead of storms. Rain streaks, a grey sky and lightning flashes are drawn on the map, and the rain and thunder sounds follow the weather.
 - 🏝️ **New-game options** (Edenbridge menu, Start a new city): choose the island (River valley, Wildwood, Highlands or Lakeland) and the difficulty (Gentle, Steady or Harsh: starting goods, and how often fires and bandits come).
 - 🏘️ **Neighbours** (needs sign-in, off until the server is set up): visit other towns, lend a hand (5 a day), guilds (+2% taxes per member, up to 20%), a player market, and invite links that bring a friend a welcome gift and you a settler.
+- ⚙️ **Settings** (Edenbridge menu): master, music, effects and ambience volumes; the music track; weather and villagers on the map. The bakery windmill's sails turn while it works.
 - Esc or right-click leaves build mode.
 
 ## Credits
@@ -55,6 +56,8 @@ Play the live build at https://edenbridge-xi.vercel.app (deployed from `main`).
 Models by Kay Lousberg (CC0), rendered into sprites by `scripts/bake`: [KayKit Medieval Hexagon Pack](https://kaylousberg.itch.io/kaykit-medieval-hexagon) (buildings, conifers, rocks), [KayKit Forest Nature Pack](https://kaylousberg.itch.io/kaykit-forest) (broadleaf trees, bushes) , [KayKit Resource Bits](https://kaylousberg.itch.io/resource-bits) (resource piles) and [KayKit Character Pack: Adventurers](https://kaylousberg.itch.io/kaykit-adventurers) (townsfolk and workers, animated).
 
 Flames on burning buildings: [Fire VFX Pack](https://dolkyns.itch.io/fire-vfx-pack-animated-2d-effects) by Dolkyns, used under its licence (use and modification in games allowed; the files may not be passed on by themselves). Scaled down by `scripts/fire-sheets.mjs`.
+
+Music: "Medieval Castle Loop" by [ebunny](https://pixabay.com/users/ebunny-22480773/) on [Pixabay](https://pixabay.com/music/main-title-medieval-castle-loop-366828/), under the Pixabay Content License. The generated seasonal tune is still there as the other track in Settings.
 
 ## More
 

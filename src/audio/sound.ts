@@ -22,10 +22,21 @@ export interface Scene {
   sites: number;
 }
 
-export interface AudioSettings { music: boolean; sound: boolean; volume: number }
+/** Which music plays: the generated seasonal tune, or a recorded track (public/music, credited in the README). */
+export type Track = "composed" | "castle";
+export const TRACKS: Record<Track, { name: string; url?: string }> = {
+  castle: { name: "Medieval Castle Loop", url: "/music/medieval-castle-loop.mp3" },
+  composed: { name: "Seasonal tune (changes with the seasons)" },
+};
+export interface AudioSettings {
+  music: boolean; sound: boolean;
+  /** Master volume, then each part's own, all 0..1. */
+  volume: number; musicVolume: number; soundVolume: number; ambience: number;
+  track: Track;
+}
 
 const SETTINGS_KEY = "edenbridge.audio.v1";
-const DEFAULTS: AudioSettings = { music: true, sound: true, volume: 0.7 };
+const DEFAULTS: AudioSettings = { music: true, sound: true, volume: 0.7, musicVolume: 0.7, soundVolume: 0.8, ambience: 0.7, track: "castle" };
 
 /** Pentatonic scales per season, as semitones above the root, and each season's root (MIDI). */
 const SCALES: Record<Season, { root: number; steps: number[]; tempo: number; chords: number[][] }> = {
@@ -57,6 +68,8 @@ class Engine {
   bar = 0;
   beat = 0;
   timer: ReturnType<typeof setInterval> | null = null;
+  /** The recorded track, once loaded, and what is playing it. */
+  recorded: { track: Track; buffer: AudioBuffer | null; source: AudioBufferSourceNode | null; loading: boolean } | null = null;
 
   constructor() {
     if (typeof window === "undefined") return;
@@ -123,11 +136,46 @@ class Engine {
 
   private applySettings() {
     if (!this.ctx) return;
-    const t = this.ctx.currentTime, { music, sound, volume } = this.settings;
+    const t = this.ctx.currentTime, { music, sound, volume, musicVolume, soundVolume, ambience, track } = this.settings;
     this.master.gain.setTargetAtTime(volume, t, 0.1);
-    this.musicBus.gain.setTargetAtTime(music ? 0.32 : 0, t, 0.3);
-    this.sfxBus.gain.setTargetAtTime(sound ? 0.8 : 0, t, 0.05);
-    this.ambBus.gain.setTargetAtTime(sound ? 0.6 : 0, t, 0.3);
+    // A recording is mixed louder than the soft generated tune.
+    this.musicBus.gain.setTargetAtTime(music ? (TRACKS[track]?.url ? 0.55 : 0.32) * musicVolume : 0, t, 0.3);
+    this.sfxBus.gain.setTargetAtTime(sound ? 0.8 * soundVolume : 0, t, 0.05);
+    this.ambBus.gain.setTargetAtTime(sound ? 0.6 * ambience : 0, t, 0.3);
+    this.syncTrack();
+  }
+
+  /** Start, stop or swap the recorded track to match the settings. */
+  private syncTrack() {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const want = this.settings.music ? TRACKS[this.settings.track]?.url : undefined;
+    const r = this.recorded;
+    if (r && (!want || r.track !== this.settings.track)) {
+      r.source?.stop();
+      this.recorded = null;
+    }
+    if (!want || this.recorded) return;
+    const rec: NonNullable<Engine["recorded"]> = { track: this.settings.track, buffer: null, source: null, loading: true };
+    this.recorded = rec;
+    fetch(want)
+      .then((res) => res.arrayBuffer())
+      .then((data) => ctx.decodeAudioData(data))
+      .then((buffer) => {
+        if (this.recorded !== rec) return; // changed while loading
+        rec.buffer = buffer;
+        rec.loading = false;
+        const src = ctx.createBufferSource();
+        src.buffer = buffer;
+        src.loop = true;
+        src.connect(this.musicBus);
+        src.start();
+        rec.source = src;
+      })
+      .catch(() => {
+        // Could not load: fall back to the generated tune.
+        if (this.recorded === rec) { this.recorded = null; this.settings = { ...this.settings, track: "composed" }; }
+      });
   }
 
   setScene(s: Scene) {
@@ -260,7 +308,7 @@ class Engine {
     const beatLen = sc.tempo * (night ? 1.25 : 1);
     while (this.nextNote < now + 0.4) {
       const at = this.nextNote;
-      if (this.settings.music) this.playBeat(at, sc, night);
+      if (this.settings.music && !TRACKS[this.settings.track]?.url) this.playBeat(at, sc, night);
       this.nextNote += beatLen;
       this.beat++;
       if (this.beat % 8 === 0) this.bar++;

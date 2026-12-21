@@ -161,6 +161,13 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 - `spritePin(key, x, y, scale)` (sprites.ts) turns that into screen space; `sails()` in buildings.ts draws four sails in that plane, with a blade at angle a along u·cos a + v·sin a. They turn only while the bakery works (`L.active`).
 - Hidden nodes still count in the model's bounding box, so the footprint anchor does not move; only the crop (`ax`) changes.
 
+### Settings (src/components/settings.tsx, src/audio/sound.ts)
+
+- Audio settings live in the sound engine (`edenbridge.audio.v1`): `volume` (master), `musicVolume`, `soundVolume`, `ambience`, `music`, `sound`, `track`. Old saved settings merge over the new defaults.
+- `TRACKS`: `castle` plays public/music/medieval-castle-loop.mp3, fetched and decoded only after the audio is unlocked, looped into the music bus; `composed` is the generated seasonal tune. While a recorded track is chosen, `playBeat` is skipped. A failed load falls back to `composed`.
+- Display prefs (`edenbridge.prefs.v1`): `weatherFx`, `villagers`; passed to `drawFrame` as `weatherFx` / `villagers` (undefined means on).
+- The menu's two audio toggles were replaced by one "⚙️ Settings" button.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -260,6 +267,10 @@ Visits, helping neighbours, guilds, player market, invite links.
 
 The bakery's baked sails were removed and replaced with code-drawn sails that turn while it works.
 
+### Settings panel and recorded music
+
+Volumes for master, music, effects and ambience; a choice of track; weather and villagers on the map can be switched off. The owner's Pixabay track is the default music.
+
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
 - **Clerk without keys makes its own.** In development, @clerk/nextjs "keyless" mode creates temporary keys and an unclaimed app. That is an account nobody asked for, so `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=1` is set in next.config.ts, and the provider, proxy and hooks mount only with real keys. Do not run `npx clerk init` for the same reason.
@@ -323,6 +334,10 @@ Output now depends on the weather, so tests that compare rates between seasons m
 ### Testing "Start a new city" in the browser deletes the save
 
 It calls `localStorage.removeItem(SAVE_KEY)`, which the usual `setItem` patch does not stop. Patch `removeItem` too (`Storage.prototype._rm = ...removeItem; ...removeItem = function(){}`) and restore with `_set`/`_rm`.
+
+### `git add -A` picks up files the owner drops into the repo
+
+The owner put a Pixabay mp3 and its licence certificate in the repo root during a session, and a windmill commit took them in. The certificate (it names the owner's Pixabay account) is now in git history at be0975b. It was moved to `.assets/music/` (git-ignored) in the next commit; removing it from history would need a force-push, which is the owner's call. Before committing, check `git status` for files you did not make.
 
 ## 8. How things are verified
 
@@ -401,6 +416,11 @@ It calls `localStorage.removeItem(SAVE_KEY)`, which the usual `setItem` patch do
 
 - Re-baked: only bakery.png and the manifest changed (62 sprites); the bakery pin is at (-32.3, -95.7) with u (44.9, 22.4) and v (0, -55).
 - Browser on the user's save (nothing written): the sails sit on the cap's hub, and two zoomed frames a moment apart show the blades at different angles.
+
+### Settings, verified
+
+- Browser on the user's save: the panel shows four sliders, the track list (Medieval Castle Loop chosen), and two display switches; a real click turned villagers off (stored `villagers:false`) and the map showed none; the mp3 was fetched (200). The display setting was removed again afterwards.
+- Not checked: hearing the track (no audio in the test browser), or that the loop is seamless.
 
 ## 9. Outstanding
 

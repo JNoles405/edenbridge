@@ -1,0 +1,99 @@
+"use client";
+
+// Settings: music and sound (kept by the sound engine), and display choices
+// (kept here). Both are stored in this browser only.
+
+import { useState } from "react";
+import { TRACKS, sound, type AudioSettings, type Track } from "@/audio/sound";
+
+export interface Prefs {
+  /** Rain, snow and storm overlays on the map. */
+  weatherFx: boolean;
+  /** Villagers walking and working on the map. */
+  villagers: boolean;
+}
+const PREFS_KEY = "edenbridge.prefs.v1";
+export const DEFAULT_PREFS: Prefs = { weatherFx: true, villagers: true };
+
+export function loadPrefs(): Prefs {
+  try {
+    return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}") };
+  } catch {
+    return DEFAULT_PREFS;
+  }
+}
+export function savePrefs(p: Prefs) {
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify(p));
+  } catch {
+    // Storage blocked: the choice lasts for this visit.
+  }
+}
+
+function Slider({ label, value, disabled, onChange }: { label: string; value: number; disabled?: boolean; onChange: (v: number) => void }) {
+  return (
+    <label className={`flex items-center gap-3 text-sm ${disabled ? "opacity-40" : ""}`}>
+      <span className="w-24 shrink-0 text-stone-300">{label}</span>
+      <input type="range" min={0} max={100} value={Math.round(value * 100)} disabled={disabled} aria-label={label}
+        onChange={(e) => onChange(+e.target.value / 100)} className="min-w-0 flex-1 accent-amber-400" />
+      <span className="w-9 text-right text-xs tabular-nums text-stone-400">{Math.round(value * 100)}%</span>
+    </label>
+  );
+}
+
+function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button role="switch" aria-checked={on} onClick={() => onChange(!on)}
+      className="flex w-full items-center justify-between rounded-xl bg-white/5 px-3 py-2 text-sm hover:bg-white/10">
+      <span className="text-stone-200">{label}</span>
+      <span className={`relative h-5 w-9 rounded-full transition ${on ? "bg-amber-400" : "bg-white/20"}`}>
+        <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${on ? "left-[18px]" : "left-0.5"}`} />
+      </span>
+    </button>
+  );
+}
+
+export function SettingsPanel({ prefs, onPrefs, onClose }: { prefs: Prefs; onPrefs: (p: Prefs) => void; onClose: () => void }) {
+  const [audio, setAudio] = useState<AudioSettings>(sound.settings);
+  const set = (s: Partial<AudioSettings>) => {
+    sound.unlock();
+    sound.setSettings(s);
+    setAudio(sound.settings);
+  };
+  const pref = (p: Partial<Prefs>) => onPrefs({ ...prefs, ...p });
+  return (
+    <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm" onClick={onClose}>
+      <div className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl border border-white/10 bg-slate-950/95 p-4 text-stone-200 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-start justify-between">
+          <h2 className="font-display text-2xl text-amber-100">Settings</h2>
+          <button onClick={onClose} className="text-stone-400 hover:text-stone-100" aria-label="Close">✕</button>
+        </div>
+
+        <h3 className="mt-3 text-sm font-semibold text-stone-100">Sound</h3>
+        <div className="mt-2 space-y-2">
+          <Slider label="Master" value={audio.volume} onChange={(v) => set({ volume: v })} />
+          <Toggle label="🎵 Music" on={audio.music} onChange={(v) => set({ music: v })} />
+          <Slider label="Music" value={audio.musicVolume} disabled={!audio.music} onChange={(v) => set({ musicVolume: v })} />
+          <label className={`flex items-center gap-3 text-sm ${audio.music ? "" : "opacity-40"}`}>
+            <span className="w-24 shrink-0 text-stone-300">Track</span>
+            <select value={audio.track} disabled={!audio.music} onChange={(e) => set({ track: e.target.value as Track })}
+              className="min-w-0 flex-1 rounded-lg bg-white/10 px-2 py-1 text-stone-100">
+              {(Object.keys(TRACKS) as Track[]).map((t) => <option key={t} value={t}>{TRACKS[t].name}</option>)}
+            </select>
+          </label>
+          <Toggle label="🔊 Sounds" on={audio.sound} onChange={(v) => set({ sound: v })} />
+          <Slider label="Effects" value={audio.soundVolume} disabled={!audio.sound} onChange={(v) => set({ soundVolume: v })} />
+          <Slider label="Ambience" value={audio.ambience} disabled={!audio.sound} onChange={(v) => set({ ambience: v })} />
+        </div>
+
+        <h3 className="mt-4 text-sm font-semibold text-stone-100">Display</h3>
+        <div className="mt-2 space-y-2">
+          <Toggle label="🌧️ Weather on the map" on={prefs.weatherFx} onChange={(v) => pref({ weatherFx: v })} />
+          <Toggle label="🧑‍🌾 Villagers on the map" on={prefs.villagers} onChange={(v) => pref({ villagers: v })} />
+        </div>
+        <p className="mt-3 text-[11px] text-stone-500">Settings are kept in this browser.</p>
+      </div>
+    </div>
+  );
+}
