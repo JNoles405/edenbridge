@@ -8,6 +8,7 @@ import { resetHints } from "./hints";
 import { askToNotify, notifySupported } from "./notify";
 import { NAME_MAX, nameProblem, type GameState } from "@/game";
 import { readSaveFile } from "@/server/cities";
+import { decodeSave, encodeSave } from "./transfer";
 import { TRACKS, sound, type AudioSettings, type Track } from "@/audio/sound";
 
 export interface Prefs {
@@ -88,15 +89,37 @@ export function SettingsPanel({ prefs, onPrefs, onClose, state, onLoad, flash, o
     downloadSave(state);
     flash("💾 Save file downloaded", true);
   };
-  const load = async (f: File | undefined) => {
-    if (!f) return;
-    const r = readSaveFile(await f.text(), Date.now());
-    if (file.current) file.current.value = "";
-    if (!r.ok) return flash(`Could not load that file: ${r.error}`);
+  const loadText = (text: string, from: string) => {
+    const r = readSaveFile(text, Date.now());
+    if (!r.ok) return flash(`Could not load that ${from}: ${r.error}`);
     if (!confirm(`Load this city (${r.state.buildings.length} buildings)? Your current city will be replaced.`)) return;
     onLoad(r.state);
-    flash("📂 City loaded from the file", true);
+    flash(`📂 City loaded from the ${from}`, true);
     onClose();
+  };
+  const load = async (f: File | undefined) => {
+    if (!f) return;
+    const text = await f.text();
+    if (file.current) file.current.value = "";
+    loadText(text, "file");
+  };
+  // Transfer codes (transfer.ts): the town as one line of text, for phones where files are awkward.
+  const [code, setCode] = useState<string | null>(null);
+  const [paste, setPaste] = useState<string | null>(null);
+  const copyCode = async () => {
+    const c = await encodeSave(JSON.stringify(state));
+    try {
+      await navigator.clipboard.writeText(c);
+      flash(`📋 Transfer code copied (${c.length.toLocaleString("en")} characters). Paste it on the other device.`, true);
+      setCode(null);
+    } catch {
+      setCode(c); // No clipboard access: show it to copy by hand.
+    }
+  };
+  const loadCode = async () => {
+    const r = await decodeSave(paste ?? "");
+    if (!r.ok) return flash(r.error);
+    loadText(r.json, "code");
   };
   const [audio, setAudio] = useState<AudioSettings>(sound.settings);
   const [note, setNote] = useState<string | null>(null);
@@ -175,7 +198,21 @@ export function SettingsPanel({ prefs, onPrefs, onClose, state, onLoad, flash, o
           <button onClick={download} className="rounded-xl bg-white/10 py-2 text-sm hover:bg-white/20">💾 Download</button>
           <button onClick={() => file.current?.click()} className="rounded-xl bg-white/10 py-2 text-sm hover:bg-white/20">📂 Load a file</button>
           <input ref={file} type="file" accept=".json,application/json" className="hidden" onChange={(e) => void load(e.target.files?.[0])} />
+          <button onClick={() => void copyCode()} className="rounded-xl bg-white/10 py-2 text-sm hover:bg-white/20">📋 Copy as text</button>
+          <button onClick={() => setPaste((p) => (p === null ? "" : null))} className="rounded-xl bg-white/10 py-2 text-sm hover:bg-white/20">📥 Paste a code</button>
         </div>
+        <p className="mt-1 text-[11px] text-stone-500">A transfer code is the whole town as text: send it to yourself and paste it on your phone.</p>
+        {code !== null && (
+          <textarea readOnly value={code} onFocus={(e) => e.currentTarget.select()} aria-label="Transfer code"
+            className="mt-2 h-20 w-full resize-none rounded-lg bg-black/40 p-2 font-mono text-[10px] text-stone-200" />
+        )}
+        {paste !== null && (
+          <div className="mt-2 space-y-1.5">
+            <textarea value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="Paste the code (it starts EDEN1.)" aria-label="Paste a transfer code"
+              className="h-20 w-full resize-none rounded-lg bg-black/40 p-2 font-mono text-[10px] text-stone-200 placeholder:text-stone-500" />
+            <button onClick={() => void loadCode()} disabled={!paste.trim()} className="w-full rounded-xl bg-emerald-500/90 py-1.5 text-sm font-semibold text-white hover:bg-emerald-400 disabled:bg-white/10 disabled:text-stone-500">Load this town</button>
+          </div>
+        )}
         <button onClick={() => { resetHints(); flash("💡 Hints will show again", true); }} className="mt-3 w-full rounded-xl bg-white/5 py-1.5 text-xs text-stone-300 hover:bg-white/10">💡 Show the first-time hints again</button>
         <p className="mt-3 text-[11px] text-stone-500">Settings are kept in this browser.</p>
       </div>

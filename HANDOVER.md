@@ -402,6 +402,8 @@ Game.tsx's `apply` takes a Result, not a function.
 
 - **The steward's "Show me" (`game/guide.ts`, `suggestSpot`).** Scores every valid spot with one `analyze`; calling `checkPlacement` per spot would analyse thousands of times. The score favours touching a connected road, then liked terrain nearby, then nearness to the Town Hall. It returns `{x, y, road}`, where `road` is false when the spot still needs a road laid. Game.tsx keeps the suggestion in `suggest` state. The renderer draws it via `FrameInput.suggest` as a pulsing gold diamond with an arrow. The camera moves there through `panTo`, a ref the draw loop reads; changing `camera.current` inside `showFix` trips the React compiler's immutability lint. A tap anywhere inside the mark places the building exactly on it (`ghostAt`). After a placement the mark moves to the next good spot.
 
+- **Transfer codes (`components/transfer.ts`).** The save JSON is gzipped (`CompressionStream`, present in browsers and in Node 18+, so vitest can test it), base64url-encoded, and given the prefix `EDEN1.`. Decoding ignores whitespace, because messaging apps wrap long text. The decoded JSON goes through the same `readSaveFile` checks as an uploaded file. Settings → Save file has "📋 Copy as text" (clipboard, falling back to a read-only box to copy by hand) and "📥 Paste a code".
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -592,6 +594,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 
 - **Guided first session.** Goal 2 is now "Feed the cottages" (a fishery). Before, the steward asked for a farm (grain, which cottages can't eat until a bakery at Town Hall 2) and left food to goal 11, so a new town went hungry. The farm hint now says grain is for later. The welcome card lists the controls. "Show me" now marks a good spot in gold, moves the camera to it, and says when the spot still needs a road. Reordering shifts saved goal numbers by one: a town between goals 2 and 11 sees one goal it has already met and can claim it again (one extra small reward; nothing is skipped).
+
+- **Save export and import: transfer codes.** Download and load-from-file already existed. Added a text code for moving a town to a phone without files: about 45% of the file's size (2,066 characters against 4,567 for the owner's town). Bad codes give plain-words errors (not a code / damaged or cut short / empty).
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -1003,6 +1007,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 
 - Guided session in the dev pane, on a fresh town with the owner's save backed up and restored: "Show me" for a cottage marked a spot beside the Town Hall ring and moved the camera there; tapping the middle built it (600 to 540 coins). The mark then moved on, and a second cottage went there. After claiming, goal 2 read "Feed the cottages". "Show me" moved to the river, marked a bank spot, and said it needs a road; the fishery placed there. `src/sim/guide.test.ts`: the food goal comes second; `suggestSpot` passes `checkPlacement` for six starter types on three seeds; the bot following the steward is hungry at most 2 of its first 24 hours.
+
+- Transfer codes in the dev pane (writes blocked, `window.confirm` replaced to record the question and answer No): Copy gave the toast "Transfer code copied (2,066 characters)". A code built from the stored save, pasted with line breaks every 70 characters, reached "Load this city (36 buildings)?". A cut-short code gave "damaged or cut short" and no question. The town was unchanged afterwards (36 buildings). `transfer.test.ts`: round trip, wrapped lines, smaller than the JSON, three error cases.
 
 ## 9. Outstanding
 
