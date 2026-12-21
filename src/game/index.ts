@@ -29,3 +29,4 @@ export * from "./dilemmas";
 export * from "./quests";
 export * from "./fine";
 export * from "./paths";
+export * from "./legacy";

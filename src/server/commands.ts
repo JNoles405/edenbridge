@@ -5,7 +5,7 @@
 
 import {
   BUILDINGS, TECHS, acceptVisitor, assignWorkers, buildBridge, cancelResearch, claimGoal, declineOrder, deliverFair,
-  demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, type TownPath, settleStrike, startResearch, upgrade,
+  demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, foundDaughterTown, type TownPath, settleStrike, startResearch, upgrade,
   type BuildingType, type GameState, type Result, type TechId,
 } from "../game";
 
@@ -50,6 +50,7 @@ export const COMMANDS: Record<string, Spec> = {
   dismissVisitor: spec<[]>([], (s, _, n) => dismissVisitor(s, n)),
   buildBridge: spec<[number]>(["int"], (s, [id], n) => buildBridge(s, id, n)),
   renameTown: spec<[string]>(["name"], (s, [nm], n) => renameTown(s, nm, n)),
+  foundDaughterTown: spec<[number, string]>(["int", "name"], (s, [seed, nm], n) => foundDaughterTown(s, seed, nm, n)),
   choosePath: spec<[TownPath]>(["path"], (s, [p], n) => choosePath(s, p, n)),
   sellFine: spec<[]>([], (s, [], n) => sellFine(s, n)),
   fulfilQuest: spec<[number]>(["int"], (s, [i], n) => fulfilQuest(s, i, n)),

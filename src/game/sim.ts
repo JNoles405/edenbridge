@@ -3,6 +3,7 @@ import {
   CONTENTMENT_START, LUXURIES, LUX_BASE, LUX_EACH, UNFED_HOUSE_FACTOR, isHome, levelScale, type BuildingType, type Resource,
 } from "./config";
 import { outputMult, stepMood } from "./mood";
+import type { Legacy } from "./legacy";
 import { breadMult, firewoodNeed, nextSeasonChange, seasonAt } from "./seasons";
 import { fireSeason, gap, nextFireTick, resolveFires, type Fire } from "./fire";
 import { resolveSickness, sicknessSeason } from "./sickness";
@@ -103,6 +104,10 @@ export interface GameState {
   dilemma?: Dilemma;
   /** The town's name, chosen by the player (see renameTown). Missing: "Edenbridge". */
   name?: string;
+  /** When this town was founded (missing: seasonEpoch). */
+  foundedAt?: number;
+  /** Towns founded before this one (legacy.ts). */
+  legacy?: Legacy;
   /** The town's path, chosen once at Town Hall 5 (see paths.ts). */
   path?: TownPath;
   /** Neighbour requests and friendship, by neighbour id (see quests.ts). */

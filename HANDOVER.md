@@ -252,6 +252,13 @@ Signed out with accounts not set up (`CLOUD` false), the menu shows an "Accounts
 - **db/social.sql must be re-run** after this change: it adds `guilds.level`, `guilds.progress`, the `gifts` table and an index (all `if not exists`).
 - As with the market, the server trusts the client to have the goods; the client checks first with `giveProblem`.
 
+### Daughter towns (game/legacy.ts)
+
+- `foundDaughterTown(state, seed, name, now)`: needs Town Hall `LEGACY_TOWNHALL` 10 and a valid name different from the old town's. Returns `newGame(seed)` with the same island and difficulty, plus `legacy = { generation, ancestors[] }`, `name`, `foundedAt`, the old achievements and reputation, and `LEGACY_COINS` 2,000 × generation extra coins.
+- `legacyMult` = 1 + min(0.5, 0.1 × generation), applied in `mood.ts outputMult` to every workplace.
+- UI: a "Found a daughter town" menu entry at Town Hall 10 opens `DaughterTownDialog` (ui.tsx), which offers the old town's save file first (`downloadSave`, now exported from settings.tsx) and asks to confirm. The seed comes from Math.random in Game.tsx, never in src/game.
+- Server command `foundDaughterTown` (args int, name).
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -392,6 +399,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 ### Phone install (PWA)
 
 ### Ranks, gifts and guild projects (off until accounts)
+
+### Daughter towns (prestige)
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -628,6 +637,11 @@ Browser: opening Research the first time showed its hint and stored `["research"
 
 - 3 server tests: ranking; gift rules (self, coins, too big, one a day, next day allowed, claimed once, sender names) and the city side; guild project at trade value with overflow, level reported by myGuild, +3% taxes. 147 in total.
 - Browser: the game still loads with the user's 36-building save. The Neighbours panel itself is not reachable without accounts, so the new tab, gift row and project bar have **not** been seen in a browser.
+
+### Daughter towns, verified
+
+- 1 test: blocked below Town Hall 10; same name and a 1-letter name refused; the new town has a fresh map, the new name, generation 1 with the ancestor, honours kept, extra coins, +10% on a farm's output; the cap at +50%; input untouched. 148 in total.
+- Browser, on a protected copy of the owner's save set to Town Hall 10: the menu entry shows; the dialog lists what is kept and gained (+10%, 2,000 coins); Found is disabled until a name is typed; founding "Ashford" showed Ashford / Hamlet / 2,600 coins in the top bar with storage writes blocked. The save was restored afterwards (36 buildings, Town Hall 4, no backup, not patched).
 
 ## 9. Outstanding
 

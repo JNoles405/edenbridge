@@ -3,15 +3,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
-  netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
+  netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
-import { AwayModal, BuildInfo, BuildMenu, Inspector, MoodPanel, NewCityDialog, OrdersBoard, TopBar, fmt } from "./ui";
+import { AwayModal, BuildInfo, BuildMenu, DaughterTownDialog, Inspector, MoodPanel, NewCityDialog, OrdersBoard, TopBar, fmt } from "./ui";
 import { sound, type AudioSettings } from "@/audio/sound";
 import { daylight } from "@/render/daylight";
 import { CLOUD, CloudMenu, CloudSync, type CloudStatus } from "./cloud";
-import { DEFAULT_PREFS, SettingsPanel, loadPrefs, savePrefs, type Prefs } from "./settings";
+import { DEFAULT_PREFS, SettingsPanel, downloadSave, loadPrefs, savePrefs, type Prefs } from "./settings";
 import { InviteCatcher, NeighboursPanel, VisitModal, WorldMapOnline, catchInvite, helpRef } from "./social";
 import { WorldMap } from "./worldmap";
 import { FirstHint } from "./hints";
@@ -50,6 +50,7 @@ export default function Game() {
   const [away, setAway] = useState<{ seconds: number; gains: ResourceBag } | null>(null);
   const [mode, setMode] = useState<Mode>({ kind: "none" });
   const [newCity, setNewCity] = useState(false);
+  const [daughter, setDaughter] = useState(false);
   const [visiting, setVisiting] = useState<string | null>(null);
   useEffect(() => { if (CLOUD) catchInvite(); }, []);
   // Installable and offline-capable in production builds (public/sw.js). Not in dev: it would cache hot-reloaded files.
@@ -656,6 +657,10 @@ export default function Game() {
           )}
           <button className="mb-2 w-full rounded-xl bg-sky-400/15 py-2 text-sky-100 hover:bg-sky-400/25"
             onClick={() => { setSettingsOpen(true); setMenuOpen(false); }}>⚙️ Settings{audio && !audio.music && !audio.sound ? " (muted)" : ""}</button>
+          {analysis && analysis.townhallLevel >= LEGACY_TOWNHALL && (
+            <button className="mb-2 w-full rounded-xl bg-emerald-400/20 py-2 text-emerald-100 hover:bg-emerald-400/30"
+              onClick={() => { setDaughter(true); setMenuOpen(false); }}>🌱 Found a daughter town</button>
+          )}
           <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
             onClick={() => { toggleLeft("chronicle"); setMenuOpen(false); }}>📖 Town chronicle</button>
           <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
@@ -691,6 +696,17 @@ export default function Game() {
       {settingsOpen && state && <SettingsPanel onRename={(n) => { if (apply(renameTown(state, n, Date.now()))) flash(`🏷️ The town is now called ${n.trim()}`, true); }} state={state} flash={flash} onLoad={(s) => { setSelectedId(null); setState(s); }} prefs={prefs} onPrefs={(p) => { setPrefs(p); savePrefs(p); }} onClose={() => { setSettingsOpen(false); setAudio(sound.settings); }} />}
 
       <FirstHint id={worldOpen ? "world" : left ?? (selected && mode.kind === "none" && BUILDINGS[selected.type].workers ? "inspect" : null)} />
+      {daughter && state && (
+        <DaughterTownDialog state={state} onCancel={() => setDaughter(false)} onDownload={() => downloadSave(state)}
+          onFound={(name) => {
+            if (apply(foundDaughterTown(state, Math.floor(Math.random() * 2 ** 31), name, Date.now()))) {
+              sound.play("fanfare");
+              flash(`🌱 ${name.trim()} is founded`, true);
+              setSelectedId(null);
+              setDaughter(false);
+            }
+          }} />
+      )}
       {newCity && (
         <NewCityDialog onCancel={() => setNewCity(false)} onStart={(island, difficulty, name) => {
           localStorage.removeItem(SAVE_KEY);

@@ -59,6 +59,16 @@ function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange:
 /** A file name for a save: the town's title and the date. */
 export const saveFileName = (now: number) => `edenbridge-${new Date(now).toISOString().slice(0, 10)}.json`;
 
+/** Download the town as a save file. */
+export function downloadSave(state: GameState, now = Date.now()) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(state)], { type: "application/json" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = saveFileName(now);
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export function SettingsPanel({ prefs, onPrefs, onClose, state, onLoad, flash, onRename }: {
   prefs: Prefs; onPrefs: (p: Prefs) => void; onClose: () => void; onRename: (name: string) => void;
   state: GameState; onLoad: (s: GameState) => void; flash: (m: string, good?: boolean) => void;
@@ -67,13 +77,7 @@ export function SettingsPanel({ prefs, onPrefs, onClose, state, onLoad, flash, o
   const [name, setName] = useState(state.name ?? "");
   const nameErr = name.trim() ? nameProblem(name) : null;
   const download = () => {
-    const now = Date.now();
-    const url = URL.createObjectURL(new Blob([JSON.stringify(state)], { type: "application/json" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = saveFileName(now);
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadSave(state);
     flash("💾 Save file downloaded", true);
   };
   const load = async (f: File | undefined) => {

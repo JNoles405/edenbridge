@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import {
-  nameProblem, NAME_MAX,
+  nameProblem, NAME_MAX, LEGACY_CAP, LEGACY_COINS, LEGACY_OUTPUT,
   pathCost, PATHS,
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildSeconds, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoost, hasTech, TECHS,
@@ -809,6 +809,39 @@ export function NewCityDialog({ onStart, onCancel }: { onStart: (island: Island,
         <div className="mt-4 flex gap-2">
           <button onClick={onCancel} className="flex-1 rounded-xl bg-white/10 py-2 text-stone-100 hover:bg-white/20">Keep my city</button>
           <button disabled={!!nameErr} onClick={() => onStart(island, difficulty, name.trim())} className="flex-1 disabled:opacity-50 rounded-xl bg-amber-400 py-2 font-semibold text-slate-950 hover:bg-amber-300">Found the city</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Found a daughter town (legacy.ts): the old town is left behind, so offer its save file first. */
+export function DaughterTownDialog({ state, onFound, onDownload, onCancel }: {
+  state: GameState; onFound: (name: string) => void; onDownload: () => void; onCancel: () => void;
+}) {
+  const [name, setName] = useState("");
+  const [saved, setSaved] = useState(false);
+  const nameErr = name.trim() ? nameProblem(name) : "Name the new town";
+  const gen = (state.legacy?.generation ?? 0) + 1;
+  return (
+    <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm">
+      <div className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl border border-emerald-200/30 bg-slate-950/95 p-4 text-stone-200 shadow-2xl">
+        <h2 className="font-display text-2xl text-emerald-100">🌱 Found a daughter town</h2>
+        <p className="mt-1 text-sm text-stone-300">{state.name ?? "Edenbridge"} has reached the top. Send settlers to start again on new land, richer for what this town learned.</p>
+        <ul className="mt-2 space-y-0.5 text-xs text-stone-300">
+          <li>✅ Keeps: honours, reputation, island and difficulty</li>
+          <li>✨ Gains: +{Math.round(Math.min(LEGACY_CAP, LEGACY_OUTPUT * gen) * 100)}% output from every workplace, for good, and {(LEGACY_COINS * gen).toLocaleString("en")} extra coins</li>
+          <li className="text-rose-200">⚠️ Leaves behind: every building and all the goods in {state.name ?? "this town"}</li>
+        </ul>
+        <button onClick={() => { onDownload(); setSaved(true); }} className="mt-3 w-full rounded-xl bg-white/10 py-2 text-sm hover:bg-white/20">{saved ? "✅ Saved — download again" : "💾 Keep a save file of this town"}</button>
+        <h3 className="mt-3 text-sm font-semibold text-stone-100">The new town&apos;s name</h3>
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={NAME_MAX} placeholder="Newbridge"
+          className="mt-1 w-full rounded-xl bg-white/10 px-3 py-2 text-stone-100 placeholder:text-stone-500 focus:outline-none focus:ring-1 focus:ring-emerald-300/60" />
+        {name.trim() && nameErr && <p className="mt-1 text-[11px] text-rose-300">{nameErr}</p>}
+        <div className="mt-4 flex gap-2">
+          <button onClick={onCancel} className="flex-1 rounded-xl bg-white/10 py-2 text-stone-100 hover:bg-white/20">Not yet</button>
+          <button disabled={!!nameErr} onClick={() => { if (confirm(`Leave ${state.name ?? "this town"} and found ${name.trim()}? This cannot be undone.`)) onFound(name); }}
+            className="flex-1 rounded-xl bg-emerald-400 py-2 font-semibold text-slate-950 hover:bg-emerald-300 disabled:opacity-50">Found it</button>
         </div>
       </div>
     </div>

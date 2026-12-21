@@ -784,3 +784,35 @@ describe("town names", () => {
     expect(s.name).toBeUndefined();
   });
 });
+
+describe("daughter towns", () => {
+  it("needs Town Hall 10, then starts a fresh town that keeps honours and a legacy bonus", async () => {
+    const { foundDaughterTown, legacyMult, LEGACY_COINS, newGame, outputMult } = await import("./index");
+    const s = town([]);
+    expect(foundDaughterTown(s, 99, "Newbridge", T0)).toEqual({ ok: false, error: "Needs Town Hall level 10" });
+    const top = structuredClone(s);
+    top.buildings.find((b) => b.type === "townhall")!.level = 10;
+    top.name = "Oakhollow";
+    top.achievements = ["first_house"];
+    top.reputation = 7;
+    expect(foundDaughterTown(top, 99, "Oakhollow", T0)).toEqual({ ok: false, error: "Give the new town its own name" });
+    expect(foundDaughterTown(top, 99, "x", T0).ok).toBe(false);
+    const d = ok(foundDaughterTown(top, 99, "Newbridge", T0 + HOUR));
+    const fresh = newGame(99, T0 + HOUR);
+    expect(d.seed).toBe(99);
+    expect(d.name).toBe("Newbridge");
+    expect(d.buildings.length).toBe(fresh.buildings.length);
+    expect(d.legacy).toMatchObject({ generation: 1, ancestors: [{ name: "Oakhollow", leftAt: T0 + HOUR }] });
+    expect(d.achievements).toContain("first_house");
+    expect(d.reputation).toBeGreaterThanOrEqual(7); // honours earned on the way add some
+    expect(d.resources.coins).toBe(fresh.resources.coins + LEGACY_COINS);
+    expect(legacyMult(d)).toBeCloseTo(1.1, 5);
+    // The bonus reaches a workplace's output, and caps at +50%.
+    const farm = { id: 900, type: "farm" as const, level: 1, x: 0, y: 0 };
+    const base = { ...fresh, buildings: [...fresh.buildings, farm] };
+    const heir = { ...d, buildings: [...d.buildings, farm], contentment: fresh.contentment };
+    expect(outputMult(heir, farm) / outputMult(base, farm)).toBeCloseTo(1.1, 5);
+    expect(legacyMult({ ...d, legacy: { generation: 9, ancestors: [] } })).toBeCloseTo(1.5, 5);
+    expect(top.legacy).toBeUndefined();
+  });
+});
