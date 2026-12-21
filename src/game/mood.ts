@@ -2,11 +2,12 @@ import {
   BUILDINGS, CONTENTMENT_BASE, CONTENTMENT_START, CONTENTMENT_TAU_MS, CONTENT_FED, CONTENT_HARMONY_CAP, CONTENT_HARMONY_PER,
   CONTENT_HUNGER, CONTENT_IDLE, CONTENT_PER_STRIKE, FESTIVAL_BONUS, FESTIVAL_BREAD_PER_RESIDENT, FESTIVAL_COINS,
   FESTIVAL_COINS_PER_RESIDENT, IDLE_GRACE, MOOD_BEST, MOOD_STEADY, MOOD_WORST, STRIKE_AFTER_MS, STRIKE_BELOW,
-  STRIKE_ENDS_AT, STRIKE_PAY_PER_WORKER, CONTENT_PER_FIRE, CONTENT_PER_FLOOD, SILT_MULT, CONTENT_SICK, CONTENT_COLD, CONTENT_HEAT, CONTENT_SPRING, CONTENT_VARIED, HEAT_SHADE, levelScale, type ResourceBag,
+  STRIKE_ENDS_AT, STRIKE_PAY_PER_WORKER, CONTENT_PER_FIRE, CONTENT_PER_FLOOD, SILT_MULT, CONTENT_SICK, CONTENT_COLD, CONTENT_HEAT, CONTENT_SPRING, CONTENT_VARIED, BEAUTY_CAP, HEAT_SHADE, levelScale, type ResourceBag,
 } from "./config";
 import { seasonAt } from "./seasons";
 import { hasTech, techOutput, TOWN_CRIERS_MOOD } from "./research";
 import { WOLF_MULT, wolvesAbout } from "./visitors";
+import { chronicle } from "./chronicle";
 // Types only: sim imports this module, so a runtime import back would be circular.
 import type { Analysis, Building, GameState } from "./sim";
 
@@ -42,6 +43,8 @@ export function outputMult(s: GameState, b: Building, t = s.time) {
  */
 export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, warm = 1): MoodFactor[] {
   const out: MoodFactor[] = [{ label: "Base", value: CONTENTMENT_BASE }];
+  const beauty = s.buildings.reduce((n, b) => n + (b.level >= 1 ? BUILDINGS[b.type].beauty ?? 0 : 0), 0);
+  if (beauty > 0) out.push({ label: beauty >= BEAUTY_CAP ? "A beautiful town" : "Town beauty", value: Math.min(BEAUTY_CAP, beauty) });
   if (hasTech(s, "town_criers")) out.push({ label: "Town criers", value: TOWN_CRIERS_MOOD });
   let homes = 0, harmonySum = 0, unshaded = 0, breadNeeded = false;
   for (const b of s.buildings) {
@@ -113,7 +116,10 @@ export function stepMood(s: GameState, a: Analysis, fed: number, t: number, dt: 
         const staffed = a.reports.get(b.id)?.staffed ?? 0;
         if (!b.strike && staffed > most) { pick = b; most = staffed; }
       }
-      if (pick) pick.strike = { since: t + dt };
+      if (pick) {
+        pick.strike = { since: t + dt };
+        chronicle(s, t + dt, `The ${BUILDINGS[pick.type].name.toLowerCase()} crew went on strike.`);
+      }
     }
   } else {
     s.grievance = 0;

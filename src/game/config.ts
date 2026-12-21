@@ -34,7 +34,10 @@ export type BuildingType =
   | "well"
   | "herbalist"
   | "levee"
-  | "fishery";
+  | "fishery"
+  | "flowerbed"
+  | "banner"
+  | "statue";
 
 /** Per-hour rates at level 1; scaled by `levelScale(level)`. */
 export interface BuildingDef {
@@ -64,6 +67,8 @@ export interface BuildingDef {
   /** Terrain that boosts output when within radius 2 of the footprint. */
   likes?: Terrain;
   needsRoad: boolean;
+  /** Decorations: mood points toward the town's beauty (see BEAUTY_CAP). */
+  beauty?: number;
   /** Must be built with water within one tile of its footprint (on the riverbank). */
   onWater?: boolean;
   /** Free to place limit (e.g. one town hall). */
@@ -118,12 +123,27 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   garden: {
     type: "garden", name: "Garden", blurb: "Radiates +10 harmony within 2 tiles.",
     size: 1, maxLevel: 5, unlockAt: 1, cost: { coins: 40, wood: 10 }, buildSeconds: 10,
-    harmony: 10, harmonyRadius: 2, needsRoad: false,
+    harmony: 10, harmonyRadius: 2, needsRoad: false, beauty: 0.5,
   },
   fountain: {
     type: "fountain", name: "Fountain", blurb: "Radiates +25 harmony within 3 tiles.",
     size: 2, maxLevel: 5, unlockAt: 3, cost: { coins: 200, stone: 120, planks: 30 }, buildSeconds: 90,
-    harmony: 25, harmonyRadius: 3, needsRoad: false,
+    harmony: 25, harmonyRadius: 3, needsRoad: false, beauty: 2,
+  },
+  flowerbed: {
+    type: "flowerbed", name: "Flower Bed", blurb: "A splash of colour: +5 harmony within 1 tile. Every decoration also adds to the town's beauty (mood).",
+    size: 1, maxLevel: 3, unlockAt: 1, cost: { coins: 20, wood: 5 }, buildSeconds: 5,
+    harmony: 5, harmonyRadius: 1, needsRoad: false, beauty: 0.5,
+  },
+  banner: {
+    type: "banner", name: "Banner", blurb: "The town's colours: +8 harmony within 2 tiles, and beauty for the mood.",
+    size: 1, maxLevel: 3, unlockAt: 2, cost: { coins: 60, wood: 20, planks: 10 }, buildSeconds: 15,
+    harmony: 8, harmonyRadius: 2, needsRoad: false, beauty: 1,
+  },
+  statue: {
+    type: "statue", name: "Statue", blurb: "A founder in stone: +18 harmony within 3 tiles, and much beauty for the mood.",
+    size: 1, maxLevel: 5, unlockAt: 2, cost: { coins: 180, stone: 120 }, buildSeconds: 60,
+    harmony: 18, harmonyRadius: 3, needsRoad: false, beauty: 2,
   },
   well: {
     type: "well", name: "Well", blurb: "Puts out fires within 3 tiles before they do any harm. Summer is fire season.",
@@ -148,7 +168,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
 };
 
 export const BUILD_ORDER: BuildingType[] = [
-  "road", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery",
+  "road", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery", "flowerbed", "banner", "statue",
 ];
 
 /** The build bar's tabs. Every type in BUILD_ORDER belongs to exactly one (a test checks). */
@@ -157,7 +177,7 @@ export const BUILD_GROUPS: { id: string; icon: string; name: string; types: Buil
   { id: "production", icon: "🪓", name: "Production", types: ["woodcutter", "quarry", "sawmill", "warehouse"] },
   { id: "food", icon: "🌾", name: "Food", types: ["farm", "bakery", "fishery"] },
   { id: "safety", icon: "🛡️", name: "Safety & care", types: ["well", "herbalist", "levee"] },
-  { id: "decor", icon: "🌷", name: "Decor", types: ["garden", "fountain"] },
+  { id: "decor", icon: "🌷", name: "Decor", types: ["flowerbed", "garden", "banner", "fountain", "statue"] },
 ];
 
 
@@ -189,6 +209,13 @@ export const BASE_STORAGE = 500;
 export const START_RESOURCES: Record<Resource, number> = {
   coins: 600, wood: 300, stone: 150, grain: 50, planks: 0, bread: 60, fish: 0,
 };
+/**
+ * Districts: each other working building of the same kind within 2 empty tiles
+ * adds this much output, up to DISTRICT_CAP (a woodcutters' quarter, a row of farms).
+ */
+export const DISTRICT_TYPES: BuildingType[] = ["woodcutter", "quarry", "farm", "bakery", "sawmill", "fishery"];
+export const DISTRICT_BONUS = 0.05;
+export const DISTRICT_CAP = 3;
 export const ADJACENCY_BONUS = 0.15;
 export const ADJACENCY_CAP = 1.5; // at most +150%
 export const UNFED_HOUSE_FACTOR = 0.5;
@@ -292,6 +319,8 @@ export const CONTENT_COLD = -40;
 export const CONTENT_HEAT = -10;
 export const HEAT_SHADE = 25;
 export const CONTENT_SPRING = 5;
+/** The most mood that decorations together can add. */
+export const BEAUTY_CAP = 8;
 
 // Visitors (see visitors.ts): a roll every half hour; a visitor stays 20 minutes.
 export const VISIT_TICK_MS = 30 * 60 * 1000;

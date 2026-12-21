@@ -377,6 +377,11 @@
           "z": 0.6
         }
       ]
+    },
+    "banner": {
+      "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/props/flag_blue.gltf",
+      "tiles": 1,
+      "fill": 0.7
     }
   }
 }

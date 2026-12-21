@@ -172,3 +172,28 @@ export function VisitorCard({ state, storage, now, onAccept, onDismiss }: {
     </div>
   );
 }
+
+/** The town's history, newest first. */
+export function ChroniclePanel({ state, onClose }: { state: GameState; onClose: () => void }) {
+  const entries = [...(state.chronicle ?? [])].reverse();
+  return (
+    <aside className={PANEL}>
+      <div className="flex items-start justify-between">
+        <div>
+          <h2 className="font-display text-2xl text-amber-100">Chronicle</h2>
+          <p className="text-xs text-stone-400">The story of the town, as the scribes wrote it</p>
+        </div>
+        <button onClick={onClose} className="rounded-lg px-2 text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
+      </div>
+      {entries.length === 0 && <p className="mt-3 text-sm text-stone-400">Nothing worth writing down yet. Fires, floods, fairs, studies, strikes and visitors will all find their way in here.</p>}
+      <ol className="mt-3 space-y-2">
+        {entries.map((e, i) => (
+          <li key={i} className="border-l-2 border-amber-300/30 pl-3">
+            <p className="text-[11px] uppercase tracking-wider text-amber-200/70">{e.when}</p>
+            <p className="text-sm text-stone-200">{e.text}</p>
+          </li>
+        ))}
+      </ol>
+    </aside>
+  );
+}

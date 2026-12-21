@@ -69,11 +69,11 @@ All three owner questions are answered: 2-hour seasons, fire damages but never d
 
 - **Events and visitors** (built, `src/game/visitors.ts`): a travelling merchant with rare goods, a bard who throws a free festival, wolves at the forest edge, a royal inspector who pays a bonus when the town is content. Short, optional, readable at a glance.
 - **Quests and a guided first hour** (built: 13 goals in `src/game/goals.ts`, plus season warnings): "Build 3 cottages", "Keep everyone fed for an hour", with rewards; teaches one system at a time.
-- **Districts:** buildings of a kind near each other get a bonus (a craftsmen's quarter), so layout matters more.
+- **Districts** (built: +5% per same-kind neighbour within 2 tiles, up to +15%): buildings of a kind near each other get a bonus (a craftsmen's quarter), so layout matters more.
 - **Research at the Town Hall** (built): a tech tree of 14 studies in three tiers, see `src/game/research.ts`.
 - **Shifts** (table above): a night shift for more output at a mood cost.
-- **Decorations that matter:** statues, banners and flower beds that add harmony and let players personalise the city.
-- **A city chronicle and achievements:** a log of the town's history ("Year 3, winter: the great fire of the bakery quarter").
+- **Decorations that matter** (built: flower bed, banner, statue, plus beauty in the mood): statues, banners and flower beds that add harmony and let players personalise the city.
+- **A city chronicle and achievements** (chronicle built; achievements not yet): a log of the town's history ("Year 3, winter: the great fire of the bakery quarter").
 - **Bridges** (below): trade with neighbours' cities, later shared projects.
 
 ## Later (not built yet)

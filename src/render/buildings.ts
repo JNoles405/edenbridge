@@ -88,7 +88,7 @@ export function spriteKey(b: Pick<Building, "id" | "type">): string | null {
   switch (b.type) {
     case "house": return hash(b.id, 17) > 0.5 ? "house_b" : "house_a";
     case "townhall": case "woodcutter": case "quarry": case "bakery":
-    case "sawmill": case "warehouse": case "fountain": case "well": case "herbalist": case "levee": case "fishery": return b.type;
+    case "sawmill": case "warehouse": case "fountain": case "well": case "herbalist": case "levee": case "fishery": case "banner": return b.type;
     default: return null;
   }
 }
@@ -374,6 +374,45 @@ export function drawBuilding(ctx: Ctx, b: Building, L: Look): Light[] {
       ctx.beginPath();
       ctx.arc(bx, by - 6, 6.5, 0, Math.PI * 2);
       ctx.fill();
+      break;
+    }
+    case "flowerbed": {
+      poly(ctx, tileDiamond(x0, y0, s, 0.14), "#6b4a2e");
+      const flowers = ["#f26b8a", "#f5d04a", "#ffffff", "#b07af2", "#ff8f4a", "#5ab4f2"];
+      for (let k = 0; k < 10 + lvl * 4; k++) {
+        const [fx, fy] = P(x0 + 0.2 + hash(b.id, k) * 0.6, y0 + 0.2 + hash(k, b.id) * 0.6);
+        line(ctx, [fx, fy], [fx, fy - 2.5], "#3f7f34", 1);
+        ctx.fillStyle = flowers[(k + b.id) % flowers.length];
+        ctx.beginPath();
+        ctx.arc(fx, fy - 3.5, 1.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+    case "banner": {
+      // Stand-in until the baked sprite loads: a pole and a blue flag.
+      const [px, py] = P(x0 + 0.5, y0 + 0.5);
+      line(ctx, [px, py], [px, py - 34], "#4a3426", 2);
+      ctx.fillStyle = "#3b6fd8";
+      ctx.fillRect(px, py - 34, 13, 9);
+      break;
+    }
+    case "statue": {
+      castShadow(ctx, x0 + 0.25, y0 + 0.25, x1 - 0.25, y1 - 0.25, 40, sun);
+      box(ctx, x0 + 0.2, y0 + 0.2, x1 - 0.2, y1 - 0.2, 6, "#b7ad96");
+      box(ctx, x0 + 0.32, y0 + 0.32, x1 - 0.32, y1 - 0.32, 14, "#cfc6b0");
+      // A robed figure: body, shoulders, head, one arm raised.
+      const stone = lvl >= 4 ? "#e8c860" : "#d9d3c4";
+      box(ctx, x0 + 0.4, y0 + 0.4, x1 - 0.4, y1 - 0.4, 34, stone);
+      const [hx, hy] = P(x0 + 0.5, y0 + 0.5, 40);
+      ctx.fillStyle = stone;
+      ctx.strokeStyle = "rgba(0,0,0,0.25)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(hx, hy, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      line(ctx, P(x0 + 0.58, y0 + 0.42, 30), P(x0 + 0.7, y0 + 0.35, 46), stone, 2.5);
       break;
     }
     case "levee": {

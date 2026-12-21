@@ -1,16 +1,18 @@
 import {
-  ADJACENCY_BONUS, ADJACENCY_CAP, BASE_STORAGE, BUILDINGS, MAP_SIZE, RESOURCES, START_RESOURCES,
+  ADJACENCY_BONUS, ADJACENCY_CAP, BASE_STORAGE, DISTRICT_BONUS, DISTRICT_CAP, DISTRICT_TYPES, BUILDINGS, MAP_SIZE, RESOURCES, START_RESOURCES,
   CONTENTMENT_START, UNFED_HOUSE_FACTOR, levelScale, type BuildingType, type Resource,
 } from "./config";
 import { outputMult, stepMood } from "./mood";
 import { breadMult, firewoodNeed, nextSeasonChange, seasonAt } from "./seasons";
-import { fireSeason, nextFireTick, resolveFires, type Fire } from "./fire";
+import { fireSeason, gap, nextFireTick, resolveFires, type Fire } from "./fire";
 import { resolveSickness, sicknessSeason } from "./sickness";
 import { floodSeason, resolveFloods, type Flood } from "./floods";
 import { ordersDue, refreshOrders, type Fair, type OrderSlot } from "./orders";
 import { CENTER, generateTerrain, terrainAt, type TerrainMap } from "./terrain";
 import { type Research, resolveResearch, storageMult } from "./research";
 import { nextVisitTick, resolveVisitors, type Visitor } from "./visitors";
+import { chronicle, type ChronicleEntry } from "./chronicle";
+import { TECHS } from "./research";
 
 export interface Construction {
   toLevel: number;
@@ -68,6 +70,8 @@ export interface GameState {
   seasonEpoch?: number;
   /** Share of the winter firewood need met in the last step (for the HUD). */
   warm?: number;
+  /** The town's history (see chronicle.ts). */
+  chronicle?: ChronicleEntry[];
   /** Whoever is visiting the town (see visitors.ts). */
   visitor?: Visitor;
   /** Index of the guided goal the town is working on (see goals.ts); past the end when all are done. */
@@ -103,6 +107,8 @@ export interface BuildingReport {
   id: number;
   active: boolean;
   connected: boolean;
+  /** District multiplier: neighbours of the same kind (1 = none). */
+  district: number;
   /** Terrain adjacency multiplier (1 = no bonus). */
   terrainMult: number;
   /** Harmony at the building's footprint (houses use it). */
@@ -256,17 +262,22 @@ export function analyze(state: GameState, terrain: TerrainMap = generateTerrain(
     for (const [x, y] of footprint(b)) harmony = Math.max(harmony, harmonyField[y * n + x]);
     const jobs = def.workers ? jobsAt(b.type, b.level) : 0;
     const staffed = staffedById.get(b.id) ?? 0;
+    let district = 1;
     const produces: BuildingReport["produces"] = {};
     const consumes: BuildingReport["consumes"] = {};
     if (active) {
       const ls = levelScale(b.level);
       const work = def.workers ? staffed / jobs : 1;
       storage += Math.round((def.storage ?? 0) * ls * work);
-      const out = ls * work * terrainMult * (b.type === "house" ? harmonyMult(harmony) : 1);
+      if (active && DISTRICT_TYPES.includes(b.type)) {
+      const near = pre.filter((o) => o.active && o.b !== b && o.b.type === b.type && gap(o.b, b) <= 2).length;
+      district = 1 + Math.min(DISTRICT_CAP, near) * DISTRICT_BONUS;
+    }
+    const out = ls * work * terrainMult * district * (b.type === "house" ? harmonyMult(harmony) : 1);
       for (const [r, v] of Object.entries(def.produces ?? {}) as [Resource, number][]) produces[r] = v * out;
       for (const [r, v] of Object.entries(def.consumes ?? {}) as [Resource, number][]) consumes[r] = v * ls * work;
     }
-    reports.set(b.id, { id: b.id, active, connected, terrainMult, harmony, jobs, staffed, produces, consumes });
+    reports.set(b.id, { id: b.id, active, connected, district, terrainMult, harmony, jobs, staffed, produces, consumes });
   }
 
   storage = Math.round(storage * storageMult(state));
@@ -379,9 +390,15 @@ export function advance(state: GameState, now: number): GameState {
         finished.push(b);
       }
     }
+    const studying = s.research?.current;
     resolveResearch(s, t);
-    resolveFires(s, t);
-    resolveFloods(s, t);
+    if (studying && !s.research?.current) chronicle(s, t, `The scholars completed ${TECHS[studying.id].name}.`);
+    for (const b of finished) if (b.type === "townhall") chronicle(s, t, `The Town Hall rose to level ${b.level}.`);
+    const sz = seasonAt(s, t);
+    if (sz.index === 0 && sz.startsAt === t && sz.year > 1) chronicle(s, t, `Spring came, and with it year ${sz.year}.`);
+    for (const b of resolveFires(s, t)) chronicle(s, t, `Fire! The ${BUILDINGS[b.type].name.toLowerCase()} burned and fell to level ${b.level}.`);
+    const flooded = resolveFloods(s, t);
+    if (flooded.length) chronicle(s, t, `The river burst its banks and flooded ${flooded.length === 1 ? `the ${BUILDINGS[flooded[0].type].name.toLowerCase()}` : `${flooded.length} buildings`}.`);
     resolveSickness(s, analyze(s), t);
     resolveVisitors(s, analyze(s), t);
     // A finished workplace takes on idle residents, up to its new job count.

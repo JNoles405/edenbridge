@@ -7,6 +7,7 @@ import { TECHS, researchBlocker, type TechId } from "./research";
 import { currentGoal, goalMet } from "./goals";
 import { INSPECTOR_MOOD } from "./visitors";
 import { contentmentOf } from "./mood";
+import { chronicle } from "./chronicle";
 
 /**
  * Every player action is a command: (state, args, now) -> result.
@@ -153,6 +154,7 @@ export function deliverFair(state: GameState, now: number): Result {
   next.reputation = (next.reputation ?? 0) + o.reputation;
   next.festivalUntil = Math.max(next.festivalUntil ?? 0, now) + FESTIVAL_MS;
   next.fair = { year: next.fair!.year, delivered: true };
+  chronicle(next, now, "The town brought its harvest to the autumn fair.");
   return { ok: true, state: next };
 }
 
@@ -188,6 +190,7 @@ export function holdFestival(state: GameState, now: number): Result {
   const next = structuredClone(s);
   pay(next, cost);
   next.festivalUntil = now + FESTIVAL_MS;
+  chronicle(next, now, "The town held a festival.");
   return { ok: true, state: next };
 }
 
@@ -248,6 +251,14 @@ export function acceptVisitor(state: GameState, now: number): Result {
     next.resources[r] = r === "coins" ? next.resources[r] + n : Math.max(next.resources[r], Math.min(cap, next.resources[r] + n));
   if (v.kind === "bard") next.festivalUntil = Math.max(next.festivalUntil ?? 0, now) + BARD_MS;
   if (v.kind === "inspector" || v.kind === "pilgrims") next.reputation = (next.reputation ?? 0) + 2;
+  const story: Record<typeof v.kind, string> = {
+    merchant: "A travelling merchant sold the town rare goods.",
+    bard: "A wandering bard played in the square, and the town danced.",
+    inspector: "The royal inspector found the town content, and left a purse.",
+    wolves: "Hunters drove the wolves from the forest edge.",
+    pilgrims: "The town fed a band of hungry pilgrims.",
+  };
+  chronicle(next, now, story[v.kind]);
   delete next.visitor;
   return { ok: true, state: next };
 }

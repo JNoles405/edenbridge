@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import {
-  BUILDINGS, BUILD_ORDER, BUILD_GROUPS, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildSeconds, canAfford,
+  BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildSeconds, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, breadMult, levelScale, seasonAt, seasonFactor, techBoost, hasTech, TECHS,
   STRIKE_BELOW, contentmentOf, festivalCost, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
   upgradeBlocker, upgradeCost, type Analysis, type Building, type BuildingType, type GameState, type Resource,
@@ -299,6 +299,12 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
           {def.likes && (
             <div className="flex justify-between text-stone-400">
               <span>Nearby {def.likes}</span><span className="tabular-nums">+{Math.round((rep.terrainMult - 1) * 100)}%</span>
+            </div>
+          )}
+          {DISTRICT_TYPES.includes(building.type) && rep.active && (
+            <div className="flex justify-between text-stone-400" title={`Each working ${def.name.toLowerCase()} within 2 tiles adds 5%, up to 3.`}>
+              <span>District</span>
+              <span className={`tabular-nums ${rep.district > 1 ? "text-emerald-300" : ""}`}>{rep.district > 1 ? `+${Math.round((rep.district - 1) * 100)}%` : `build more ${def.name.toLowerCase()}s nearby`}</span>
             </div>
           )}
           {building.type === "house" && (

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   BUILDINGS, MAP_SIZE, ORDER_LIFETIME_MS, ORDER_REFILL_MS, ORDER_SLOTS, START_RESOURCES, advance, declineOrder, fulfilOrder, grossOutput, analyze, assignWorkers, migrate, generateTerrain, netRates, newGame, place, upgrade,
   deliverFair, FAIR_PREMIUM, FAIR_REPUTATION, ORDER_VALUE, type Resource,
-  BUILD_GROUPS, BUILD_ORDER, acceptVisitor, dismissVisitor, visitorFor, VISIT_TICK_MS, VISIT_MS, wolvesAbout, type Visitor,
+  BUILD_GROUPS, BUILD_ORDER, BEAUTY_CAP, CHRONICLE_MAX, chronicle, acceptVisitor, dismissVisitor, visitorFor, VISIT_TICK_MS, VISIT_MS, wolvesAbout, type Visitor,
   claimGoal, currentGoal, goalMet, GOALS, seasonAdvice,
   startResearch, cancelResearch, TECHS, hasTech, firewoodNeed, careCapacity,
   seasonOutput, checkPlacement, terrainAt, riverside, leveeHolds, SILT_MULT, FLOOD_MS, outputMult, type BuildingType,
@@ -168,7 +168,8 @@ describe("production", () => {
     const full = BUILDINGS.woodcutter.produces!.wood!;
     expect(a.reports.get(w1.id)!.staffed).toBe(2);
     expect(a.reports.get(w2.id)!.staffed).toBe(2);
-    expect(a.reports.get(w1.id)!.produces.wood! / a.reports.get(w1.id)!.terrainMult).toBeCloseTo(full / 2);
+    const r1 = a.reports.get(w1.id)!;
+    expect(r1.produces.wood! / r1.terrainMult / r1.district).toBeCloseTo(full / 2);
     expect(assignWorkers(s, w1.id, 5, s.time)).toEqual({ ok: false, error: "Only 4 jobs here" });
     expect(assignWorkers(s, 1, 1, s.time)).toEqual({ ok: false, error: "Nobody works here" });
     expect(JSON.stringify(s)).not.toBe(before);
@@ -1187,5 +1188,53 @@ describe("build bar", () => {
   it("puts every building in exactly one tab", () => {
     const all = BUILD_GROUPS.flatMap((g) => g.types);
     expect([...all].sort()).toEqual([...BUILD_ORDER].sort());
+  });
+});
+
+describe("districts, decorations and the chronicle", () => {
+  it("district bonus counts working neighbours within 2 tiles, capped at 3", () => {
+    // Fisheries need roads; use woodcutters beside the starting ring.
+    const s0 = newGame(SEED, T0);
+    let id = s0.nextId;
+    const w = (x: number, y: number): Building => ({ id: id++, type: "woodcutter", level: 1, x, y, workers: 0 });
+    const ring = [w(CENTER, CENTER - 3), w(CENTER + 2, CENTER - 3), w(CENTER - 3, CENTER), w(CENTER - 3, CENTER + 2), w(CENTER + 4, CENTER)];
+    const st = { ...s0, buildings: [...s0.buildings, ...ring], nextId: id };
+    const a = analyze(st);
+    for (const b of ring) {
+      const r = a.reports.get(b.id)!;
+      expect(r.active).toBe(true);
+      const near = ring.filter((o) => o !== b && Math.max(o.x - (b.x + 2), b.x - (o.x + 2), o.y - (b.y + 2), b.y - (o.y + 2)) <= 2).length;
+      expect(r.district).toBeCloseTo(1 + Math.min(3, near) * 0.05, 6);
+    }
+  });
+
+  it("decorations add to the mood, up to a cap", () => {
+    const s0 = newGame(SEED, T0);
+    let id = s0.nextId;
+    const deco: Building[] = [];
+    const st = (n: number, type: BuildingType) => {
+      for (let i = 0; i < n; i++) deco.push({ id: id++, type, level: 1, x: 2 + i, y: 2 });
+      return { ...s0, buildings: [...s0.buildings, ...deco], nextId: id };
+    };
+    const one = st(1, "statue");
+    expect(moodFactors(one, analyze(one), 1, T0, 1)).toContainEqual({ label: "Town beauty", value: 2 });
+    const many = st(10, "statue");
+    expect(moodFactors(many, analyze(many), 1, T0, 1)).toContainEqual({ label: "A beautiful town", value: BEAUTY_CAP });
+    expect(moodFactors(s0, analyze(s0), 1, T0, 1).some((f) => f.label.includes("beauty"))).toBe(false);
+  });
+
+  it("the chronicle records events with the year and season, and stays short", () => {
+    const s = structuredClone(newGame(SEED, T0));
+    chronicle(s, T0 + 3 * HOUR, "Something happened.");
+    expect(s.chronicle).toEqual([{ t: T0 + 3 * HOUR, when: "Year 1, summer", text: "Something happened." }]);
+    for (let i = 0; i < 200; i++) chronicle(s, T0, `e${i}`);
+    expect(s.chronicle!.length).toBe(CHRONICLE_MAX);
+    expect(s.chronicle!.at(-1)!.text).toBe("e199");
+    // A finished study is written down by advance().
+    const t0 = { ...newGame(SEED, T0), resources: { ...START_RESOURCES, coins: 1000, grain: 200 } };
+    const r = startResearch(t0, "crop_rotation", T0);
+    if (!r.ok) throw new Error(r.error);
+    const done = advance(r.state, T0 + HOUR);
+    expect(done.chronicle?.map((e) => e.text)).toContain("The scholars completed Crop Rotation.");
   });
 });
