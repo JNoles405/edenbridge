@@ -11,6 +11,8 @@ interface Meta {
   ax: number; // footprint centre within the image
   ay: number;
   height: number; // model height in tiles
+  /** A part the game draws itself (windmill sails): centre and its two axes, in sprite pixels from the footprint centre. */
+  pin?: { at: [number, number]; u: [number, number]; v: [number, number] };
 }
 
 let spr = 2;
@@ -96,4 +98,14 @@ export function drawSpriteAt(ctx: Ctx, key: string, px: number, py: number, scal
 export function drawSprite(ctx: Ctx, key: string, x: number, y: number, scale = 1) {
   const [px, py] = P(x, y);
   return drawSpriteAt(ctx, key, px, py, scale);
+}
+
+/** Where a sprite's pinned part sits on screen, for a sprite drawn at tile (x, y). */
+export function spritePin(key: string, x: number, y: number, scale = 1) {
+  const m = metas[key];
+  if (!m?.pin) return null;
+  const [px, py] = P(x, y);
+  const k = scale / spr;
+  const { at, u, v } = m.pin;
+  return { x: px + at[0] * k, y: py + at[1] * k, u: [u[0] * k, u[1] * k] as const, v: [v[0] * k, v[1] * k] as const };
 }

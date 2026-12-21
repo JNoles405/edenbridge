@@ -5,7 +5,7 @@ import { BUILDINGS, type Building } from "@/game";
 import {
   P, box, castShadow, doorL, gable, hash, line, poly, pyramid, tileDiamond, windowL, windowR, type Ctx, type Pt,
 } from "./draw";
-import { drawSprite, hasSprite, spriteHeight } from "./sprites";
+import { drawSprite, hasSprite, spriteHeight, spritePin } from "./sprites";
 import { drawFx, hasFx } from "./fx";
 
 const ROOF_BY_LEVEL = ["#b5523b", "#b5523b", "#a8473a", "#9a3f45", "#3f5f8f", "#2f4f7f", "#5a3f8f", "#7a2f5a", "#2f6f5f", "#c08a2a", "#c08a2a"];
@@ -138,6 +138,45 @@ function pennants(ctx: Ctx, b: Building, height: number, look: { flags: number; 
   }
 }
 
+/**
+ * Windmill sails, turning while the mill works. Four lattice sails drawn in the
+ * plane of the baked (hidden) fan: a blade at angle a runs along u·cos a + v·sin a.
+ */
+function sails(ctx: Ctx, pin: ReturnType<typeof spritePin>, t: number, id: number) {
+  if (!pin) return;
+  const { x, y, u, v } = pin;
+  const rot = t / 900 + id;
+  const at = (a: number, r: number, side: number): [number, number] => {
+    const c = Math.cos(a), s = Math.sin(a), pc = -s, ps = c;
+    return [x + (u[0] * c + v[0] * s) * r + (u[0] * pc + v[0] * ps) * side, y + (u[1] * c + v[1] * s) * r + (u[1] * pc + v[1] * ps) * side];
+  };
+  for (let k = 0; k < 4; k++) {
+    const a = rot + (k * Math.PI) / 2;
+    // Cloth on one side of the spar, then the spar.
+    const quad = [at(a, 0.22, 0.02), at(a, 1, 0.02), at(a, 1, 0.2), at(a, 0.22, 0.17)];
+    ctx.fillStyle = "rgba(242,232,210,0.95)";
+    ctx.strokeStyle = "#6b4a2e";
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    ctx.moveTo(...quad[0]);
+    for (const p of quad.slice(1)) ctx.lineTo(...p);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    for (const f of [0.48, 0.74]) { ctx.beginPath(); ctx.moveTo(...at(a, f, 0.02)); ctx.lineTo(...at(a, f, 0.19)); ctx.stroke(); }
+    ctx.strokeStyle = "#5a3c24";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(...at(a, 1.02, 0));
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#4a3220";
+  ctx.beginPath();
+  ctx.arc(x, y, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+}
+
 function drawSpriteBuilding(ctx: Ctx, b: Building, L: Look): Light[] | null {
   const key = spriteKey(b);
   if (!key || !hasSprite(key)) return null;
@@ -150,6 +189,7 @@ function drawSpriteBuilding(ctx: Ctx, b: Building, L: Look): Light[] | null {
   const look = levelLook(b);
   castShadow(ctx, x0 + inset, y0 + inset, x1 - inset, y1 - inset, spriteHeight(key) * 0.75 * look.scale, L.sun);
   drawSprite(ctx, key, x0 + s / 2, y0 + s / 2, look.scale);
+  if (b.type === "bakery") sails(ctx, spritePin(key, x0 + s / 2, y0 + s / 2, look.scale), L.active ? L.t : 0, b.id);
   if (look.flags) pennants(ctx, b, spriteHeight(key) * look.scale, look, L.t);
   if (b.type === "townhall") braziers(ctx, x0, y1, L.t, lights);
   if ((b.type === "house" || b.type === "townhouse" || b.type === "smithy") && L.active) smoke(ctx, P(x0 + 1.15, y0 + 0.7, 70), L.t + b.id * 700);

@@ -58,7 +58,8 @@ async function load(url) {
  * tiles per model unit, to keep several parts at one consistent scale).
  * `x`/`z` offset it in game tiles from the footprint centre.
  */
-async function place(url, { tiles = 1, fill = 0.9, k, height, rotate = 0, lift = 0, x = 0, z = 0 } = {}) {
+async function place(url, { tiles = 1, fill = 0.9, k, height, rotate = 0, lift = 0, x = 0, z = 0, hide = [], pin } = {}) {
+  const pins = [];
   const model = await load(url);
   model.rotation.y = (rotate * Math.PI) / 180;
   model.traverse((o) => {
@@ -67,6 +68,9 @@ async function place(url, { tiles = 1, fill = 0.9, k, height, rotate = 0, lift =
       o.material.metalness = 0;
       o.material.roughness = 1;
     }
+    // Parts drawn by the game instead (e.g. windmill sails), and where they go.
+    if (pin && o.name.includes(pin) && !pins.length) pins.push(o);
+    if (hide.some((h) => o.name.includes(h))) o.visible = false;
   });
   const box = new THREE.Box3().setFromObject(model);
   const size = box.getSize(new THREE.Vector3());
@@ -77,7 +81,7 @@ async function place(url, { tiles = 1, fill = 0.9, k, height, rotate = 0, lift =
   holder.add(model);
   holder.scale.setScalar(scale);
   holder.position.set(x, 0, z);
-  return { holder, size, height: size.y * scale };
+  return { holder, size, height: size.y * scale, pins };
 }
 
 /**
@@ -88,13 +92,29 @@ async function render(root, spec) {
   const parts = spec.parts ?? [spec];
   const group = new THREE.Group();
   let height = 0, size = null;
+  const pinned = [];
   for (const part of parts) {
     const r = await place(`${root}/${part.file}`, part);
+    pinned.push(...r.pins);
     group.add(r.holder);
     height = Math.max(height, r.height);
     size ??= r.size;
   }
   scene.add(group);
+  group.updateMatrixWorld(true);
+  // A pinned part: its centre and its own X/Y axes (scaled to its radius) on
+  // screen, relative to the footprint centre, in sprite pixels.
+  const toPx = (v) => { const p = v.clone().project(camera); return [(p.x + 1) / 2 * CANVAS - ORIGIN[0], (1 - p.y) / 2 * CANVAS - ORIGIN[1]]; };
+  const pins = pinned.map((o) => {
+    const b = new THREE.Box3().setFromObject(o);
+    const c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3());
+    const r = Math.max(sz.x, sz.y, sz.z) / 2;
+    const e = o.matrixWorld.elements;
+    const ax = new THREE.Vector3(e[0], e[1], e[2]).normalize().multiplyScalar(r), ay = new THREE.Vector3(e[4], e[5], e[6]).normalize().multiplyScalar(r);
+    const at = toPx(c), u = toPx(c.clone().add(ax)), v = toPx(c.clone().add(ay));
+    const round = (a) => a.map((n) => +n.toFixed(1));
+    return { at: round(at), u: round([u[0] - at[0], u[1] - at[1]]), v: round([v[0] - at[0], v[1] - at[1]]) };
+  });
   renderer.render(scene, camera);
   scene.remove(group);
 
@@ -123,6 +143,7 @@ async function render(root, spec) {
     ay: ORIGIN[1] - y0,
     size: [size.x, size.y, size.z].map((v) => +v.toFixed(3)),
     height: +height.toFixed(3), // in tiles
+    pins,
   };
 }
 
@@ -158,7 +179,7 @@ async function bake() {
     const blob = await new Promise((ok) => r.canvas.toBlob(ok, "image/png"));
     const res = await fetch(`/save/${key}.png`, { method: "POST", body: blob });
     if (!res.ok) throw new Error(`save ${key}: ${res.status}`);
-    manifest.sprites[key] = { w: r.canvas.width, h: r.canvas.height, ax: r.ax, ay: r.ay, height: r.height };
+    manifest.sprites[key] = { w: r.canvas.width, h: r.canvas.height, ax: r.ax, ay: r.ay, height: r.height, ...(r.pins.length ? { pin: r.pins[0] } : {}) };
     show(r, key);
   }
   await fetch("/save/manifest.json", { method: "POST", body: JSON.stringify(manifest, null, 1) });

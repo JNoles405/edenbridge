@@ -77,7 +77,11 @@
           "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_windmill_red.gltf",
           "k": 1.4,
           "x": -0.1,
-          "z": -0.1
+          "z": -0.1,
+          "hide": [
+            "fan"
+          ],
+          "pin": "fan"
         },
         {
           "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/props/sack.gltf",

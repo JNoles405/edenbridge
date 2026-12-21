@@ -155,6 +155,12 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 - Invites: `?invite=<owner>` is kept in localStorage `edenbridge.invite.v1` until sign-in, then `InviteCatcher` accepts it and gives the welcome gift.
 - UI only appears when `CLOUD && cloud.signedIn`: menu button "🏘️ Neighbours", `NeighboursPanel` (tabs Towns/Guild/Market/Invite), `VisitModal` (a plan of the other town's buildings; `visitView` never sends stores).
 
+### Pinned parts in baked sprites (windmill sails)
+
+- A models.json part may set `hide: ["name"]` (that node is not drawn) and `pin: "name"` (its screen position is recorded). The baker projects the pinned node's centre and its own X/Y axes, scaled to its radius, and writes them to the manifest as `pin: { at, u, v }` in sprite pixels from the footprint centre.
+- `spritePin(key, x, y, scale)` (sprites.ts) turns that into screen space; `sails()` in buildings.ts draws four sails in that plane, with a blade at angle a along u·cos a + v·sin a. They turn only while the bakery works (`L.active`).
+- Hidden nodes still count in the model's bounding box, so the footprint anchor does not move; only the crop (`ax`) changes.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -249,6 +255,10 @@ Island type and difficulty, chosen when founding a city.
 ### Social features, built switched off
 
 Visits, helping neighbours, guilds, player market, invite links.
+
+### Windmill sails turn
+
+The bakery's baked sails were removed and replaced with code-drawn sails that turn while it works.
 
 ## 7. Traps already paid for
 - **A new resource breaks old saves silently.** `res.fish` was `undefined` in saves from before fish, and `undefined - x` is `NaN`, which then spreads into every total. Any new resource needs `s.resources[r] ??= 0` (done for every resource in `advance` and `migrate`).
@@ -386,6 +396,11 @@ It calls `localStorage.removeItem(SAVE_KEY)`, which the usual `setItem` patch do
 - 8 tests in src/server/social.test.ts (towns and visits hide stores; one help per town per day and the daily caps; guild create/join/duplicate/leave; one buyer per offer, settled once; one invite per player, rewarded once; the city-side commands; guild tax cap). 127 in total.
 - Browser: the game loads unchanged; `POST /api/social` answers 503 "Neighbours are not set up yet".
 - Not seen: the panel itself, which needs Clerk and Neon keys. The SQL store has not run against a real database.
+
+### Windmill sails, verified
+
+- Re-baked: only bakery.png and the manifest changed (62 sprites); the bakery pin is at (-32.3, -95.7) with u (44.9, 22.4) and v (0, -55).
+- Browser on the user's save (nothing written): the sails sit on the cap's hub, and two zoomed frames a moment apart show the blades at different angles.
 
 ## 9. Outstanding
 
