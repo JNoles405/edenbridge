@@ -5,11 +5,11 @@
 
 import {
   BUILDINGS, TECHS, acceptVisitor, assignWorkers, buildBridge, cancelResearch, claimGoal, declineOrder, deliverFair,
-  demolish, dismissVisitor, fulfilOrder, holdFestival, move, place, setRoute, settleStrike, startResearch, upgrade,
+  demolish, dismissVisitor, fulfilOrder, holdFestival, move, place, setRoute, setShift, settleStrike, startResearch, upgrade,
   type BuildingType, type GameState, type Result, type TechId,
 } from "../game";
 
-type Arg = "int" | "building" | "tech";
+type Arg = "int" | "building" | "tech" | "bool";
 interface Spec {
   args: Arg[];
   run: (s: GameState, a: never[], now: number) => Result;
@@ -20,6 +20,7 @@ const check: Record<Arg, (v: unknown) => boolean> = {
   int: isInt,
   building: (v) => typeof v === "string" && Object.hasOwn(BUILDINGS, v),
   tech: (v) => typeof v === "string" && Object.hasOwn(TECHS, v),
+  bool: (v) => typeof v === "boolean",
 };
 
 const spec = <A extends unknown[]>(args: Arg[], run: (s: GameState, a: A, now: number) => Result): Spec =>
@@ -43,6 +44,7 @@ export const COMMANDS: Record<string, Spec> = {
   acceptVisitor: spec<[]>([], (s, _, n) => acceptVisitor(s, n)),
   dismissVisitor: spec<[]>([], (s, _, n) => dismissVisitor(s, n)),
   buildBridge: spec<[number]>(["int"], (s, [id], n) => buildBridge(s, id, n)),
+  setShift: spec<[number, boolean]>(["int", "bool"], (s, [id, on], n) => setShift(s, id, on, n)),
   setRoute: spec<[number, number]>(["int", "int"], (s, [id, v], n) => setRoute(s, id, v, n)),
 };
 

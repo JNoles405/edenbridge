@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, generateTerrain, move,
-  netRates, newGame, seasonAt, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
+  netRates, newGame, seasonAt, setShift, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
@@ -476,6 +476,7 @@ export default function Game() {
                 onTrade={() => { toggleLeft("bridges"); if (narrow()) setSelectedId(null); }}
                 onUpgrade={() => apply(upgrade(state, selected.id, Date.now()))}
                 onAssign={(n) => apply(assignWorkers(state, selected.id, n, Date.now()))}
+                onShift={(on) => { if (apply(setShift(state, selected.id, on, Date.now()))) flash(on ? "🌙 The crew will work through the night" : "☀️ Back to day work only", true); }}
                 onMove={() => setMode({ kind: "move", id: selected.id })}
                 onDemolish={() => {
                   if (confirm(`Demolish this ${BUILDINGS[selected.type].name}? Nothing is refunded.`)) {

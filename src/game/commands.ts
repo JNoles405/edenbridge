@@ -129,6 +129,21 @@ export function assignWorkers(state: GameState, id: number, count: number, now: 
   return { ok: true, state: next };
 }
 
+/** Put a workplace on the night shift, or back to days only. */
+export function setShift(state: GameState, id: number, on: boolean, now: number): Result {
+  const s = advance(state, now);
+  const b = s.buildings.find((v) => v.id === id);
+  if (!b) return { ok: false, error: "No such building" };
+  const def = BUILDINGS[b.type];
+  if (!def.workers || !def.produces) return { ok: false, error: "Only workshops and fields can work at night" };
+  if (!!b.nightShift === on) return { ok: false, error: on ? "Already on the night shift" : "Already working days only" };
+  const next = structuredClone(s);
+  const nb = next.buildings.find((v) => v.id === id)!;
+  if (on) nb.nightShift = true;
+  else delete nb.nightShift;
+  return { ok: true, state: next };
+}
+
 /** Deliver the order in a board slot: pay its goods, collect coins and reputation. */
 export function fulfilOrder(state: GameState, slot: number, now: number): Result {
   const s = advance(state, now);

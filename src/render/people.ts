@@ -125,6 +125,8 @@ interface Worker {
   carrying: boolean;
   swings: number;
   seed: number;
+  /** Its building is on the night shift, so night does not send it home. */
+  ns?: boolean;
 }
 
 const workers = new Map<string, Worker>();
@@ -211,6 +213,8 @@ export function updateWorkers(state: GameState, a: Analysis, terrain: TerrainMap
   for (const w of workers.values()) {
     const b = byId.get(w.b)!;
     const s = BUILDINGS[b.type].size;
+    w.ns = !!b.nightShift;
+    const dark = night && !w.ns;
     // On strike: down tools, walk out front and stand there until it is over.
     if (b.strike) {
       if (w.phase !== "picket") {
@@ -238,9 +242,9 @@ export function updateWorkers(state: GameState, a: Analysis, terrain: TerrainMap
       continue;
     }
     // Nightfall ends the shift: finish the job in hand and walk home.
-    if (night && w.phase === "work") w.until = Math.min(w.until, t);
+    if (dark && w.phase === "work") w.until = Math.min(w.until, t);
     if (w.phase === "home") {
-      if (t < w.until || night) continue;
+      if (t < w.until || dark) continue;
       // Pick the next piece of work.
       let tx = 0, ty = 0;
       if (w.job === "wood" || w.job === "stone") {
@@ -352,7 +356,7 @@ export function workerDraws(ctx: Ctx, t: number, night: boolean, visible: (sx: n
   const out: { depth: number; draw: () => void }[] = [];
   for (const w of workers.values()) {
     if (w.phase === "home") continue; // indoors
-    if (night && w.phase !== "back" && w.phase !== "out" && w.phase !== "picket") continue;
+    if (night && !w.ns && w.phase !== "back" && w.phase !== "out" && w.phase !== "picket") continue;
     const { x, y } = pos(w);
     const [sx, sy] = P(x, y);
     if (!visible(sx, sy)) continue;

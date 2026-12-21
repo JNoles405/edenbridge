@@ -337,6 +337,14 @@ export const BARD_MS = 60 * 60 * 1000;
 /** Mood when cottages ate both bread and fish in the last step. */
 export const CONTENT_VARIED = 5;
 
+// Night shifts: a workplace that works through the night turns out more, but
+// tired crews sour the town's mood. Toggled per workplace (see setShift).
+/** Output multiplier for a workplace on the night shift. */
+export const NIGHT_SHIFT_MULT = 1.35;
+/** Mood per workplace on the night shift, down to NIGHT_SHIFT_MOOD_CAP. */
+export const CONTENT_PER_SHIFT = -3;
+export const NIGHT_SHIFT_MOOD_CAP = -15;
+
 // ---------------------------------------------------------------------------
 // Fire. Every FIRE_TICK_MS (counted from seasonEpoch) in summer, each wooden
 // building may catch fire; burning buildings may spread it to neighbours at

@@ -39,6 +39,8 @@ export interface Building {
   flood?: Flood;
   /** A flooded farm's fertile silt lasts until this time (output × SILT_MULT). */
   silt?: number;
+  /** The crew works through the night: more output, less mood (see mood.ts). */
+  nightShift?: boolean;
 }
 
 export interface GameState {

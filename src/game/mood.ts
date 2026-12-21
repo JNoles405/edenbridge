@@ -2,7 +2,7 @@ import {
   BUILDINGS, CONTENTMENT_BASE, CONTENTMENT_START, CONTENTMENT_TAU_MS, CONTENT_FED, CONTENT_HARMONY_CAP, CONTENT_HARMONY_PER,
   CONTENT_HUNGER, CONTENT_IDLE, CONTENT_PER_STRIKE, FESTIVAL_BONUS, FESTIVAL_BREAD_PER_RESIDENT, FESTIVAL_COINS,
   FESTIVAL_COINS_PER_RESIDENT, IDLE_GRACE, MOOD_BEST, MOOD_STEADY, MOOD_WORST, STRIKE_AFTER_MS, STRIKE_BELOW,
-  STRIKE_ENDS_AT, STRIKE_PAY_PER_WORKER, CONTENT_PER_FIRE, CONTENT_PER_FLOOD, SILT_MULT, CONTENT_SICK, CONTENT_COLD, CONTENT_HEAT, CONTENT_SPRING, CONTENT_VARIED, BEAUTY_CAP, HEAT_SHADE, levelScale, type ResourceBag,
+  STRIKE_ENDS_AT, STRIKE_PAY_PER_WORKER, CONTENT_PER_FIRE, CONTENT_PER_FLOOD, SILT_MULT, CONTENT_SICK, CONTENT_COLD, CONTENT_HEAT, CONTENT_SPRING, CONTENT_VARIED, BEAUTY_CAP, HEAT_SHADE, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, levelScale, type ResourceBag,
 } from "./config";
 import { seasonAt } from "./seasons";
 import { hasTech, techOutput, TOWN_CRIERS_MOOD } from "./research";
@@ -33,7 +33,8 @@ export function outputMult(s: GameState, b: Building, t = s.time) {
   if (!BUILDINGS[b.type].workers) return 1;
   const silt = b.silt !== undefined && t < b.silt ? SILT_MULT : 1;
   const wolves = b.type === "woodcutter" && wolvesAbout(s, t) ? WOLF_MULT : 1;
-  return workMult(contentmentOf(s)) * techOutput(s, b.type, seasonAt(s, t).index) * silt * wolves;
+  const shift = b.nightShift ? NIGHT_SHIFT_MULT : 1;
+  return workMult(contentmentOf(s)) * techOutput(s, b.type, seasonAt(s, t).index) * silt * wolves * shift;
 }
 
 /**
@@ -80,6 +81,8 @@ export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, w
   const strikes = s.buildings.filter((b) => b.strike).length;
   if (strikes) out.push({ label: strikes > 1 ? `${strikes} strikes` : "A strike", value: CONTENT_PER_STRIKE * strikes });
   if (a.sick > 0 && a.residents > 0) out.push({ label: `Sickness (${a.sick} ill)`, value: CONTENT_SICK * a.sick / a.residents });
+  const shifts = s.buildings.filter((b) => b.nightShift && b.level >= 1).length;
+  if (shifts) out.push({ label: shifts > 1 ? `${shifts} night shifts` : "A night shift", value: Math.max(NIGHT_SHIFT_MOOD_CAP, CONTENT_PER_SHIFT * shifts) });
   const fires = s.buildings.filter((b) => b.fire).length;
   if (fires) out.push({ label: fires > 1 ? `${fires} fires` : "A fire", value: CONTENT_PER_FIRE * fires });
   const floods = s.buildings.filter((b) => b.flood).length;

@@ -4,7 +4,7 @@ import { useState } from "react";
 import {
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildSeconds, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, breadMult, levelScale, seasonAt, seasonFactor, techBoost, hasTech, TECHS,
-  STRIKE_BELOW, contentmentOf, festivalCost, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
+  STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, festivalCost, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
   upgradeBlocker, upgradeCost, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag,
 } from "@/game";
@@ -214,8 +214,8 @@ export function BuildMenu({ state, analysis, active, onPick }: {
   );
 }
 
-export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade }: {
-  state: GameState; analysis: Analysis; building: Building; now: number; onTrade?: () => void;
+export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift }: {
+  state: GameState; analysis: Analysis; building: Building; now: number; onTrade?: () => void; onShift?: (on: boolean) => void;
   onUpgrade: () => void; onAssign: (count: number) => void; onMove: () => void; onDemolish: () => void; onSettle: () => void; onClose: () => void;
 }) {
   const def = BUILDINGS[building.type];
@@ -381,6 +381,19 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
       )}
 
       {def.workers && <Workers building={building} jobs={rep.jobs} staffed={rep.staffed} striking={!!building.strike} idle={analysis.idle} onAssign={onAssign} />}
+
+      {def.workers && def.produces && onShift && building.level >= 1 && (
+        <div className={`mt-3 rounded-xl p-3 text-sm ${building.nightShift ? "bg-indigo-500/20 text-indigo-100" : "bg-white/5"}`}>
+          <div className="flex items-center justify-between gap-2">
+            <span>🌙 Night shift</span>
+            <button onClick={() => onShift(!building.nightShift)}
+              className={`rounded-lg px-3 py-1 text-xs font-medium ${building.nightShift ? "bg-indigo-400/40 hover:bg-indigo-400/50" : "bg-white/10 hover:bg-white/20"}`}>
+              {building.nightShift ? "On · stop it" : "Start it"}
+            </button>
+          </div>
+          <p className="mt-1 text-xs opacity-70">Works through the night: ×{NIGHT_SHIFT_MULT} output, but every night shift costs the town {-CONTENT_PER_SHIFT} mood (up to {-NIGHT_SHIFT_MOOD_CAP}).</p>
+        </div>
+      )}
 
       {nextCost && !c && def.maxLevel > 1 && (
         <div className="mt-3 rounded-xl bg-white/5 p-3">

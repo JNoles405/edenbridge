@@ -261,6 +261,8 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
           }
         } else {
           lights.push(...drawBuilding(ctx, b, { t, glow, sun: day.sun, active: !!rep?.active }));
+          // A night shift keeps the lamps lit.
+          if (b.nightShift && glow > 0 && rep?.active) lights.push([b.x + s / 2, b.y + s / 2, 18, 40 + s * 8]);
         }
         if (k !== 1) ctx.restore();
         if (b.construction) {
