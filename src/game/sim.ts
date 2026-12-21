@@ -9,6 +9,7 @@ import { resolveSickness, sicknessSeason } from "./sickness";
 import { floodSeason, resolveFloods, type Flood } from "./floods";
 import { ordersDue, refreshOrders, type Fair, type OrderSlot } from "./orders";
 import { CENTER, generateTerrain, terrainAt, type TerrainMap } from "./terrain";
+import { type Research, resolveResearch, storageMult } from "./research";
 
 export interface Construction {
   toLevel: number;
@@ -66,6 +67,8 @@ export interface GameState {
   seasonEpoch?: number;
   /** Share of the winter firewood need met in the last step (for the HUD). */
   warm?: number;
+  /** The tech tree: finished studies and the one under way (see research.ts). */
+  research?: Research;
   /** Residents ill with winter sickness: they cannot work (see sickness.ts). */
   sick?: number;
 }
@@ -261,6 +264,7 @@ export function analyze(state: GameState, terrain: TerrainMap = generateTerrain(
     reports.set(b.id, { id: b.id, active, connected, terrainMult, harmony, jobs, staffed, produces, consumes });
   }
 
+  storage = Math.round(storage * storageMult(state));
   return {
     occupancy, reports, residents, workersNeeded, assigned, idle, sick, workforce, storage, townhallLevel, buildersBusy,
   };
@@ -348,6 +352,9 @@ export function advance(state: GameState, now: number): GameState {
     // Silt ends with summer, a season change, so it needs no event of its own.
     for (const b of s.buildings) if (b.flood && b.flood.endsAt > t) nextEvent = Math.min(nextEvent, b.flood.endsAt);
     for (const b of s.buildings) if (b.construction && b.construction.endsAt > t) nextEvent = Math.min(nextEvent, b.construction.endsAt);
+    // A finished study changes rates from that moment.
+    const study = s.research?.current;
+    if (study && study.endsAt > t) nextEvent = Math.min(nextEvent, study.endsAt);
     const span = nextEvent - t;
     const stepMs = Math.max(60_000, span / 500);
     for (let done = 0; done < span; ) {
@@ -364,6 +371,7 @@ export function advance(state: GameState, now: number): GameState {
         finished.push(b);
       }
     }
+    resolveResearch(s, t);
     resolveFires(s, t);
     resolveFloods(s, t);
     resolveSickness(s, analyze(s), t);

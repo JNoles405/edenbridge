@@ -3,6 +3,7 @@ import { MAX_BUILDERS, advance, analyze, footprint, jobsAt, type GameState } fro
 import { festivalCost, strikePay } from "./mood";
 import { generateTerrain, terrainAt } from "./terrain";
 import { riverside } from "./floods";
+import { TECHS, researchBlocker, type TechId } from "./research";
 
 /**
  * Every player action is a command: (state, args, now) -> result.
@@ -184,5 +185,33 @@ export function holdFestival(state: GameState, now: number): Result {
   const next = structuredClone(s);
   pay(next, cost);
   next.festivalUntil = now + FESTIVAL_MS;
+  return { ok: true, state: next };
+}
+
+/** Begin a study at the Town Hall: pays its cost now; it finishes on its own. */
+export function startResearch(state: GameState, id: TechId, now: number): Result {
+  const s = advance(state, now);
+  const err = researchBlocker(s, id, analyze(s).townhallLevel);
+  if (err) return { ok: false, error: err };
+  const t = TECHS[id];
+  if (!canAfford(s.resources, t.cost)) return { ok: false, error: "Not enough resources" };
+  const next = structuredClone(s);
+  pay(next, t.cost);
+  next.research = { done: next.research?.done ?? [], current: { id, startedAt: now, endsAt: now + t.minutes * 60_000 } };
+  return { ok: true, state: next };
+}
+
+/** Stop the study under way. Half its cost comes back; storage limits still apply. */
+export function cancelResearch(state: GameState, now: number): Result {
+  const s = advance(state, now);
+  const c = s.research?.current;
+  if (!c) return { ok: false, error: "Nothing is being studied" };
+  const next = structuredClone(s);
+  const cap = analyze(next).storage;
+  for (const [r, v] of Object.entries(TECHS[c.id].cost) as [Resource, number][]) {
+    const back = Math.floor(v / 2);
+    next.resources[r] = r === "coins" ? next.resources[r] + back : Math.max(next.resources[r], Math.min(cap, next.resources[r] + back));
+  }
+  next.research = { done: next.research!.done };
   return { ok: true, state: next };
 }

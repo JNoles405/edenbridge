@@ -4,7 +4,7 @@
 // grade -> night tint + lights -> fireflies -> cloud bodies -> birds -> output
 // popups -> falling snow/leaves/petals -> vignette -> intro reveal.
 
-import { BUILDINGS, MAP_SIZE, seasonAt, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap } from "@/game";
+import { BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
 import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
 import { drawBuilding, drawLamp, drawRoad, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
@@ -162,15 +162,15 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   if (sel) {
     const def = BUILDINGS[sel.type];
     if (def.harmonyRadius) ring(sel.x, sel.y, def.size, def.harmonyRadius, "rgba(255,170,220,0.16)", "rgba(255,170,220,0.7)");
-    if (def.douses) ring(sel.x, sel.y, def.size, def.douses, "rgba(80,160,255,0.24)", "rgba(150,205,255,0.95)");
-    if (def.holds) ring(sel.x, sel.y, def.size, def.holds, "rgba(225,120,30,0.26)", "rgba(255,170,60,1)", 2.5);
+    if (def.douses) ring(sel.x, sel.y, def.size, def.douses + wellBonus(f.state), "rgba(80,160,255,0.24)", "rgba(150,205,255,0.95)");
+    if (def.holds) ring(sel.x, sel.y, def.size, def.holds + leveeBonus(f.state), "rgba(225,120,30,0.26)", "rgba(255,170,60,1)", 2.5);
     if (def.likes) ring(sel.x, sel.y, def.size, 2, "rgba(140,220,255,0.12)", "rgba(140,220,255,0.6)");
   }
   if (f.ghost) {
     const def = BUILDINGS[f.ghost.type], s = def.size, { x, y } = f.ghost;
     if (def.harmonyRadius) ring(x, y, s, def.harmonyRadius, "rgba(255,170,220,0.12)", "rgba(255,170,220,0.55)");
-    if (def.douses) ring(x, y, s, def.douses, "rgba(80,160,255,0.22)", "rgba(150,205,255,0.95)");
-    if (def.holds) ring(x, y, s, def.holds, "rgba(225,120,30,0.24)", "rgba(255,170,60,1)", 2.5);
+    if (def.douses) ring(x, y, s, def.douses + wellBonus(f.state), "rgba(80,160,255,0.22)", "rgba(150,205,255,0.95)");
+    if (def.holds) ring(x, y, s, def.holds + leveeBonus(f.state), "rgba(225,120,30,0.24)", "rgba(255,170,60,1)", 2.5);
     if (def.likes) ring(x, y, s, 2, "rgba(140,220,255,0.1)", "rgba(140,220,255,0.5)");
     poly(ctx, tileDiamond(x, y, s), f.ghost.valid ? "rgba(90,220,120,0.35)" : "rgba(240,80,80,0.4)", f.ghost.valid ? "#5ad878" : "#f05050", 2);
   } else if (f.hover) {

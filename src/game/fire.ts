@@ -4,6 +4,7 @@ import {
 import { seasonAt, seasonEpoch } from "./seasons";
 // Types only: sim imports this module, so a runtime import back would be circular.
 import type { Building, GameState } from "./sim";
+import { wellBonus } from "./research";
 
 export interface Fire {
   since: number;
@@ -47,7 +48,7 @@ const flammable = (b: Building) => !!FIRE_RISK[b.type] && b.level >= 1 && !b.con
 
 /** A finished well within reach of this building. */
 export function wellCovers(s: GameState, b: Building) {
-  return s.buildings.some((w) => w.level >= 1 && BUILDINGS[w.type].douses !== undefined && gap(w, b) < BUILDINGS[w.type].douses!);
+  return s.buildings.some((w) => w.level >= 1 && BUILDINGS[w.type].douses !== undefined && gap(w, b) < BUILDINGS[w.type].douses! + wellBonus(s));
 }
 
 /** Buildings near enough to crowd it or catch its fire: at most one empty tile between. */

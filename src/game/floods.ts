@@ -4,6 +4,7 @@ import { seasonAt, seasonEpoch } from "./seasons";
 import { generateTerrain, terrainAt } from "./terrain";
 // Types only: sim imports this module, so a runtime import back would be circular.
 import type { Building, GameState } from "./sim";
+import { leveeBonus } from "./research";
 
 export interface Flood {
   since: number;
@@ -25,7 +26,7 @@ export function riverside(s: GameState, b: Building) {
 
 /** A finished levee within reach of this building. */
 export function leveeHolds(s: GameState, b: Building) {
-  return s.buildings.some((l) => l.level >= 1 && BUILDINGS[l.type].holds !== undefined && gap(l, b) < BUILDINGS[l.type].holds!);
+  return s.buildings.some((l) => l.level >= 1 && BUILDINGS[l.type].holds !== undefined && gap(l, b) < BUILDINGS[l.type].holds! + leveeBonus(s));
 }
 
 /** Would the next flood reach this building as the town stands now? */

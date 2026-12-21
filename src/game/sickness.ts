@@ -5,6 +5,7 @@ import { roll } from "./fire";
 import { seasonAt, seasonEpoch } from "./seasons";
 // Types only: sim imports this module, so a runtime import back would be circular.
 import type { Analysis, GameState } from "./sim";
+import { careMult } from "./research";
 
 /** Whether sickness ticks matter after `t`: in winter, or while anyone is ill. */
 export const sicknessSeason = (s: GameState, t: number) => seasonAt(s, t).season === "winter" || (s.sick ?? 0) > 0;
@@ -16,7 +17,7 @@ export function careCapacity(s: GameState, a: Analysis) {
     const heals = BUILDINGS[b.type].heals;
     const r = a.reports.get(b.id);
     if (!heals || !r?.active || !r.jobs || b.strike || b.fire) continue;
-    care += heals * levelScale(b.level) * (r.staffed / r.jobs);
+    care += heals * careMult(s) * levelScale(b.level) * (r.staffed / r.jobs);
   }
   return care;
 }

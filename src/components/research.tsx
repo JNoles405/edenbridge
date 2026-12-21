@@ -1,0 +1,83 @@
+"use client";
+
+import { TECHS, TECH_ORDER, canAfford, hasTech, researchBlocker, type Analysis, type GameState, type TechId } from "@/game";
+import { Cost, PANEL, fmtTime } from "./ui";
+
+const TIER_NAME = ["", "I", "II", "III"];
+
+/** The tech tree: one column per tier on wide screens, one list on a phone. */
+export function ResearchPanel({ state, analysis, now, onStudy, onCancel, onClose }: {
+  state: GameState; analysis: Analysis; now: number;
+  onStudy: (id: TechId) => void; onCancel: () => void; onClose: () => void;
+}) {
+  const cur = state.research?.current;
+  const done = state.research?.done.length ?? 0;
+  return (
+    <aside className={`${PANEL} sm:w-[46rem]`}>
+      <div className="flex items-start justify-between">
+        <div>
+          <h2 className="font-display text-2xl text-amber-100">Research</h2>
+          <p className="text-xs text-stone-400">{done} of {TECH_ORDER.length} studied · one study at a time, at the Town Hall</p>
+        </div>
+        <button onClick={onClose} className="rounded-lg px-2 text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
+      </div>
+
+      {cur && (
+        <div className="mt-3 rounded-xl bg-sky-500/15 p-3 ring-1 ring-sky-300/40">
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-sky-100">{TECHS[cur.id].icon} Studying <b>{TECHS[cur.id].name}</b></span>
+            <span className="tabular-nums text-sky-200">{fmtTime((cur.endsAt - now) / 1000)}</span>
+          </div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
+            <div className="h-full rounded-full bg-sky-300" style={{ width: `${Math.min(100, ((now - cur.startedAt) / (cur.endsAt - cur.startedAt)) * 100)}%` }} />
+          </div>
+          <button onClick={onCancel} className="mt-2 text-xs text-stone-400 underline-offset-2 hover:text-rose-300 hover:underline">
+            Stop this study (half the cost back)
+          </button>
+        </div>
+      )}
+
+      <div className="mt-3 grid gap-3 sm:grid-cols-3">
+        {[1, 2, 3].map((tier) => (
+          <section key={tier}>
+            <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-stone-400">
+              Tier {TIER_NAME[tier]} <span className="font-normal normal-case tracking-normal text-stone-500">· Town Hall {tier}</span>
+            </h3>
+            <div className="space-y-2">
+              {TECH_ORDER.filter((id) => TECHS[id].tier === tier).map((id) => {
+                const t = TECHS[id];
+                const studied = hasTech(state, id), studying = cur?.id === id;
+                const blocker = researchBlocker(state, id, analysis.townhallLevel);
+                const afford = canAfford(state.resources, t.cost);
+                const locked = !studied && !studying && blocker !== null && blocker !== "The scholars are busy with another study";
+                return (
+                  <div key={id} className={`rounded-xl p-2.5 ring-1 ${studied ? "bg-emerald-500/10 ring-emerald-400/40" : studying ? "bg-sky-500/10 ring-sky-300/50" : locked ? "bg-white/[0.02] opacity-60 ring-white/5" : "bg-white/5 ring-white/10"}`}>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-medium text-stone-100">{t.icon} {t.name}</span>
+                      {studied && <span className="text-xs text-emerald-300">✓ Studied</span>}
+                    </div>
+                    <p className="mt-0.5 text-xs text-stone-300">{t.blurb}</p>
+                    {t.needs.length > 0 && !studied && (
+                      <p className="mt-0.5 text-[11px] text-stone-500">Needs {t.needs.map((n) => TECHS[n].name).join(", ")}</p>
+                    )}
+                    {!studied && !studying && (
+                      <div className="mt-2 flex items-center justify-between gap-2">
+                        <div className="text-xs"><Cost cost={t.cost} have={state.resources} /></div>
+                        <button disabled={blocker !== null || !afford} onClick={() => onStudy(id)}
+                          title={blocker ?? (afford ? `Takes ${t.minutes} minutes` : "Not enough resources")}
+                          className="shrink-0 rounded-lg bg-sky-500/80 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-sky-400 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-stone-500">
+                          Study · {t.minutes}m
+                        </button>
+                      </div>
+                    )}
+                    {locked && blocker && <p className="mt-1 text-[11px] text-amber-300/80">{blocker}</p>}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        ))}
+      </div>
+    </aside>
+  );
+}

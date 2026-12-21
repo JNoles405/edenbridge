@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BUILDINGS, CENTER, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, generateTerrain, move,
-  netRates, newGame, place, upgrade, upgradeCost, canAfford,
+  netRates, newGame, place, upgrade, upgradeCost, canAfford, startResearch, cancelResearch, TECHS,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
 import { AwayModal, BuildMenu, Inspector, MoodPanel, OrdersBoard, TopBar, fmt } from "./ui";
+import { ResearchPanel } from "./research";
 
 const SAVE_KEY = "edenbridge.save.v1";
 const ZOOM_MIN = 0.35, ZOOM_MAX = 2.6;
@@ -45,8 +46,8 @@ export default function Game() {
   const [hover, setHover] = useState<{ x: number; y: number } | null>(null);
   const [toast, setToast] = useState<{ msg: string; good: boolean } | null>(null);
   // One left-hand panel at a time: the orders board or the contentment panel.
-  const [left, setLeft] = useState<"orders" | "mood" | null>(null);
-  const toggleLeft = (p: "orders" | "mood") => {
+  const [left, setLeft] = useState<"orders" | "mood" | "research" | null>(null);
+  const toggleLeft = (p: "orders" | "mood" | "research") => {
     if (left !== p && narrow()) setSelectedId(null);
     setLeft((v) => (v === p ? null : p));
   };
@@ -111,6 +112,16 @@ export default function Game() {
     const before = seenFair.current;
     seenFair.current = id;
     if (before !== undefined && id !== null && id !== before) flash("🍂 The harvest fair has come to town! It wants your grain and bread. See the board.", true);
+  }, [state, flash]);
+
+  // Announce a finished study (not ones already finished in the save on load).
+  const seenStudies = useRef<number | null>(null);
+  useEffect(() => {
+    if (!state) return;
+    const done = state.research?.done ?? [];
+    const before = seenStudies.current;
+    seenStudies.current = done.length;
+    if (before !== null && done.length > before) flash(`📚 Research complete: ${TECHS[done[done.length - 1]].name}. ${TECHS[done[done.length - 1]].blurb}`, true);
   }, [state, flash]);
 
   // Tell the player when the river rises (not for floods already in the save on load).
@@ -355,7 +366,8 @@ export default function Game() {
         <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3">
           <TopBar state={state} analysis={analysis} rates={rates} onMenu={() => setMenuOpen((v) => !v)}
             ordersOpen={left === "orders"} onOrders={() => toggleLeft("orders")}
-            moodOpen={left === "mood"} onMood={() => toggleLeft("mood")} />
+            moodOpen={left === "mood"} onMood={() => toggleLeft("mood")}
+            researchOpen={left === "research"} onResearch={() => toggleLeft("research")} now={now} />
 
           {/* min-h-0 lets a tall panel scroll inside this row instead of pushing the build menu off a phone screen. */}
           <div className="flex min-h-0 flex-1 items-start gap-3 py-3">
@@ -363,6 +375,11 @@ export default function Game() {
               <MoodPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
                 onFestival={() => { if (apply(holdFestival(state, Date.now()))) flash("Festival! The town celebrates for two hours", true); }}
                 onSelect={(id) => { setSelectedId(id); if (narrow()) setLeft(null); }} />
+            )}
+            {left === "research" && (
+              <ResearchPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
+                onStudy={(id) => { if (apply(startResearch(state, id, Date.now()))) flash(`📚 The scholars begin ${TECHS[id].name}`, true); }}
+                onCancel={() => apply(cancelResearch(state, Date.now()))} />
             )}
             {left === "orders" && (
               <OrdersBoard state={state} now={now} onClose={() => setLeft(null)}

@@ -4,6 +4,7 @@ import {
 } from "./config";
 import type { Analysis, GameState } from "./sim";
 import { seasonAt } from "./seasons";
+import { payMult } from "./research";
 import { rng } from "./terrain";
 
 export interface Order {
@@ -75,7 +76,7 @@ export function makeOrder(s: GameState, a: Analysis, now: number): Order {
   return {
     id,
     wants,
-    coins: round5(value * premium * reputationMult(s.reputation ?? 0)),
+    coins: round5(value * premium * reputationMult(s.reputation ?? 0) * payMult(s)),
     reputation: Object.keys(wants).length,
     postedAt: now,
     expiresAt: now + ORDER_LIFETIME_MS,
@@ -102,7 +103,7 @@ export function makeFair(s: GameState, a: Analysis, year: number, startsAt: numb
   return {
     id: -year,
     wants,
-    coins: round5(value * FAIR_PREMIUM * reputationMult(s.reputation ?? 0)),
+    coins: round5(value * FAIR_PREMIUM * reputationMult(s.reputation ?? 0) * payMult(s)),
     reputation: FAIR_REPUTATION,
     postedAt: startsAt,
     expiresAt: endsAt,

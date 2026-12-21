@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   BUILDINGS, MAP_SIZE, ORDER_LIFETIME_MS, ORDER_REFILL_MS, ORDER_SLOTS, START_RESOURCES, advance, declineOrder, fulfilOrder, grossOutput, analyze, assignWorkers, migrate, generateTerrain, netRates, newGame, place, upgrade,
   deliverFair, FAIR_PREMIUM, FAIR_REPUTATION, ORDER_VALUE, type Resource,
+  startResearch, cancelResearch, TECHS, hasTech, firewoodNeed, careCapacity,
   seasonOutput, checkPlacement, terrainAt, riverside, leveeHolds, SILT_MULT, FLOOD_MS, outputMult, type BuildingType,
   CENTER, CONTENTMENT_START, SEASON_MS, seasonAt, upgradeBlocker, wellCovers, type Building, festivalCost, holdFestival, moodFactors, moodTarget, settleStrike, workMult, type GameState,
 } from "./index";
@@ -958,5 +959,92 @@ describe("fishery and fish", () => {
     expect(next.resources.fish).toBe(0);
     expect(Number.isNaN(next.resources.bread)).toBe(false);
     expect(migrate(old).resources.fish).toBe(0);
+  });
+});
+
+describe("research", () => {
+  /** A farm town with plenty in store; farm staffed, a big town hall when asked. */
+  function studyTown(townhall = 1): GameState {
+    const s0 = newGame(SEED, T0);
+    let id = s0.nextId;
+    const bs = s0.buildings.map((b) => (b.type === "townhall" ? { ...b, level: townhall } : b));
+    bs.push({ id: id++, type: "farm", level: 2, x: CENTER + 4, y: CENTER - 1, workers: 9 });
+    bs.push({ id: id++, type: "house", level: 3, x: CENTER, y: CENTER + 4 });
+    const rich = Object.fromEntries(Object.keys(s0.resources).map((r) => [r, r === "coins" ? 1e5 : 2000])) as GameState["resources"];
+    return { ...s0, buildings: bs, nextId: id, resources: rich };
+  }
+  const go = (r: ReturnType<typeof startResearch>) => { if (!r.ok) throw new Error(r.error); return r.state; };
+
+  it("pays up front, finishes on time on its own, and then farms grow 15% more", () => {
+    const s0 = studyTown();
+    const s1 = go(startResearch(s0, "crop_rotation", T0));
+    expect(s1.resources.coins).toBe(s0.resources.coins - 150);
+    expect(s1.resources.grain).toBe(s0.resources.grain - 50);
+    expect(s0.research).toBeUndefined(); // never mutates its input
+    const farm = s1.buildings.find((b) => b.type === "farm")!;
+    const almost = advance(s1, T0 + 10 * 60_000 - 1);
+    expect(hasTech(almost, "crop_rotation")).toBe(false);
+    const after = advance(s1, T0 + 10 * 60_000);
+    expect(hasTech(after, "crop_rotation")).toBe(true);
+    expect(after.research!.current).toBeUndefined();
+    const t = T0 + 10 * 60_000, without = { ...after, research: { done: [] } };
+    expect(outputMult(after, farm, t) / outputMult(without, farm, t)).toBeCloseTo(1.15, 6);
+  });
+
+  it("refuses what it cannot do yet", () => {
+    const s = studyTown();
+    expect(startResearch(s, "millstones", T0)).toEqual({ ok: false, error: "Needs Town Hall level 2" });
+    const big = studyTown(2);
+    expect(startResearch(big, "millstones", T0)).toEqual({ ok: false, error: "Study Crop Rotation first" });
+    const busy = go(startResearch(big, "sharp_axes", T0));
+    expect(startResearch(busy, "crop_rotation", T0)).toEqual({ ok: false, error: "The scholars are busy with another study" });
+    const done = advance(busy, T0 + HOUR);
+    expect(startResearch(done, "sharp_axes", T0 + HOUR)).toEqual({ ok: false, error: "Already studied" });
+    expect(go(startResearch(done, "stonecutting", T0 + HOUR)).research!.current!.endsAt).toBe(T0 + HOUR + 30 * 60_000);
+    const poor = { ...studyTown(), resources: { ...studyTown().resources, coins: 10 } };
+    expect(startResearch(poor, "crop_rotation", T0)).toEqual({ ok: false, error: "Not enough resources" });
+  });
+
+  it("cancelling gives half the cost back", () => {
+    const t0 = studyTown();
+    const s1 = go(startResearch({ ...t0, resources: { ...t0.resources, wood: 500 } }, "fishing_nets", T0));
+    const c = cancelResearch(s1, T0 + 60_000);
+    if (!c.ok) throw new Error(c.error);
+    expect(c.state.research!.current).toBeUndefined();
+    expect(c.state.resources.wood).toBeCloseTo(s1.resources.wood + 30, 0);
+    expect(cancelResearch(c.state, T0 + 60_000)).toEqual({ ok: false, error: "Nothing is being studied" });
+  });
+
+  it("offline equals online across a study finishing", () => {
+    const s1 = go(startResearch(studyTown(), "crop_rotation", T0));
+    const away = advance(s1, T0 + HOUR);
+    let online = s1;
+    for (let m = 1; m <= 60; m++) online = advance(online, T0 + m * 60_000);
+    for (const r of ["grain", "coins", "bread"] as const) expect(online.resources[r]).toBeCloseTo(away.resources[r], 6);
+  });
+
+  it("each study changes its rule", () => {
+    const base = studyTown(3);
+    const all = { ...base, research: { done: Object.keys(TECHS) as (keyof typeof TECHS)[] } };
+    // Storage +25%.
+    expect(analyze(all).storage / analyze(base).storage).toBeCloseTo(1.25, 2);
+    // Town criers: +5 mood.
+    expect(moodFactors(all, analyze(all), 1, T0, 1)).toContainEqual({ label: "Town criers", value: 5 });
+    // Wells reach 2 tiles further: a cottage 4 tiles from a well is covered only with bucket chains.
+    const well: Building = { id: 900, type: "well", level: 1, x: CENTER - 8, y: CENTER - 8 };
+    const far: Building = { id: 901, type: "house", level: 1, x: CENTER - 8 + 5, y: CENTER - 8 };
+    expect(wellCovers({ ...base, buildings: [...base.buildings, well, far] }, far)).toBe(false);
+    expect(wellCovers({ ...all, buildings: [...all.buildings, well, far] }, far)).toBe(true);
+    // Thick walls: 30% less firewood. Herb lore: twice the care.
+    const winter = 3;
+    expect(firewoodNeed(all, analyze(all), winter) / firewoodNeed(base, analyze(base), winter)).toBeCloseTo(0.7, 6);
+    const herb: Building = { id: 902, type: "herbalist", level: 1, x: CENTER - 3, y: CENTER - 1, workers: 9 };
+    const hb = { ...base, buildings: [...base.buildings, herb] }, ha = { ...all, buildings: [...all.buildings, herb] };
+    expect(careCapacity(ha, analyze(ha)) / careCapacity(hb, analyze(hb))).toBeCloseTo(2, 6);
+    // Ice fishing: a fishery catches as much in winter as in summer.
+    const fish: Building = { id: 903, type: "fishery", level: 1, x: 0, y: 0, workers: 2 };
+    const winterT = T0 + 6 * HOUR + 1;
+    expect(outputMult(base, fish, winterT) / workMult(CONTENTMENT_START)).toBeCloseTo(seasonOutput("fishery", winter), 6);
+    expect(outputMult(all, fish, winterT) / workMult(CONTENTMENT_START)).toBeCloseTo(1.25, 6);
   });
 });

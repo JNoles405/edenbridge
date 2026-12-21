@@ -2,7 +2,7 @@
 
 import {
   BUILDINGS, BUILD_ORDER, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildSeconds, canAfford,
-  FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, breadMult, levelScale, seasonAt, seasonOutput,
+  FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, breadMult, levelScale, seasonAt, seasonFactor, techBoost, hasTech, TECHS,
   STRIKE_BELOW, contentmentOf, festivalCost, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
   upgradeBlocker, upgradeCost, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag,
@@ -23,7 +23,7 @@ export function fmtTime(sec: number) {
   return `${s}s`;
 }
 
-function ResIcon({ r }: { r: Resource }) {
+export function ResIcon({ r }: { r: Resource }) {
   return (
     <span className="inline-grid h-5 w-5 place-items-center rounded-full text-[11px] font-bold text-black/70 shadow-inner"
       style={{ background: RESOURCE_META[r].color }}>{RESOURCE_META[r].icon}</span>
@@ -31,7 +31,7 @@ function ResIcon({ r }: { r: Resource }) {
 }
 
 /** Side panel: full width on a phone, a fixed column on wider screens; scrolls when taller than the space. */
-const PANEL = "pointer-events-auto max-h-full w-full overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-slate-950/80 p-4 text-stone-200 shadow-2xl backdrop-blur-md sm:w-80";
+export const PANEL = "pointer-events-auto max-h-full w-full overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-slate-950/80 p-4 text-stone-200 shadow-2xl backdrop-blur-md sm:w-80";
 
 export function Cost({ cost, have }: { cost: ResourceBag; have: Record<Resource, number> }) {
   return (
@@ -45,10 +45,12 @@ export function Cost({ cost, have }: { cost: ResourceBag; have: Record<Resource,
   );
 }
 
-export function TopBar({ state, analysis, rates, onMenu, ordersOpen, onOrders, moodOpen, onMood }: {
+export function TopBar({ state, analysis, rates, onMenu, ordersOpen, onOrders, moodOpen, onMood, researchOpen, onResearch, now }: {
   state: GameState; analysis: Analysis; rates: Record<Resource, number>; onMenu: () => void;
   ordersOpen: boolean; onOrders: () => void; moodOpen: boolean; onMood: () => void;
+  researchOpen: boolean; onResearch: () => void; now: number;
 }) {
+  const study = state.research?.current;
   const mood = contentmentOf(state);
   const strikes = state.buildings.filter((b) => b.strike).length;
   const fires = state.buildings.filter((b) => b.fire).length;
@@ -84,6 +86,12 @@ export function TopBar({ state, analysis, rates, onMenu, ordersOpen, onOrders, m
           {ready > 0 && (
             <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-emerald-500 px-1 text-[11px] font-bold text-white shadow">{ready}</span>
           )}
+        </button>
+        <button onClick={onResearch} aria-pressed={researchOpen}
+          title={study ? `Studying ${TECHS[study.id].name}: ${fmtTime((study.endsAt - now) / 1000)} left` : "Research: studies that change the rules"}
+          className={`relative rounded-xl px-2.5 py-1 text-sm font-medium transition ${researchOpen ? "bg-sky-300/25 text-sky-100" : "bg-white/5 text-stone-200 hover:bg-white/10"}`}>
+          📚<span className="hidden sm:inline"> {study ? <span className="tabular-nums">{fmtTime((study.endsAt - now) / 1000)}</span> : "Research"}</span>
+          {!study && <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-sky-400 shadow" title="No study under way" />}
         </button>
         <SeasonChip state={state} onClick={onMood} />
         <button onClick={onMood} aria-pressed={moodOpen} title="Contentment: what the town feels, and why"
@@ -151,7 +159,8 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
   // What it really turns out now: mood speeds or slows workplaces, a strike stops them.
   const m = outputMult(state, building, now);
   const season = seasonAt(state, now);
-  const wm = workMult(contentmentOf(state)), sk = seasonOutput(building.type, season.index);
+  const wm = workMult(contentmentOf(state)), sk = seasonFactor(state, building.type, season.index);
+  const boost = techBoost(building.type);
   const home = building.type === "house" && rep.active;
   // A cottage eats half bread, half fish when the town has both (see step() in sim.ts).
   const fishShare = state.resources.fish >= 1 ? (state.resources.bread >= 1 ? 0.5 : 1) : 0;
@@ -248,6 +257,11 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
             <div className="flex justify-between text-stone-400">
               <span>{SEASON_META[season.season].icon} {SEASON_META[season.season].label}</span>
               <span className={`tabular-nums ${sk > 1 ? "text-emerald-300" : "text-rose-300"}`}>{sk === 0 ? "fields lie fallow" : `×${sk.toFixed(1)}`}</span>
+            </div>
+          )}
+          {boost && hasTech(state, boost[0]) && rep.active && (
+            <div className="flex justify-between text-stone-400">
+              <span>📚 {TECHS[boost[0]].name}</span><span className="tabular-nums text-emerald-300">×{boost[1]}</span>
             </div>
           )}
           {riverside(state, building) && (

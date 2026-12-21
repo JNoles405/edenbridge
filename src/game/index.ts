@@ -8,3 +8,4 @@ export * from "./seasons";
 export * from "./fire";
 export * from "./sickness";
 export * from "./floods";
+export * from "./research";

@@ -4,7 +4,8 @@ import {
   FESTIVAL_COINS_PER_RESIDENT, IDLE_GRACE, MOOD_BEST, MOOD_STEADY, MOOD_WORST, STRIKE_AFTER_MS, STRIKE_BELOW,
   STRIKE_ENDS_AT, STRIKE_PAY_PER_WORKER, CONTENT_PER_FIRE, CONTENT_PER_FLOOD, SILT_MULT, CONTENT_SICK, CONTENT_COLD, CONTENT_HEAT, CONTENT_SPRING, CONTENT_VARIED, HEAT_SHADE, levelScale, type ResourceBag,
 } from "./config";
-import { seasonAt, seasonOutput } from "./seasons";
+import { seasonAt } from "./seasons";
+import { hasTech, techOutput, TOWN_CRIERS_MOOD } from "./research";
 // Types only: sim imports this module, so a runtime import back would be circular.
 import type { Analysis, Building, GameState } from "./sim";
 
@@ -29,7 +30,7 @@ export function outputMult(s: GameState, b: Building, t = s.time) {
   if (b.strike || b.fire || b.flood) return 0;
   if (!BUILDINGS[b.type].workers) return 1;
   const silt = b.silt !== undefined && t < b.silt ? SILT_MULT : 1;
-  return workMult(contentmentOf(s)) * seasonOutput(b.type, seasonAt(s, t).index) * silt;
+  return workMult(contentmentOf(s)) * techOutput(s, b.type, seasonAt(s, t).index) * silt;
 }
 
 /**
@@ -39,6 +40,7 @@ export function outputMult(s: GameState, b: Building, t = s.time) {
  */
 export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, warm = 1): MoodFactor[] {
   const out: MoodFactor[] = [{ label: "Base", value: CONTENTMENT_BASE }];
+  if (hasTech(s, "town_criers")) out.push({ label: "Town criers", value: TOWN_CRIERS_MOOD });
   let homes = 0, harmonySum = 0, unshaded = 0, breadNeeded = false;
   for (const b of s.buildings) {
     const r = a.reports.get(b.id);
