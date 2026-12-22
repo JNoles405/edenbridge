@@ -16,6 +16,7 @@ import { DEFAULT_PREFS, SettingsPanel, downloadSave, loadPrefs, savePrefs, type 
 import { InviteCatcher, NeighboursPanel, VisitModal, WorldMapOnline, catchInvite, helpRef } from "./social";
 import { WorldMap } from "./worldmap";
 import { FirstHint } from "./hints";
+import { MoreSheet, PhoneStrip, PhoneTabs, PlacingBar, TownSheet, isPhone, usePhone, type MenuItem, type PhoneTab } from "./phone";
 import { sendNotices } from "./notify";
 import { AdvisorCard, ExpeditionCard, FolkCard, BridgesPanel, ChroniclePanel, DailyCard, DilemmaCard, PathCard, RaidCard, HonoursPanel, GoalCard, ResearchPanel, VisitorCard, LawsPanel, CouncilPanel, CampsCard, NightMarketCard, MidwinterCard, StoryCard, ChallengeCard } from "./research";
 
@@ -30,8 +31,8 @@ const challengeBest = (week: number): number | null => {
 const ZOOM_MIN = 0.35, ZOOM_MAX = 2.6;
 const UNDO_MS = 30_000;
 
-/** Phone-width screen: only one side panel fits, so opening one closes the other. */
-const narrow = () => window.matchMedia("(max-width: 639px)").matches;
+/** A phone: only one sheet fits, so opening one closes the other. */
+const narrow = isPhone;
 
 /** Where a save that would not load is kept, so it is never overwritten by a new town. */
 const RESCUE_PREFIX = "edenbridge.save.rescue.";
@@ -94,6 +95,13 @@ function BrokenSave({ raw, onNew }: { raw: string; onNew: () => void }) {
 /** Buildings that clink and clatter in the soundscape. */
 const WORKSHOPS: BuildingType[] = ["sawmill", "smithy", "weaver", "brewery", "bakery", "glassworks", "jeweller", "printer"];
 
+const MENU_TONE = {
+  sky: "bg-sky-400/15 text-sky-100 hover:bg-sky-400/25",
+  amber: "bg-amber-300/15 text-amber-100 hover:bg-amber-300/25",
+  emerald: "bg-emerald-400/20 text-emerald-100 hover:bg-emerald-400/30",
+  rose: "bg-rose-500/20 text-rose-200 hover:bg-rose-500/30",
+};
+
 type Mode = { kind: "none" } | { kind: "build"; type: BuildingType } | { kind: "move"; id: number } | { kind: "land" } | { kind: "explore" };
 
 /** Roads and walls are painted by dragging. */
@@ -111,13 +119,14 @@ export default function Game() {
   const showFix = (f: AdviceFix) => {
     if (!state) return;
     if ("panel" in f) return toggleLeft(f.panel);
+    if (narrow()) setLeft(null);
     if ("id" in f) { setMode({ kind: "none" }); setSelectedId(f.id); return; }
     if ("select" in f) {
       const b = state.buildings.find((x) => x.type === f.select);
       if (b) { setMode({ kind: "none" }); setSelectedId(b.id); }
       return;
     }
-    setSelectedId(null); setInfoHidden(false); setMode({ kind: "build", type: f.build });
+    setSelectedId(null); setInfoHidden(narrow()); setMode({ kind: "build", type: f.build });
     const spot = suggestSpot(state, f.build);
     setSuggest(spot && { x: spot.x, y: spot.y, size: BUILDINGS[f.build].size, type: f.build });
     if (spot) {
@@ -131,6 +140,8 @@ export default function Game() {
   // "Show me": the steward's suggested spot, shown while building that type.
   // Where the draw loop should move the camera next frame (set by "Show me").
   const panTo = useRef<{ x: number; y: number } | null>(null);
+  // How far down (world units) the camera still has to glide.
+  const glide = useRef(0);
   const [suggest, setSuggest] = useState<{ x: number; y: number; size: number; type: BuildingType } | null>(null);
   const shownSuggest = suggest && mode.kind === "build" && mode.type === suggest.type ? suggest : null;
   useEffect(() => { if (CLOUD) catchInvite(); }, []);
@@ -142,9 +153,14 @@ export default function Game() {
   const [hover, setHover] = useState<{ x: number; y: number } | null>(null);
   const [toast, setToast] = useState<{ msg: string; good: boolean } | null>(null);
   // One left-hand panel at a time: the orders board or the contentment panel.
-  const [left, setLeft] = useState<"orders" | "mood" | "research" | "chronicle" | "bridges" | "honours" | "neighbours" | "laws" | "council" | null>(null);
-  const toggleLeft = (p: "orders" | "mood" | "research" | "chronicle" | "bridges" | "honours" | "neighbours" | "laws" | "council") => {
-    if (left !== p && narrow()) setSelectedId(null);
+  // On a phone it is the one open sheet, so the tabs' own sheets (build, notices, town, more) count too.
+  type LeftPanel = "orders" | "mood" | "research" | "chronicle" | "bridges" | "honours" | "neighbours" | "laws" | "council";
+  const phone = usePhone();
+  const [leftRaw, setLeft] = useState<LeftPanel | PhoneTab | null>(null);
+  const phoneOnly = leftRaw === "build" || leftRaw === "notices" || leftRaw === "town" || leftRaw === "more";
+  const left = phoneOnly && !phone ? null : leftRaw;
+  const toggleLeft = (p: LeftPanel | PhoneTab) => {
+    if (left !== p && narrow()) { setSelectedId(null); setMode({ kind: "none" }); }
     setLeft((v) => (v === p ? null : p));
   };
   const [now, setNow] = useState(0); // set on mount: Date.now() during prerender is an error in Next 16
@@ -538,6 +554,11 @@ export default function Game() {
     const loop = () => {
       const f = frame.current;
       if (panTo.current) { camera.current.x = panTo.current.x; camera.current.y = panTo.current.y; panTo.current = null; }
+      if (glide.current) {
+        const step = Math.abs(glide.current) < 0.5 ? glide.current : glide.current * 0.18;
+        camera.current.y += step;
+        glide.current -= step;
+      }
       if (f.state && f.analysis && f.terrain) {
         drawFrame(ctx, {
           state: f.state, analysis: f.analysis, terrain: f.terrain, now: Date.now(), camera: camera.current,
@@ -601,6 +622,7 @@ export default function Game() {
     }
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    glide.current = 0;
     if (pointers.current.size >= 2) {
       // A second finger turns the gesture into a pinch: whatever the first
       // finger started (a pan, a tap, road painting) is dropped.
@@ -722,7 +744,12 @@ export default function Game() {
     }
     const id = inside ? analysis.occupancy[t.y * MAP_SIZE + t.x] : 0;
     setSelectedId(id || null);
-    if (id && narrow()) setLeft(null);
+    if (narrow()) {
+      // Tapping the map closes whatever sheet is open; a building low on the screen slides up, clear of its own sheet.
+      setLeft(null);
+      const h = canvasRef.current!.clientHeight, w = canvasRef.current!.clientWidth;
+      if (id && h > w && e.clientY > h * 0.42) glide.current = (e.clientY - h * 0.28) / camera.current.zoom;
+    }
   };
 
   const onWheel = (e: React.WheelEvent) => {
@@ -768,64 +795,38 @@ export default function Game() {
   // Text size (settings): scale the root font, which every rem in the interface follows.
   useEffect(() => { document.documentElement.style.fontSize = `${16 * (prefs.textSize ?? 1)}px`; }, [prefs.textSize]);
 
-  return (
-    <div className="relative h-dvh w-full select-none overflow-hidden bg-slate-950">
-      <canvas ref={canvasRef} className={`absolute inset-0 h-full w-full touch-none ${mode.kind !== "none" ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing"}`}
-        onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}
-        onPointerCancel={onPointerCancel} onPointerLeave={() => setHover(null)} onWheel={onWheel} onContextMenu={(e) => e.preventDefault()} />
-
-      {!state && !broken && <div className="absolute inset-0 grid place-items-center font-display text-3xl text-amber-100">Edenbridge</div>}
-      {broken && <BrokenSave raw={broken} onNew={() => {
-        const fresh = newGame(Math.floor(Math.random() * 2 ** 31), Date.now());
-        setBroken(null);
-        setState(fresh);
-        setNow(Date.now());
-      }} />}
-
-      {photo && (
-        <div className="absolute inset-x-0 bottom-4 flex justify-center px-3">
-          <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-slate-950/70 px-4 py-2 text-sm text-stone-200 shadow-xl ring-1 ring-white/10 backdrop-blur">
-            <label className="flex items-center gap-2">
-              <span>🌅</span>
-              <input type="range" min={0} max={0.999} step={0.005} value={photoPhase ?? 0.35} aria-label="Time of day"
-                onChange={(e) => setPhotoPhase(Number(e.target.value))} className="w-40 accent-amber-300" />
-              <span>🌙</span>
-            </label>
-            <button onClick={() => setPhotoPhase(null)} className="rounded-lg px-2 py-1 text-xs text-stone-400 hover:bg-white/10">Real time</button>
-            <button onClick={() => setLapse((n) => (n === null ? 1 : null))} className="rounded-xl bg-white/10 px-3 py-1.5 tabular-nums hover:bg-white/15">
-              {lapse === null ? "▶ Timelapse" : `⏹ ${Math.min(lapse, lapseTotal)} / ${lapseTotal}`}
-            </button>
-            <button onClick={savePhoto} className="rounded-xl bg-amber-400/30 px-3 py-1.5 font-semibold text-amber-50 hover:bg-amber-400/40">📷 Save picture</button>
-            <button onClick={() => { setPhoto(false); setPhotoPhase(null); setLapse(null); }} className="rounded-xl bg-white/10 px-3 py-1.5 hover:bg-white/15">✕ Done</button>
-          </div>
-        </div>
-      )}
-
-      {state && analysis && rates && !photo && (
-        <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3">
-          <TopBar state={state} analysis={analysis} rates={rates} onMenu={() => setMenuOpen((v) => !v)}
-            ordersOpen={left === "orders"} onOrders={() => toggleLeft("orders")}
-            moodOpen={left === "mood"} onMood={() => toggleLeft("mood")}
-            researchOpen={left === "research"} onResearch={() => toggleLeft("research")} now={now} />
-
-          {/* min-h-0 lets a tall panel scroll inside this row instead of pushing the build menu off a phone screen. */}
-          <div className="flex min-h-0 flex-1 items-start gap-3 py-3">
-            {left === "mood" && (
-              <MoodPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
-                onFestival={() => { if (apply(holdFestival(state, Date.now()))) flash("Festival! The town celebrates for two hours", true); }}
-                onSelect={(id) => { setSelectedId(id); if (narrow()) setLeft(null); }} />
-            )}
-            {left === null && !((selected || (mode.kind === "build" && !infoHidden)) && narrow()) && (
-              prefs.cardsHidden ? (
-                <button onClick={() => { const p = { ...prefs, cardsHidden: false }; setPrefs(p); savePrefs(p); }}
-                  className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-white/10 bg-slate-950/80 px-3 py-1.5 text-xs text-stone-200 shadow-lg backdrop-blur hover:bg-slate-900">
-                  📋 Notices{advice.length > 0 && <span className="rounded-full bg-rose-500/80 px-1.5 text-[10px] font-semibold text-white">{advice.length}</span>} <span className="text-stone-400">▾</span>
-                </button>
-              ) : (
-              <div className="no-scrollbar pointer-events-auto flex max-h-[38vh] w-full flex-col gap-2 overflow-y-auto sm:max-h-full sm:w-72">
-              {/* Capped and scrollable, so on a phone the cards never cover more than the top of the town. */}
-              <button onClick={() => { const p = { ...prefs, cardsHidden: true }; setPrefs(p); savePrefs(p); }} aria-label="Hide notices"
-                className="sticky top-0 z-10 self-end rounded-full border border-white/10 bg-slate-950/80 px-2.5 py-1 text-[11px] text-stone-300 shadow backdrop-blur hover:bg-slate-900">Hide ▴</button>
+  // The menu: a list on the desktop, a grid in groups on a phone. Choosing anything closes it.
+  const pickMenu = (i: MenuItem) => { setMenuOpen(false); if (phone) setLeft(null); i.run(); };
+  const menuItems: MenuItem[] = [
+    { group: "game", tone: "sky", icon: "⚙️", label: `Settings${audio && !audio.music && !audio.sound ? " (muted)" : ""}`, run: () => setSettingsOpen(true) },
+    { group: "game", tone: "sky", icon: state?.challenge ? "🏠" : "🏁", label: state?.challenge ? "Back to my town" : "Weekly challenge town", short: state?.challenge ? "Go home" : "Challenge", run: () => { if (state?.challenge) leaveChallenge(); else enterChallenge(); } },
+    ...(!state?.challenge && analysis && analysis.townhallLevel >= LEGACY_TOWNHALL ? [{ group: "game", tone: "emerald", icon: "🌱", label: "Found a daughter town", short: "Daughter town", run: () => setDaughter(true) } as MenuItem] : []),
+    { group: "town", tone: "amber", icon: "🛡️", label: "Town crest", short: "Crest", run: () => setCrestOpen(true) },
+    { group: "town", tone: "amber", icon: "📖", label: "Town chronicle", short: "Chronicle", run: () => toggleLeft("chronicle") },
+    { group: "town", tone: "amber", icon: "🏅", label: "Honours", run: () => toggleLeft("honours") },
+    { group: "town", tone: "amber", icon: "📜", label: "Laws", run: () => toggleLeft("laws") },
+    { group: "town", tone: "amber", icon: "🏛️", label: "Council", run: () => toggleLeft("council") },
+    { group: "game", tone: "amber", icon: "📷", label: "Photo mode", short: "Photo", run: () => { setPhoto(true); setSelectedId(null); setMode({ kind: "none" }); } },
+    { group: "world", tone: "amber", icon: "🌉", label: "Trade", run: () => toggleLeft("bridges") },
+    ...(CLOUD && cloud?.signedIn ? [{ group: "world", tone: "amber", icon: "🏘️", label: "Neighbours", run: () => toggleLeft("neighbours") } as MenuItem] : []),
+    { group: "world", tone: "amber", icon: "🧭", label: "World map", short: "Map", run: () => setWorldOpen(true) },
+    { group: "world", tone: "amber", icon: "🗺️", label: "Buy land", run: () => { setSelectedId(null); setMode({ kind: "land" }); } },
+    { group: "world", tone: "amber", icon: "🔭", label: "Explore land", short: "Explore", run: () => { setSelectedId(null); setMode({ kind: "explore" }); } },
+    ...(!state?.challenge ? [{ group: "game", tone: "rose", icon: "🏗️", label: "Start a new city", short: "New city", run: () => setNewCity(true) } as MenuItem] : []),
+  ];
+  const account = (
+    <>
+          {CLOUD ? <CloudMenu status={cloud} now={now} /> : (
+            <div className="mb-2 rounded-xl bg-sky-400/10 px-3 py-2 text-xs text-sky-100">
+              ☁️ <b>Accounts are coming.</b> Signing in will save your town online and put it on the world map for others to visit. Until then it saves in this browser: use Settings → Save file to move it.
+            </div>
+          )}
+    </>
+  );
+  // The pieces both layouts share: the desktop puts them around the map, a phone in one sheet at a time.
+  const ready = state && analysis && rates;
+  const cards = ready && (
+    <>
               <AdvisorCard advice={advice} onFix={showFix} />
               <FolkCard state={state} now={now} onHelp={(id) => {
                 if (apply(helpFolk(state, id, Date.now()))) {
@@ -868,11 +869,19 @@ export default function Game() {
                 onEnding={(i) => { const c = openChapter(state); if (c && apply(chooseEnding(state, i, Date.now()))) { sound.play("fanfare"); flash(`📜 ${c.title}: ${c.endings[i].perkText}`, true); } }} />
               <DailyCard state={state} analysis={analysis} now={now}
                 onClaim={() => { const c = nextClaim(state, Date.now()); if (apply(claimDaily(state, Date.now()))) { sound.play("fanfare"); flash(c.index === 6 ? "👑 The crown's weekly gift! Seven days in a row." : `🎁 Day ${c.streak} gift collected`, true); } }} />
+    </>
+  );
+  const goalCard = ready && (
               <GoalCard state={state} analysis={analysis} now={now}
                 onClaim={() => { const g = currentGoal(state); if (g && apply(claimGoal(state, Date.now()))) flash(`🎯 Goal done: ${g.title}. Reward collected!`, true); }}
                 onShow={(show) => showFix(show)} />
-              </div>
-              )
+  );
+  const panels = ready && (
+    <>
+            {left === "mood" && (
+              <MoodPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
+                onFestival={() => { if (apply(holdFestival(state, Date.now()))) flash("Festival! The town celebrates for two hours", true); }}
+                onSelect={(id) => { setSelectedId(id); if (narrow()) setLeft(null); }} />
             )}
             {left === "bridges" && (
               <BridgesPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
@@ -920,9 +929,10 @@ export default function Game() {
                   if (o && apply(fulfilOrder(state, i, Date.now()))) { sound.play("coin"); flash(`Delivered: +${fmt(o.coins)} coins, +${o.reputation} reputation`, true); }
                 }} />
             )}
-            {mode.kind === "build" && !infoHidden && (
-              <BuildInfo state={state} analysis={analysis} type={mode.type} onClose={() => setInfoHidden(true)} />
-            )}
+    </>
+  );
+  const inspector = ready && (
+    <>
             {selected && mode.kind === "none" && (
               <Inspector state={state} analysis={analysis} building={selected} now={now}
                 onTrade={() => { toggleLeft("bridges"); if (narrow()) setSelectedId(null); }}
@@ -944,24 +954,138 @@ export default function Game() {
                 onSettle={() => { if (apply(settleStrike(state, selected.id, Date.now()))) flash("The strikers are back at work", true); }}
                 onClose={() => setSelectedId(null)} />
             )}
+    </>
+  );
+  const undoButton = (
+    <>
+              {undoFresh && (
+                <button onClick={doUndo} title="Ctrl+Z"
+                  className="pointer-events-auto rounded-full bg-slate-950/80 px-3 py-1.5 text-sm text-stone-100 backdrop-blur hover:bg-slate-900">↩ Undo {undo!.label}</button>
+              )}
+    </>
+  );
+  const modeHint = state && (
+    <>
+                    {mode.kind === "build"
+                      ? mode.type === "road" ? "Drag to paint roads" : mode.type === "wall" ? "Drag to build a run of wall · gates go on roads (tap a road)" : `Placing ${BUILDINGS[mode.type].name} — tap to build`
+                      : mode.kind === "land" ? "Tap a glowing plot to buy it, or your own marsh to drain it"
+                      : mode.kind === "explore" ? (state.scouting ? `Scouts are out: back in ${fmtTime((state.scouting.back - now) / 1000)}` : `Tap a blue plot to scout it (${scoutCost(state).coins} coins, ${scoutCost(state).bread} bread)`)
+                      : "Tap a new spot to move it"}
+    </>
+  );
+
+  return (
+    <div className="relative h-dvh w-full select-none overflow-hidden bg-slate-950">
+      <canvas ref={canvasRef} className={`absolute inset-0 h-full w-full touch-none ${mode.kind !== "none" ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing"}`}
+        onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}
+        onPointerCancel={onPointerCancel} onPointerLeave={() => setHover(null)} onWheel={onWheel} onContextMenu={(e) => e.preventDefault()} />
+
+      {!state && !broken && <div className="absolute inset-0 grid place-items-center font-display text-3xl text-amber-100">Edenbridge</div>}
+      {broken && <BrokenSave raw={broken} onNew={() => {
+        const fresh = newGame(Math.floor(Math.random() * 2 ** 31), Date.now());
+        setBroken(null);
+        setState(fresh);
+        setNow(Date.now());
+      }} />}
+
+      {photo && (
+        <div className="absolute inset-x-0 bottom-4 flex justify-center px-3">
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-slate-950/70 px-4 py-2 text-sm text-stone-200 shadow-xl ring-1 ring-white/10 backdrop-blur">
+            <label className="flex items-center gap-2">
+              <span>🌅</span>
+              <input type="range" min={0} max={0.999} step={0.005} value={photoPhase ?? 0.35} aria-label="Time of day"
+                onChange={(e) => setPhotoPhase(Number(e.target.value))} className="w-40 accent-amber-300" />
+              <span>🌙</span>
+            </label>
+            <button onClick={() => setPhotoPhase(null)} className="rounded-lg px-2 py-1 text-xs text-stone-400 hover:bg-white/10">Real time</button>
+            <button onClick={() => setLapse((n) => (n === null ? 1 : null))} className="rounded-xl bg-white/10 px-3 py-1.5 tabular-nums hover:bg-white/15">
+              {lapse === null ? "▶ Timelapse" : `⏹ ${Math.min(lapse, lapseTotal)} / ${lapseTotal}`}
+            </button>
+            <button onClick={savePhoto} className="rounded-xl bg-amber-400/30 px-3 py-1.5 font-semibold text-amber-50 hover:bg-amber-400/40">📷 Save picture</button>
+            <button onClick={() => { setPhoto(false); setPhotoPhase(null); setLapse(null); }} className="rounded-xl bg-white/10 px-3 py-1.5 hover:bg-white/15">✕ Done</button>
+          </div>
+        </div>
+      )}
+
+      {phone && state && analysis && rates && !photo && (
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center gap-1.5 p-1.5">
+          <PhoneStrip state={state} analysis={analysis} rates={rates} onOpen={() => toggleLeft("town")} />
+          <div className="flex min-h-0 w-full flex-1 items-end justify-center landscape:justify-start">
+            {/* One sheet at a time, never more than half the screen, so the town stays in view above it. */}
+            <div className="flex max-h-[50dvh] min-h-0 w-full flex-col landscape:max-h-full landscape:w-auto landscape:max-w-full">
+              {left === "build" && mode.kind === "none" && (
+                <BuildMenu state={state} analysis={analysis} active={null}
+                  onPick={(t) => { if (t) { setSelectedId(null); setInfoHidden(true); setLeft(null); setMode({ kind: "build", type: t }); } }} />
+              )}
+              {left === "notices" && (
+                <div className="no-scrollbar pointer-events-auto flex w-full flex-col gap-1.5 overflow-y-auto overscroll-contain *:shrink-0">
+                  {goalCard}
+                  {cards}
+                </div>
+              )}
+              {left === "town" && <TownSheet state={state} analysis={analysis} rates={rates} now={now} onMood={() => toggleLeft("mood")} onResearch={() => toggleLeft("research")} onClose={() => setLeft(null)} />}
+              {left === "more" && <MoreSheet items={menuItems} onPick={pickMenu} account={account} onZoom={(f) => zoomAt(0, 0, f)} onClose={() => setLeft(null)} />}
+              {panels}
+              {mode.kind === "build" && !infoHidden && <BuildInfo state={state} analysis={analysis} type={mode.type} onClose={() => setInfoHidden(true)} />}
+              {inspector}
+            </div>
+          </div>
+          {left === null && !selected && undoButton}
+          {mode.kind === "build" ? (
+            <PlacingBar state={state} type={mode.type} details={!infoHidden} onDetails={() => setInfoHidden((v) => !v)} onDone={() => setMode({ kind: "none" })} />
+          ) : mode.kind !== "none" ? (
+            <div className="pointer-events-auto flex w-full items-center justify-between gap-2 rounded-2xl bg-slate-950/80 px-3 py-2 text-xs text-stone-200 shadow-2xl backdrop-blur-md">
+              <span>{modeHint}</span>
+              <button onClick={() => setMode({ kind: "none" })} className="h-8 shrink-0 rounded-lg bg-amber-400 px-3 text-xs font-semibold text-slate-950">Done</button>
+            </div>
+          ) : (
+            <PhoneTabs state={state} analysis={analysis} advice={advice.length} now={now} onTab={toggleLeft}
+              open={left === "build" || left === "orders" || left === "notices" || left === "town" || left === "more" ? left : null} />
+          )}
+        </div>
+      )}
+
+      {!phone && state && analysis && rates && !photo && (
+        <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3">
+          <TopBar state={state} analysis={analysis} rates={rates} onMenu={() => setMenuOpen((v) => !v)}
+            ordersOpen={left === "orders"} onOrders={() => toggleLeft("orders")}
+            moodOpen={left === "mood"} onMood={() => toggleLeft("mood")}
+            researchOpen={left === "research"} onResearch={() => toggleLeft("research")} now={now} />
+
+          {/* min-h-0 lets a tall panel scroll inside this row instead of pushing the build menu off a phone screen. */}
+          <div className="flex min-h-0 flex-1 items-start gap-3 py-3">
+            {panels}
+            {left === null && (
+              prefs.cardsHidden ? (
+                <button onClick={() => { const p = { ...prefs, cardsHidden: false }; setPrefs(p); savePrefs(p); }}
+                  className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-white/10 bg-slate-950/80 px-3 py-1.5 text-xs text-stone-200 shadow-lg backdrop-blur hover:bg-slate-900">
+                  📋 Notices{advice.length > 0 && <span className="rounded-full bg-rose-500/80 px-1.5 text-[10px] font-semibold text-white">{advice.length}</span>} <span className="text-stone-400">▾</span>
+                </button>
+              ) : (
+              <div className="no-scrollbar pointer-events-auto flex max-h-[38vh] w-full flex-col gap-2 overflow-y-auto sm:max-h-full sm:w-72">
+              {/* Capped and scrollable, so on a phone the cards never cover more than the top of the town. */}
+              <button onClick={() => { const p = { ...prefs, cardsHidden: true }; setPrefs(p); savePrefs(p); }} aria-label="Hide notices"
+                className="sticky top-0 z-10 self-end rounded-full border border-white/10 bg-slate-950/80 px-2.5 py-1 text-[11px] text-stone-300 shadow backdrop-blur hover:bg-slate-900">Hide ▴</button>
+              {cards}
+              {goalCard}
+              </div>
+              )
+            )}
+            {mode.kind === "build" && !infoHidden && (
+              <BuildInfo state={state} analysis={analysis} type={mode.type} onClose={() => setInfoHidden(true)} />
+            )}
+            {inspector}
           </div>
 
           <div className="flex flex-col items-center gap-2">
             <div className="flex w-full items-end justify-between gap-2">
               <div className="w-10" />
               <div className="flex items-center gap-2">
-              {undoFresh && (
-                <button onClick={doUndo} title="Ctrl+Z"
-                  className="pointer-events-auto rounded-full bg-slate-950/80 px-3 py-1.5 text-sm text-stone-100 backdrop-blur hover:bg-slate-900">↩ Undo {undo!.label}</button>
-              )}
+              {undoButton}
               {mode.kind !== "none" ? (
                 <div className="pointer-events-auto flex items-center gap-2 rounded-full bg-slate-950/80 py-1 pl-4 pr-1 text-sm text-stone-200 backdrop-blur">
                   <span>
-                    {mode.kind === "build"
-                      ? mode.type === "road" ? "Drag to paint roads" : mode.type === "wall" ? "Drag to build a run of wall · gates go on roads (tap a road)" : `Placing ${BUILDINGS[mode.type].name} — tap to build`
-                      : mode.kind === "land" ? "Tap a glowing plot to buy it, or your own marsh to drain it"
-                      : mode.kind === "explore" ? (state.scouting ? `Scouts are out: back in ${fmtTime((state.scouting.back - now) / 1000)}` : `Tap a blue plot to scout it (${scoutCost(state).coins} coins, ${scoutCost(state).bread} bread)`)
-                      : "Tap a new spot to move it"}
+                    {modeHint}
                     <span className="hidden text-stone-400 sm:inline"> · Esc or right-click to stop</span>
                   </span>
                   <button onClick={() => setMode({ kind: "none" })}
@@ -981,53 +1105,21 @@ export default function Game() {
       )}
 
       {toast && (
-        <div className={`pointer-events-none absolute left-1/2 top-28 w-max max-w-[90vw] -translate-x-1/2 rounded-full text-center sm:top-20 px-4 py-2 text-sm font-medium text-white shadow-lg ${toast.good ? "bg-emerald-600/90" : "bg-rose-600/90"}`}>
+        <div className={`pointer-events-none absolute left-1/2 top-12 w-max max-w-[90vw] -translate-x-1/2 rounded-full text-center sm:top-20 px-4 py-2 text-sm font-medium text-white shadow-lg ${toast.good ? "bg-emerald-600/90" : "bg-rose-600/90"}`}>
           {toast.msg}
         </div>
       )}
 
-      {menuOpen && (
+      {menuOpen && !phone && (
         <div className="absolute left-3 top-16 z-10 w-64 rounded-2xl border border-white/10 bg-slate-950/90 p-3 text-sm text-stone-200 shadow-2xl backdrop-blur">
-          {CLOUD ? <CloudMenu status={cloud} now={now} /> : (
-            <div className="mb-2 rounded-xl bg-sky-400/10 px-3 py-2 text-xs text-sky-100">
-              ☁️ <b>Accounts are coming.</b> Signing in will save your town online and put it on the world map for others to visit. Until then it saves in this browser: use Settings → Save file to move it.
-            </div>
-          )}
-          <button className="mb-2 w-full rounded-xl bg-sky-400/15 py-2 text-sky-100 hover:bg-sky-400/25"
-            onClick={() => { setSettingsOpen(true); setMenuOpen(false); }}>⚙️ Settings{audio && !audio.music && !audio.sound ? " (muted)" : ""}</button>
-          <button className="mb-2 w-full rounded-xl bg-sky-400/15 py-2 text-sky-100 hover:bg-sky-400/25"
-            onClick={() => { setMenuOpen(false); if (state?.challenge) leaveChallenge(); else enterChallenge(); }}>{state?.challenge ? "🏠 Back to my town" : "🏁 Weekly challenge town"}</button>
-          {!state?.challenge && analysis && analysis.townhallLevel >= LEGACY_TOWNHALL && (
-            <button className="mb-2 w-full rounded-xl bg-emerald-400/20 py-2 text-emerald-100 hover:bg-emerald-400/30"
-              onClick={() => { setDaughter(true); setMenuOpen(false); }}>🌱 Found a daughter town</button>
-          )}
-          <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
-            onClick={() => { setCrestOpen(true); setMenuOpen(false); }}>🛡️ Town crest</button>
-          <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
-            onClick={() => { toggleLeft("chronicle"); setMenuOpen(false); }}>📖 Town chronicle</button>
-          <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
-            onClick={() => { toggleLeft("honours"); setMenuOpen(false); }}>🏅 Honours</button>
-          <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
-            onClick={() => { toggleLeft("laws"); setMenuOpen(false); }}>📜 Laws</button>
-          <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
-            onClick={() => { toggleLeft("council"); setMenuOpen(false); }}>🏛️ Council</button>
-          <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
-            onClick={() => { setPhoto(true); setMenuOpen(false); setSelectedId(null); setMode({ kind: "none" }); }}>📷 Photo mode</button>
-          <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
-            onClick={() => { toggleLeft("bridges"); setMenuOpen(false); }}>🌉 Trade</button>
-          {CLOUD && cloud?.signedIn && (
-            <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
-              onClick={() => { toggleLeft("neighbours"); setMenuOpen(false); }}>🏘️ Neighbours</button>
-          )}
-          <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
-            onClick={() => { setWorldOpen(true); setMenuOpen(false); }}>🧭 World map</button>
-          <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
-            onClick={() => { setSelectedId(null); setMode({ kind: "land" }); setMenuOpen(false); }}>🗺️ Buy land</button>
-          <button className="mb-2 w-full rounded-xl bg-amber-300/15 py-2 text-amber-100 hover:bg-amber-300/25"
-            onClick={() => { setSelectedId(null); setMode({ kind: "explore" }); setMenuOpen(false); }}>🧭 Explore land</button>
+          {account}
+          {menuItems.filter((i) => i.tone !== "rose").map((i) => (
+            <button key={i.label} className={`mb-2 w-full rounded-xl py-2 ${MENU_TONE[i.tone]}`} onClick={() => pickMenu(i)}>{i.icon} {i.label}</button>
+          ))}
           <p className="mb-2 text-stone-400">{cloud?.signedIn ? "Your city is saved in this browser and in the cloud." : "Your city is saved in this browser."}</p>
-          {!state?.challenge && <button className="w-full rounded-xl bg-rose-500/20 py-2 text-rose-200 hover:bg-rose-500/30"
-            onClick={() => { setNewCity(true); setMenuOpen(false); }}>Start a new city</button>}
+          {menuItems.filter((i) => i.tone === "rose").map((i) => (
+            <button key={i.label} className={`w-full rounded-xl py-2 ${MENU_TONE[i.tone]}`} onClick={() => pickMenu(i)}>{i.label}</button>
+          ))}
         </div>
       )}
 

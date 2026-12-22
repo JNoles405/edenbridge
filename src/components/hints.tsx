@@ -35,10 +35,11 @@ export function FirstHint({ id }: { id: string | null }) {
     const t = setTimeout(() => setShown(id), 0);
     return () => clearTimeout(t);
   }, [id]);
-  if (!shown) return null;
+  // A hint belongs to its panel: it goes when the panel closes.
+  if (!shown || shown !== id) return null;
   const h = HINTS[shown];
   return (
-    <div className="pointer-events-auto absolute left-1/2 top-24 z-30 w-[min(22rem,92vw)] -translate-x-1/2 rounded-xl border border-amber-200/40 bg-slate-950/95 p-3 text-sm text-stone-200 shadow-2xl sm:top-20">
+    <div className="pointer-events-auto absolute left-1/2 top-12 z-30 w-[min(22rem,92vw)] -translate-x-1/2 rounded-xl border border-amber-200/40 bg-slate-950/95 p-3 text-sm text-stone-200 shadow-2xl sm:top-20">
       <div className="font-semibold text-amber-100">💡 {h.title}</div>
       <p className="mt-1 text-xs text-stone-300">{h.text}</p>
       <button onClick={() => setShown(null)} className="mt-2 w-full rounded-lg bg-amber-400/90 py-1 text-xs font-semibold text-slate-950 hover:bg-amber-300">Got it</button>

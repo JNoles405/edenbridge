@@ -36,7 +36,7 @@ export function ResIcon({ r }: { r: Resource }) {
 }
 
 /** Side panel: full width on a phone, a fixed column on wider screens; scrolls when taller than the space. */
-export const PANEL = "pointer-events-auto max-h-full w-full overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-slate-950/80 p-4 text-stone-200 shadow-2xl backdrop-blur-md sm:w-80";
+export const PANEL = "pointer-events-auto max-h-full w-full overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-slate-950/80 p-3 text-stone-200 shadow-2xl backdrop-blur-md sm:w-80 sm:p-4";
 
 export function Cost({ cost, have }: { cost: ResourceBag; have: Record<Resource, number> }) {
   return (
@@ -50,6 +50,10 @@ export function Cost({ cost, have }: { cost: ResourceBag; have: Record<Resource,
   );
 }
 
+/** Orders the stores can fill now, the harvest fair's included. */
+export const ordersReady = (state: GameState) =>
+  (state.orders ?? []).filter((o) => o.order && canAfford(state.resources, o.order.wants)).length + (state.fair?.order && canAfford(state.resources, state.fair.order.wants) ? 1 : 0);
+
 export function TopBar({ state, analysis, rates, onMenu, ordersOpen, onOrders, moodOpen, onMood, researchOpen, onResearch, now }: {
   state: GameState; analysis: Analysis; rates: Record<Resource, number>; onMenu: () => void;
   ordersOpen: boolean; onOrders: () => void; moodOpen: boolean; onMood: () => void;
@@ -61,7 +65,7 @@ export function TopBar({ state, analysis, rates, onMenu, ordersOpen, onOrders, m
   const fires = state.buildings.filter((b) => b.fire).length;
   const floods = state.buildings.filter((b) => b.flood).length;
   const fair = state.fair?.order;
-  const ready = (state.orders ?? []).filter((o) => o.order && canAfford(state.resources, o.order.wants)).length + (fair && canAfford(state.resources, fair.wants) ? 1 : 0);
+  const ready = ordersReady(state);
   const vacancies = analysis.workersNeeded - Math.round(analysis.workforce * analysis.workersNeeded);
   const tone = analysis.idle > 0 ? "bg-amber-400/20 text-amber-100" : vacancies > 0 ? "bg-rose-500/20 text-rose-200" : "bg-white/5 text-stone-200";
   return (

@@ -19,7 +19,7 @@ Play the live build at https://edenbridge-xi.vercel.app (deployed from `main`).
 
 ## Controls
 
-- Drag to pan, scroll to zoom. On a phone: one finger pans, two fingers pinch to zoom; the + / − buttons work everywhere.
+- Drag to pan, scroll to zoom. On a phone: one finger pans, two fingers pinch to zoom, tap the map to close a sheet. The + / − buttons are under More on a phone.
 - Pick a building from the bar at the bottom (grouped in tabs: homes, production, food, safety, decor), then click the map to place it. Roads: drag to paint.
 - Click a building to see its output and to upgrade, move or demolish it. Upgraded buildings grow a little and fly pennants: blue from level 4, purple from 7, gold at 10.
 - 🌷 **Decor** (build bar): flower beds, gardens, banners, fountains and statues raise harmony nearby, and together make the town beautiful, which lifts the mood.
