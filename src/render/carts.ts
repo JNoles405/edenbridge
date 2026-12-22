@@ -4,8 +4,9 @@
 // Town Hall if nothing does. The cart goes out laden and comes back empty.
 // Purely visual: it reads the state and never changes it.
 
-import { BUILDINGS, MAP_SIZE, RESOURCE_META, type Analysis, type Building, type GameState, type Resource } from "@/game";
-import { P, box, line, type Ctx } from "./draw";
+import { BUILDINGS, MAP_SIZE, type Analysis, type Building, type GameState, type Resource } from "@/game";
+import { P, type Ctx } from "./draw";
+import { drawSpriteAt } from "./sprites";
 
 /** Tiles a second. */
 const CART_SPEED = 0.9;
@@ -90,23 +91,21 @@ export function cartAt(r: CartRoute, t: number) {
   return { x: x0 + (x1 - x0) * f + 0.5, y: y0 + (y1 - y0) * f + 0.5, laden, dx: x1 - x0, dy: y1 - y0 };
 }
 
-/** A little two-wheeled handcart, its load in the colour of the goods. */
+/** How each good rides in the cart; anything else goes in crates. */
+const LOADS: Partial<Record<Resource, string>> = {
+  wood: "logs", planks: "logs", stone: "stone", iron: "stone", grain: "sacks", wool: "sacks", hops: "sacks", bread: "sacks", ale: "barrels", fish: "barrels",
+};
+
+/** A little two-wheeled handcart, and its load on the way out. */
 export function drawCart(ctx: Ctx, r: CartRoute, t: number) {
   const c = cartAt(r, t);
-  const alongX = c.dx !== 0;
-  const hw = alongX ? 0.2 : 0.12, hd = alongX ? 0.12 : 0.2;
-  const x0 = c.x - hw, x1 = c.x + hw, y0 = c.y - hd, y1 = c.y + hd;
-  box(ctx, x0, y0, x1, y1, 4, "#7a5230", 3);
-  if (c.laden) box(ctx, x0 + 0.03, y0 + 0.03, x1 - 0.03, y1 - 0.03, 4, RESOURCE_META[r.res].color, 7);
-  // Wheels on the near side, and a handle trailing behind.
-  for (const k of [-1, 1]) {
-    const [wx, wy] = alongX ? P(c.x + k * 0.1, y1, 3) : P(x1, c.y + k * 0.1, 3);
-    ctx.fillStyle = "#3b2a1c";
-    ctx.beginPath();
-    ctx.ellipse(wx, wy, 2.2, 3, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  const back = alongX ? P(c.x - Math.sign(c.dx) * (hw + 0.18), c.y, 6) : P(c.x, c.y - Math.sign(c.dy) * (hd + 0.18), 6);
-  const edge = alongX ? P(c.x - Math.sign(c.dx) * hw, c.y, 6) : P(c.x, c.y - Math.sign(c.dy) * hd, 6);
-  line(ctx, edge, back, "#5a3d24", 1.4);
+  const [px, py] = P(c.x, c.y);
+  ctx.fillStyle = "rgba(20,30,20,0.2)";
+  ctx.beginPath();
+  ctx.ellipse(px, py + 1, 9, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Coming back it faces the other way.
+  const way = c.laden ? 1 : -1, dx = c.dx * way, dy = c.dy * way;
+  drawSpriteAt(ctx, `cart_${dx > 0 ? "xp" : dx < 0 ? "xn" : dy > 0 ? "yp" : "yn"}`, px, py);
+  if (c.laden) drawSpriteAt(ctx, `load_${LOADS[r.res] ?? "crates"}`, px, py - 5);
 }

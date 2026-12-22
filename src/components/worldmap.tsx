@@ -9,7 +9,7 @@
 
 import { drawCrest } from "@/render/crest";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { convoyPositions, type Convoy, parseCrest, WORLD_SIZE, biomeAt, caravanPositions, worldHeight, worldPlaces, type Biome, type GameState, type OtherTown, type Place } from "@/game";
+import { convoyPositions, type Convoy, parseCrest, WORLD_SIZE, biomeAt, caravanPositions, worldHeight, worldWet, worldPlaces, type Biome, type GameState, type OtherTown, type Place } from "@/game";
 
 const BASE_PX = 800; // overview image size; 5 world units a pixel
 const TILE = 64; // detail tile size in world units
@@ -30,21 +30,47 @@ const COLOR: Record<Biome, RGB> = {
   forest: [86, 140, 58], hills: [140, 160, 88], mountain: [139, 143, 148], snow: [242, 244, 246],
 };
 
-/** Ground colour at a point, shaded by slope (light from the north-west) and tinted by depth. */
+/** 0 below a, 1 above b, easing between. */
+const ease = (a: number, b: number, v: number) => {
+  const k = Math.max(0, Math.min(1, (v - a) / (b - a)));
+  return k * k * (3 - 2 * k);
+};
+const blend = (a: RGB, b: RGB, k: number): RGB => (k <= 0 ? a : k >= 1 ? b : [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]);
+const SHALLOWS: RGB = [86, 170, 186];
+const WET_SAND: RGB = [196, 184, 136];
+
+/**
+ * Ground colour at a point, shaded by slope (light from the north-west) and
+ * tinted by depth. Each kind of ground eases into the next across a band
+ * centred on its border in biomeAt (world.ts): nothing changes at a hard line.
+ */
 function ground(x: number, y: number, oct: number): RGB {
   // Slope sampled over a fixed distance, so the overview and the detail tiles shade alike.
   const step = 6;
   const h = worldHeight(x, y, oct);
-  const b = biomeAt(x, y, oct);
-  let [r, g, bl] = COLOR[b];
-  if (b === "sea" || b === "deep") {
-    const k = Math.max(0, Math.min(1, -h / 0.35));
-    return [r * (1 - k * 0.35) + 12 * (1 - k), g * (1 - k * 0.3) + 30 * (1 - k), bl * (1 - k * 0.15) + 25 * (1 - k)];
+  let sea: RGB = COLOR.sea;
+  if (h < 0.008) {
+    sea = blend(COLOR.sea, COLOR.deep, ease(-0.05, -0.2, h));
+    sea = blend(sea, SHALLOWS, ease(-0.045, 0, h) * 0.8);
+    // Out to open ocean at the rim, the colour of the backdrop, so the world has no visible edge.
+    sea = blend(COLOR.deep, sea, ease(0, 220, Math.min(x, y, WORLD_SIZE - x, WORLD_SIZE - y)));
+    if (h <= -0.008) return sea;
+  }
+  let land = blend(WET_SAND, COLOR.sand, ease(0, 0.014, h));
+  if (h > 0.022) {
+    const wet = worldWet(x, y);
+    let c = blend(COLOR.meadow, COLOR.grass, ease(-0.33, -0.17, wet));
+    c = blend(c, COLOR.forest, ease(0.05, 0.19, wet));
+    c = blend(c, COLOR.hills, ease(0.36, 0.48, h));
+    c = blend(c, COLOR.mountain, ease(0.54, 0.66, h));
+    c = blend(c, COLOR.snow, ease(0.74, 0.86, h));
+    land = blend(land, c, ease(0.022, 0.048, h));
   }
   const dh = worldHeight(x - step, y - step, oct) - h;
-  const shade = Math.max(-0.35, Math.min(0.35, dh * 9));
-  r = r * (1 + shade); g = g * (1 + shade); bl = bl * (1 + shade);
-  return [r, g, bl];
+  // A gentle cap on the bright side: more washes the sand and grass out.
+  const k = 1 + Math.max(-0.3, Math.min(0.14, dh * 7));
+  land = [Math.min(255, land[0] * k), Math.min(255, land[1] * k), Math.min(255, land[2] * k)];
+  return blend(sea, land, ease(-0.008, 0.008, h));
 }
 
 // ------------------------------------------------------------- overview image
@@ -64,7 +90,7 @@ function growBase(rows: number) {
   const end = Math.min(BASE_PX, baseRows + rows);
   for (let py = baseRows; py < end; py++)
     for (let px = 0; px < BASE_PX; px++) {
-      const [r, g, b] = ground(px * k, py * k, 5);
+      const [r, g, b] = ground((px + 0.5) * k, (py + 0.5) * k, 5);
       const i = (py * BASE_PX + px) * 4;
       d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255;
     }
@@ -75,6 +101,8 @@ function growBase(rows: number) {
 
 // --------------------------------------------------------------- detail tiles
 const tiles = new Map<string, HTMLCanvasElement>();
+/** Scratch canvas for a tile's ground before it is smoothed up to size. */
+let soft: HTMLCanvasElement | null = null;
 
 function hash(x: number, y: number) {
   let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263);
@@ -87,19 +115,22 @@ function drawTile(tx: number, ty: number) {
   const size = TILE_PX + 2 * PAD;
   c.width = c.height = size;
   const ctx = c.getContext("2d")!;
-  const img = ctx.createImageData(size, size), d = img.data;
   const k = TILE / TILE_PX, x0 = tx * TILE - PAD * k, y0 = ty * TILE - PAD * k;
-  // Ground at half resolution, doubled up: plenty for a painted look. PAD is
-  // even, so the 2x2 blocks line up across neighbouring tiles.
-  for (let py = 0; py < size; py += 2)
-    for (let px = 0; px < size; px += 2) {
-      const [r, g, b] = ground(x0 + px * k, y0 + py * k, 6);
-      for (const [ox, oy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-        const i = ((py + oy) * size + px + ox) * 4;
-        d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255;
-      }
+  // Ground at half resolution, smoothed up to size: plenty for a painted look.
+  // PAD is even, so neighbouring tiles sample the same points.
+  const half = size / 2;
+  soft ??= document.createElement("canvas");
+  soft.width = soft.height = half;
+  const sg = soft.getContext("2d")!;
+  const img = sg.createImageData(half, half), d = img.data;
+  for (let py = 0, i = 0; py < half; py++)
+    for (let px = 0; px < half; px++, i += 4) {
+      const [r, g, b] = ground(x0 + (px * 2 + 1) * k, y0 + (py * 2 + 1) * k, 6);
+      d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255;
     }
-  ctx.putImageData(img, 0, 0);
+  sg.putImageData(img, 0, 0);
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(soft, 0, 0, size, size);
   // Scenery on one jittered grid for the whole world, back to front so nearer
   // things overlap. Every cell that reaches into this canvas is drawn.
   const cell = 3, span = size * k;
@@ -348,10 +379,11 @@ export function WorldMap({ state, townhall, now, others, me, halls, convoys, onP
       const minScale = Math.min(W, H) / WORLD_SIZE * 0.95;
       v.scale = Math.max(minScale, Math.min(14, v.scale));
       const toScreen = (x: number, y: number): [number, number] => [(x - v.cx) * v.scale + W / 2, (y - v.cy) * v.scale + H / 2];
-      ctx.fillStyle = "#1a4763";
+      ctx.fillStyle = "rgb(29,79,110)";
       ctx.fillRect(0, 0, W, H);
       // Overview.
       ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
       const [bx, by] = toScreen(0, 0);
       ctx.drawImage(base!, bx, by, WORLD_SIZE * v.scale, WORLD_SIZE * v.scale);
       // Detail tiles once a unit is more than a pixel or so.

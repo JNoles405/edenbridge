@@ -8,14 +8,13 @@ import { BUILDINGS, MAP_SIZE, type GameState, type TerrainMap } from "@/game";
 import { P, hash, type Ctx } from "./draw";
 import { drawSpriteAt } from "./sprites";
 
-/** A Blender-made sprite (scripts/blender), mirrored for face -1. False until it has loaded. */
+/** A Blender-made sprite (scripts/blender), mirrored for face -1. */
 function mirrored(ctx: Ctx, key: string, px: number, py: number, face: number) {
   ctx.save();
   ctx.translate(px, py);
   ctx.scale(face, 1);
-  const ok = drawSpriteAt(ctx, key, 0, 0);
+  drawSpriteAt(ctx, key, 0, 0);
   ctx.restore();
-  return ok;
 }
 
 type Obj = { depth: number; draw: () => void };
@@ -38,37 +37,7 @@ function riverLine(terrain: TerrainMap) {
 function boat(ctx: Ctx, x: number, y: number, dir: number, t: number, k: number) {
   const [px, py] = P(x, y);
   const bob = Math.sin(t / 420 + k) * 1.2;
-  if (mirrored(ctx, "boat", px, py + bob, dir)) return;
-  ctx.save();
-  ctx.translate(px, py + bob);
-  ctx.scale(dir, 1);
-  ctx.fillStyle = "rgba(10,30,50,0.25)";
-  ctx.beginPath();
-  ctx.ellipse(0, 3, 15, 4, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#7a4a2a";
-  ctx.beginPath();
-  ctx.moveTo(-14, -3);
-  ctx.lineTo(14, -3);
-  ctx.lineTo(9, 3);
-  ctx.lineTo(-10, 3);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = "#5a3520";
-  ctx.fillRect(-14, -4, 28, 2);
-  ctx.strokeStyle = "#3b2a1c";
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(0, -3);
-  ctx.lineTo(0, -28);
-  ctx.stroke();
-  ctx.fillStyle = k % 2 ? "#f3ead8" : "#e8d2a8";
-  ctx.beginPath();
-  ctx.moveTo(1, -27);
-  ctx.quadraticCurveTo(12, -16, 1, -5);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
+  mirrored(ctx, "boat", px, py + bob, dir);
 }
 
 function beast(ctx: Ctx, x: number, y: number, face: number, kind: "sheep" | "cow", t: number, k: number) {
@@ -79,58 +48,12 @@ function beast(ctx: Ctx, x: number, y: number, face: number, kind: "sheep" | "co
   ctx.beginPath();
   ctx.ellipse(px, py + 1, 7 * big, 2.5 * big, 0, 0, Math.PI * 2);
   ctx.fill();
-  if (mirrored(ctx, kind === "cow" ? "cow" : "sheep_a", px, py - nod * 0.4, face)) return;
-  ctx.save();
-  ctx.translate(px, py);
-  ctx.scale(face * big, big);
-  ctx.fillStyle = "rgba(0,0,0,0.18)";
-  ctx.beginPath();
-  ctx.ellipse(0, 1, 7, 2.5, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = "#2b2420";
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  for (const lx of [-4, -1.5, 2, 4.5]) { ctx.moveTo(lx, -2); ctx.lineTo(lx, 1); }
-  ctx.stroke();
-  ctx.fillStyle = kind === "sheep" ? "#f4f1ea" : "#f2ece4";
-  ctx.beginPath();
-  ctx.ellipse(0, -5, 7, 4.5, 0, 0, Math.PI * 2);
-  ctx.fill();
-  if (kind === "cow") {
-    ctx.fillStyle = "#5b3a26";
-    ctx.beginPath();
-    ctx.ellipse(-2.5, -6, 2.2, 1.8, 0.3, 0, Math.PI * 2);
-    ctx.ellipse(3, -4, 1.8, 1.4, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.fillStyle = kind === "sheep" ? "#2b2420" : "#6b4a34";
-  ctx.beginPath();
-  ctx.ellipse(7.5, -6 + nod, 2.6, 2.2, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+  mirrored(ctx, kind === "cow" ? "cow" : "sheep_a", px, py - nod * 0.4, face);
 }
 
 function duck(ctx: Ctx, x: number, y: number, face: number, t: number, k: number) {
   const [px, py] = P(x, y);
-  if (mirrored(ctx, "duck", px, py + Math.sin(t / 300 + k) * 0.8, face)) return;
-  ctx.save();
-  ctx.translate(px, py + Math.sin(t / 300 + k) * 0.8);
-  ctx.scale(face, 1);
-  ctx.fillStyle = "rgba(255,255,255,0.35)";
-  ctx.beginPath();
-  ctx.ellipse(-2, 1, 6, 1.5, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#e9e2cf";
-  ctx.beginPath();
-  ctx.ellipse(0, -1.5, 4, 2.4, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#2f6b3a";
-  ctx.beginPath();
-  ctx.arc(3.2, -4, 1.7, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#f0a030";
-  ctx.fillRect(4.6, -4.3, 2, 1);
-  ctx.restore();
+  mirrored(ctx, "duck", px, py + Math.sin(t / 300 + k) * 0.8, face);
 }
 
 /** Animals and boats, as depth-sorted objects for the renderer. */

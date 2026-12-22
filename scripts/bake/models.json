@@ -734,6 +734,449 @@
     "boat": {
       "file": "blender/boat.glb",
       "k": 1
+    },
+    "snowman": {
+      "file": "blender/snowman.glb",
+      "k": 1,
+      "origin": true
+    },
+    "midwinter_tree": {
+      "file": "blender/midwinter_tree.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lanterns_2": {
+      "file": "blender/lanterns_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lanterns_3": {
+      "file": "blender/lanterns_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "wall_pier": {
+      "file": "blender/wall_pier.glb",
+      "k": 1,
+      "origin": true
+    },
+    "wall_x": {
+      "file": "blender/wall_x.glb",
+      "k": 1,
+      "origin": true
+    },
+    "wall_y": {
+      "file": "blender/wall_y.glb",
+      "k": 1,
+      "origin": true
+    },
+    "gate_x": {
+      "file": "blender/gate.glb",
+      "k": 1,
+      "origin": true
+    },
+    "gate_y": {
+      "file": "blender/gate.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "drain": {
+      "file": "blender/drain.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lamp": {
+      "file": "blender/lamp.glb",
+      "k": 1,
+      "origin": true
+    },
+    "flowerbox": {
+      "file": "blender/flowerbox.glb",
+      "k": 1,
+      "origin": true
+    },
+    "brazier": {
+      "file": "blender/brazier.glb",
+      "k": 1,
+      "origin": true
+    },
+    "sign": {
+      "file": "blender/sign.glb",
+      "k": 1,
+      "origin": true
+    },
+    "bunting": {
+      "file": "blender/bunting.glb",
+      "k": 1,
+      "origin": true
+    },
+    "wheat_long": {
+      "file": "blender/wheat_long.glb",
+      "k": 1,
+      "origin": true
+    },
+    "wheat_short": {
+      "file": "blender/wheat_short.glb",
+      "k": 1,
+      "origin": true
+    },
+    "fence_x": {
+      "file": "blender/fence_x.glb",
+      "k": 1,
+      "origin": true
+    },
+    "fence_y": {
+      "file": "blender/fence_y.glb",
+      "k": 1,
+      "origin": true
+    },
+    "stump": {
+      "file": "blender/stump.glb",
+      "k": 1,
+      "origin": true
+    },
+    "reeds": {
+      "file": "blender/reeds.glb",
+      "k": 1,
+      "origin": true
+    },
+    "cart_xp": {
+      "file": "blender/cart.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "cart_yn": {
+      "file": "blender/cart.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "cart_xn": {
+      "file": "blender/cart.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 180
+    },
+    "cart_yp": {
+      "file": "blender/cart.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 270
+    },
+    "load_logs": {
+      "file": "blender/load_logs.glb",
+      "k": 1,
+      "origin": true
+    },
+    "load_stone": {
+      "file": "blender/load_stone.glb",
+      "k": 1,
+      "origin": true
+    },
+    "load_sacks": {
+      "file": "blender/load_sacks.glb",
+      "k": 1,
+      "origin": true
+    },
+    "load_barrels": {
+      "file": "blender/load_barrels.glb",
+      "k": 1,
+      "origin": true
+    },
+    "load_crates": {
+      "file": "blender/load_crates.glb",
+      "k": 1,
+      "origin": true
+    },
+    "minetrack": {
+      "file": "blender/minetrack.glb",
+      "k": 1,
+      "origin": true
+    },
+    "minecart": {
+      "file": "blender/minecart.glb",
+      "k": 1,
+      "origin": true
+    },
+    "minecart_full": {
+      "file": "blender/minecart_full.glb",
+      "k": 1,
+      "origin": true
+    },
+    "sawbench_0": {
+      "file": "blender/sawbench_0.glb",
+      "k": 1,
+      "origin": true
+    },
+    "sawbench_1": {
+      "file": "blender/sawbench_1.glb",
+      "k": 1,
+      "origin": true
+    },
+    "sawbench_2": {
+      "file": "blender/sawbench_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "furnace": {
+      "file": "blender/furnace.glb",
+      "k": 1,
+      "origin": true
+    },
+    "paperline_0": {
+      "file": "blender/paperline_0.glb",
+      "k": 1,
+      "origin": true
+    },
+    "paperline_1": {
+      "file": "blender/paperline_1.glb",
+      "k": 1,
+      "origin": true
+    },
+    "paperline_2": {
+      "file": "blender/paperline_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "scaffold_1": {
+      "file": "blender/scaffold_1.glb",
+      "k": 1,
+      "origin": true
+    },
+    "scaffold_2": {
+      "file": "blender/scaffold_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "scaffold_3": {
+      "file": "blender/scaffold_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "camp": {
+      "file": "blender/camp.glb",
+      "k": 1,
+      "origin": true
+    },
+    "pennant_blue_0": {
+      "file": "blender/pennant_blue_0.glb",
+      "k": 1,
+      "origin": true
+    },
+    "pennant_blue_1": {
+      "file": "blender/pennant_blue_1.glb",
+      "k": 1,
+      "origin": true
+    },
+    "pennant_blue_2": {
+      "file": "blender/pennant_blue_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "pennant_blue_3": {
+      "file": "blender/pennant_blue_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "pennant_blue_4": {
+      "file": "blender/pennant_blue_4.glb",
+      "k": 1,
+      "origin": true
+    },
+    "pennant_blue_5": {
+      "file": "blender/pennant_blue_5.glb",
+      "k": 1,
+      "origin": true
+    },
+    "pennant_purple_0": {
+      "file": "blender/pennant_purple_0.glb",
+      "k": 1,
+      "origin": true
+    },
+    "pennant_purple_1": {
+      "file": "blender/pennant_purple_1.glb",
+      "k": 1,
+      "origin": true
+    },
+    "pennant_purple_2": {
+      "file": "blender/pennant_purple_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "pennant_purple_3": {
+      "file": "blender/pennant_purple_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "pennant_purple_4": {
+      "file": "blender/pennant_purple_4.glb",
+      "k": 1,
+      "origin": true
+    },
+    "pennant_purple_5": {
+      "file": "blender/pennant_purple_5.glb",
+      "k": 1,
+      "origin": true
+    },
+    "pennant_gold_0": {
+      "file": "blender/pennant_gold_0.glb",
+      "k": 1,
+      "origin": true
+    },
+    "pennant_gold_1": {
+      "file": "blender/pennant_gold_1.glb",
+      "k": 1,
+      "origin": true
+    },
+    "pennant_gold_2": {
+      "file": "blender/pennant_gold_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "pennant_gold_3": {
+      "file": "blender/pennant_gold_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "pennant_gold_4": {
+      "file": "blender/pennant_gold_4.glb",
+      "k": 1,
+      "origin": true
+    },
+    "pennant_gold_5": {
+      "file": "blender/pennant_gold_5.glb",
+      "k": 1,
+      "origin": true
+    },
+    "sails_0": {
+      "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_windmill_red.gltf",
+      "k": 1.4,
+      "x": -0.1,
+      "z": -0.1,
+      "only": "fan",
+      "spin": 0
+    },
+    "sails_1": {
+      "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_windmill_red.gltf",
+      "k": 1.4,
+      "x": -0.1,
+      "z": -0.1,
+      "only": "fan",
+      "spin": 5.625
+    },
+    "sails_2": {
+      "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_windmill_red.gltf",
+      "k": 1.4,
+      "x": -0.1,
+      "z": -0.1,
+      "only": "fan",
+      "spin": 11.25
+    },
+    "sails_3": {
+      "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_windmill_red.gltf",
+      "k": 1.4,
+      "x": -0.1,
+      "z": -0.1,
+      "only": "fan",
+      "spin": 16.875
+    },
+    "sails_4": {
+      "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_windmill_red.gltf",
+      "k": 1.4,
+      "x": -0.1,
+      "z": -0.1,
+      "only": "fan",
+      "spin": 22.5
+    },
+    "sails_5": {
+      "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_windmill_red.gltf",
+      "k": 1.4,
+      "x": -0.1,
+      "z": -0.1,
+      "only": "fan",
+      "spin": 28.125
+    },
+    "sails_6": {
+      "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_windmill_red.gltf",
+      "k": 1.4,
+      "x": -0.1,
+      "z": -0.1,
+      "only": "fan",
+      "spin": 33.75
+    },
+    "sails_7": {
+      "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_windmill_red.gltf",
+      "k": 1.4,
+      "x": -0.1,
+      "z": -0.1,
+      "only": "fan",
+      "spin": 39.375
+    },
+    "sails_8": {
+      "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_windmill_red.gltf",
+      "k": 1.4,
+      "x": -0.1,
+      "z": -0.1,
+      "only": "fan",
+      "spin": 45
+    },
+    "sails_9": {
+      "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_windmill_red.gltf",
+      "k": 1.4,
+      "x": -0.1,
+      "z": -0.1,
+      "only": "fan",
+      "spin": 50.625
+    },
+    "sails_10": {
+      "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_windmill_red.gltf",
+      "k": 1.4,
+      "x": -0.1,
+      "z": -0.1,
+      "only": "fan",
+      "spin": 56.25
+    },
+    "sails_11": {
+      "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_windmill_red.gltf",
+      "k": 1.4,
+      "x": -0.1,
+      "z": -0.1,
+      "only": "fan",
+      "spin": 61.875
+    },
+    "sails_12": {
+      "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_windmill_red.gltf",
+      "k": 1.4,
+      "x": -0.1,
+      "z": -0.1,
+      "only": "fan",
+      "spin": 67.5
+    },
+    "sails_13": {
+      "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_windmill_red.gltf",
+      "k": 1.4,
+      "x": -0.1,
+      "z": -0.1,
+      "only": "fan",
+      "spin": 73.125
+    },
+    "sails_14": {
+      "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_windmill_red.gltf",
+      "k": 1.4,
+      "x": -0.1,
+      "z": -0.1,
+      "only": "fan",
+      "spin": 78.75
+    },
+    "sails_15": {
+      "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_windmill_red.gltf",
+      "k": 1.4,
+      "x": -0.1,
+      "z": -0.1,
+      "only": "fan",
+      "spin": 84.375
     }
   }
 }

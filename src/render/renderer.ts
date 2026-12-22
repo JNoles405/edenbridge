@@ -10,7 +10,7 @@ import { wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlo
 import { drawSprite, loadSprites } from "./sprites";
 import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
 import { cartAt, cartRoutes, drawCart } from "./carts";
-import { drawBuilding, drawGate, drawLamp, drawRoad, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
+import { drawBuilding, drawCamp, drawGate, drawReeds, drawLamp, drawRoad, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
 import { daylight, multiplyColor } from "./daylight";
 import { loadFx } from "./fx";
 import { drawWeather, fogAt, wetness } from "./weather";
@@ -189,14 +189,9 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
         ctx.ellipse(cx, cy, 9 + hash(p, k + 9) * 9, 4 + hash(p, k + 19) * 3, 0, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.strokeStyle = "rgba(70,90,40,0.9)";
-      ctx.lineWidth = 1.2;
       for (let k = 0; k < 16; k++) {
         const fx = px * PLOT + 0.4 + hash(p, k + 40) * (PLOT - 0.8), fy = py * PLOT + 0.4 + hash(k + 40, p) * (PLOT - 0.8);
-        const [cx, cy] = P(fx, fy), sway = Math.sin(t / 900 + k) * 1.2;
-        ctx.beginPath();
-        for (const dx of [-2, 0, 2]) { ctx.moveTo(cx + dx, cy); ctx.lineTo(cx + dx * 1.6 + sway, cy - 8 - hash(p, k + dx) * 5); }
-        ctx.stroke();
+        drawReeds(ctx, fx, fy, 0.75 + hash(p, k + 70) * 0.5, Math.sin(t / 900 + k) * 0.1);
       }
       if (f.landMode && own.has(p)) drainTags.push(P(px * PLOT + PLOT / 2, py * PLOT + PLOT / 2));
     }
@@ -471,43 +466,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     const { px, py } = plotXY(c.plot);
     const cx0 = px * PLOT + PLOT / 2, cy0 = py * PLOT + PLOT / 2;
     if (!visible(...P(cx0, cy0))) continue;
-    for (const [dx, dy, col] of [[-0.9, -0.3, "#8a5a3a"], [0.5, -0.9, "#6e4a36"], [0.3, 0.7, "#9a6a40"]] as [number, number, string][]) {
-      const [bx, by] = P(cx0 + dx, cy0 + dy), [tx, ty] = P(cx0 + dx, cy0 + dy, 40);
-      ctx.fillStyle = col;
-      ctx.beginPath();
-      ctx.moveTo(bx - 26, by);
-      ctx.lineTo(tx, ty);
-      ctx.lineTo(bx + 26, by);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = "rgba(0,0,0,0.35)";
-      ctx.beginPath();
-      ctx.moveTo(bx - 5, by);
-      ctx.lineTo(tx, ty + 12);
-      ctx.lineTo(bx + 7, by);
-      ctx.fill();
-    }
-    const [fx, fy] = P(cx0, cy0);
-    const flick = 0.7 + 0.3 * Math.sin(t / 110 + c.id);
-    ctx.fillStyle = `rgba(255,150,40,${0.85 * flick})`;
-    ctx.beginPath();
-    ctx.ellipse(fx, fy - 6, 8, 13 * flick, 0, 0, Math.PI * 2);
-    ctx.fill();
-    // A black flag on a pole, so the camp reads at a distance.
-    const [gx, gy] = P(cx0 + 1.4, cy0 - 0.2);
-    ctx.strokeStyle = "#3b2a1c";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(gx, gy);
-    ctx.lineTo(gx, gy - 70);
-    ctx.stroke();
-    const wave = Math.sin(t / 160 + c.id) * 4;
-    ctx.fillStyle = "#1c1917";
-    ctx.beginPath();
-    ctx.moveTo(gx, gy - 70);
-    ctx.quadraticCurveTo(gx + 16, gy - 66 + wave, gx + 32, gy - 62);
-    ctx.lineTo(gx, gy - 48);
-    ctx.fill();
+    drawCamp(ctx, cx0, cy0, t, c.id);
   }
   // Known sites (explore.ts): a marker at the plot's centre.
   for (const k of knownSites(f.state)) {

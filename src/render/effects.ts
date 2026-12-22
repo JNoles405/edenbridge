@@ -7,66 +7,6 @@ import { scene } from "./seasonArt";
 import { VILLAGERS, drawCarry, drawCharacter } from "./people";
 
 // ---------------------------------------------------------------- trees, rocks
-// Trees and rocks are drawn once per variant into offscreen sprites and then
-// stamped: redrawing ~600 trees from vector shapes each frame cost ~4,700
-// fills and halved the frame rate.
-
-const SPR = 2; // sprite resolution multiplier, so zooming in stays crisp
-const sprites = new Map<string, { c: HTMLCanvasElement; w: number; h: number; ax: number; ay: number }>();
-
-function sprite(key: string, w: number, h: number, ax: number, ay: number, draw: (c: Ctx) => void) {
-  let s = sprites.get(key);
-  if (!s) {
-    const c = document.createElement("canvas");
-    c.width = w * SPR;
-    c.height = h * SPR;
-    const g = c.getContext("2d")!;
-    g.scale(SPR, SPR);
-    g.translate(ax, ay);
-    draw(g);
-    s = { c, w, h, ax, ay };
-    sprites.set(key, s);
-  }
-  return s;
-}
-
-/** A tree with its trunk base at (0, 0). */
-function treeShape(ctx: Ctx, seed: number, autumn = false) {
-  const s = 0.75 + seed * 0.55;
-  ctx.fillStyle = "#5a3d24";
-  ctx.fillRect(-1.5, -8 * s, 3, 8 * s);
-  if (seed > 0.62) {
-    const r = 9 * s, top = -12 * s;
-    const blobs: [number, number, number][] = [[-r * 0.5, 2, r * 0.75], [r * 0.5, 3, r * 0.7], [0, -r * 0.45, r * 0.8]];
-    for (const [dx, dy, rr] of blobs) {
-      const g = ctx.createRadialGradient(dx - rr * 0.4, top + dy - rr * 0.4, rr * 0.1, dx, top + dy, rr);
-      g.addColorStop(0, autumn ? "#e0aa40" : "#7fc858");
-      g.addColorStop(1, autumn ? "#a3602a" : "#2f7a2e");
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(dx, top + dy, rr, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    return;
-  }
-  for (let i = 0; i < 3; i++) {
-    const r = (10 - i * 2.5) * s, yy = -7 * s - i * 7 * s, tip = yy - 12 * s;
-    ctx.fillStyle = ["#2f6b2a", "#3b7c32", "#4a8e3a"][i];
-    ctx.beginPath();
-    ctx.moveTo(-r, yy);
-    ctx.lineTo(0, tip);
-    ctx.lineTo(r, yy);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = "rgba(255,255,200,0.13)";
-    ctx.beginPath();
-    ctx.moveTo(-r, yy);
-    ctx.lineTo(0, tip);
-    ctx.lineTo(0, yy);
-    ctx.closePath();
-    ctx.fill();
-  }
-}
 
 /** Adds a tree's ground shadow to the current path, so all shadows fill at once. */
 export function treeShadow(ctx: Ctx, x: number, y: number, seed: number) {
@@ -103,39 +43,14 @@ export function tree(ctx: Ctx, x: number, y: number, seed: number, t: number, po
     scene.season === "autumn" ? (broad ? "autumn" : undefined)
     : scene.season === "winter" ? (broad ? "bare" : "snowy")
     : scene.season === "spring" && broad && (seed * 31) % 1 < 0.45 ? "blossom" : undefined;
-  if (!drawSpriteAt(ctx, kay, 0, 0, 1, look)) {
-    // 16 shape variants; 8% of broadleaf trees (about 3% of all) turn autumn-coloured.
-    const v = Math.min(15, Math.floor(seed * 16));
-    const autumn = (seed * 997) % 1 < 0.08 && seed > 0.62;
-    const spr = sprite(autumn ? `tree${v}a` : `tree${v}`, 40, 54, 20, 50, (c) => treeShape(c, (v + 0.5) / 16, autumn));
-    ctx.drawImage(spr.c, -spr.ax, -spr.ay, spr.w, spr.h);
-  }
+  drawSpriteAt(ctx, kay, 0, 0, 1, look);
   ctx.restore();
 }
 
 /** What a woodcutter leaves behind until the tree grows back. */
 export function stump(ctx: Ctx, x: number, y: number) {
   const [cx, cy] = P(x, y);
-  ctx.fillStyle = "rgba(20,40,10,0.25)";
-  ctx.beginPath();
-  ctx.ellipse(cx + 1, cy + 0.5, 5.5, 2.6, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#7a4a2a";
-  ctx.beginPath();
-  ctx.moveTo(cx - 3.6, cy - 4);
-  ctx.lineTo(cx - 3.6, cy);
-  ctx.ellipse(cx, cy, 3.6, 1.7, 0, Math.PI, 0, true);
-  ctx.lineTo(cx + 3.6, cy - 4);
-  ctx.fill();
-  ctx.fillStyle = "#d9b27c";
-  ctx.beginPath();
-  ctx.ellipse(cx, cy - 4, 3.6, 1.7, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = "rgba(122,74,42,0.6)";
-  ctx.lineWidth = 0.6;
-  ctx.beginPath();
-  ctx.ellipse(cx, cy - 4, 1.8, 0.8, 0, 0, Math.PI * 2);
-  ctx.stroke();
+  drawSpriteAt(ctx, "stump", cx, cy, 1, scene.season === "winter" ? "snowy" : undefined);
 }
 
 /** A low bush (KayKit) as forest undergrowth; nothing until its sprite loads. */
@@ -144,43 +59,11 @@ export function bush(ctx: Ctx, x: number, y: number, seed: number) {
   drawSpriteAt(ctx, `bush_${Math.min(3, Math.floor(seed * 4))}`, cx, cy, 1, scene.season === "autumn" ? "autumn" : scene.season === "winter" ? "snowy" : undefined);
 }
 
-function rockShape(ctx: Ctx, seed: number) {
-  const s = 0.6 + seed * 0.6;
-  const draw = (ox: number, oy: number, w: number, h: number, base: string) => {
-    ctx.fillStyle = base;
-    ctx.beginPath();
-    ctx.moveTo(ox - w, oy);
-    ctx.lineTo(ox - w * 0.6, oy - h);
-    ctx.lineTo(ox + w * 0.2, oy - h * 1.15);
-    ctx.lineTo(ox + w, oy - h * 0.4);
-    ctx.lineTo(ox + w * 0.8, oy + 2);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = "rgba(255,255,255,0.22)";
-    ctx.beginPath();
-    ctx.moveTo(ox - w, oy);
-    ctx.lineTo(ox - w * 0.6, oy - h);
-    ctx.lineTo(ox + w * 0.2, oy - h * 1.15);
-    ctx.lineTo(ox - w * 0.1, oy - h * 0.3);
-    ctx.closePath();
-    ctx.fill();
-  };
-  ctx.fillStyle = "rgba(20,30,10,0.25)";
-  ctx.beginPath();
-  ctx.ellipse(4, 2, 14 * s, 4 * s, 0, 0, Math.PI * 2);
-  ctx.fill();
-  draw(-3 * s, 0, 10 * s, 11 * s, "#8e959d");
-  draw(7 * s, 3, 6 * s, 6 * s, "#a2a8af");
-}
-
+/** KayKit rocks: five shapes at two sizes. */
 export function rock(ctx: Ctx, x: number, y: number, seed: number) {
-  const v = Math.min(7, Math.floor(seed * 8));
-  const spr = sprite(`rock${v}`, 44, 30, 22, 22, (c) => rockShape(c, (v + 0.5) / 8));
   const [cx, cy] = P(x + 0.5, y + 0.55);
-  // KayKit rocks: five shapes at two sizes. Code-drawn fallback until loaded.
   const kay = `rock_${"abcde"[Math.min(4, Math.floor(seed * 5))]}${(seed * 997) % 1 < 0.45 ? 0 : 1}`;
-  if (drawSpriteAt(ctx, kay, cx, cy, 1, scene.season === "winter" ? "snowy" : undefined)) return;
-  ctx.drawImage(spr.c, cx - spr.ax, cy - spr.ay, spr.w, spr.h);
+  drawSpriteAt(ctx, kay, cx, cy, 1, scene.season === "winter" ? "snowy" : undefined);
 }
 
 // ------------------------------------------------------------------- clouds
@@ -416,7 +299,7 @@ export function drawPopups(ctx: Ctx, dt: number, zoom: number) {
 // ------------------------------------------------------------------ walkers
 
 export interface Walker {
-  fx: number; fy: number; tx: number; ty: number; p: number; speed: number; color: string; who: string; carry: string | null;
+  fx: number; fy: number; tx: number; ty: number; p: number; speed: number; who: string; carry: string | null;
   /** Heading home for the night: the road tile by a home, and steps left before giving up. */
   home?: { x: number; y: number; steps: number };
   /** Out after dark with a lantern (the night watch). */
@@ -424,9 +307,7 @@ export interface Walker {
 }
 /** How many stay out on the roads after dark, with lanterns. */
 const NIGHT_WATCH = 2;
-const CARRY_FALLBACK: Record<string, string> = { carry_log: "#a7703f", carry_sack: "#e6c86e", carry_stone: "#9aa3ad" };
 export const walkers: Walker[] = [];
-const COLORS = ["#c0392b", "#2980b9", "#8e44ad", "#16a085", "#d35400", "#2c3e50", "#7f8c8d"];
 
 export function updateWalkers(state: GameState, a: Analysis, dt: number, night = false) {
   const roadIds = new Set(state.buildings.filter((b) => b.type === "road" && b.level > 0).map((b) => b.id));
@@ -469,7 +350,7 @@ export function updateWalkers(state: GameState, a: Analysis, dt: number, night =
     const r = roads[Math.floor(Math.random() * roads.length)];
     const carry = Math.random() < 0.3 ? ["carry_log", "carry_sack", "carry_stone"][Math.floor(Math.random() * 3)] : null;
     const i = walkers.length;
-    walkers.push({ fx: r.x, fy: r.y, tx: r.x, ty: r.y, p: 1, speed: 0.5 + Math.random() * 0.4, color: COLORS[i % COLORS.length], who: VILLAGERS[i % VILLAGERS.length], carry });
+    walkers.push({ fx: r.x, fy: r.y, tx: r.x, ty: r.y, p: 1, speed: 0.5 + Math.random() * 0.4, who: VILLAGERS[i % VILLAGERS.length], carry });
   }
   // By day the surplus simply leaves; by night it walks home first.
   if (!night) walkers.length = Math.min(walkers.length, target);
@@ -535,33 +416,9 @@ export function drawWalker(ctx: Ctx, w: Walker, t: number) {
   // Face the way they walk; a walker standing still faces tile +x. (Not `dx || 1`:
   // that also turned everyone walking along y a quarter-turn, so they crab-walked.)
   const [fdx, fdy] = moving ? [w.tx - w.fx, w.ty - w.fy] : [1, 0];
-  if (drawCharacter(ctx, w.who, moving ? "walk" : "idle", fdx, fdy, t + w.speed * 7000, sx, sy)) {
-    if (w.carry && !w.lantern) drawCarry(ctx, w.carry, sx, sy);
-    if (w.lantern) lantern(ctx, sx + 4, sy - 9, t + w.speed * 5000);
-    return;
-  }
-  if (w.lantern) lantern(ctx, sx + 3, sy - 7, t);
-  const bob = Math.abs(Math.sin(t / 120 + w.speed * 10)) * 1.5;
-  ctx.fillStyle = "rgba(0,0,0,0.25)";
-  ctx.beginPath();
-  ctx.ellipse(sx, sy, 3.2, 1.5, 0, 0, Math.PI * 2);
-  ctx.fill();
-  // Legs.
-  const step = Math.sin(t / 120 + w.speed * 10) * 1.5;
-  line(ctx, [sx - 0.8, sy - 3 - bob * 0.3], [sx - 0.8 + step * 0.5, sy], "#3a3a3a", 1);
-  line(ctx, [sx + 0.8, sy - 3 - bob * 0.3], [sx + 0.8 - step * 0.5, sy], "#3a3a3a", 1);
-  ctx.fillStyle = w.color;
-  ctx.beginPath();
-  ctx.roundRect(sx - 2, sy - 8 - bob, 4, 5.5, 1.5);
-  ctx.fill();
-  ctx.fillStyle = "#f1c9a5";
-  ctx.beginPath();
-  ctx.arc(sx, sy - 10 - bob, 1.9, 0, Math.PI * 2);
-  ctx.fill();
-  if (w.carry) {
-    ctx.fillStyle = CARRY_FALLBACK[w.carry] ?? "#a7703f";
-    ctx.fillRect(sx - 2.5, sy - 15 - bob, 5, 3);
-  }
+  if (!drawCharacter(ctx, w.who, moving ? "walk" : "idle", fdx, fdy, t + w.speed * 7000, sx, sy)) return;
+  if (w.carry && !w.lantern) drawCarry(ctx, w.carry, sx, sy);
+  if (w.lantern) lantern(ctx, sx + 4, sy - 9, t + w.speed * 5000);
 }
 
 // -------------------------------------------------------------- intro reveal

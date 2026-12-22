@@ -2,6 +2,7 @@
 // scripts/fire-sheets.mjs). Loaded once in the background; until they arrive,
 // or if they fail, fireFx falls back to its code-drawn flames.
 
+import { loadImage, loadJson } from "./assets";
 import type { Ctx } from "./draw";
 
 interface Sheet { w: number; h: number; cols: number; frames: number }
@@ -14,21 +15,11 @@ let started = false;
 export function loadFx() {
   if (started || typeof window === "undefined") return;
   started = true;
-  fetch("/sprites/fx.json")
-    .then((r) => (r.ok ? r.json() : null))
-    .then((m: { fps: number; sheets: Record<string, Sheet> } | null) => {
-      if (!m) return;
-      fps = m.fps;
-      sheets = m.sheets;
-      for (const key of Object.keys(sheets)) {
-        const img = new Image();
-        img.onload = () => images.set(key, img);
-        img.src = `/sprites/fx_${key}.png`;
-      }
-    })
-    .catch(() => {
-      /* keep the code-drawn flames */
-    });
+  loadJson<{ fps: number; sheets: Record<string, Sheet> }>("/sprites/fx.json", (m) => {
+    fps = m.fps;
+    sheets = m.sheets;
+    for (const key of Object.keys(sheets)) loadImage(`/sprites/fx_${key}.png`, (img) => images.set(key, img));
+  });
 }
 
 export const hasFx = (key: string) => images.has(key);

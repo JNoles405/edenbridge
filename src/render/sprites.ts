@@ -1,18 +1,18 @@
-// Pre-rendered building, tree and rock sprites (baked from the KayKit Medieval Hexagon Pack,
-// CC0, by Kay Lousberg; see scripts/bake). Loaded once in the background; until
-// an image has arrived the code-drawn art in buildings.ts is used instead, so
-// the game never waits on them and still works if they fail to load.
+// Building, tree, rock and prop sprites, baked by scripts/bake from the KayKit
+// packs (CC0, by Kay Lousberg) and from models made in Blender (scripts/blender,
+// scripts/props). Loaded in the background, and tried again if a load fails.
 
+import { loadImage, loadJson } from "./assets";
 import { P, type Ctx } from "./draw";
 
 interface Meta {
+  /** Hash of the picture: part of its URL, so a new bake is never hidden by a cached old one. */
+  v?: string;
   w: number; // image size in sprite pixels
   h: number;
   ax: number; // footprint centre within the image
   ay: number;
   height: number; // model height in tiles
-  /** A part the game draws itself (windmill sails): centre and its two axes, in sprite pixels from the footprint centre. */
-  pin?: { at: [number, number]; u: [number, number]; v: [number, number] };
 }
 
 let spr = 2;
@@ -26,21 +26,11 @@ const Z_PER_TILE = (64 / 2 / Math.SQRT1_2) * Math.cos(Math.PI / 6);
 export function loadSprites() {
   if (started || typeof window === "undefined") return;
   started = true;
-  fetch("/sprites/manifest.json")
-    .then((r) => (r.ok ? r.json() : null))
-    .then((m: { spr: number; sprites: Record<string, Meta> } | null) => {
-      if (!m) return;
-      spr = m.spr;
-      metas = m.sprites;
-      for (const key of Object.keys(metas)) {
-        const img = new Image();
-        img.onload = () => images.set(key, img);
-        img.src = `/sprites/${key}.png`;
-      }
-    })
-    .catch(() => {
-      /* keep the code-drawn art */
-    });
+  loadJson<{ spr: number; sprites: Record<string, Meta> }>("/sprites/manifest.json", (m) => {
+    spr = m.spr;
+    metas = m.sprites;
+    for (const [key, { v }] of Object.entries(metas)) loadImage(`/sprites/${key}.png${v ? `?v=${v}` : ""}`, (img) => images.set(key, img));
+  });
 }
 
 export const hasSprite = (key: string) => images.has(key);
@@ -110,14 +100,4 @@ export function drawSpriteAt(ctx: Ctx, key: string, px: number, py: number, scal
 export function drawSprite(ctx: Ctx, key: string, x: number, y: number, scale = 1, look?: SpriteLook) {
   const [px, py] = P(x, y);
   return drawSpriteAt(ctx, key, px, py, scale, look);
-}
-
-/** Where a sprite's pinned part sits on screen, for a sprite drawn at tile (x, y). */
-export function spritePin(key: string, x: number, y: number, scale = 1) {
-  const m = metas[key];
-  if (!m?.pin) return null;
-  const [px, py] = P(x, y);
-  const k = scale / spr;
-  const { at, u, v } = m.pin;
-  return { x: px + at[0] * k, y: py + at[1] * k, u: [u[0] * k, u[1] * k] as const, v: [v[0] * k, v[1] * k] as const };
 }

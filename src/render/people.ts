@@ -10,6 +10,7 @@
 // src/game; a figure chopping a tree does not make the wood, it shows it.
 
 import { BUILDINGS, MAP_SIZE, type Analysis, type BuildingType, type GameState, type TerrainMap } from "@/game";
+import { loadImage, loadJson } from "./assets";
 import { P, hash, type Ctx } from "./draw";
 import { drawSpriteAt } from "./sprites";
 import { chipBurst } from "./effects";
@@ -35,21 +36,11 @@ let started = false;
 export function loadCharacters() {
   if (started || typeof window === "undefined") return;
   started = true;
-  fetch("/sprites/characters.json")
-    .then((r) => (r.ok ? r.json() : null))
-    .then((m: CharManifest | null) => {
-      if (!m) return;
-      manifest = m;
-      animRow = Object.fromEntries(Object.keys(m.anims).map((k, i) => [k, i]));
-      for (const key of Object.keys(m.characters)) {
-        const img = new Image();
-        img.onload = () => atlases.set(key, img);
-        img.src = `/sprites/char_${key}.png`;
-      }
-    })
-    .catch(() => {
-      /* walkers fall back to the code-drawn figures */
-    });
+  loadJson<CharManifest>("/sprites/characters.json", (m) => {
+    manifest = m;
+    animRow = Object.fromEntries(Object.keys(m.anims).map((k, i) => [k, i]));
+    for (const key of Object.keys(m.characters)) loadImage(`/sprites/char_${key}.png`, (img) => atlases.set(key, img));
+  });
 }
 
 export const VILLAGERS = ["villager_a", "villager_b", "villager_c", "villager_d"];

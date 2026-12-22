@@ -87,6 +87,9 @@ export function worldHeight(x: number, y: number, octaves = 6) {
   return h * 1.25 + 0.22 - Math.pow(edge, 3) * 0.9;
 }
 
+/** How wet the lowlands are, roughly [-1, 1]: forest where high, meadow where low. */
+export const worldWet = (x: number, y: number) => fbm(x / 260, y / 260, WORLD_SEED + 99, 3);
+
 export type Biome = "deep" | "sea" | "sand" | "grass" | "meadow" | "forest" | "hills" | "mountain" | "snow";
 
 export function biomeAt(x: number, y: number, octaves = 6): Biome {
@@ -97,7 +100,7 @@ export function biomeAt(x: number, y: number, octaves = 6): Biome {
   if (h > 0.8) return "snow";
   if (h > 0.6) return "mountain";
   if (h > 0.42) return "hills";
-  const wet = fbm(x / 260, y / 260, WORLD_SEED + 99, 3);
+  const wet = worldWet(x, y);
   return wet > 0.12 ? "forest" : wet < -0.25 ? "meadow" : "grass";
 }
 

@@ -1,14 +1,13 @@
-// Code-drawn building art. One function per building type, all in tile space,
-// so any of them can later be swapped for a sprite without touching the rest.
+// The town's buildings and the small objects round them. Everything solid is a
+// model baked to a sprite (sprites.ts); this file places them and adds what
+// moves or shines: smoke, flames, sparks, glows, water. Until a sprite has
+// arrived its building shows as a bare plot: there is no drawn stand-in.
 
 import { BUILDINGS, specOf, type Building } from "@/game";
-import {
-  P, box, castShadow, doorL, gable, hash, line, poly, pyramid, tileDiamond, windowL, windowR, type Ctx, type Pt,
-} from "./draw";
-import { drawSprite, drawSpriteAt, hasSprite, spriteHeight, spritePin } from "./sprites";
+import { P, castShadow, hash, line, poly, tileDiamond, type Ctx, type Pt } from "./draw";
+import { drawSprite, drawSpriteAt, hasSprite, spriteHeight } from "./sprites";
 import { drawFx, hasFx } from "./fx";
-
-const ROOF_BY_LEVEL = ["#b5523b", "#b5523b", "#a8473a", "#9a3f45", "#3f5f8f", "#2f4f7f", "#5a3f8f", "#7a2f5a", "#2f6f5f", "#c08a2a", "#c08a2a"];
+import { scene } from "./seasonArt";
 
 export interface Look {
   t: number; // animation clock, ms
@@ -25,19 +24,39 @@ export interface Look {
   wallAt?: (x: number, y: number) => boolean;
 }
 
-const WALL_H = 17, WALL_STONE = "#9b958a", WALL_TOP = "#b9b3a6";
+/** Screen pixels per tile of model height, for lights and effects on a model. */
+const Z = 39.2;
+
+/** A soft patch of shade under something small. */
+function footShade(ctx: Ctx, x: number, y: number, r: number) {
+  const [px, py] = P(x, y);
+  ctx.fillStyle = "rgba(20,30,20,0.2)";
+  ctx.beginPath();
+  ctx.ellipse(px + r * 0.25, py, r, r * 0.45, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/** A soft glow round a lit lantern. */
+function halo(ctx: Ctx, [x, y]: Pt, r: number, a: number) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, `rgba(255,232,160,${0.95 * a})`);
+  g.addColorStop(0.35, `rgba(255,205,110,${0.5 * a})`);
+  g.addColorStop(1, "rgba(255,190,90,0)");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+}
 
 /** A run of town wall: a pier on the tile and a stretch toward each wall beside it. */
 function drawWall(ctx: Ctx, x: number, y: number, wallAt: (x: number, y: number) => boolean) {
-  const a = 0.3, b = 0.7;
+  const cx = x + 0.5, cy = y + 0.5, o = 0.355;
   // Back stretches first (toward -x and -y), then the pier, then the front ones.
-  if (wallAt(x - 1, y)) box(ctx, x, y + a, x + a, y + b, WALL_H - 2, WALL_STONE, 0, WALL_TOP);
-  if (wallAt(x, y - 1)) box(ctx, x + a, y, x + b, y + a, WALL_H - 2, WALL_STONE, 0, WALL_TOP);
-  box(ctx, x + a - 0.04, y + a - 0.04, x + b + 0.04, y + b + 0.04, WALL_H, WALL_STONE, 0, WALL_TOP);
-  if (wallAt(x + 1, y)) box(ctx, x + b, y + a, x + 1, y + b, WALL_H - 2, WALL_STONE, 0, WALL_TOP);
-  if (wallAt(x, y + 1)) box(ctx, x + a, y + b, x + b, y + 1, WALL_H - 2, WALL_STONE, 0, WALL_TOP);
-  // Crenellations on the pier.
-  for (const [cx, cy] of [[a, a], [b - 0.12, b - 0.12]]) box(ctx, x + cx, y + cy, x + cx + 0.12, y + cy + 0.12, 4, WALL_TOP, WALL_H);
+  if (wallAt(x - 1, y)) drawSprite(ctx, "wall_x", cx - o, cy);
+  if (wallAt(x, y - 1)) drawSprite(ctx, "wall_y", cx, cy - o);
+  drawSprite(ctx, "wall_pier", cx, cy);
+  if (wallAt(x + 1, y)) drawSprite(ctx, "wall_x", cx + o, cy);
+  if (wallAt(x, y + 1)) drawSprite(ctx, "wall_y", cx, cy + o);
 }
 
 /** A gate on a road tile: two stone posts across the road, a lintel and timber doors standing open. */
@@ -45,16 +64,7 @@ export function drawGate(ctx: Ctx, b: Building, wallAt: (x: number, y: number) =
   const { x, y } = b;
   // The wall runs along x if there is wall to either side in x; the posts stand on that line.
   const alongX = wallAt(x - 1, y) || wallAt(x + 1, y) || !(wallAt(x, y - 1) || wallAt(x, y + 1));
-  const H = WALL_H + 8;
-  if (alongX) {
-    box(ctx, x, y + 0.35, x + 0.2, y + 0.65, H, WALL_STONE, 0, WALL_TOP);
-    box(ctx, x + 0.2, y + 0.4, x + 0.8, y + 0.6, 5, "#6b4a2b", H - 6);
-    box(ctx, x + 0.8, y + 0.35, x + 1, y + 0.65, H, WALL_STONE, 0, WALL_TOP);
-  } else {
-    box(ctx, x + 0.35, y, x + 0.65, y + 0.2, H, WALL_STONE, 0, WALL_TOP);
-    box(ctx, x + 0.4, y + 0.2, x + 0.6, y + 0.8, 5, "#6b4a2b", H - 6);
-    box(ctx, x + 0.35, y + 0.8, x + 0.65, y + 1, H, WALL_STONE, 0, WALL_TOP);
-  }
+  drawSprite(ctx, alongX ? "gate_x" : "gate_y", x + 0.5, y + 0.5);
 }
 
 /** Light sources a building contributes at night: [x, y, z, radius]. */
@@ -79,65 +89,35 @@ export function drawRoad(ctx: Ctx, b: Building) {
 /** Lamp posts stand on some road tiles. Deterministic per tile. */
 export const hasLamp = (x: number, y: number) => hash(x * 3 + 1, y * 5 + 2) > 0.82;
 
-export function drawLamp(ctx: Ctx, x: number, y: number, glow: number) {
-  const base = P(x + 0.2, y + 0.2), top = P(x + 0.2, y + 0.2, 22);
-  line(ctx, base, top, "#3a3a40", 1.6);
-  ctx.fillStyle = glow > 0.05 ? `rgba(255,220,140,${0.5 + glow * 0.5})` : "#d9d2b0";
-  ctx.beginPath();
-  ctx.arc(top[0], top[1] - 2, 2.6, 0, Math.PI * 2);
-  ctx.fill();
+function lampPost(ctx: Ctx, x: number, y: number, glow: number) {
+  footShade(ctx, x, y, 4);
+  drawSprite(ctx, "lamp", x, y);
+  if (glow > 0.05) halo(ctx, P(x, y, 0.56 * Z), 9, glow);
 }
+
+export const drawLamp = (ctx: Ctx, x: number, y: number, glow: number) => lampPost(ctx, x + 0.2, y + 0.2, glow);
 
 /**
  * A building's frontage grows with its level: lantern posts either side of the
  * front from level 5 (lit at night), and flower boxes along it from level 8.
  */
-function frontage(ctx: Ctx, x0: number, y1: number, s: number, level: number, glow: number, lights: Light[]) {
-  if (level >= 8) {
-    for (let k = 0; k < 2; k++) {
-      const [x, y] = P(x0 + 0.55 + k * (s - 1.1), y1 + 0.08, 0);
-      ctx.fillStyle = "#6b4a2f";
-      ctx.fillRect(x - 6, y - 3, 12, 4);
-      for (let j = 0; j < 4; j++) {
-        ctx.fillStyle = ["#ff7aa8", "#ffd34d", "#ffffff", "#c77dff"][(j + k) % 4];
-        ctx.beginPath();
-        ctx.arc(x - 4.5 + j * 3, y - 4, 1.6, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-  }
+function frontage(ctx: Ctx, x0: number, y1: number, s: number, level: number, L: Look, lights: Light[]) {
+  if (level >= 8) for (let k = 0; k < 2; k++) drawSprite(ctx, "flowerbox", x0 + 0.55 + k * (s - 1.1), y1 + 0.08, 1, L.season === "winter" ? "snowy" : undefined);
   for (const fx of [0.12, s - 0.12]) {
-    const [bx, by] = P(x0 + fx, y1 + 0.12, 0), [tx, ty] = P(x0 + fx, y1 + 0.12, 22);
-    ctx.strokeStyle = "#2b2b30";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(bx, by);
-    ctx.lineTo(tx, ty);
-    ctx.stroke();
-    ctx.fillStyle = glow > 0 ? `rgba(255,214,120,${0.5 + 0.5 * glow})` : "#d9c58a";
-    ctx.fillRect(tx - 2.5, ty - 4, 5, 5);
-    if (glow > 0) lights.push([x0 + fx, y1 + 0.12, 22, 18]);
+    lampPost(ctx, x0 + fx, y1 + 0.12, L.glow);
+    if (L.glow > 0) lights.push([x0 + fx, y1 + 0.12, 22, 18]);
   }
 }
 
-/** The glassworks' furnace mouth at the front, glowing and flickering while it works. */
+/** The glassworks' furnace at the front, its mouth glowing and flickering while it works. */
 function furnace(ctx: Ctx, x0: number, y1: number, t: number, on: boolean, lights: Light[]) {
-  const [x, y] = P(x0 + 0.35, y1 - 0.05, 6);
-  ctx.fillStyle = "#4a4038";
-  ctx.beginPath();
-  ctx.ellipse(x, y, 9, 7, 0, Math.PI, 0);
-  ctx.lineTo(x + 9, y + 3);
-  ctx.lineTo(x - 9, y + 3);
-  ctx.fill();
-  if (!on) return;
-  const f = 0.7 + 0.3 * Math.sin(t / 90) * Math.sin(t / 37);
-  ctx.fillStyle = `rgba(255,${150 + Math.round(60 * f)},60,${0.85 * f})`;
-  ctx.beginPath();
-  ctx.ellipse(x, y + 1, 5.5, 4.5, 0, Math.PI, 0);
-  ctx.lineTo(x + 5.5, y + 3);
-  ctx.lineTo(x - 5.5, y + 3);
-  ctx.fill();
-  lights.push([x0 + 0.35, y1, 6, 30]);
+  const x = x0 + 0.35, y = y1 - 0.05;
+  drawSprite(ctx, "furnace", x, y);
+  if (!on || !hasSprite("furnace")) return;
+  const f = 0.7 + 0.3 * Math.sin(t / 90) * Math.sin(t / 37), m = y + 0.11;
+  poly(ctx, [P(x - 0.09, m, 1), P(x + 0.09, m, 1), P(x + 0.09, m, 0.15 * Z), P(x + 0.05, m, 0.18 * Z), P(x - 0.05, m, 0.18 * Z), P(x - 0.09, m, 0.15 * Z)],
+    `rgba(255,${150 + Math.round(60 * f)},60,${0.85 * f})`);
+  lights.push([x, y1, 6, 30]);
 }
 
 /** Glints over the jeweller's roof while it works. */
@@ -158,20 +138,7 @@ function sparkle(ctx: Ctx, x0: number, y0: number, s: number, t: number, id: num
 
 /** Fresh sheets hung to dry on a line by the printing house; they sway while it works. */
 function paper(ctx: Ctx, x0: number, y1: number, t: number, on: boolean, id: number) {
-  const [ax, ay] = P(x0 + 1.25, y1 + 0.1, 18), [bx, by] = P(x0 + 1.95, y1 + 0.1, 18);
-  ctx.strokeStyle = "#5b4636";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(ax, ay); ctx.lineTo(ax, ay + 18);
-  ctx.moveTo(bx, by); ctx.lineTo(bx, by + 18);
-  ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
-  ctx.stroke();
-  for (let k = 0; k < 4; k++) {
-    const f = (k + 0.5) / 4, x = ax + (bx - ax) * f, y = ay + (by - ay) * f;
-    const sway = on ? Math.sin(t / 500 + k + id) * 1.5 : 0;
-    ctx.fillStyle = k % 2 ? "#f4efe2" : "#e9e1cf";
-    ctx.fillRect(x - 2.5 + sway, y, 5, 7);
-  }
+  drawSprite(ctx, `paperline_${on ? Math.round(1 + Math.sin(t / 500 + id)) : 1}`, x0 + 1.6, y1 + 0.1);
 }
 
 function smoke(ctx: Ctx, [x, y]: Pt, t: number, dark = false) {
@@ -198,19 +165,16 @@ function plaza(ctx: Ctx, x0: number, y0: number, s: number) {
 /** Two braziers in front of the Town Hall door; they light the plaza at night. */
 function braziers(ctx: Ctx, x0: number, y1: number, t: number, lights: Light[]) {
   for (const dx of [0.55, 2.45]) {
-    const [bx, by] = P(x0 + dx, y1 - 0.15, 0);
-    ctx.fillStyle = "#4a3a2a";
-    ctx.fillRect(bx - 1.5, by - 9, 3, 9);
-    const fl = 3 + Math.sin(t / 90 + dx * 10) * 1.2;
-    ctx.fillStyle = "#ffb347";
-    ctx.beginPath();
-    ctx.ellipse(bx, by - 11, 2.4, fl, 0, 0, Math.PI * 2);
-    ctx.fill();
-    lights.push([x0 + dx, y1 - 0.15, 12, 46]);
+    const x = x0 + dx, y = y1 - 0.15;
+    footShade(ctx, x, y, 5);
+    drawSprite(ctx, "brazier", x, y);
+    const [fx, fy] = P(x, y, 0.26 * Z);
+    if (!drawFx(ctx, "flame", fx, fy + 1, 15, t, dx)) halo(ctx, [fx, fy - 3], 6, 0.9);
+    lights.push([x, y, 12, 46]);
   }
 }
 
-/** Which baked sprite stands for a building, if any (farm and garden stay code-drawn). */
+/** Which baked sprite stands for a building. Null for those built up from several (drawBuildingBody). */
 export function spriteKey(b: Pick<Building, "id" | "type">): string | null {
   switch (b.type) {
     case "house": return hash(b.id, 17) > 0.5 ? "house_b" : "house_a";
@@ -224,7 +188,6 @@ export function spriteKey(b: Pick<Building, "id" | "type">): string | null {
   }
 }
 
-/** Sprite version of a building. Returns null if its sprite has not loaded yet. */
 /** How a building's level shows: a slightly bigger model, and pennants from level 4. */
 export function levelLook(b: Building) {
   const max = BUILDINGS[b.type].maxLevel;
@@ -236,108 +199,33 @@ export function levelLook(b: Building) {
   return { scale, flags, color };
 }
 
+const PENNANT_FRAMES = 6;
+
 /** Pennants on poles at the roof line, fluttering. A gold one is bigger. */
 function pennants(ctx: Ctx, b: Building, height: number, look: { flags: number; color: string }, t: number) {
   const s = BUILDINGS[b.type].size;
-  const gold = look.color === "#f5c542";
+  const kind = look.color === "#f5c542" ? "gold" : look.color === "#8b5cf6" ? "purple" : "blue";
   for (let i = 0; i < look.flags; i++) {
     const off = look.flags === 1 ? 0 : i === 0 ? -0.28 : 0.28;
-    const [x, y] = P(b.x + s / 2 + off, b.y + s / 2 - off, height * 0.7);
-    const pole = gold ? 26 : 19, w = gold ? 17 : 12, hgt = gold ? 11 : 8;
-    ctx.strokeStyle = "#4a3426";
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x, y - pole);
-    ctx.stroke();
-    const flap = Math.sin(t / 260 + b.id + i * 2) * 2;
-    ctx.fillStyle = look.color;
-    ctx.strokeStyle = "rgba(0,0,0,0.35)";
-    ctx.lineWidth = 0.8;
-    ctx.beginPath();
-    ctx.moveTo(x, y - pole);
-    ctx.quadraticCurveTo(x + w / 2, y - pole + flap, x + w, y - pole + hgt / 2 + flap * 0.5);
-    ctx.lineTo(x, y - pole + hgt);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+    const f = Math.floor(t / 150 + b.id + i * 2) % PENNANT_FRAMES;
+    drawSpriteAt(ctx, `pennant_${kind}_${f}`, ...P(b.x + s / 2 + off, b.y + s / 2 - off, height * 0.7));
   }
 }
 
-/**
- * Windmill sails, turning while the mill works. Four lattice sails drawn in the
- * plane of the baked (hidden) fan: a blade at angle a runs along u·cos a + v·sin a.
- */
-function sails(ctx: Ctx, pin: ReturnType<typeof spritePin>, t: number, id: number) {
-  if (!pin) return;
-  const { x, y, u, v } = pin;
-  const rot = t / 900 + id;
-  const at = (a: number, r: number, side: number): [number, number] => {
-    const c = Math.cos(a), s = Math.sin(a), pc = -s, ps = c;
-    return [x + (u[0] * c + v[0] * s) * r + (u[0] * pc + v[0] * ps) * side, y + (u[1] * c + v[1] * s) * r + (u[1] * pc + v[1] * ps) * side];
-  };
-  for (let k = 0; k < 4; k++) {
-    const a = rot + (k * Math.PI) / 2;
-    // Cloth on one side of the spar, then the spar.
-    const quad = [at(a, 0.22, 0.02), at(a, 1, 0.02), at(a, 1, 0.2), at(a, 0.22, 0.17)];
-    ctx.fillStyle = "rgba(242,232,210,0.95)";
-    ctx.strokeStyle = "#6b4a2e";
-    ctx.lineWidth = 0.7;
-    ctx.beginPath();
-    ctx.moveTo(...quad[0]);
-    for (const p of quad.slice(1)) ctx.lineTo(...p);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    for (const f of [0.48, 0.74]) { ctx.beginPath(); ctx.moveTo(...at(a, f, 0.02)); ctx.lineTo(...at(a, f, 0.19)); ctx.stroke(); }
-    ctx.strokeStyle = "#5a3c24";
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(...at(a, 1.02, 0));
-    ctx.stroke();
-  }
-  ctx.fillStyle = "#4a3220";
-  ctx.beginPath();
-  ctx.arc(x, y, 2.2, 0, Math.PI * 2);
-  ctx.fill();
+const SAIL_FRAMES = 16; // over a quarter turn, after which the four sails look the same again
+
+/** The windmill's sails, turning while the mill works (the mill itself is baked without them). */
+function sails(ctx: Ctx, b: Building, scale: number, t: number, on: boolean) {
+  const f = Math.floor((on ? t / 88 : 0) + b.id * 5) % SAIL_FRAMES;
+  drawSprite(ctx, `sails_${f}`, b.x + 1, b.y + 1, scale);
 }
 
-/** A circular saw at the front of the sawmill, spinning while it works, throwing sawdust. */
-function sawBlade(ctx: Ctx, x0: number, y1: number, s: number, t: number, on: boolean, id: number) {
-  // A low sawing bench, the blade standing up through it.
-  box(ctx, x0 + s * 0.55, y1 - 0.05, x0 + s * 0.92, y1 + 0.2, 5, "#8a5f3a");
-  const [cx, cy] = P(x0 + s * 0.735, y1 + 0.075, 9);
-  const r = 6, rot = on ? t / 90 : id;
-  ctx.save();
-  ctx.translate(cx, cy);
-  // Seen edge-on along the bench: a narrow upright ellipse.
-  ctx.transform(0.55, -0.28, 0, 1, 0, 0);
-  ctx.fillStyle = "#c9ced6";
-  ctx.strokeStyle = "#5d636d";
-  ctx.lineWidth = 0.8;
-  ctx.beginPath();
-  for (let k = 0; k < 24; k++) {
-    const a = rot + (k * Math.PI) / 12, rr = k % 2 ? r : r + 1.4;
-    ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
-  }
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.strokeStyle = "rgba(80,86,96,0.7)";
-  for (let k = 0; k < 3; k++) {
-    const a = rot * 1 + (k * Math.PI * 2) / 3;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(Math.cos(a) * r * 0.8, Math.sin(a) * r * 0.8);
-    ctx.stroke();
-  }
-  ctx.fillStyle = "#4a3220";
-  ctx.beginPath();
-  ctx.arc(0, 0, 1.3, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+/** A sawing bench at the front of the sawmill, its blade spinning while it works, throwing sawdust. */
+function sawBench(ctx: Ctx, x0: number, y1: number, s: number, t: number, on: boolean) {
+  const x = x0 + s * 0.7, y = y1 + 0.1;
+  drawSprite(ctx, `sawbench_${on ? Math.floor(t / 45) % 3 : 0}`, x, y);
   if (!on) return;
+  const [cx, cy] = P(x, y, 0.28 * Z);
   for (let k = 0; k < 7; k++) {
     const p = (t / 700 + k / 7) % 1;
     ctx.fillStyle = `rgba(222,190,130,${0.8 * (1 - p)})`;
@@ -346,45 +234,13 @@ function sawBlade(ctx: Ctx, x0: number, y1: number, s: number, t: number, on: bo
 }
 
 /** A mine cart rolling out along a short track and back, while the mine works. */
-function mineCart(ctx: Ctx, x0: number, y1: number, s: number, t: number, on: boolean, id: number) {
-  const a = P(x0 + 0.25, y1 + 0.15), b = P(x0 + s - 0.3, y1 + 0.15);
-  ctx.strokeStyle = "#5b4a3a";
-  ctx.lineWidth = 1;
-  for (const off of [-1.6, 1.6]) {
-    ctx.beginPath();
-    ctx.moveTo(a[0], a[1] + off);
-    ctx.lineTo(b[0], b[1] + off);
-    ctx.stroke();
-  }
-  ctx.strokeStyle = "#7a5a3a";
-  for (let k = 0; k <= 6; k++) {
-    const f = k / 6, x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f;
-    ctx.beginPath();
-    ctx.moveTo(x - 1.5, y - 2.4);
-    ctx.lineTo(x + 1.5, y + 2.4);
-    ctx.stroke();
-  }
+function mineCart(ctx: Ctx, x0: number, y1: number, t: number, on: boolean, id: number) {
+  const y = y1 + 0.18;
+  drawSprite(ctx, "minetrack", x0 + 1, y);
   const ph = on ? (t / 4000 + id * 0.37) % 2 : 0.1;
   const f = ph < 1 ? ph : 2 - ph;
-  const e = f * f * (3 - 2 * f);
-  const x = a[0] + (b[0] - a[0]) * e, y = a[1] + (b[1] - a[1]) * e;
-  ctx.fillStyle = "#6e5640";
-  ctx.beginPath();
-  ctx.moveTo(x - 5, y - 7);
-  ctx.lineTo(x + 5, y - 7);
-  ctx.lineTo(x + 4, y - 1);
-  ctx.lineTo(x - 4, y - 1);
-  ctx.closePath();
-  ctx.fill();
   // Ore heaped in it on the way out.
-  if (ph < 1) {
-    ctx.fillStyle = "#59606b";
-    ctx.beginPath();
-    ctx.ellipse(x, y - 7, 4, 2, 0, Math.PI, 0);
-    ctx.fill();
-  }
-  ctx.fillStyle = "#2c2c2c";
-  for (const dx of [-2.6, 2.6]) { ctx.beginPath(); ctx.arc(x + dx, y - 0.6, 1.3, 0, Math.PI * 2); ctx.fill(); }
+  drawSpriteAt(ctx, ph < 1 ? "minecart_full" : "minecart", ...P(x0 + 0.42 + f * f * (3 - 2 * f) * 1.12, y, 0.6));
 }
 
 /** Gulls wheeling over the fishery. */
@@ -404,93 +260,55 @@ function gulls(ctx: Ctx, x0: number, y0: number, s: number, t: number, id: numbe
   }
 }
 
-/** A sagging string of coloured lanterns across a building's front during Midwinter; they glow after dark. */
-function lanterns(ctx: Ctx, x0: number, y1: number, s: number, z: number, t: number, glow: number, lights: Light[], seed: number) {
-  const cols = ["#ff5a4a", "#ffd34a", "#5ad1ff", "#7cff7a", "#ff8ad8"];
-  const a = P(x0 + 0.15, y1 - 0.05, z), b = P(x0 + s - 0.05, y1 - 0.05, z);
-  const sag = 4 + s;
-  const at = (k: number): Pt => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k + Math.sin(k * Math.PI) * sag];
-  ctx.strokeStyle = "rgba(40,30,20,0.85)";
-  ctx.lineWidth = 0.6;
-  ctx.beginPath();
-  for (let k = 0; k <= 16; k++) ctx.lineTo(...at(k / 16));
-  ctx.stroke();
-  const n = 3 + s * 2;
-  for (let i = 1; i < n; i++) {
-    const [x, y] = at(i / n);
-    const twinkle = 0.65 + 0.35 * Math.sin(t / 420 + i * 1.7 + seed);
-    ctx.fillStyle = cols[(i + seed) % cols.length];
-    ctx.globalAlpha = glow > 0 ? 0.6 + 0.4 * twinkle : 0.9;
-    ctx.beginPath();
-    ctx.arc(x, y + 1.8, 2, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-  if (glow > 0) lights.push([x0 + s / 2, y1 - 0.05, z, 18 + s * 6]);
-}
+const LANTERN_COLS = ["#ff5a4a", "#ffd34a", "#5ad1ff", "#7cff7a", "#ff8ad8"];
 
-/** Strings of coloured flags across the Town Hall square during a festival. */
-function bunting(ctx: Ctx, x0: number, y0: number, s: number, t: number) {
-  const cols = ["#e0533a", "#f0c23a", "#4aa3df", "#6cc26a", "#d86fb0"];
-  const strings: [number, number, number, number][] = [
-    [x0 - 0.2, y0 + s + 0.1, x0 + s + 0.1, y0 + s + 0.1],
-    [x0 + s + 0.1, y0 - 0.2, x0 + s + 0.1, y0 + s + 0.1],
-  ];
-  for (const [ax, ay, bx, by] of strings) {
-    const a = P(ax, ay, 34), b = P(bx, by, 34);
-    const sag = 9;
-    const at = (f: number): Pt => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f + Math.sin(f * Math.PI) * sag];
-    for (const p of [a, b]) line(ctx, [p[0], p[1] + 34], p, "#5a3c24", 1.4);
-    ctx.strokeStyle = "rgba(60,40,25,0.8)";
-    ctx.lineWidth = 0.7;
-    ctx.beginPath();
-    for (let k = 0; k <= 20; k++) ctx.lineTo(...at(k / 20));
-    ctx.stroke();
-    for (let k = 1; k < 12; k++) {
-      const [x, y] = at(k / 12);
-      const sway = Math.sin(t / 300 + k) * 0.8;
-      ctx.fillStyle = cols[k % cols.length];
+/** A sagging string of coloured lanterns across a building's front during Midwinter; they glow after dark. */
+function lanterns(ctx: Ctx, b: Building, t: number, glow: number, lights: Light[]) {
+  const s = BUILDINGS[b.type].size, y = b.y + s - 0.05, z = (s === 3 ? 0.77 : 0.55) * Z;
+  drawSprite(ctx, s === 3 ? "lanterns_3" : "lanterns_2", b.x + s / 2, b.y + s / 2);
+  if (glow <= 0) return;
+  // The same curve and colours as the model (scripts/props), twinkling.
+  const n = 3 + s * 2, seed = b.id % 5;
+  for (let i = 1; i < n; i++) {
+    const k = i / n;
+    const [px, py] = P(b.x + 0.15 + (s - 0.2) * k, y, z - Math.sin(k * Math.PI) * (4 + s) - 0.058 * Z);
+    const twinkle = 0.65 + 0.35 * Math.sin(t / 420 + i * 1.7 + seed);
+    ctx.fillStyle = LANTERN_COLS[i % 5];
+    for (const [r, a] of [[4.5, 0.25], [2, 0.9]]) {
+      ctx.globalAlpha = glow * a * twinkle;
       ctx.beginPath();
-      ctx.moveTo(x - 2.2, y);
-      ctx.lineTo(x + 2.2, y);
-      ctx.lineTo(x + sway, y + 5);
-      ctx.closePath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
       ctx.fill();
     }
   }
+  ctx.globalAlpha = 1;
+  lights.push([b.x + s / 2, y, z, 18 + s * 6]);
 }
 
 /** A snowman beside a home in winter (some homes, picked by id). */
 function snowman(ctx: Ctx, x0: number, y1: number, id: number) {
   if (id % 3) return;
-  const [x, y] = P(x0 - 0.05, y1 - 0.35);
-  ctx.fillStyle = "#f7f9fc";
-  ctx.strokeStyle = "rgba(120,140,170,0.6)";
-  ctx.lineWidth = 0.6;
-  for (const [dy, r] of [[-3.5, 4], [-9.5, 3], [-14, 2.2]] as const) {
-    ctx.beginPath();
-    ctx.arc(x, y + dy, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
-  ctx.fillStyle = "#e07a2a";
-  ctx.beginPath();
-  ctx.moveTo(x, y - 14);
-  ctx.lineTo(x + 3.2, y - 13.5);
-  ctx.lineTo(x, y - 13.2);
-  ctx.fill();
-  ctx.fillStyle = "#c0392b";
-  ctx.fillRect(x - 2.6, y - 12.2, 5.2, 1.2);
+  footShade(ctx, x0 - 0.05, y1 - 0.35, 7);
+  drawSprite(ctx, "snowman", x0 - 0.05, y1 - 0.35);
 }
 
-function drawSpriteBuilding(ctx: Ctx, b: Building, L: Look): Light[] | null {
-  const key = spriteKey(b);
-  if (!key || !hasSprite(key)) return null;
+/** A bare plot, for the moment before a building's sprite arrives. */
+function plot(ctx: Ctx, b: Building) {
+  poly(ctx, tileDiamond(b.x, b.y, BUILDINGS[b.type].size, 0.08), "rgba(184,154,106,0.55)");
+}
+
+const isHome = (b: Building) => b.type === "house" || b.type === "townhouse" || b.type === "manor";
+
+function drawSpriteBuilding(ctx: Ctx, b: Building, key: string, L: Look): Light[] {
   const s = BUILDINGS[b.type].size;
   const x0 = b.x, y0 = b.y, x1 = b.x + s, y1 = b.y + s;
   const lights: Light[] = [];
   const inset = b.type === "townhall" ? 0.55 : 0.3;
   if (b.type === "townhall") plaza(ctx, x0, y0, s);
+  if (!hasSprite(key)) {
+    plot(ctx, b);
+    return lights;
+  }
   // Higher levels stand a little taller and fly pennants (see levelLook).
   const look = levelLook(b);
   castShadow(ctx, x0 + inset, y0 + inset, x1 - inset, y1 - inset, spriteHeight(key) * 0.75 * look.scale, L.sun);
@@ -499,27 +317,25 @@ function drawSpriteBuilding(ctx: Ctx, b: Building, L: Look): Light[] | null {
   if (b.type === "glassworks") furnace(ctx, x0, y1, L.t, L.active, lights);
   if (b.type === "jeweller" && L.active) sparkle(ctx, x0, y0, s, L.t, b.id);
   if (b.type === "printer") paper(ctx, x0, y1, L.t, L.active, b.id);
-  if (b.type === "bakery") sails(ctx, spritePin(key, x0 + s / 2, y0 + s / 2, look.scale), L.active ? L.t : 0, b.id);
-  if (b.type === "sawmill") sawBlade(ctx, x0, y1, s, L.t, L.active, b.id);
-  if (b.type === "mine") mineCart(ctx, x0, y1, s, L.t, L.active, b.id);
+  if (b.type === "bakery") sails(ctx, b, look.scale, L.t, L.active);
+  if (b.type === "sawmill") sawBench(ctx, x0, y1, s, L.t, L.active);
+  if (b.type === "mine") mineCart(ctx, x0, y1, L.t, L.active, b.id);
   if (b.type === "fishery" && L.active) gulls(ctx, x0, y0, s, L.t, b.id);
-  if (b.type === "townhall" && L.festival) bunting(ctx, x0, y0, s, L.t);
-  if ((b.type === "house" || b.type === "townhouse" || b.type === "manor") && L.season === "winter") snowman(ctx, x0, y1, b.id);
+  if (b.type === "townhall" && L.festival) drawSprite(ctx, "bunting", x0 + s / 2, y0 + s / 2);
+  if (isHome(b) && L.season === "winter") snowman(ctx, x0, y1, b.id);
   if (look.flags) pennants(ctx, b, spriteHeight(key) * look.scale, look, L.t);
-  if (BUILDINGS[b.type].maxLevel > 1 && b.level >= 5) frontage(ctx, x0, y1, s, b.level, L.glow, lights);
+  if (BUILDINGS[b.type].maxLevel > 1 && b.level >= 5) frontage(ctx, x0, y1, s, b.level, L, lights);
   if (b.type === "townhall") braziers(ctx, x0, y1, L.t, lights);
-  if ((b.type === "house" || b.type === "townhouse" || b.type === "manor" || b.type === "smithy" || b.type === "glassworks") && L.active) smoke(ctx, P(x0 + 1.15, y0 + 0.7, 70), L.t + b.id * 700);
+  if ((isHome(b) || b.type === "smithy" || b.type === "glassworks") && L.active) smoke(ctx, P(x0 + 1.15, y0 + 0.7, 70), L.t + b.id * 700);
   // Warm window light spilling out the front at night.
   if (L.glow > 0) lights.push([x0 + s / 2, y1 - 0.25, 10, 26 + s * 12]);
   return lights;
 }
 
 export function drawBuilding(ctx: Ctx, b: Building, L: Look): Light[] {
-  const lights = drawBuildingBody(ctx, b, L);
-  if (L.midwinter && b.level >= 1 && (b.type === "house" || b.type === "townhouse" || b.type === "manor" || b.type === "townhall")) {
-    const s = BUILDINGS[b.type].size;
-    lanterns(ctx, b.x, b.y + s, s, b.type === "townhall" ? 30 : 20, L.t, L.glow, lights, b.id % 5);
-  }
+  const key = spriteKey(b);
+  const lights = key ? drawSpriteBuilding(ctx, b, key, L) : drawBuildingBody(ctx, b, L);
+  if (L.midwinter && b.level >= 1 && (isHome(b) || b.type === "townhall")) lanterns(ctx, b, L.t, L.glow, lights);
   const sp = specOf(b);
   if (sp) specSign(ctx, b, sp.icon);
   return lights;
@@ -527,485 +343,146 @@ export function drawBuilding(ctx: Ctx, b: Building, L: Look): Light[] {
 
 /** A hanging sign by the front corner showing a specialised building's path (specs.ts). */
 function specSign(ctx: Ctx, b: Building, icon: string) {
-  const s = BUILDINGS[b.type].size;
-  const [bx, by] = P(b.x + s - 0.1, b.y + s - 0.1, 0), [tx, ty] = P(b.x + s - 0.1, b.y + s - 0.1, 26);
-  ctx.strokeStyle = "#4a3422";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(bx, by);
-  ctx.lineTo(tx, ty);
-  ctx.lineTo(tx + 8, ty);
-  ctx.stroke();
-  ctx.fillStyle = "#e9d7a8";
-  ctx.strokeStyle = "#6b4a2f";
-  ctx.lineWidth = 1;
-  ctx.fillRect(tx + 1, ty + 2, 14, 12);
-  ctx.strokeRect(tx + 1, ty + 2, 14, 12);
+  const s = BUILDINGS[b.type].size, x = b.x + s - 0.1, y = b.y + s - 0.1;
+  footShade(ctx, x, y, 4);
+  if (!drawSprite(ctx, "sign", x, y)) return;
+  // The trade's mark, on the board (its middle is 0.16 tiles along +x and -y, 0.455 up).
+  const [bx, by] = P(x + 0.16, y - 0.16, 0.455 * Z);
+  ctx.fillStyle = "#2a2018";
   ctx.font = "9px system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(icon, tx + 8, ty + 8.5);
+  ctx.fillText(icon, bx + 0.5, by + 0.5);
 }
 
+/** Buildings put together from more than one model, or lying flat on the ground. */
 function drawBuildingBody(ctx: Ctx, b: Building, L: Look): Light[] {
-  const sprited = drawSpriteBuilding(ctx, b, L);
-  if (sprited) return sprited;
   const s = BUILDINGS[b.type].size;
-  const x0 = b.x, y0 = b.y, x1 = b.x + s, y1 = b.y + s;
-  const lvl = Math.max(1, b.level);
-  const roof = ROOF_BY_LEVEL[Math.min(lvl, 10)];
+  const x0 = b.x, y0 = b.y, x1 = b.x + s, y1 = b.y + s, cx = x0 + s / 2, cy = y0 + s / 2;
   const { t, glow, sun, active } = L;
+  const winter = L.season === "winter";
   const lights: Light[] = [];
-  const i = 0.18;
   switch (b.type) {
-    case "townhall": {
-      plaza(ctx, x0, y0, s);
-      castShadow(ctx, x0 + 0.3, y0 + 0.3, x1 - 0.3, y1 - 0.3, 70, sun);
-      box(ctx, x0 + 0.3, y0 + 0.3, x1 - 0.3, y1 - 0.3, 28, "#ece2c8");
-      // Stone plinth band.
-      box(ctx, x0 + 0.28, y0 + 0.28, x1 - 0.28, y1 - 0.28, 5, "#b7ad96");
-      for (let k = 0; k < 4; k++) windowL(ctx, x0 + 0.5 + k * 0.55, y1 - 0.3, 11, glow, 0.18, 9);
-      for (let k = 0; k < 4; k++) windowR(ctx, x1 - 0.3, y0 + 0.5 + k * 0.55, 11, glow, 0.18, 9);
-      doorL(ctx, x0 + 1.3, y1 - 0.3, 0.4, 15, "#5a3a22");
-      gable(ctx, x0 + 0.3, y0 + 0.3, x1 - 0.3, y1 - 0.3, 28, 22, roof);
-      // Clock tower.
-      box(ctx, x0 + 1.15, y0 + 1.15, x0 + 1.85, y0 + 1.85, 66, "#f2e9d4");
-      const [cx, cy] = P(x0 + 1.5, y0 + 1.85, 56);
-      ctx.fillStyle = "#fffaf0";
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, 5, 4, 0, 0, Math.PI * 2);
-      ctx.fill();
-      const hAng = (t / 60000) * Math.PI * 2;
-      line(ctx, [cx, cy], [cx + Math.sin(hAng) * 3.5, cy - Math.cos(hAng) * 3], "#333", 1);
-      pyramid(ctx, x0 + 1.12, y0 + 1.12, x0 + 1.88, y0 + 1.88, 66, 20, roof);
-      // Flag.
-      const [fx, fy] = P(x0 + 1.5, y0 + 1.5, 86);
-      line(ctx, [fx, fy], [fx, fy - 16], "#3a2a1a", 1.5);
-      const w1 = Math.sin(t / 250) * 2, w2 = Math.sin(t / 250 + 1.5) * 2;
-      ctx.fillStyle = "#e0b23a";
-      ctx.beginPath();
-      ctx.moveTo(fx, fy - 16);
-      ctx.quadraticCurveTo(fx + 7, fy - 17 + w1, fx + 14, fy - 14 + w2);
-      ctx.lineTo(fx + 13, fy - 8 + w2);
-      ctx.quadraticCurveTo(fx + 7, fy - 11 + w1, fx, fy - 9);
-      ctx.fill();
-      braziers(ctx, x0, y1, t, lights);
-      if (glow > 0) lights.push([x0 + 1.5, y1 - 0.2, 14, 70], [x1 - 0.2, y0 + 1.5, 14, 60]);
-      break;
-    }
-    case "herbalist": case "fishery": case "townhouse": case "manor": case "weaver": case "brewery": case "smithy": case "school": case "glassworks": case "jeweller": case "printer": // look like a cottage until their sprites load
-    case "house": {
-      const h = 15 + Math.min(lvl, 6) * 2;
-      const wall = lvl >= 5 ? "#efe7d8" : lvl >= 3 ? "#f2e2bf" : "#e9d3a8";
-      castShadow(ctx, x0 + i, y0 + i, x1 - i, y1 - i, h + 16, sun);
-      // Little garden plot in front.
-      poly(ctx, [P(x0 + 0.1, y1 - 0.12), P(x1 - 0.1, y1 - 0.12), P(x1 - 0.1, y1 - 0.02), P(x0 + 0.1, y1 - 0.02)], "#6aa34a");
-      box(ctx, x0 + i, y0 + i + 0.1, x1 - i, y1 - i, h, wall);
-      if (lvl >= 3) {
-        // Timber framing.
-        for (const f of [0.35, 1.0, 1.65]) line(ctx, P(x0 + f, y1 - i, 0), P(x0 + f, y1 - i, h), "rgba(90,60,35,0.6)", 1.2);
-        line(ctx, P(x0 + i, y1 - i, h * 0.55), P(x1 - i, y1 - i, h * 0.55), "rgba(90,60,35,0.6)", 1.2);
-      }
-      windowL(ctx, x0 + 0.5, y1 - i, h * 0.32, glow);
-      windowL(ctx, x0 + 1.25, y1 - i, h * 0.32, glow);
-      windowR(ctx, x1 - i, y0 + 0.75, h * 0.32, glow);
-      doorL(ctx, x0 + 0.85, y1 - i, 0.22, 11);
-      // Flower box.
-      poly(ctx, [P(x0 + 1.2, y1 - i + 0.04, h * 0.32 - 2), P(x0 + 1.46, y1 - i + 0.04, h * 0.32 - 2), P(x0 + 1.46, y1 - i + 0.04, h * 0.32), P(x0 + 1.2, y1 - i + 0.04, h * 0.32)], "#8a5a34");
-      for (let k = 0; k < 3; k++) {
-        const [fx, fy] = P(x0 + 1.24 + k * 0.08, y1 - i + 0.05, h * 0.32 + 1);
-        ctx.fillStyle = ["#f26b8a", "#ffd34a", "#ffffff"][k];
-        ctx.fillRect(fx - 1, fy - 1, 2, 2);
-      }
-      gable(ctx, x0 + i, y0 + i + 0.1, x1 - i, y1 - i, h, 14, roof);
-      box(ctx, x1 - 0.66, y0 + 0.45, x1 - 0.44, y0 + 0.67, 11, "#8a6a55", h + 6);
-      smoke(ctx, P(x1 - 0.55, y0 + 0.56, h + 20), t + b.id * 700);
-      if (glow > 0) lights.push([x0 + 1, y1 - i, h * 0.4, 40]);
-      break;
-    }
-    case "woodcutter": {
-      castShadow(ctx, x0 + 0.3, y0 + 0.2, x1 - 0.6, y1 - 0.6, 26, sun);
-      box(ctx, x0 + 0.3, y0 + 0.2, x1 - 0.6, y1 - 0.6, 15, "#94643c");
-      for (let k = 1; k < 4; k++) line(ctx, P(x0 + 0.3, y1 - 0.6, k * 3.8), P(x1 - 0.6, y1 - 0.6, k * 3.8), "rgba(60,35,15,0.45)");
-      windowL(ctx, x0 + 0.6, y1 - 0.6, 5, glow);
-      gable(ctx, x0 + 0.3, y0 + 0.2, x1 - 0.6, y1 - 0.6, 15, 11, "#5f7a3a");
-      // Log pile: cylinders seen end-on.
-      for (let row = 0; row < 3; row++)
-        for (let k = 0; k < 4 - row; k++) {
-          const [lx, ly] = P(x0 + 0.35 + k * 0.28 + row * 0.14, y1 - 0.3, 4 + row * 6);
-          ctx.fillStyle = "#8a5a2e";
-          ctx.beginPath();
-          ctx.ellipse(lx, ly, 4, 3.4, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = "#e2bb82";
-          ctx.beginPath();
-          ctx.ellipse(lx + 0.6, ly - 0.3, 2.8, 2.3, 0, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      box(ctx, x1 - 0.5, y0 + 0.3, x1 - 0.25, y0 + 0.55, 6, "#7a4f2a", 0, "#d4a76a");
-      if (active) {
-        const a = Math.sin(t / 180) * 0.7;
-        const [sx, sy] = P(x1 - 0.37, y0 + 0.42, 14);
-        line(ctx, [sx, sy], [sx + Math.cos(a - 1.2) * 10, sy + Math.sin(a - 1.2) * 10], "#6b4a2a", 2);
-        ctx.fillStyle = "#c9ccd0";
-        ctx.fillRect(sx + Math.cos(a - 1.2) * 10 - 2, sy + Math.sin(a - 1.2) * 10 - 2, 4, 3);
-      }
-      break;
-    }
-    case "mine": // looks like a quarry until its sprite loads
-    case "quarry": {
-      poly(ctx, tileDiamond(x0, y0, s, 0.05), "#a8a08c");
-      // Terraced pit.
-      poly(ctx, tileDiamond(x0, y0, s, 0.3), "#948b78");
-      poly(ctx, tileDiamond(x0, y0, s, 0.55), "#7d7564");
-      line(ctx, P(x0 + 0.3, y1 - 0.3), P(x1 - 0.3, y1 - 0.3), "rgba(255,255,255,0.25)");
-      box(ctx, x0 + 0.15, y1 - 0.6, x0 + 0.55, y1 - 0.2, 9, "#bcc1c7");
-      box(ctx, x0 + 0.62, y1 - 0.55, x0 + 0.98, y1 - 0.2, 7, "#adb3ba");
-      box(ctx, x0 + 0.25, y1 - 0.5, x0 + 0.5, y1 - 0.25, 6, "#c9ced3", 9);
-      const [bx, by] = P(x1 - 0.4, y0 + 0.4);
-      const [tx, ty] = P(x1 - 0.4, y0 + 0.4, 36);
-      line(ctx, [bx, by], [tx, ty], "#6b4a2a", 3);
-      const swing = active ? Math.sin(t / 1200) * 10 : 0;
-      line(ctx, [tx, ty], [tx - 22 + swing, ty + 6], "#6b4a2a", 2.5);
-      line(ctx, [tx - 22 + swing, ty + 6], [tx - 22 + swing, ty + 22], "#333", 1);
-      ctx.fillStyle = "#b7bcc2";
-      ctx.fillRect(tx - 26 + swing, ty + 22, 8, 5);
-      break;
-    }
     case "farm": {
       poly(ctx, tileDiamond(x0, y0, s, 0.04), "#8a6a3a");
-      for (let r = 0; r < 8; r++) {
-        const yy = y0 + 0.15 + r * 0.22;
-        for (let k = 0; k < 8; k++) {
-          const xx = x0 + 0.2 + k * 0.23;
-          const sway = active ? Math.sin(t / 650 + r * 0.7 + k * 0.4) * 1.5 : 0;
-          const [sx, sy] = P(xx, yy + 0.06);
-          const col = (r + k) % 3 ? "#e6c75a" : "#d8b44a";
-          line(ctx, [sx, sy], [sx + sway, sy - 7], col, 2.2);
-          ctx.fillStyle = "#f2d877";
-          ctx.fillRect(sx + sway - 1, sy - 9, 2, 3);
-        }
-      }
-      // Barn sits in the back corner: the Blender model, or a box until it loads.
+      // Rows of wheat, the back ones cut short by the barn, swaying while worked.
+      const row = (r: number) => {
+        const y = y0 + 0.22 + r * 0.26, short = y < y0 + 1.3;
+        const [px, py] = P(short ? x0 + 1.03 : cx, y);
+        ctx.save();
+        ctx.translate(px, py);
+        // Pivot the lean on the row itself, which runs down-right across the screen.
+        if (active) ctx.transform(1, 0, 0, 1 + 0.05 * Math.sin(t / 650 + r * 0.7), 0, 0);
+        drawSpriteAt(ctx, short ? "wheat_short" : "wheat_long", 0, 0, 1, winter ? "snowy" : undefined);
+        ctx.restore();
+      };
+      for (let r = 0; r < 5; r++) row(r);
       castShadow(ctx, x1 - 1, y0 + 0.15, x1 - 0.1, y0 + 1.15, 28, sun);
-      if (drawSprite(ctx, "barn", x1 - 0.55, y0 + 0.65, 1, L.season === "winter" ? "roofsnow" : undefined)) break;
-      box(ctx, x1 - 1, y0 + 0.15, x1 - 0.1, y0 + 1.15, 17, "#b0432f");
-      doorL(ctx, x1 - 0.7, y0 + 1.15, 0.3, 11, "#f2e6d0");
-      line(ctx, P(x1 - 0.7, y0 + 1.15, 0), P(x1 - 0.4, y0 + 1.15, 11), "#b0432f", 1);
-      gable(ctx, x1 - 1, y0 + 0.15, x1 - 0.1, y0 + 1.15, 17, 10, "#6b3a2a");
-      box(ctx, x1 - 0.6, y1 - 0.75, x1 - 0.3, y1 - 0.45, 8, "#e6cf7a", 0, "#f0dc8a");
-      break;
-    }
-    case "bakery": {
-      castShadow(ctx, x0 + i, y0 + i, x1 - i, y1 - i, 32, sun);
-      box(ctx, x0 + i, y0 + i, x1 - i, y1 - i, 19, "#c4785a");
-      // Brick courses.
-      for (let k = 1; k < 5; k++) line(ctx, P(x0 + i, y1 - i, k * 3.8), P(x1 - i, y1 - i, k * 3.8), "rgba(90,40,25,0.3)");
-      windowL(ctx, x0 + 0.5, y1 - i, 6, Math.max(glow, 0.7));
-      windowR(ctx, x1 - i, y0 + 0.6, 6, glow);
-      doorL(ctx, x0 + 1.1, y1 - i, 0.24, 11);
-      // Awning.
-      poly(ctx, [P(x0 + 0.4, y1 - i, 15), P(x0 + 1.5, y1 - i, 15), P(x0 + 1.5, y1 - i + 0.25, 11), P(x0 + 0.4, y1 - i + 0.25, 11)], "#e8e2d0");
-      for (let k = 0; k < 5; k += 2) poly(ctx, [P(x0 + 0.4 + k * 0.22, y1 - i, 15), P(x0 + 0.62 + k * 0.22, y1 - i, 15), P(x0 + 0.62 + k * 0.22, y1 - i + 0.25, 11), P(x0 + 0.4 + k * 0.22, y1 - i + 0.25, 11)], "#d0503a");
-      gable(ctx, x0 + i, y0 + i, x1 - i, y1 - i, 19, 12, "#d08a3a");
-      box(ctx, x0 + 0.35, y0 + 0.4, x0 + 0.6, y0 + 0.65, 16, "#7a5040", 23);
-      if (active) smoke(ctx, P(x0 + 0.48, y0 + 0.52, 42), t);
-      lights.push([x0 + 0.6, y1 - i, 8, 34]);
-      break;
-    }
-    case "sawmill": {
-      castShadow(ctx, x0 + i, y0 + i, x1 - 0.5, y1 - i, 28, sun);
-      box(ctx, x0 + i, y0 + i, x1 - 0.5, y1 - i, 17, "#9a6a40");
-      for (let k = 1; k < 5; k++) line(ctx, P(x0 + i, y1 - i, k * 3.5), P(x1 - 0.5, y1 - i, k * 3.5), "rgba(60,35,15,0.4)");
-      windowL(ctx, x0 + 0.5, y1 - i, 6, glow);
-      gable(ctx, x0 + i, y0 + i, x1 - 0.5, y1 - i, 17, 10, "#6a5a4a");
-      const [cx, cy] = P(x1 - 0.5, y0 + 1, 10);
-      ctx.save();
-      ctx.translate(cx + 4, cy);
-      ctx.rotate(active ? t / 120 : 0);
-      ctx.fillStyle = "#c9ccd0";
-      ctx.beginPath();
-      for (let k = 0; k < 16; k++) {
-        const ang = (k / 16) * Math.PI * 2, r = k % 2 ? 6.5 : 9.5;
-        ctx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r);
-      }
-      ctx.fill();
-      ctx.fillStyle = "#777";
-      ctx.beginPath();
-      ctx.arc(0, 0, 2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-      for (let k = 0; k < 4; k++) box(ctx, x1 - 0.45, y0 + 0.3, x1 - 0.15, y1 - 0.3, 3, "#e0b884", k * 3, "#f0cc99");
-      break;
-    }
-    case "warehouse": {
-      castShadow(ctx, x0 + 0.12, y0 + 0.12, x1 - 0.12, y1 - 0.12, 32, sun);
-      box(ctx, x0 + 0.12, y0 + 0.12, x1 - 0.12, y1 - 0.12, 21, "#8d7a62");
-      for (let k = 1; k < 6; k++) line(ctx, P(x0 + 0.12 + k * 0.29, y1 - 0.12, 0), P(x0 + 0.12 + k * 0.29, y1 - 0.12, 21), "rgba(40,25,10,0.3)");
-      poly(ctx, [P(x0 + 0.7, y1 - 0.12), P(x1 - 0.7, y1 - 0.12), P(x1 - 0.7, y1 - 0.12, 14), P(x0 + 0.7, y1 - 0.12, 14)], "#5a4532");
-      line(ctx, P(x0 + 0.7, y1 - 0.12), P(x1 - 0.7, y1 - 0.12, 14), "rgba(255,230,190,0.3)", 1.2);
-      line(ctx, P(x1 - 0.7, y1 - 0.12), P(x0 + 0.7, y1 - 0.12, 14), "rgba(255,230,190,0.3)", 1.2);
-      gable(ctx, x0 + 0.12, y0 + 0.12, x1 - 0.12, y1 - 0.12, 21, 10, "#55606b");
-      // Crates.
-      box(ctx, x1 - 0.42, y1 - 0.1, x1 - 0.12, y1 + 0.15, 7, "#b8925c");
+      drawSprite(ctx, "barn", x1 - 0.55, y0 + 0.65, 1, winter ? "roofsnow" : undefined);
+      for (let r = 5; r < 11; r++) row(r);
       break;
     }
     case "sheepfarm": {
       // A green pasture inside a rail fence, a shed in the back corner, sheep grazing.
-      poly(ctx, tileDiamond(x0, y0, s, 0.04), "#7fb24e");
-      poly(ctx, tileDiamond(x0, y0, s, 0.3), "#8cbf58");
-      const rail = (ax: number, ay: number, bx: number, by: number) => {
-        line(ctx, P(ax, ay, 5), P(bx, by, 5), "#8a6440", 1.3);
-        line(ctx, P(ax, ay, 2.5), P(bx, by, 2.5), "#8a6440", 1.3);
-        const n = Math.round(Math.hypot(bx - ax, by - ay) / 0.5);
-        for (let k = 0; k <= n; k++) {
-          const px = ax + ((bx - ax) * k) / n, py = ay + ((by - ay) * k) / n;
-          line(ctx, P(px, py, 0), P(px, py, 6.5), "#6e4e30", 1.4);
-        }
-      };
+      poly(ctx, tileDiamond(x0, y0, s, 0.04), winter ? "#c9dac8" : "#7fb24e");
+      poly(ctx, tileDiamond(x0, y0, s, 0.3), winter ? "#d3e2d2" : "#8cbf58");
       // Back fence, then the shed and sheep, then the front fence over them.
-      rail(x0 + 0.1, y0 + 0.1, x1 - 0.1, y0 + 0.1);
-      rail(x0 + 0.1, y0 + 0.1, x0 + 0.1, y1 - 0.1);
+      drawSprite(ctx, "fence_x", cx, y0 + 0.1);
+      drawSprite(ctx, "fence_y", x0 + 0.1, cy);
       castShadow(ctx, x0 + 0.15, y0 + 0.15, x0 + 1.05, y0 + 1.05, 24, sun);
-      if (!drawSprite(ctx, "shed", x0 + 0.6, y0 + 0.6, 1, L.season === "winter" ? "roofsnow" : undefined)) {
-        box(ctx, x0 + 0.15, y0 + 0.15, x0 + 1.05, y0 + 1.05, 13, "#c9a46a");
-        gable(ctx, x0 + 0.15, y0 + 0.15, x0 + 1.05, y0 + 1.05, 13, 8, "#6b5a48");
-      }
+      drawSprite(ctx, "shed", x0 + 0.6, y0 + 0.6, 1, winter ? "roofsnow" : undefined);
       for (let k = 0; k < 7; k++) {
         const wander = active ? Math.sin(t / 2400 + k * 1.9) * 0.25 : 0;
-        const sx0 = x0 + 0.5 + hash(b.id, 40 + k) * (s - 1) + wander, sy0 = y0 + 1.2 + hash(b.id, 60 + k) * (s - 1.5);
-        const [sx, sy] = P(sx0, sy0, 0);
+        const [sx, sy] = P(x0 + 0.5 + hash(b.id, 40 + k) * (s - 1) + wander, y0 + 1.2 + hash(b.id, 60 + k) * (s - 1.5));
         const bob = active ? Math.abs(Math.sin(t / 500 + k)) * 0.8 : 0;
         ctx.fillStyle = "rgba(0,0,0,0.18)";
         ctx.beginPath();
         ctx.ellipse(sx, sy + 1, 5, 2, 0, 0, Math.PI * 2);
         ctx.fill();
-        if (drawSpriteAt(ctx, k % 2 ? "sheep_a" : "sheep_b", sx, sy - bob)) continue;
-        ctx.fillStyle = "#f4f1ea";
-        ctx.beginPath();
-        ctx.ellipse(sx, sy - 4 - bob, 5.2, 3.6, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#3b3330";
-        ctx.beginPath();
-        ctx.ellipse(sx + (k % 2 ? 4.5 : -4.5), sy - 5 - bob, 1.8, 1.6, 0, 0, Math.PI * 2);
-        ctx.fill();
+        drawSpriteAt(ctx, k % 2 ? "sheep_a" : "sheep_b", sx, sy - bob);
       }
-      rail(x0 + 0.1, y1 - 0.1, x1 - 0.1, y1 - 0.1);
-      rail(x1 - 0.1, y0 + 0.1, x1 - 0.1, y1 - 0.1);
+      drawSprite(ctx, "fence_x", cx, y1 - 0.1);
+      drawSprite(ctx, "fence_y", x1 - 0.1, cy);
       break;
     }
     case "hopfarm": {
-      // Rows of tall poles with green bines climbing them; picked bare in winter.
+      // Rows of tall poles with green bines climbing them; picked bare in winter. They sway a little while worked.
       poly(ctx, tileDiamond(x0, y0, s, 0.04), "#7a5c38");
-      const bare = L.season === "winter";
-      // The Blender model (sways a little while worked); code-drawn until it loads.
       const lean = active ? Math.sin(t / 900) * 0.012 : 0;
       ctx.save();
-      const [ox, oy] = P(x0 + s / 2, y0 + s / 2);
-      ctx.translate(ox, oy);
+      ctx.translate(...P(cx, cy));
       ctx.transform(1, 0, lean, 1, 0, 0);
-      ctx.translate(-ox, -oy);
-      const drawn = drawSprite(ctx, bare ? "hopfarm_bare" : "hopfarm", x0 + s / 2, y0 + s / 2);
+      drawSpriteAt(ctx, winter ? "hopfarm_bare" : "hopfarm", 0, 0);
       ctx.restore();
-      if (drawn) break;
-      for (let r = 0; r < 4; r++)
-        for (let k = 0; k < 4; k++) {
-          const [px, py] = P(x0 + 0.25 + k * 0.5, y0 + 0.25 + r * 0.5, 0);
-          const sway = active ? Math.sin(t / 900 + r + k * 0.6) * 1.2 : 0;
-          line(ctx, [px, py], [px + sway, py - 26], "#8a6a46", 1.5);
-          if (bare) continue;
-          ctx.fillStyle = (r + k) % 2 ? "#5f9e3a" : "#6fae44";
-          ctx.beginPath();
-          ctx.ellipse(px + sway * 0.6, py - 15, 3.6, 10, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = "#b5d86a";
-          for (let c = 0; c < 3; c++) ctx.fillRect(px + sway * 0.6 - 2 + c * 1.6, py - 20 + c * 4, 2, 2.5);
-        }
-      // Wires between the pole tops.
-      for (let r = 0; r < 4; r++) line(ctx, P(x0 + 0.25, y0 + 0.25 + r * 0.5, 26), P(x0 + 1.75, y0 + 0.25 + r * 0.5, 26), "rgba(60,45,30,0.5)", 0.8);
       break;
     }
-    case "garden": {
-      poly(ctx, tileDiamond(x0, y0, s, 0.04), "#5fa84a");
-      poly(ctx, tileDiamond(x0, y0, s, 0.04), "rgba(0,0,0,0)", "#8a6a44", 1.5);
-      if (drawSprite(ctx, "garden", x0 + 0.5, y0 + 0.5, 1, L.season === "winter" ? "snowy" : undefined)) break;
-      const flowers = ["#f26b8a", "#f5d04a", "#ffffff", "#b07af2", "#ff8f4a"];
-      for (let k = 0; k < 6 + lvl * 3; k++) {
-        const [fx, fy] = P(x0 + 0.12 + hash(b.id, k) * 0.76, y0 + 0.12 + hash(k, b.id) * 0.76);
-        line(ctx, [fx, fy], [fx, fy - 3], "#3f7f34", 1);
-        ctx.fillStyle = flowers[k % flowers.length];
-        ctx.beginPath();
-        ctx.arc(fx, fy - 4, 1.8, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      const [bx, by] = P(x0 + 0.5, y0 + 0.45);
-      const g = ctx.createRadialGradient(bx - 2, by - 9, 1, bx, by - 6, 7);
-      g.addColorStop(0, "#6fb85a");
-      g.addColorStop(1, "#2f6f2a");
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(bx, by - 6, 6.5, 0, Math.PI * 2);
-      ctx.fill();
+    case "garden":
+      poly(ctx, tileDiamond(x0, y0, s, 0.04), winter ? "#c9dac8" : "#5fa84a");
+      drawSprite(ctx, "garden", cx, cy, 1, winter ? "snowy" : undefined);
       break;
-    }
-    case "flowerbed": {
-      if (drawSprite(ctx, "flowerbed", x0 + 0.5, y0 + 0.5, 1, L.season === "winter" ? "snowy" : undefined)) break;
-      poly(ctx, tileDiamond(x0, y0, s, 0.14), "#6b4a2e");
-      const flowers = ["#f26b8a", "#f5d04a", "#ffffff", "#b07af2", "#ff8f4a", "#5ab4f2"];
-      for (let k = 0; k < 10 + lvl * 4; k++) {
-        const [fx, fy] = P(x0 + 0.2 + hash(b.id, k) * 0.6, y0 + 0.2 + hash(k, b.id) * 0.6);
-        line(ctx, [fx, fy], [fx, fy - 2.5], "#3f7f34", 1);
-        ctx.fillStyle = flowers[(k + b.id) % flowers.length];
-        ctx.beginPath();
-        ctx.arc(fx, fy - 3.5, 1.9, 0, Math.PI * 2);
-        ctx.fill();
-      }
+    case "flowerbed":
+      drawSprite(ctx, "flowerbed", cx, cy, 1, winter ? "snowy" : undefined);
       break;
-    }
-    case "banner": {
-      // Stand-in until the baked sprite loads: a pole and a blue flag.
-      const [px, py] = P(x0 + 0.5, y0 + 0.5);
-      line(ctx, [px, py], [px, py - 34], "#4a3426", 2);
-      ctx.fillStyle = "#3b6fd8";
-      ctx.fillRect(px, py - 34, 13, 9);
-      break;
-    }
     case "midwinter": {
       castShadow(ctx, x0 + 0.25, y0 + 0.25, x1 - 0.25, y1 - 0.25, 50, sun);
-      if (!drawSpriteAt(ctx, "tree_a2", ...P(x0 + 0.5, y0 + 0.5), 1.35, L.season === "winter" ? "snowy" : undefined)) box(ctx, x0 + 0.3, y0 + 0.3, x1 - 0.3, y1 - 0.3, 40, "#2f6b3a");
-      // Lanterns in a spiral, twinkling, glowing at night; a star on top.
-      const [cx, cy] = P(x0 + 0.5, y0 + 0.5);
-      for (let k = 0; k < 9; k++) {
-        const f = k / 9, ang = f * Math.PI * 5 + 0.6;
-        const x = cx + Math.cos(ang) * (13 - f * 9), y = cy - 10 - f * 38 + Math.sin(ang) * 3;
-        const on = 0.55 + 0.45 * Math.sin(t / 300 + k * 1.7);
-        ctx.fillStyle = [`rgba(255,90,80,${on})`, `rgba(255,215,90,${on})`, `rgba(120,190,255,${on})`][k % 3];
-        ctx.beginPath();
-        ctx.arc(x, y, 1.8, 0, Math.PI * 2);
-        ctx.fill();
+      drawSprite(ctx, "midwinter_tree", cx, cy);
+      // The baubles and the star twinkle after dark.
+      if (glow > 0) {
+        for (let k = 0; k < 12; k++) {
+          const f = k / 12, a = k * 2.4, on = 0.5 + 0.5 * Math.sin(t / 300 + k * 1.7);
+          const [px, py] = P(cx, cy, 9 + f * 34);
+          ctx.globalAlpha = glow * on;
+          halo(ctx, [px + Math.cos(a) * (15 - f * 11), py + Math.sin(a) * 3], 3.5, 0.9);
+        }
+        ctx.globalAlpha = 1;
+        halo(ctx, P(cx, cy, 1.34 * Z), 12, glow * (0.7 + 0.3 * Math.sin(t / 500)));
+        lights.push([cx, cy, 30, 34]);
       }
-      ctx.fillStyle = "#ffe27a";
-      ctx.beginPath();
-      for (let k = 0; k < 10; k++) {
-        const r = k % 2 ? 2.2 : 5, a = (k / 10) * Math.PI * 2 - Math.PI / 2;
-        ctx.lineTo(cx + Math.cos(a) * r, cy - 54 + Math.sin(a) * r);
-      }
-      ctx.fill();
-      if (glow > 0) lights.push([x0 + 0.5, y0 + 0.5, 30, 34]);
       break;
     }
-    case "statue": {
+    case "statue":
+      // Stone, golden from level 4.
       castShadow(ctx, x0 + 0.25, y0 + 0.25, x1 - 0.25, y1 - 0.25, 40, sun);
-      // The Blender model: stone, golden from level 4. Code-drawn until it loads.
-      if (drawSprite(ctx, lvl >= 4 ? "statue_gold" : "statue", x0 + 0.5, y0 + 0.5)) break;
-      box(ctx, x0 + 0.2, y0 + 0.2, x1 - 0.2, y1 - 0.2, 6, "#b7ad96");
-      box(ctx, x0 + 0.32, y0 + 0.32, x1 - 0.32, y1 - 0.32, 14, "#cfc6b0");
-      // A robed figure: body, shoulders, head, one arm raised.
-      const stone = lvl >= 4 ? "#e8c860" : "#d9d3c4";
-      box(ctx, x0 + 0.4, y0 + 0.4, x1 - 0.4, y1 - 0.4, 34, stone);
-      const [hx, hy] = P(x0 + 0.5, y0 + 0.5, 40);
-      ctx.fillStyle = stone;
-      ctx.strokeStyle = "rgba(0,0,0,0.25)";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.arc(hx, hy, 4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      line(ctx, P(x0 + 0.58, y0 + 0.42, 30), P(x0 + 0.7, y0 + 0.35, 46), stone, 2.5);
+      drawSprite(ctx, b.level >= 4 ? "statue_gold" : "statue", cx, cy);
       break;
-    }
-    case "levee": {
-      // Code-drawn stand-in until the baked sprite loads: a low bank of stone.
-      box(ctx, x0 + 0.1, y0 + 0.3, x1 - 0.1, y1 - 0.3, 9, "#a39c8f");
-      box(ctx, x0 + 0.18, y0 + 0.38, x1 - 0.18, y1 - 0.38, 12, "#8d877b");
-      break;
-    }
-    case "well": {
-      // Code-drawn stand-in until the baked sprite loads: a stone ring and a little roof.
-      box(ctx, x0 + 0.22, y0 + 0.22, x1 - 0.22, y1 - 0.22, 8, "#9aa0a8", 0, "#3d7fb0");
-      box(ctx, x0 + 0.3, y0 + 0.3, x0 + 0.38, y0 + 0.38, 24, "#6b4a2b");
-      box(ctx, x1 - 0.38, y1 - 0.38, x1 - 0.3, y1 - 0.3, 24, "#6b4a2b");
-      pyramid(ctx, x0 + 0.15, y0 + 0.15, x1 - 0.15, y1 - 0.15, 24, 10, "#3f6fa8");
-      break;
-    }
-    case "fountain": {
-      poly(ctx, tileDiamond(x0, y0, s, 0.04), "#d8d0c0");
-      poly(ctx, tileDiamond(x0, y0, s, 0.2), "#cfc6b4");
-      box(ctx, x0 + 0.3, y0 + 0.3, x1 - 0.3, y1 - 0.3, 7, "#bdb5a5", 0, "#4f9fd4");
-      // Ripples in the basin.
-      const [cx0, cy0] = P(x0 + 1, y0 + 1, 7);
-      for (let k = 0; k < 2; k++) {
-        const p = (t / 1500 + k / 2) % 1;
-        ctx.strokeStyle = `rgba(230,245,255,${0.6 * (1 - p)})`;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.ellipse(cx0, cy0, 6 + p * 22, 3 + p * 11, 0, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      box(ctx, x0 + 0.85, y0 + 0.85, x1 - 0.85, y1 - 0.85, 22, "#d9d1c1");
-      const [cx, cy] = P(x0 + 1, y0 + 1, 22);
-      ctx.strokeStyle = "rgba(210,236,255,0.9)";
-      ctx.lineWidth = 1.5;
-      for (let k = 0; k < 8; k++) {
-        const ang = (k / 8) * Math.PI * 2 + t / 2400;
-        const dx = Math.cos(ang) * 20, dy = Math.sin(ang) * 10;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.quadraticCurveTo(cx + dx * 0.5, cy - 15, cx + dx, cy + dy + 15);
-        ctx.stroke();
-      }
-      if (glow > 0) lights.push([x0 + 1, y0 + 1, 10, 50]);
-      break;
-    }
     case "wall":
       drawWall(ctx, x0, y0, L.wallAt ?? (() => false));
       break;
     case "drain": {
       // A stone kerb round an iron grate, the water glinting below.
-      box(ctx, x0 + 0.2, y0 + 0.2, x1 - 0.2, y1 - 0.2, 3, "#8f897d", 0, "#a7a093");
-      poly(ctx, tileDiamond(x0, y0, s, 0.3), "#2e3a40");
-      for (let k = 1; k < 5; k++) line(ctx, P(x0 + 0.3 + k * 0.08, y0 + 0.3, 3), P(x0 + 0.3 + k * 0.08, y1 - 0.3, 3), "#55595c", 1);
-      const [gx, gy] = P(x0 + 0.5, y0 + 0.5, 3);
+      drawSprite(ctx, "drain", cx, cy);
+      const [gx, gy] = P(cx, cy, 2);
       ctx.fillStyle = `rgba(150,200,230,${0.25 + 0.2 * Math.sin(t / 700 + b.id)})`;
       ctx.beginPath();
       ctx.ellipse(gx, gy, 3, 1.5, 0, 0, Math.PI * 2);
       ctx.fill();
       break;
     }
-    case "road":
-      break;
   }
   return lights;
 }
 
-/** Scaffolding drawn over a building under construction; returns progress 0..1. */
+/** Scaffolding drawn over a building being raised a level; returns progress 0..1. */
 export function scaffolding(ctx: Ctx, b: Building, now: number) {
-  const s = BUILDINGS[b.type].size;
-  const c = b.construction!;
-  const p = Math.min(1, Math.max(0, (now - c.startedAt) / (c.endsAt - c.startedAt)));
-  const h = 18 + s * 6;
-  const corners: [number, number][] = [[b.x + 0.12, b.y + 0.12], [b.x + s - 0.12, b.y + 0.12], [b.x + s - 0.12, b.y + s - 0.12], [b.x + 0.12, b.y + s - 0.12]];
-  ctx.strokeStyle = "#8a5a2a";
-  ctx.lineWidth = 1.8;
-  ctx.beginPath();
-  for (const [x, y] of corners) {
-    const a = P(x, y), top = P(x, y, h);
-    ctx.moveTo(a[0], a[1]);
-    ctx.lineTo(top[0], top[1]);
-  }
-  for (const z of [h * 0.33, h * 0.66, h]) {
-    corners.forEach(([x, y], k) => {
-      const [nx, ny] = corners[(k + 1) % 4];
-      const a = P(x, y, z), bb = P(nx, ny, z);
-      ctx.moveTo(a[0], a[1]);
-      ctx.lineTo(bb[0], bb[1]);
-    });
-  }
-  ctx.stroke();
-  // Diagonal braces on the two visible faces.
-  line(ctx, P(corners[3][0], corners[3][1], 0), P(corners[2][0], corners[2][1], h * 0.66), "rgba(138,90,42,0.8)", 1.2);
-  line(ctx, P(corners[2][0], corners[2][1], 0), P(corners[1][0], corners[1][1], h * 0.66), "rgba(138,90,42,0.8)", 1.2);
-  return p;
+  const s = BUILDINGS[b.type].size, c = b.construction!;
+  drawSprite(ctx, `scaffold_${s}`, b.x + s / 2, b.y + s / 2);
+  return Math.min(1, Math.max(0, (now - c.startedAt) / (c.endsAt - c.startedAt)));
+}
+
+/** A tuft of marsh reeds, leaning with the wind (`lean` is a slope). */
+export function drawReeds(ctx: Ctx, x: number, y: number, scale: number, lean: number) {
+  ctx.save();
+  ctx.translate(...P(x, y));
+  ctx.transform(1, 0, lean, 1, 0, 0);
+  drawSpriteAt(ctx, "reeds", 0, 0, scale, scene.season === "winter" ? "snowy" : undefined);
+  ctx.restore();
+}
+
+/** A bandit camp round (x, y): tents and a black flag (one model), and the fire in the middle. */
+export function drawCamp(ctx: Ctx, x: number, y: number, t: number, id: number) {
+  drawSprite(ctx, "camp", x, y);
+  const [fx, fy] = P(x, y, 3);
+  if (!drawFx(ctx, "flame", fx, fy + 2, 30, t, id * 0.37)) halo(ctx, [fx, fy - 5], 12, 0.9);
 }
 
 export function progressBar(ctx: Ctx, [x, y]: Pt, p: number) {

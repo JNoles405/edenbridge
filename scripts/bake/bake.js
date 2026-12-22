@@ -56,9 +56,12 @@ async function load(url) {
  * tall), or by `tiles`
  * (its widest ground extent fills tiles × fill game tiles) or by `k` (game
  * tiles per model unit, to keep several parts at one consistent scale).
- * `x`/`z` offset it in game tiles from the footprint centre.
+ * `x`/`z` offset it in game tiles from the footprint centre. `origin` keeps the
+ * model's own origin on the footprint centre, instead of centring its bounds.
+ * `only` draws just the named part, turned by `spin` degrees about its own Z
+ * (the windmill's sails, one sprite per frame); the bounds stay the whole model's.
  */
-async function place(url, { tiles = 1, fill = 0.9, k, height, rotate = 0, lift = 0, x = 0, z = 0, hide = [], pin } = {}) {
+async function place(url, { tiles = 1, fill = 0.9, k, height, rotate = 0, lift = 0, x = 0, z = 0, hide = [], pin, origin = false, only, spin = 0 } = {}) {
   const pins = [];
   const model = await load(url);
   model.rotation.y = (rotate * Math.PI) / 180;
@@ -76,7 +79,17 @@ async function place(url, { tiles = 1, fill = 0.9, k, height, rotate = 0, lift =
   const size = box.getSize(new THREE.Vector3());
   // Sized by scale k, by model height in tiles, or by ground footprint.
   const scale = k ?? (height ? height / size.y : (tiles * fill) / Math.max(size.x, size.z));
-  model.position.set(-(box.min.x + box.max.x) / 2, -box.min.y + lift, -(box.min.z + box.max.z) / 2);
+  if (origin) model.position.set(0, lift, 0);
+  else model.position.set(-(box.min.x + box.max.x) / 2, -box.min.y + lift, -(box.min.z + box.max.z) / 2);
+  if (only) {
+    let part = null;
+    model.traverse((o) => { if (!part && o.name.includes(only)) part = o; });
+    if (!part) throw new Error(`no part ${only}`);
+    const keep = new Set();
+    part.traverse((o) => keep.add(o));
+    model.traverse((o) => { if (o.isMesh && !keep.has(o)) o.material.visible = false; });
+    part.rotateZ((spin * Math.PI) / 180);
+  }
   const holder = new THREE.Group();
   holder.add(model);
   holder.scale.setScalar(scale);
@@ -179,7 +192,10 @@ async function bake() {
     const blob = await new Promise((ok) => r.canvas.toBlob(ok, "image/png"));
     const res = await fetch(`/save/${key}.png`, { method: "POST", body: blob });
     if (!res.ok) throw new Error(`save ${key}: ${res.status}`);
-    manifest.sprites[key] = { w: r.canvas.width, h: r.canvas.height, ax: r.ax, ay: r.ay, height: r.height, ...(r.pins.length ? { pin: r.pins[0] } : {}) };
+    // A short hash of the picture goes in its URL, so a cached copy of an older bake is never used.
+    const sum = new Uint8Array(await crypto.subtle.digest("SHA-1", await blob.arrayBuffer()));
+    const v = [...sum.slice(0, 4)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    manifest.sprites[key] = { v, w: r.canvas.width, h: r.canvas.height, ax: r.ax, ay: r.ay, height: r.height, ...(r.pins.length ? { pin: r.pins[0] } : {}) };
     show(r, key);
   }
   await fetch("/save/manifest.json", { method: "POST", body: JSON.stringify(manifest, null, 1) });
