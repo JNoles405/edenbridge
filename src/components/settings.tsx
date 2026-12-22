@@ -6,7 +6,7 @@
 import { useRef, useState } from "react";
 import { resetHints } from "./hints";
 import { askToNotify, notifySupported } from "./notify";
-import { NAME_MAX, nameProblem, type GameState } from "@/game";
+import { DEFAULT_PINS, NAME_MAX, nameProblem, type GameState, type Resource } from "@/game";
 import { readSaveFile } from "@/server/cities";
 import { decodeSave, encodeSave } from "./transfer";
 import { TRACKS, sound, type AudioSettings, type Track } from "@/audio/sound";
@@ -24,9 +24,13 @@ export interface Prefs {
   colourBlind: boolean;
   /** The notice cards beside the map (advisor, visitors, events…) folded away to one button. */
   cardsHidden: boolean;
+  /** The build bar folded away (desktop). */
+  buildHidden: boolean;
+  /** Goods shown in the desktop top bar, beside the coins. */
+  pins: Resource[];
 }
 const PREFS_KEY = "edenbridge.prefs.v1";
-export const DEFAULT_PREFS: Prefs = { weatherFx: true, villagers: true, notify: false, textSize: 1, colourBlind: false, cardsHidden: false };
+export const DEFAULT_PREFS: Prefs = { weatherFx: true, villagers: true, notify: false, textSize: 1, colourBlind: false, cardsHidden: false, buildHidden: false, pins: DEFAULT_PINS };
 export const TEXT_SIZES = [[1, "Normal"], [1.15, "Large"], [1.3, "Larger"]] as const;
 
 export function loadPrefs(): Prefs {

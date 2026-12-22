@@ -9,7 +9,8 @@ import {
   type Analysis, type GameState, type Prep, type RaceResult,
 } from "@/game";
 import { drawRace, silkOf } from "@/render/horses";
-import { Cost, PANEL, ResIcon, fmt, fmtTime } from "./ui";
+import { ResIcon } from "./goods";
+import { Cost, PANEL, fmt, fmtTime } from "./ui";
 
 export function PanelHead({ title, onClose }: { title: string; onClose: () => void }) {
   return (

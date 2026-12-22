@@ -503,6 +503,10 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **Harbour and ships:** `ships.ts`. One ship per spring, summer and autumn, 15 minutes into the season, for 75 minutes (`resolveShips`, an event in `advance()`), only if the harbour is working at that moment. What it brings is settled on arrival and kept in `state.ship`; the ship stays in the state after it leaves so the renderer can show it sailing away. `state.settlers` adds residents in `analyze()`, up to 3 per harbour level, and only while a harbour stands. `onBank()` (floods.ts) decides where water buildings may stand: the harbour needs the river (x < `RIVER_EAST`), because ships cannot reach the lake, and it never floods. `render/ships.ts` works out where the ship is from the state and the clock; little boats steer round it (`lifeDraws`).
 
+- **Desktop layout:** `components/desktop.tsx` holds the one-row `TopBar` (coins, the pinned goods, any others running low, then All goods, season, mood, people and builders), the labelled `SideMenu`, and the Menu, Stores, People and Season panels. Extra goods wrap onto a hidden second line, so the bar can never grow. A menu item with `rail: true` has a side button and is left out of the desktop Menu; the phone's More sheet still lists it. Pinned goods and the hidden build bar are in `Prefs` (`pins`, `buildHidden`), not in the save.
+- **Goods:** `game/stores.ts` works out what is low, when it runs out or fills, and what makes and uses each good. The pictures are one sheet, `src/assets/goods.png` (64 px cells, 6 per row, in the order of `RESOURCES`), rendered by `scripts/props/edenbridge_goods.py` in headless Blender. **A new good needs a model there, at the same place in the order.** `ResIcon` (goods.tsx) and the +1 popups (effects.ts) both read it.
+- **Build card pictures:** `components/thumb.tsx` draws each building with the game's own sprites, so a new building gets its picture without extra work.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -754,6 +758,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Harbour and ships** (2026-12-22): Harbour (Town Hall 5, one per town, Production group). A ship sails down the river, moors at the quay and sells two rare goods and a curiosity, wants a large order (each line pays when loaded, with a bonus for all of it), and may bring settlers. This finishes the owner's six: smooth ground, tiered buildings, harbour, stables, tavern, orchards.
 
+- **Desktop interface** (2026-12-22, owner: the top panel got more crowded with every good, and things were not intuitive): one-row top bar with chosen goods, a Stores panel, labelled side buttons in place of a menu hidden behind the town's name, a picture on every build card with its details on hover, a build bar that can be hidden, and modelled goods icons in place of coloured dots. Also fixed: the southern wine gave four hours of festival where its text says two.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -923,6 +929,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - Looking at small figures: emulate a viewport about as wide as the browser pane (620 px), or screenshots come back shrunk.
 
 - `checkPlacement` in a test needs the Town Hall level as well as land: without it every site is refused, which looks like a terrain bug.
+
+- Cycles renders a sheet modelled with doubled faces as black. Model it with single faces.
 
 ## 8. How things are verified
 
@@ -1294,6 +1302,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Tavern: `src/game/heroes.test.ts` (offers, hiring, leaving while away, rooms, every skill). Hired two in the browser, on a desktop and a phone width.
 
 - Harbour: `src/game/ships.test.ts` (seasons, the same online or away, buying, loading, settlers, curiosities, river sites on three maps). In the browser: watched the ship arrive, moor and leave, made every trade, and saw the new buildings on a winter night.
+
+- Desktop interface: `src/game/stores.test.ts`. In the browser with a test town at 1440×860 and 1024×680 (also at 130% text), and on a phone at 375×812: the bar stays one row, and the panels, shortcuts and Escape order work.
 
 ## 9. Outstanding
 

@@ -11,7 +11,8 @@ import {
   wallDefence, isNight, nightLots, dealsTonight, catchChance, nightEdge, smuggleBlocker, SMUGGLER_TOWNHALL, CAUGHT_REPUTATION, factionFavour, frontRunner, FACTIONS, FACTION_IDS, backBlocker, backingCost, BACKING_FAVOUR, seasonAt, type Faction,
   isMidwinter, midwinterGift, feastOrder, midwinterDaysLeft, FEAST_REPUTATION, openChapter, storyOf, stageBlocker, CHALLENGE_GOALS, challengeProgress, challengeTime, challengeCurrent,
 } from "@/game";
-import { Cost, PANEL, ResIcon, fmt, fmtTime } from "./ui";
+import { ResIcon } from "./goods";
+import { Cost, PANEL, fmt, fmtTime } from "./ui";
 
 /** Shows a reward or gift without marking anything as unaffordable. */
 const PLENTY = Object.fromEntries(RESOURCES.map((r) => [r, Infinity])) as Record<Resource, number>;
@@ -996,7 +997,7 @@ export function NightMarketCard({ state, now, onBuy }: { state: GameState; now: 
               const why = smuggleBlocker(state, i, now);
               return (
                 <div key={i} className="flex items-center justify-between gap-2 text-xs">
-                  <span className="text-stone-200">{RESOURCE_META[l.res].icon} {l.amount} {RESOURCE_META[l.res].label.toLowerCase()}</span>
+                  <span className="text-stone-200"><ResIcon r={l.res} size={18} /> {l.amount} {RESOURCE_META[l.res].label.toLowerCase()}</span>
                   <button disabled={!!why} title={why ?? undefined} onClick={() => onBuy(i)}
                     className="shrink-0 rounded-lg bg-indigo-400/80 px-2.5 py-0.5 font-semibold text-slate-950 hover:bg-indigo-300 disabled:bg-white/10 disabled:text-stone-500">
                     {done.includes(i) ? "Bought" : <>Buy · {l.price} coins</>}

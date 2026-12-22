@@ -37,6 +37,12 @@ export function loadSprites() {
 
 export const hasSprite = (key: string) => images.has(key);
 
+/** A sprite's size in screen pixels, with its footprint centre at (ax, ay) from the top left. */
+export const spriteBox = (key: string) => {
+  const m = metas[key];
+  return m && images.has(key) ? { w: m.w / spr, h: m.h / spr, ax: m.ax / spr, ay: m.ay / spr } : null;
+};
+
 /** Height of a sprite's model in screen pixels (for cast shadows and labels). */
 export const spriteHeight = (key: string) => (metas[key]?.height ?? 1) * Z_PER_TILE;
 

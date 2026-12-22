@@ -1,7 +1,9 @@
 // Nature, ambient life and short-lived effects.
 
-import { BUILDINGS, MAP_SIZE, RESOURCE_META, outputMult, type Analysis, type GameState, type Resource } from "@/game";
+import { BUILDINGS, MAP_SIZE, RESOURCES, outputMult, type Analysis, type GameState, type Resource } from "@/game";
 import { P, hash, line, type Ctx } from "./draw";
+import goodsSheet from "@/assets/goods.png";
+import { loadImage } from "./assets";
 import { drawSpriteAt, type SpriteLook } from "./sprites";
 import { scene } from "./seasonArt";
 import { VILLAGERS, drawCarry, drawCharacter } from "./people";
@@ -235,8 +237,10 @@ export function drawParticles(ctx: Ctx, dt: number) {
 
 // ---------------------------------------------------- floating output numbers
 
-interface Popup { x: number; y: number; z: number; text: string; color: string; life: number }
+interface Popup { x: number; y: number; z: number; text: string; res: Resource; life: number }
 const popups: Popup[] = [];
+/** The goods pictures (components/goods.tsx), fetched with the first popup. */
+let goods: HTMLImageElement | null | undefined;
 const lastPopup = new Map<number, number>();
 const MIN_GAP = 8000;
 
@@ -261,11 +265,15 @@ export function spawnPopups(state: GameState, a: Analysis, t: number) {
     lastPopup.set(b.id, slot);
     if (prev === undefined || prev === slot) continue;
     const s = (b.type === "farm" ? 3 : 2) / 2;
-    popups.push({ x: b.x + s, y: b.y + s, z: 40 + s * 10, text: `+${amount}`, color: RESOURCE_META[res].color, life: 0 });
+    popups.push({ x: b.x + s, y: b.y + s, z: 40 + s * 10, text: `+${amount}`, res, life: 0 });
   }
 }
 
 export function drawPopups(ctx: Ctx, dt: number, zoom: number) {
+  if (popups.length && goods === undefined) {
+    goods = null;
+    loadImage(goodsSheet.src, (img) => { goods = img; });
+  }
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   for (let i = popups.length - 1; i >= 0; i--) {
@@ -286,10 +294,10 @@ export function drawPopups(ctx: Ctx, dt: number, zoom: number) {
     ctx.beginPath();
     ctx.roundRect(sx - (w / 2 + 14 * k), sy - 9 * k, w + 22 * k, 18 * k, 9 * k);
     ctx.fill();
-    ctx.fillStyle = p.color;
-    ctx.beginPath();
-    ctx.arc(sx - w / 2 - 4 * k, sy, 4.5 * k, 0, Math.PI * 2);
-    ctx.fill();
+    if (goods) {
+      const i = RESOURCES.indexOf(p.res), cell = goods.naturalWidth / 6;
+      ctx.drawImage(goods, (i % 6) * cell, Math.floor(i / 6) * cell, cell, cell, sx - w / 2 - 12.5 * k, sy - 7.5 * k, 15 * k, 15 * k);
+    }
     ctx.fillStyle = "#f4f1ea";
     ctx.fillText(p.text, sx - w / 2 + 4 * k, sy + 0.5);
     ctx.globalAlpha = 1;

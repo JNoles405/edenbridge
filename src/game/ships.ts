@@ -119,7 +119,7 @@ export function resolveShips(s: GameState, a: Analysis, t: number) {
 /** Put a bought curiosity to use. Mutates `s`. */
 export function applyCurio(s: GameState, id: Curio, t: number) {
   const c = CURIOS[id];
-  if (!c.types) s.festivalUntil = Math.max(s.festivalUntil ?? 0, t) + 2 * FESTIVAL_MS;
+  if (!c.types) s.festivalUntil = Math.max(s.festivalUntil ?? 0, t) + FESTIVAL_MS;
   else (s.modifiers ??= []).push({ label: c.name, types: c.types, mult: 1.25, until: t + CURIO_HOURS * 60 * MIN });
 }
 

@@ -9,7 +9,7 @@ import {
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
 import { HarbourPanel, StablesPanel, TavernPanel } from "./places";
-import { type PlacePanel, AwayModal, BuildInfo, BuildMenu, DaughterTownDialog, Inspector, MoodPanel, NewCityDialog, OrdersBoard, TopBar, fmt, fmtTime } from "./ui";
+import { type PlacePanel, AwayModal, BuildInfo, BuildMenu, DaughterTownDialog, Inspector, MoodPanel, NewCityDialog, OrdersBoard, fmt, fmtTime, ordersReady } from "./ui";
 import { sound, type AudioSettings } from "@/audio/sound";
 import { daylight } from "@/render/daylight";
 import { CLOUD, CloudMenu, CloudSync, type CloudStatus } from "./cloud";
@@ -17,7 +17,8 @@ import { DEFAULT_PREFS, SettingsPanel, downloadSave, loadPrefs, savePrefs, type 
 import { InviteCatcher, NeighboursPanel, VisitModal, WorldMapOnline, catchInvite, helpRef } from "./social";
 import { WorldMap } from "./worldmap";
 import { FirstHint } from "./hints";
-import { MoreSheet, PhoneStrip, PhoneTabs, PlacingBar, TownSheet, isPhone, usePhone, type MenuItem, type PhoneTab } from "./phone";
+import { MenuPanel, PeoplePanel, SeasonPanel, SideMenu, StoresPanel, TopBar, type RailItem } from "./desktop";
+import { MoreSheet, PhoneStrip, PhoneTabs, PlacingBar, TownSheet, isPhone, noticeCount, usePhone, type MenuItem, type PhoneTab } from "./phone";
 import { sendNotices } from "./notify";
 import { townHold, type Hold } from "./onetab";
 import { AdvisorCard, ExpeditionCard, FolkCard, BridgesPanel, ChroniclePanel, DailyCard, DilemmaCard, PathCard, RaidCard, HonoursPanel, GoalCard, ResearchPanel, VisitorCard, LawsPanel, CouncilPanel, CampsCard, NightMarketCard, MidwinterCard, StoryCard, ChallengeCard } from "./research";
@@ -97,12 +98,6 @@ function BrokenSave({ raw, onNew }: { raw: string; onNew: () => void }) {
 /** Buildings that clink and clatter in the soundscape. */
 const WORKSHOPS: BuildingType[] = ["sawmill", "smithy", "weaver", "brewery", "bakery", "glassworks", "jeweller", "printer"];
 
-const MENU_TONE = {
-  sky: "bg-sky-400/15 text-sky-100 hover:bg-sky-400/25",
-  amber: "bg-amber-300/15 text-amber-100 hover:bg-amber-300/25",
-  emerald: "bg-emerald-400/20 text-emerald-100 hover:bg-emerald-400/30",
-  rose: "bg-rose-500/20 text-rose-200 hover:bg-rose-500/30",
-};
 
 type Mode = { kind: "none" } | { kind: "build"; type: BuildingType } | { kind: "move"; id: number } | { kind: "land" } | { kind: "explore" };
 
@@ -163,6 +158,16 @@ function Town() {
     const name = BUILDINGS[f.build].name.toLowerCase();
     flash(spot ? (spot.road ? `The gold mark is a good spot for the ${name}: tap it to build` : `The gold mark is a good spot for the ${name}. It needs a road: pick Road and drag one out from the town`) : `Tap a green spot to place the ${name}`, true);
   };
+  /** Select a building and bring it to the middle of the screen. */
+  const goTo = (id: number) => {
+    const b = state?.buildings.find((x) => x.id === id);
+    if (!b) return;
+    setMode({ kind: "none" });
+    setSelectedId(id);
+    if (narrow()) setLeft(null);
+    const half = BUILDINGS[b.type].size / 2;
+    panTo.current = centerOn(b.x + half, b.y + half);
+  };
   const [visiting, setVisiting] = useState<string | null>(null);
   // "Show me": the steward's suggested spot, shown while building that type.
   // Where the draw loop should move the camera next frame (set by "Show me").
@@ -181,13 +186,14 @@ function Town() {
   const [toast, setToast] = useState<{ msg: string; good: boolean } | null>(null);
   // One left-hand panel at a time: the orders board or the contentment panel.
   // On a phone it is the one open sheet, so the tabs' own sheets (build, notices, town, more) count too.
-  type LeftPanel = "orders" | "mood" | "research" | "chronicle" | "bridges" | "honours" | "neighbours" | "laws" | "council" | PlacePanel;
+  type LeftPanel = "orders" | "mood" | "research" | "chronicle" | "bridges" | "honours" | "neighbours" | "laws" | "council" | "stores" | "people" | "season" | PlacePanel;
   const phone = usePhone();
   const [leftRaw, setLeft] = useState<LeftPanel | PhoneTab | null>(null);
   const phoneOnly = leftRaw === "build" || leftRaw === "notices" || leftRaw === "town" || leftRaw === "more";
   const left = phoneOnly && !phone ? null : leftRaw;
   const toggleLeft = (p: LeftPanel | PhoneTab) => {
     if (left !== p && narrow()) { setSelectedId(null); setMode({ kind: "none" }); }
+    setMenuOpen(false);
     setLeft((v) => (v === p ? null : p));
   };
   const [now, setNow] = useState(0); // set on mount: Date.now() during prerender is an error in Next 16
@@ -197,6 +203,9 @@ function Town() {
   const [cloud, setCloud] = useState<CloudStatus | null>(null);
   const [audio, setAudio] = useState<AudioSettings | null>(null);
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
+  const setPref = (p: Partial<Prefs>) => { const next = { ...prefs, ...p }; setPrefs(next); savePrefs(next); };
+  /** The build card the mouse rests on: its details show at the right. */
+  const [peek, setPeek] = useState<BuildingType | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [worldOpen, setWorldOpen] = useState(false);
   /** Photo mode: no interface, a time-of-day slider, and a button to save the picture. */
@@ -586,10 +595,10 @@ function Town() {
   const lapseAnalysis = useMemo(() => (lapseState ? analyze(lapseState) : null), [lapseState]);
 
   // Render loop reads the latest values through a ref.
-  const landPrice = state && mode.kind === "land" ? Object.entries(landCost(state)).map(([r, v]) => `${RESOURCE_META[r as Resource].icon} ${fmt(v as number)}`).join("  ") : null;
+  const landPrice = state && mode.kind === "land" ? Object.entries(landCost(state)).map(([r, v]) => `${fmt(v as number)} ${RESOURCE_META[r as Resource].label.toLowerCase()}`).join(", ") : null;
   const frame = useRef({ state, analysis, terrain, ghost, hover, selectedId, movingId: null as number | null, landMode: null as { price: string; drain: string } | null, exploreMode: false, prefs, suggest: null as { x: number; y: number; size: number } | null });
   useEffect(() => {
-    frame.current = { state: lapseState ?? state, analysis: lapseAnalysis ?? analysis, terrain, ghost, hover: photo ? null : hover, selectedId: photo ? null : selectedId, movingId: mode.kind === "move" ? mode.id : null, landMode: landPrice ? { price: landPrice, drain: Object.entries(drainCost(state!)).map(([r, v]) => `${RESOURCE_META[r as Resource].icon} ${fmt(v as number)}`).join("  ") } : null, exploreMode: mode.kind === "explore", prefs, suggest: shownSuggest };
+    frame.current = { state: lapseState ?? state, analysis: lapseAnalysis ?? analysis, terrain, ghost, hover: photo ? null : hover, selectedId: photo ? null : selectedId, movingId: mode.kind === "move" ? mode.id : null, landMode: landPrice ? { price: landPrice, drain: Object.entries(drainCost(state!)).map(([r, v]) => `${fmt(v as number)} ${RESOURCE_META[r as Resource].label.toLowerCase()}`).join(", ") } : null, exploreMode: mode.kind === "explore", prefs, suggest: shownSuggest };
   });
 
   useEffect(() => {
@@ -797,6 +806,7 @@ function Town() {
     }
     const id = inside ? analysis.occupancy[t.y * MAP_SIZE + t.x] : 0;
     setSelectedId(id || null);
+    setMenuOpen(false);
     if (narrow()) {
       // Tapping the map closes whatever sheet is open; a building low on the screen slides up, clear of its own sheet.
       setLeft(null);
@@ -829,7 +839,14 @@ function Town() {
   const onShortcut = (e: KeyboardEvent) => {
     const tag = (e.target as HTMLElement | null)?.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-    if (e.key === "Escape") { setMode({ kind: "none" }); setSelectedId(null); return; }
+    if (e.key === "Escape") {
+      // One thing at a time, the topmost first.
+      if (mode.kind !== "none") setMode({ kind: "none" });
+      else if (menuOpen) setMenuOpen(false);
+      else if (selectedId) setSelectedId(null);
+      else setLeft(null);
+      return;
+    }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); doUndo(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();
@@ -837,7 +854,12 @@ function Town() {
     else if (k === "r") { setSelectedId(null); setMode({ kind: "build", type: "road" }); }
     else if (k === "l") { setSelectedId(null); setMode({ kind: "land" }); }
     else if (k === "e") { setSelectedId(null); setMode({ kind: "explore" }); }
-    else if (e.key === "?") flash("⌨️ Ctrl+Z undo · C copy · R roads · L land · E explore · Esc stop", true);
+    else if (k === "b") setPref({ buildHidden: !prefs.buildHidden });
+    else if (k === "g") toggleLeft("stores");
+    else if (k === "o") toggleLeft("orders");
+    else if (k === "t") toggleLeft("research");
+    else if (k === "m") setWorldOpen(true);
+    else if (e.key === "?") flash("⌨️ B build bar · G goods · O orders · T research · M map · Ctrl+Z undo · C copy · R roads · L land · E explore · Esc stop", true);
   };
   useEffect(() => { keyRef.current = onShortcut; });
   useEffect(() => {
@@ -851,21 +873,21 @@ function Town() {
   // The menu: a list on the desktop, a grid in groups on a phone. Choosing anything closes it.
   const pickMenu = (i: MenuItem) => { setMenuOpen(false); if (phone) setLeft(null); i.run(); };
   const menuItems: MenuItem[] = [
-    { group: "game", tone: "sky", icon: "⚙️", label: `Settings${audio && !audio.music && !audio.sound ? " (muted)" : ""}`, run: () => setSettingsOpen(true) },
-    { group: "game", tone: "sky", icon: state?.challenge ? "🏠" : "🏁", label: state?.challenge ? "Back to my town" : "Weekly challenge town", short: state?.challenge ? "Go home" : "Challenge", run: () => { if (state?.challenge) leaveChallenge(); else enterChallenge(); } },
-    ...(!state?.challenge && analysis && analysis.townhallLevel >= LEGACY_TOWNHALL ? [{ group: "game", tone: "emerald", icon: "🌱", label: "Found a daughter town", short: "Daughter town", run: () => setDaughter(true) } as MenuItem] : []),
-    { group: "town", tone: "amber", icon: "🛡️", label: "Town crest", short: "Crest", run: () => setCrestOpen(true) },
-    { group: "town", tone: "amber", icon: "📖", label: "Town chronicle", short: "Chronicle", run: () => toggleLeft("chronicle") },
-    { group: "town", tone: "amber", icon: "🏅", label: "Honours", run: () => toggleLeft("honours") },
-    { group: "town", tone: "amber", icon: "📜", label: "Laws", run: () => toggleLeft("laws") },
-    { group: "town", tone: "amber", icon: "🏛️", label: "Council", run: () => toggleLeft("council") },
-    { group: "game", tone: "amber", icon: "📷", label: "Photo mode", short: "Photo", run: () => { setPhoto(true); setSelectedId(null); setMode({ kind: "none" }); } },
-    { group: "world", tone: "amber", icon: "🌉", label: "Trade", run: () => toggleLeft("bridges") },
-    ...(CLOUD && cloud?.signedIn ? [{ group: "world", tone: "amber", icon: "🏘️", label: "Neighbours", run: () => toggleLeft("neighbours") } as MenuItem] : []),
-    { group: "world", tone: "amber", icon: "🧭", label: "World map", short: "Map", run: () => setWorldOpen(true) },
-    { group: "world", tone: "amber", icon: "🗺️", label: "Buy land", run: () => { setSelectedId(null); setMode({ kind: "land" }); } },
-    { group: "world", tone: "amber", icon: "🔭", label: "Explore land", short: "Explore", run: () => { setSelectedId(null); setMode({ kind: "explore" }); } },
-    ...(!state?.challenge ? [{ group: "game", tone: "rose", icon: "🏗️", label: "Start a new city", short: "New city", run: () => setNewCity(true) } as MenuItem] : []),
+    { group: "game", tone: "sky", icon: "⚙️", label: `Settings${audio && !audio.music && !audio.sound ? " (muted)" : ""}`, hint: "Sound, text size, save files", run: () => setSettingsOpen(true) },
+    { group: "game", tone: "sky", icon: state?.challenge ? "🏠" : "🏁", label: state?.challenge ? "Back to my town" : "Weekly challenge town", hint: "A fresh town and a race against the clock", short: state?.challenge ? "Go home" : "Challenge", run: () => { if (state?.challenge) leaveChallenge(); else enterChallenge(); } },
+    ...(!state?.challenge && analysis && analysis.townhallLevel >= LEGACY_TOWNHALL ? [{ group: "game", tone: "emerald", icon: "🌱", label: "Found a daughter town", hint: "Start again, with lasting gifts from this town", short: "Daughter town", run: () => setDaughter(true) } as MenuItem] : []),
+    { group: "town", tone: "amber", icon: "🛡️", label: "Town crest", hint: "Design the town's banner", short: "Crest", run: () => setCrestOpen(true) },
+    { group: "town", tone: "amber", icon: "📖", label: "Town chronicle", hint: "The town's story so far, and its yearly figures", short: "Chronicle", run: () => toggleLeft("chronicle") },
+    { group: "town", tone: "amber", icon: "🏅", label: "Honours", hint: "Titles, achievements and weekly challenges", run: () => toggleLeft("honours") },
+    { group: "town", tone: "amber", icon: "⚖️", label: "Laws", hint: "Rules that help in one way and cost in another", run: () => toggleLeft("laws") },
+    { group: "town", tone: "amber", icon: "🏛️", label: "Council", hint: "Seats, factions and the yearly vote", rail: true, run: () => toggleLeft("council") },
+    { group: "game", tone: "amber", icon: "📷", label: "Photo mode", hint: "Hide everything and take a picture", short: "Photo", run: () => { setPhoto(true); setSelectedId(null); setMode({ kind: "none" }); } },
+    { group: "world", tone: "amber", icon: "🌉", label: "Trade", hint: "Neighbour towns, bridges and caravans", rail: true, run: () => toggleLeft("bridges") },
+    ...(CLOUD && cloud?.signedIn ? [{ group: "world", tone: "amber", icon: "🏘️", label: "Neighbours", hint: "Other players' towns, guilds and the market", run: () => toggleLeft("neighbours") } as MenuItem] : []),
+    { group: "world", tone: "amber", icon: "🧭", label: "World map", hint: "Every town on the continent", rail: true, short: "Map", run: () => setWorldOpen(true) },
+    { group: "world", tone: "amber", icon: "🗺️", label: "Buy land", hint: "Make the town's land bigger", run: () => { setSelectedId(null); setMode({ kind: "land" }); } },
+    { group: "world", tone: "amber", icon: "🔭", label: "Explore land", hint: "Send scouts beyond the borders", short: "Explore", run: () => { setSelectedId(null); setMode({ kind: "explore" }); } },
+    ...(!state?.challenge ? [{ group: "game", tone: "rose", icon: "🏗️", label: "Start a new city", hint: "Leaves this one behind", short: "New city", run: () => setNewCity(true) } as MenuItem] : []),
   ];
   const account = (
     <>
@@ -876,6 +898,18 @@ function Town() {
           )}
     </>
   );
+  const pins = prefs.pins.filter((r) => RESOURCES.includes(r));
+  const noticesOn = left === null && !menuOpen && !prefs.cardsHidden;
+  const rail: RailItem[] = !state || !analysis ? [] : [
+    { id: "notices", icon: "📋", label: "Notices", tip: "Advice, visitors, events and your current goal", badge: noticeCount(state, analysis, advice.length, now), on: noticesOn,
+      run: () => { setMenuOpen(false); setLeft(null); setPref({ cardsHidden: noticesOn }); } },
+    { id: "orders", icon: state.fair?.order ? "🍂" : "📜", label: state.fair?.order ? "Fair" : "Orders", tip: "Deliver goods for coins and reputation. The number is how many you can fill now. (O)", badge: ordersReady(state), tone: "bg-emerald-500", on: left === "orders", run: () => toggleLeft("orders") },
+    { id: "research", icon: "📚", label: "Research", tip: state.research?.current ? `Studying ${TECHS[state.research.current.id].name}: ${fmtTime((state.research.current.endsAt - now) / 1000)} left` : "Nothing is being studied: pick something. (T)", badge: state.research?.current ? 0 : 1, tone: "bg-sky-500", on: left === "research", run: () => toggleLeft("research") },
+    { id: "trade", icon: "🌉", label: "Trade", tip: "Neighbour towns, bridges and caravans", on: left === "bridges", run: () => toggleLeft("bridges") },
+    { id: "council", icon: "🏛️", label: "Council", tip: "Seats, factions and the yearly vote", on: left === "council", run: () => toggleLeft("council") },
+    { id: "map", icon: "🧭", label: "Map", tip: "Every town on the continent (M)", on: worldOpen, run: () => { setMenuOpen(false); setWorldOpen(true); } },
+    { id: "menu", icon: "☰", label: "Menu", tip: "Laws, honours, land, photos, settings and more", on: menuOpen, run: () => { setLeft(null); setMenuOpen((v) => !v); } },
+  ];
   // The pieces both layouts share: the desktop puts them around the map, a phone in one sheet at a time.
   const ready = state && analysis && rates;
   const cards = ready && (
@@ -936,6 +970,17 @@ function Town() {
                 onFestival={() => { if (apply(holdFestival(state, Date.now()))) flash("Festival! The town celebrates for two hours", true); }}
                 onSelect={(id) => { setSelectedId(id); if (narrow()) setLeft(null); }} />
             )}
+            {left === "stores" && (
+              <StoresPanel state={state} analysis={analysis} rates={rates} pins={pins} onPins={(p) => setPref({ pins: p })} onClose={() => setLeft(null)}
+                onBuilding={(t) => {
+                  const own = state.buildings.find((b) => b.type === t);
+                  if (own) goTo(own.id);
+                  else if (analysis.townhallLevel < BUILDINGS[t].unlockAt) flash(`The ${BUILDINGS[t].name.toLowerCase()} opens at Town Hall level ${BUILDINGS[t].unlockAt}`);
+                  else showFix({ build: t });
+                }} />
+            )}
+            {left === "people" && <PeoplePanel state={state} analysis={analysis} now={now} onSelect={goTo} onClose={() => setLeft(null)} />}
+            {left === "season" && <SeasonPanel state={state} now={now} onClose={() => setLeft(null)} />}
             {left === "bridges" && (
               <BridgesPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
                 onSellFine={() => { const n = Math.floor(state.resources.fine); if (apply(sellFine(state, Date.now()))) flash(`✦ Sold ${n} fine goods for ${(n * FINE_VALUE).toLocaleString("en")} coins`, true); }}
@@ -1109,59 +1154,43 @@ function Town() {
 
       {!phone && state && analysis && rates && !photo && (
         <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3">
-          <TopBar state={state} analysis={analysis} rates={rates} onMenu={() => setMenuOpen((v) => !v)}
-            ordersOpen={left === "orders"} onOrders={() => toggleLeft("orders")}
-            moodOpen={left === "mood"} onMood={() => toggleLeft("mood")}
-            researchOpen={left === "research"} onResearch={() => toggleLeft("research")} now={now} />
+          <TopBar state={state} analysis={analysis} rates={rates} now={now} pins={pins} open={left} onOpen={toggleLeft} />
 
-          {/* min-h-0 lets a tall panel scroll inside this row instead of pushing the build menu off a phone screen. */}
-          <div className="flex min-h-0 flex-1 items-start gap-3 py-3">
-            {panels}
-            {left === null && (
-              prefs.cardsHidden ? (
-                <button onClick={() => { const p = { ...prefs, cardsHidden: false }; setPrefs(p); savePrefs(p); }}
-                  className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-white/10 bg-slate-950/80 px-3 py-1.5 text-xs text-stone-200 shadow-lg backdrop-blur hover:bg-slate-900">
-                  📋 Notices{advice.length > 0 && <span className="rounded-full bg-rose-500/80 px-1.5 text-[10px] font-semibold text-white">{advice.length}</span>} <span className="text-stone-400">▾</span>
-                </button>
-              ) : (
-              <div className="no-scrollbar pointer-events-auto flex max-h-[38vh] w-full flex-col gap-2 overflow-y-auto sm:max-h-full sm:w-72">
-              {/* Capped and scrollable, so on a phone the cards never cover more than the top of the town. */}
-              <button onClick={() => { const p = { ...prefs, cardsHidden: true }; setPrefs(p); savePrefs(p); }} aria-label="Hide notices"
-                className="sticky top-0 z-10 self-end rounded-full border border-white/10 bg-slate-950/80 px-2.5 py-1 text-[11px] text-stone-300 shadow backdrop-blur hover:bg-slate-900">Hide ▴</button>
-              {cards}
-              {goalCard}
+          {/* min-h-0 lets a tall panel scroll inside this row instead of pushing the build bar off the screen. */}
+          <div className="flex min-h-0 flex-1 items-start gap-2 py-2">
+            <SideMenu items={rail} onZoom={(f) => zoomAt(0, 0, f)} />
+            {menuOpen ? (
+              <MenuPanel items={menuItems} onPick={pickMenu} account={account} onClose={() => setMenuOpen(false)}
+                saved={cloud?.signedIn ? "Your city is saved in this browser and in the cloud." : "Your city is saved in this browser."} />
+            ) : panels}
+            {noticesOn && (
+              <div className="no-scrollbar pointer-events-auto flex max-h-full w-72 shrink-0 flex-col gap-2 overflow-y-auto *:shrink-0">
+                {goalCard}
+                {cards}
               </div>
-              )
             )}
-            {mode.kind === "build" && !infoHidden && (
-              <BuildInfo state={state} analysis={analysis} type={mode.type} onClose={() => setInfoHidden(true)} />
-            )}
-            {inspector}
+            {peek && !(mode.kind === "build" && mode.type === peek) ? <BuildInfo peek state={state} analysis={analysis} type={peek} onClose={() => setPeek(null)} />
+              : mode.kind === "build" && !infoHidden ? <BuildInfo state={state} analysis={analysis} type={mode.type} onClose={() => setInfoHidden(true)} />
+              : inspector}
           </div>
 
           <div className="flex flex-col items-center gap-2">
-            <div className="flex w-full items-end justify-between gap-2">
-              <div className="w-10" />
-              <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2">
               {undoButton}
-              {mode.kind !== "none" ? (
+              {mode.kind !== "none" && (
                 <div className="pointer-events-auto flex items-center gap-2 rounded-full bg-slate-950/80 py-1 pl-4 pr-1 text-sm text-stone-200 backdrop-blur">
-                  <span>
-                    {modeHint}
-                    <span className="hidden text-stone-400 sm:inline"> · Esc or right-click to stop</span>
-                  </span>
+                  <span>{modeHint}<span className="text-stone-400"> · Esc or right-click to stop</span></span>
                   <button onClick={() => setMode({ kind: "none" })}
                     className="rounded-full bg-white/10 px-3 py-1 text-stone-100 hover:bg-white/20">Done</button>
                 </div>
-              ) : null}
-              </div>
-              <div className="pointer-events-auto flex flex-col overflow-hidden rounded-xl border border-white/10 bg-slate-950/70 text-lg text-stone-100 shadow-2xl backdrop-blur-md">
-                <button aria-label="Zoom in" onClick={() => zoomAt(0, 0, 1.25)} className="h-10 w-10 hover:bg-white/10">+</button>
-                <button aria-label="Zoom out" onClick={() => zoomAt(0, 0, 0.8)} className="h-10 w-10 border-t border-white/10 hover:bg-white/10">−</button>
-              </div>
+              )}
             </div>
-            <BuildMenu state={state} analysis={analysis} active={mode.kind === "build" ? mode.type : null}
-              onPick={(t) => { setSelectedId(null); setInfoHidden(false); setMode(t ? { kind: "build", type: t } : { kind: "none" }); }} />
+            {prefs.buildHidden && mode.kind !== "build" ? (
+              <button onClick={() => setPref({ buildHidden: false })} title="Show the build bar (B)"
+                className="pointer-events-auto rounded-2xl border border-white/10 bg-slate-950/80 px-6 py-2 font-semibold text-amber-100 shadow-2xl backdrop-blur-md hover:bg-slate-900">🔨 Build</button>
+            ) : <BuildMenu state={state} analysis={analysis} active={mode.kind === "build" ? mode.type : null}
+              onPeek={setPeek} onHide={() => { setPeek(null); setPref({ buildHidden: true }); }}
+              onPick={(t) => { setSelectedId(null); setInfoHidden(false); setMode(t ? { kind: "build", type: t } : { kind: "none" }); }} />}
           </div>
         </div>
       )}
@@ -1169,19 +1198,6 @@ function Town() {
       {toast && (
         <div className={`pointer-events-none absolute left-1/2 top-12 w-max max-w-[90vw] -translate-x-1/2 rounded-full text-center sm:top-20 px-4 py-2 text-sm font-medium text-white shadow-lg ${toast.good ? "bg-emerald-600/90" : "bg-rose-600/90"}`}>
           {toast.msg}
-        </div>
-      )}
-
-      {menuOpen && !phone && (
-        <div className="absolute left-3 top-16 z-10 w-64 rounded-2xl border border-white/10 bg-slate-950/90 p-3 text-sm text-stone-200 shadow-2xl backdrop-blur">
-          {account}
-          {menuItems.filter((i) => i.tone !== "rose").map((i) => (
-            <button key={i.label} className={`mb-2 w-full rounded-xl py-2 ${MENU_TONE[i.tone]}`} onClick={() => pickMenu(i)}>{i.icon} {i.label}</button>
-          ))}
-          <p className="mb-2 text-stone-400">{cloud?.signedIn ? "Your city is saved in this browser and in the cloud." : "Your city is saved in this browser."}</p>
-          {menuItems.filter((i) => i.tone === "rose").map((i) => (
-            <button key={i.label} className={`w-full rounded-xl py-2 ${MENU_TONE[i.tone]}`} onClick={() => pickMenu(i)}>{i.label}</button>
-          ))}
         </div>
       )}
 

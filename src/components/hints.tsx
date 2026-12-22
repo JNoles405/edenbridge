@@ -10,6 +10,7 @@ const KEY = "edenbridge.hints.v1";
 
 export const HINTS: Record<string, { title: string; text: string }> = {
   orders: { title: "Orders", text: "Merchants want goods for a good price. Fill an order when you have the goods; a new one comes after a while. Decline the ones you can't meet." },
+  stores: { title: "Stores", text: "Everything the town holds. The bar shows how full each store is, and the words say when it fills up or runs out. Press a building's name to go to it, or to start building one. A star keeps a good in the top bar." },
   mood: { title: "Mood", text: "Mood is the town's happiness. High mood speeds up every workplace; low mood slows them and can end in strikes. Each line shows what helps or hurts." },
   research: { title: "Research", text: "Scholars study one idea at a time. Each finished study is a lasting bonus. Some need others first." },
   chronicle: { title: "Chronicle", text: "The town's history: fires, festivals, caravans, choices. Nothing to do here, just a record." },

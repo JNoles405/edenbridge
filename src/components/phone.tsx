@@ -10,7 +10,8 @@ import {
   type Analysis, type BuildingType, type GameState, type Resource,
 } from "@/game";
 import { CrestBadge } from "./crest";
-import { Cost, PANEL, ResIcon, fmt, fmtTime, moodFace, ordersReady } from "./ui";
+import { ResIcon } from "./goods";
+import { Cost, PANEL, fmt, fmtTime, moodFace, ordersReady } from "./ui";
 
 /** A narrow screen, or a phone on its side (wide, but too short for the desktop layout). */
 const PHONE = "(max-width: 639px), (max-height: 500px) and (pointer: coarse)";
@@ -22,7 +23,7 @@ const watch = (f: () => void) => {
 };
 export const usePhone = () => useSyncExternalStore(watch, isPhone, () => false);
 
-export type MenuItem = { group: "town" | "world" | "game"; icon: string; label: string; /** A shorter label for the phone's grid. */ short?: string; tone: "sky" | "amber" | "emerald" | "rose"; run: () => void };
+export type MenuItem = { group: "town" | "world" | "game"; icon: string; label: string; /** A shorter label for the phone's grid. */ short?: string; /** What it is for, in the desktop menu. */ hint?: string; /** Already in the desktop side menu. */ rail?: boolean; tone: "sky" | "amber" | "emerald" | "rose"; run: () => void };
 export type PhoneTab = "build" | "orders" | "notices" | "town" | "more";
 
 /** Shorter than fmt: the strip has about 45 px for each number. */
@@ -40,7 +41,7 @@ export function PhoneStrip({ state, analysis, rates, onOpen }: { state: GameStat
         const capped = r !== "coins" && state.resources[r] >= analysis.storage - 0.5;
         return (
           <span key={r} className="flex shrink-0 items-center gap-1">
-            <span className="grid h-3.5 w-3.5 place-items-center rounded-full text-[8px] font-bold text-black/70" style={{ background: RESOURCE_META[r].color }}>{RESOURCE_META[r].icon}</span>
+            <ResIcon r={r} size={17} />
             <span className={`text-xs font-semibold tabular-nums ${capped ? "text-amber-300" : "text-stone-100"}`}>{short(state.resources[r])}</span>
           </span>
         );
@@ -50,7 +51,7 @@ export function PhoneStrip({ state, analysis, rates, onOpen }: { state: GameStat
 }
 
 /** How many notices want an answer: advice, someone at the gate, a choice, a raid, a gift or a reward to collect. */
-const noticeCount = (state: GameState, analysis: Analysis, advice: number, now: number) =>
+export const noticeCount = (state: GameState, analysis: Analysis, advice: number, now: number) =>
   advice + (state.visitor ? 1 : 0) + (state.dilemma ? 1 : 0) + (state.raid ? 1 : 0)
   + (nextClaim(state, now).available ? 1 : 0) + (currentGoal(state) && goalMet(state, analysis) ? 1 : 0);
 

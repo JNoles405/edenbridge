@@ -1,14 +1,15 @@
 "use client";
 
-import { CrestBadge } from "./crest";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ResIcon } from "./goods";
+import { BuildingThumb } from "./thumb";
 import {
-  nameProblem, NAME_MAX, LEGACY_CAP, LEGACY_COINS, LEGACY_OUTPUT, crestOf, HEIRLOOMS, heirloomChoices, heirloomsOf, type HeirloomId,
+  nameProblem, NAME_MAX, LEGACY_CAP, LEGACY_COINS, LEGACY_OUTPUT, HEIRLOOMS, heirloomChoices, heirloomsOf, type HeirloomId,
   pathCost, PATHS,
-  BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildTime, canAfford,
+  BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCE_META, buildTime, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoost, hasTech, TECHS,
   STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, festivalCost, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
-  titleOf, ISLANDS, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, upgradeBlocker, upgradeCost, BASIC_RESOURCES, classCounts, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALL_SHELTER, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
+  ISLANDS, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, upgradeBlocker, upgradeCost, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALL_SHELTER, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
   SMOKE, SMOKE_RADIUS, smokeMult, WORLD_EVENTS, worldEventAt,
 } from "@/game";
@@ -28,22 +29,15 @@ export function fmtTime(sec: number) {
   return `${s}s`;
 }
 
-export function ResIcon({ r }: { r: Resource }) {
-  return (
-    <span className="inline-grid h-5 w-5 place-items-center rounded-full text-[11px] font-bold text-black/70 shadow-inner"
-      style={{ background: RESOURCE_META[r].color }}>{RESOURCE_META[r].icon}</span>
-  );
-}
-
 /** Side panel: full width on a phone, a fixed column on wider screens; scrolls when taller than the space. */
-export const PANEL = "pointer-events-auto max-h-full w-full overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-slate-950/80 p-3 text-stone-200 shadow-2xl backdrop-blur-md sm:w-80 sm:p-4";
+export const PANEL = "pointer-events-auto [scrollbar-color:rgb(255_255_255/0.25)_transparent] [scrollbar-width:thin] max-h-full w-full overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-slate-950/80 p-3 text-stone-200 shadow-2xl backdrop-blur-md sm:w-80 sm:p-4";
 
-export function Cost({ cost, have }: { cost: ResourceBag; have: Record<Resource, number> }) {
+export function Cost({ cost, have, size = 20 }: { cost: ResourceBag; have: Record<Resource, number>; size?: number }) {
   return (
     <div className="flex flex-wrap gap-x-2 gap-y-1">
       {(Object.entries(cost) as [Resource, number][]).map(([r, v]) => (
-        <span key={r} className={`flex items-center gap-1 text-xs tabular-nums ${have[r] >= v ? "text-stone-200" : "text-rose-400"}`}>
-          <ResIcon r={r} />{fmt(v)}
+        <span key={r} title={`${RESOURCE_META[r].label}: ${have[r] >= v ? "you have" : "you only have"} ${fmt(have[r])}`} className={`flex items-center gap-1 text-xs tabular-nums ${have[r] >= v ? "text-stone-200" : "text-rose-400"}`}>
+          <ResIcon r={r} size={size} />{fmt(v)}
         </span>
       ))}
     </div>
@@ -54,91 +48,15 @@ export function Cost({ cost, have }: { cost: ResourceBag; have: Record<Resource,
 export const ordersReady = (state: GameState) =>
   (state.orders ?? []).filter((o) => o.order && canAfford(state.resources, o.order.wants)).length + (state.fair?.order && canAfford(state.resources, state.fair.order.wants) ? 1 : 0);
 
-export function TopBar({ state, analysis, rates, onMenu, ordersOpen, onOrders, moodOpen, onMood, researchOpen, onResearch, now }: {
-  state: GameState; analysis: Analysis; rates: Record<Resource, number>; onMenu: () => void;
-  ordersOpen: boolean; onOrders: () => void; moodOpen: boolean; onMood: () => void;
-  researchOpen: boolean; onResearch: () => void; now: number;
-}) {
-  const study = state.research?.current;
-  const mood = contentmentOf(state);
-  const strikes = state.buildings.filter((b) => b.strike).length;
-  const fires = state.buildings.filter((b) => b.fire).length;
-  const floods = state.buildings.filter((b) => b.flood).length;
-  const fair = state.fair?.order;
-  const ready = ordersReady(state);
-  const vacancies = analysis.workersNeeded - Math.round(analysis.workforce * analysis.workersNeeded);
-  const tone = analysis.idle > 0 ? "bg-amber-400/20 text-amber-100" : vacancies > 0 ? "bg-rose-500/20 text-rose-200" : "bg-white/5 text-stone-200";
-  return (
-    <header className="pointer-events-auto flex flex-wrap items-center gap-1.5 rounded-2xl border border-white/10 bg-slate-950/70 px-2 py-1.5 shadow-2xl backdrop-blur-md sm:gap-2 sm:px-3 sm:py-2">
-      <button onClick={onMenu} className="mr-1 flex items-center gap-1.5 leading-none sm:mr-2">
-        <CrestBadge crest={crestOf(state)} size={30} className="hidden sm:inline-block" />
-        <span className="flex flex-col items-start">
-          <span className="max-w-[9rem] truncate font-display text-base tracking-wide text-amber-200 hover:text-amber-100 sm:max-w-none sm:text-xl">{state.name ?? "Edenbridge"}</span>
-          <span className="mt-0.5 text-[10px] uppercase tracking-widest text-amber-200/60">{titleOf(state).name}</span>
-        </span>
-      </button>
-      {RESOURCES.filter((r) => BASIC_RESOURCES.includes(r) || state.resources[r] >= 1 || Math.abs(rates[r]) > 0.01).map((r) => {
-        const v = state.resources[r];
-        const capped = r !== "coins" && v >= analysis.storage - 0.5;
-        const rate = rates[r];
-        return (
-          <div key={r} title={`${RESOURCE_META[r].label}${r !== "coins" ? ` — storage ${fmt(analysis.storage)}` : ""}`}
-            className="flex items-center gap-1 rounded-xl bg-white/5 px-1.5 py-1 sm:gap-1.5 sm:px-2">
-            <ResIcon r={r} />
-            <span className={`text-sm font-semibold tabular-nums ${capped ? "text-amber-300" : "text-stone-100"}`}>{fmt(v)}</span>
-            {/* Rates are hidden on a phone: six of them would take three rows. The Inspector still shows each building's flow. */}
-            <span className={`hidden text-[11px] tabular-nums sm:inline ${rate > 0 ? "text-emerald-400" : rate < 0 ? "text-rose-400" : "text-stone-500"}`}>
-              {rate > 0 ? "+" : ""}{fmt(rate)}/h
-            </span>
-          </div>
-        );
-      })}
-      <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-        <button onClick={onOrders} aria-pressed={ordersOpen}
-          title={`${fair ? "The harvest fair is on! " : ""}${ready ? `${ready} order${ready > 1 ? "s" : ""} ready to deliver` : "Orders board"}`}
-          className={`relative rounded-xl px-2.5 py-1 text-sm font-medium transition ${ordersOpen ? "bg-amber-300/25 text-amber-100" : "bg-white/5 text-stone-200 hover:bg-white/10"}`}>
-          {fair ? "🍂" : "📜"}<span className="hidden sm:inline"> {fair ? "Fair" : "Orders"}</span>
-          {ready > 0 && (
-            <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-emerald-500 px-1 text-[11px] font-bold text-white shadow">{ready}</span>
-          )}
-        </button>
-        <button onClick={onResearch} aria-pressed={researchOpen}
-          title={study ? `Studying ${TECHS[study.id].name}: ${fmtTime((study.endsAt - now) / 1000)} left` : "Research: studies that change the rules"}
-          className={`relative rounded-xl px-2.5 py-1 text-sm font-medium transition ${researchOpen ? "bg-sky-300/25 text-sky-100" : "bg-white/5 text-stone-200 hover:bg-white/10"}`}>
-          📚<span className="hidden sm:inline"> {study ? <span className="tabular-nums">{fmtTime((study.endsAt - now) / 1000)}</span> : "Research"}</span>
-          {!study && <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-sky-400 shadow" title="No study under way" />}
-        </button>
-        <SeasonChip state={state} onClick={onMood} />
-        <button onClick={onMood} aria-pressed={moodOpen} title="Contentment: what the town feels, and why"
-          className={`relative rounded-xl px-2 py-1 text-sm tabular-nums transition ${moodOpen ? "ring-1 ring-amber-300/60" : ""} ${moodTone(mood)}`}>
-          {moodFace(mood)} {Math.round(mood)}
-          {strikes > 0 && <span className="ml-1 text-xs">· ✊{strikes}</span>}
-          {fires > 0 && <span className="ml-1 text-xs">· 🔥{fires}</span>}
-          {floods > 0 && <span className="ml-1 text-xs">· 🌊{floods}</span>}
-        </button>
-        <div title={`${analysis.residents} residents (${classCounts(state, analysis).filter((c) => c.n > 0).map((c) => `${c.n} ${c.name.toLowerCase()}`).join(", ") || "none yet"}) · ${analysis.idle} idle · ${analysis.sick} ill · ${vacancies} empty jobs. Select a workplace to assign workers.`}
-          className={`rounded-xl px-2 py-1 text-sm tabular-nums ${tone}`}>
-          👥 {analysis.residents}
-          {analysis.idle > 0 && <span className="ml-1 text-xs">· {analysis.idle} idle</span>}
-          {analysis.idle === 0 && vacancies > 0 && <span className="ml-1 text-xs">· {vacancies} jobs empty</span>}
-          {analysis.sick > 0 && <span className="ml-1 text-xs">· 🤒{analysis.sick}</span>}
-        </div>
-        <div title="Builders busy" className="rounded-xl bg-white/5 px-2 py-1 text-sm text-stone-200">
-          🔨 {analysis.buildersBusy}/{MAX_BUILDERS}
-        </div>
-      </div>
-    </header>
-  );
-}
-
-
 /** Cards in the biggest build group: the bar is always this wide, whichever tab is open. */
 const BAR_CARDS = Math.max(...BUILD_GROUPS.map((g) => g.types.length));
 // w-32 cards (128 px) with gap-2 (8 px) between them.
 const BAR_WIDTH = BAR_CARDS * 128 + (BAR_CARDS - 1) * 8;
 
 /** What a building does, shown while picking a spot for it. */
-export function BuildInfo({ state, analysis, type, onClose }: {
+export function BuildInfo({ state, analysis, type, peek, onClose }: {
+  /** Shown because the mouse rests on its card, not because it is being placed. */
+  peek?: boolean;
   state: GameState; analysis: Analysis; type: BuildingType; onClose: () => void;
 }) {
   const def = BUILDINGS[type];
@@ -161,7 +79,7 @@ export function BuildInfo({ state, analysis, type, onClose }: {
           <h2 className="font-display text-2xl text-amber-100">{def.name}</h2>
           <p className="text-xs text-stone-400">{def.size}×{def.size} tiles · builds in {fmtTime(buildTime(state, type, 1))}{def.maxLevel > 1 ? ` · upgrades to level ${def.maxLevel}` : ""}</p>
         </div>
-        <button onClick={onClose} aria-label="Hide" className="rounded-lg px-2 text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
+        {!peek && <button onClick={onClose} aria-label="Hide" className="rounded-lg px-2 text-stone-400 hover:bg-white/10 hover:text-white">✕</button>}
       </div>
       <p className="mt-2 text-sm text-stone-200">{def.blurb}</p>
       <div className="mt-3 space-y-1.5 text-sm">
@@ -178,14 +96,20 @@ export function BuildInfo({ state, analysis, type, onClose }: {
         {FIRE_RISK[type] && <div className="flex justify-between"><span className="text-stone-400">Fire</span><span className="text-amber-200">can burn in summer: keep a well near</span></div>}
         {needs.length > 0 && <div className="flex justify-between gap-2"><span className="text-stone-400">Needs</span><span className={`text-right ${locked ? "text-rose-300" : ""}`}>{needs.join(", ")}</span></div>}
       </div>
-      <p className="mt-3 text-xs text-stone-500">{locked ? "Locked until the Town Hall is upgraded." : type === "road" ? "Drag across the map to lay road." : type === "wall" ? "Drag across the map to build a run of wall. Close the ring, and put gates on the roads that cross it." : "Tap the map to place it. Green (blue in colour-blind mode) means it fits."}</p>
+      <p className="mt-3 text-xs text-stone-500">{locked ? "Locked until the Town Hall is upgraded." : peek ? "Click the card, then click the map to place it." : type === "road" ? "Drag across the map to lay road." : type === "wall" ? "Drag across the map to build a run of wall. Close the ring, and put gates on the roads that cross it." : "Tap the map to place it. Green (blue in colour-blind mode) means it fits."}</p>
     </aside>
   );
 }
 
-export function BuildMenu({ state, analysis, active, onPick }: {
+export function BuildMenu({ state, analysis, active, onPick, onPeek, onHide }: {
   state: GameState; analysis: Analysis; active: BuildingType | null; onPick: (t: BuildingType | null) => void;
+  /** The card the mouse rests on, or null when it leaves. */
+  onPeek?: (t: BuildingType | null) => void;
+  onHide?: () => void;
 }) {
+  const wait = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const peek = (t: BuildingType | null) => { clearTimeout(wait.current); wait.current = setTimeout(() => onPeek?.(t), t ? 180 : 60); };
+  useEffect(() => () => clearTimeout(wait.current), []);
   const [tab, setTab] = useState(BUILD_GROUPS[0].id);
   // Placing a building keeps its tab open (also when picked by a shortcut).
   const shown = active ? BUILD_GROUPS.find((g) => g.types.includes(active))!.id : tab;
@@ -200,6 +124,7 @@ export function BuildMenu({ state, analysis, active, onPick }: {
             {g.icon}<span className={`ml-1 ${g.id === shown ? "" : "hidden sm:inline"}`}>{g.name}</span>
           </button>
         ))}
+        {onHide && <button onClick={onHide} title="Hide the build bar (B)" className="ml-auto shrink-0 rounded-lg px-2.5 py-1 text-xs text-stone-400 hover:bg-white/10 hover:text-stone-100">Hide ▾</button>}
       </div>
       <div className="no-scrollbar flex max-w-full gap-2 overflow-x-auto" style={{ width: BAR_WIDTH }}>
       {BUILD_ORDER.filter((t) => group.types.includes(t)).map((t) => {
@@ -209,17 +134,16 @@ export function BuildMenu({ state, analysis, active, onPick }: {
         const afford = canAfford(state.resources, cost);
         const sel = active === t;
         return (
-          <button key={t} disabled={locked} onClick={() => onPick(sel ? null : t)}
-            title={def.blurb}
-            className={`group flex h-[5.375rem] w-32 shrink-0 flex-col gap-1 rounded-xl border px-2.5 py-2 text-left transition
+          // aria-disabled, not disabled: a locked card still shows what it is when the mouse rests on it.
+          <button key={t} aria-disabled={locked} onClick={() => { if (!locked) { clearTimeout(wait.current); onPeek?.(null); onPick(sel ? null : t); } }}
+            onPointerEnter={(e) => { if (e.pointerType === "mouse") peek(t); }} onPointerLeave={(e) => { if (e.pointerType === "mouse") peek(null); }}
+            className={`flex h-[8rem] w-32 shrink-0 flex-col rounded-xl border px-2 pb-1.5 pt-1 text-left transition
               ${sel ? "border-amber-300 bg-amber-300/15" : "border-white/5 bg-white/5 hover:border-white/20 hover:bg-white/10"}
-              ${locked ? "cursor-not-allowed opacity-40" : ""}`}>
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-stone-100">{def.name}</span>
-              <span className="text-[10px] text-stone-400">{def.size}×{def.size}</span>
-            </div>
-            {locked ? <span className="text-[11px] text-stone-400">Town Hall {def.unlockAt}</span> : (
-              <div className={afford ? "" : "opacity-80"}><Cost cost={cost} have={state.resources} /></div>
+              ${locked ? "cursor-not-allowed" : ""}`}>
+            <BuildingThumb type={t} w={110} h={60} className={`mx-auto ${locked ? "opacity-35 grayscale" : ""}`} />
+            <span className={`mt-0.5 w-full truncate text-xs font-semibold tracking-tight ${locked ? "text-stone-500" : "text-stone-100"}`}>{def.name}</span>
+            {locked ? <span className="mt-0.5 text-[11px] text-stone-400">🔒 Town Hall level {def.unlockAt}</span> : (
+              <div className={`mt-0.5 ${afford ? "" : "opacity-80"}`}><Cost cost={cost} have={state.resources} size={16} /></div>
             )}
           </button>
         );
@@ -429,7 +353,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
             const lux = luxTax / treats;
             return (
               <div className="flex justify-between text-stone-400">
-                <span>Luxuries {luxuriesOf(rep.consumes).map((g) => `${RESOURCE_META[g].icon} ${Math.round((state.luxury?.[g] ?? 0) * 100)}%`).join(" · ")}</span>
+                <span>Luxuries {luxuriesOf(rep.consumes).map((g) => `${RESOURCE_META[g].label.toLowerCase()} ${Math.round((state.luxury?.[g] ?? 0) * 100)}%`).join(" · ")}</span>
                 <span className={`tabular-nums ${lux < 1 ? "text-amber-300" : "text-emerald-300"}`}>×{lux.toFixed(2)} taxes</span>
               </div>
             );
@@ -714,23 +638,8 @@ export function OrdersBoard({ state, now, onDeliver, onDecline, onFair, onClose 
   );
 }
 
-/** Season, with the time left; opens the contentment panel, which explains it. */
-function SeasonChip({ state, onClick }: { state: GameState; onClick: () => void }) {
-  const season = seasonAt(state, state.time), meta = SEASON_META[season.season];
-  const left = (season.endsAt - state.time) / 1000;
-  const wx = weatherAt(state, state.time), wm = WEATHER_META[wx.kind];
-  const we = worldEventAt(state.time), wd = we && WORLD_EVENTS[we.id];
-  return (
-    <button onClick={onClick} title={`${meta.label}, year ${season.year}: ${meta.blurb} ${fmtTime(left)} left. Weather: ${wm.name} (${wm.effect}), ${fmtTime((wx.endsAt - state.time) / 1000)} more.${wd ? ` Across the realm: ${wd.name}. ${wd.text}` : ""}`}
-      className="rounded-xl bg-white/5 px-2 py-1 text-sm text-stone-200 transition hover:bg-white/10">
-      {meta.icon}{wx.kind !== "clear" && <span aria-label={wm.name}>{wm.icon}</span>}{wd && <span aria-label={wd.name}>{wd.icon}</span>}<span className="hidden sm:inline"> {meta.label}</span>
-      <span className="ml-1 hidden text-[11px] tabular-nums text-stone-400 md:inline">{fmtTime(left)}</span>
-    </button>
-  );
-}
-
 export const moodFace = (c: number) => (c >= 60 ? "😄" : c >= 40 ? "🙂" : c >= STRIKE_BELOW ? "😟" : "😠");
-const moodTone = (c: number) =>
+export const moodTone = (c: number) =>
   c >= 60 ? "bg-emerald-500/20 text-emerald-100" : c >= 40 ? "bg-white/5 text-stone-200" : c >= STRIKE_BELOW ? "bg-amber-400/20 text-amber-100" : "bg-rose-500/25 text-rose-100";
 
 export function MoodPanel({ state, analysis, now, onFestival, onSelect, onClose }: {
