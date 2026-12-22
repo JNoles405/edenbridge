@@ -1,10 +1,11 @@
 "use client";
 
-// Panels for the places a building opens: the stables and the midsummer race.
+// Panels for the places a building opens: the stables and the midsummer race,
+// and the tavern with its heroes.
 
 import { useEffect, useRef, useState } from "react";
 import {
-  PREPS, PREP_ORDER, RACE_SHOW_MS, canAfford, haulMult, horseName, nextRace, prepsFor, raceOdds, racePrize, tripMult,
+  HEROES, STAYS, heroBlocker, heroCost, heroOffers, heroRooms, type HeroId, PREPS, PREP_ORDER, RACE_SHOW_MS, canAfford, haulMult, horseName, nextRace, prepsFor, raceOdds, racePrize, tripMult,
   type Analysis, type GameState, type Prep, type RaceResult,
 } from "@/game";
 import { drawRace, silkOf } from "@/render/horses";
@@ -70,6 +71,67 @@ function RaceView({ result }: { result: RaceResult }) {
       )}
       {over && <button onClick={() => { setOver(false); setRun((n) => n + 1); }} className={`${GO} mt-2 w-full`}>Watch it again</button>}
     </>
+  );
+}
+
+/** A hero's portrait: the first standing frame of their sprite sheet (48 x 60 cells; row 2 is "idle"). */
+function Portrait({ id }: { id: HeroId }) {
+  return <span aria-hidden className="h-[60px] w-12 shrink-0 rounded-lg bg-white/10" style={{ backgroundImage: `url(/sprites/char_hero_${id}.png)`, backgroundPosition: "0 -120px", backgroundRepeat: "no-repeat" }} />;
+}
+
+export function TavernPanel({ state, analysis, now, onHire, onClose }: {
+  state: GameState; analysis: Analysis; now: number; onHire: (id: HeroId, days: number) => void; onClose: () => void;
+}) {
+  const rooms = heroRooms(state, analysis), offers = heroOffers(state, now), here = (state.heroes ?? []).filter((h) => h.until > now);
+  const inn = offers.heroes.filter((id) => !here.some((h) => h.id === id));
+  return (
+    <aside className={PANEL}>
+      <PanelHead title="Tavern" onClose={onClose} />
+      {rooms === 0 && <p className="mt-2 rounded-xl bg-rose-500/15 p-3 text-sm text-rose-200">The tavern is closed: it needs workers and a road to the Town Hall.</p>}
+      {here.length > 0 && (
+        <>
+          <h3 className="mt-3 text-sm text-stone-400">In the town&apos;s service ({here.length} of {Math.max(rooms, here.length)})</h3>
+          <ul className="mt-1 space-y-1.5">
+            {here.map((h) => (
+              <li key={h.id} className="flex gap-3 rounded-xl bg-amber-300/10 p-2.5">
+                <Portrait id={h.id} />
+                <span className="min-w-0 flex-1 text-sm">
+                  <span className="flex justify-between gap-2"><span className="font-semibold text-amber-100">{HEROES[h.id].name}</span><span className="shrink-0 text-xs tabular-nums text-stone-300">{fmtTime((h.until - now) / 1000)} left</span></span>
+                  <span className="text-xs text-stone-300">{HEROES[h.id].skill}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <h3 className="mt-4 text-sm text-stone-400">At the bar for {fmtTime((offers.until - now) / 1000)}</h3>
+      <ul className="mt-1 space-y-2">
+        {inn.map((id) => {
+          const why = heroBlocker(state, analysis, id, 1, now);
+          return (
+            <li key={id} className="rounded-xl bg-white/5 p-2.5">
+              <div className="flex gap-3">
+                <Portrait id={id} />
+                <span className="min-w-0 flex-1 text-sm">
+                  <span className="block font-semibold text-stone-100">{HEROES[id].name}</span>
+                  <span className="block text-xs text-stone-400">{HEROES[id].title}</span>
+                  <span className="mt-1 block text-xs text-stone-200">{HEROES[id].skill}</span>
+                </span>
+              </div>
+              <div className="mt-2 grid grid-cols-2 gap-1.5">
+                {STAYS.map((x) => (
+                  <button key={x.days} disabled={!!heroBlocker(state, analysis, id, x.days, now)} onClick={() => onHire(id, x.days)} className={`${GO} !px-2 text-xs`}>
+                    {x.days} day{x.days > 1 ? "s" : ""} · {fmt(heroCost(id, x.days, analysis.townhallLevel).coins!)} coins
+                  </button>
+                ))}
+              </div>
+              {why && <p className="mt-1 text-[11px] text-rose-200">{why}</p>}
+            </li>
+          );
+        })}
+        {inn.length === 0 && <li className="rounded-xl bg-white/5 p-3 text-sm text-stone-300">Everyone here already works for the town. New faces come in later.</li>}
+      </ul>
+    </aside>
   );
 }
 

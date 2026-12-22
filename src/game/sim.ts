@@ -7,6 +7,7 @@ import type { Legacy } from "./legacy";
 import type { FolkId, FolkState } from "./townsfolk";
 import type { Expedition } from "./expeditions";
 import { breadMult, firewoodNeed, nextSeasonChange, seasonAt } from "./seasons";
+import { resolveHeroes, type Hired } from "./heroes";
 import { HAULED, haulMult, nextRace, resolveRace, stableLevel, type RaceResult, type Racing } from "./stables";
 import { fireSeason, gap, nextFireTick, resolveFires, type Fire } from "./fire";
 import { resolveSickness, sicknessSeason } from "./sickness";
@@ -195,6 +196,8 @@ export interface GameState {
   /** Caravans on the road to distant markets, and the last one home (see caravans.ts). */
   caravans?: Caravan[];
   caravanSeq?: number;
+  /** Heroes in the town's service (see heroes.ts). */
+  heroes?: Hired[];
   /** The town's race horse and the last midsummer race (see stables.ts). */
   racing?: Racing;
   lastRace?: RaceResult;
@@ -605,6 +608,8 @@ export function advance(state: GameState, now: number): GameState {
     nextEvent = Math.min(nextEvent, nextWeatherChange(s, t));
     // Caravans pay out when they come home.
     for (const c of s.caravans ?? []) if (c.returns > t) nextEvent = Math.min(nextEvent, c.returns);
+    // Hired heroes move on.
+    for (const h of s.heroes ?? []) if (h.until > t) nextEvent = Math.min(nextEvent, h.until);
     // The midsummer race.
     if (s.buildings.some((b) => b.type === "stables")) nextEvent = Math.min(nextEvent, nextRace(s, t).at);
     // A finished study changes rates from that moment.
@@ -642,6 +647,7 @@ export function advance(state: GameState, now: number): GameState {
       const at = analyze(s);
       resolveRace(s, at.horses, at.townhallLevel, t);
     }
+    resolveHeroes(s, t);
     const taught = resolveSchool(s, t);
     if (taught) chronicle(s, t, `${taught.seats} residents finished a course in ${TRADES[taught.trade].name.toLowerCase()}.`);
     for (const b of finished) if (b.type === "townhall") chronicle(s, t, `The Town Hall rose to level ${b.level}.`);

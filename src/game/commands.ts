@@ -23,6 +23,7 @@ import { seasonAt } from "./seasons";
 import { printStudyMult, wonderStudyMult } from "./wonders";
 import { landBlocker, landCost, landOf, plotOf } from "./land";
 import { caravanBlocker, guardCost, marketById, marketPrice, tripTime } from "./caravans";
+import { DAY, HEROES, HERO_BUILD, HERO_STUDY, heroBlocker, heroCost, heroHere, type HeroId } from "./heroes";
 import { PREPS, nextRace, prepsFor, type Prep } from "./stables";
 import { COURSE_COST, COURSE_MS, TRADES, courseBlocker, courseSeats, tradeJobs, type Trade } from "./school";
 
@@ -62,6 +63,9 @@ export function checkPlacement(state: GameState, type: BuildingType, x: number, 
   return null;
 }
 
+/** Seconds a level takes to build now: a giant on the crew speeds it up. */
+export const buildTime = (s: GameState, type: BuildingType, level: number) => Math.round(buildSeconds(type, level) * (heroHere(s, "barbarian") ? HERO_BUILD : 1));
+
 export function place(state: GameState, type: BuildingType, x: number, y: number, now: number): Result {
   const def = BUILDINGS[type];
   const s = advance(state, now);
@@ -69,7 +73,7 @@ export function place(state: GameState, type: BuildingType, x: number, y: number
   if (err) return { ok: false, error: err };
   const cost = upgradeCost(type, 1);
   if (!canAfford(s.resources, cost)) return { ok: false, error: "Not enough resources" };
-  const secs = buildSeconds(type, 1);
+  const secs = buildTime(s, type, 1);
   if (secs > 0 && analyze(s).buildersBusy >= MAX_BUILDERS) return { ok: false, error: "All builders are busy" };
   const next = structuredClone(s);
   pay(next, cost);
@@ -105,7 +109,7 @@ export function upgrade(state: GameState, id: number, now: number): Result {
   const next = structuredClone(s);
   const b = next.buildings.find((x) => x.id === id)!;
   pay(next, pathCost(state, upgradeCost(b.type, b.level + 1)));
-  b.construction = { toLevel: b.level + 1, startedAt: now, endsAt: now + buildSeconds(b.type, b.level + 1) * 1000 };
+  b.construction = { toLevel: b.level + 1, startedAt: now, endsAt: now + buildTime(s, b.type, b.level + 1) * 1000 };
   return { ok: true, state: next };
 }
 
@@ -327,7 +331,7 @@ export function startResearch(state: GameState, id: TechId, now: number): Result
   if (!canAfford(s.resources, t.cost)) return { ok: false, error: "Not enough resources" };
   const next = structuredClone(s);
   pay(next, t.cost);
-  next.research = { done: next.research?.done ?? [], current: { id, startedAt: now, endsAt: now + Math.round(t.minutes * 60_000 * wonderStudyMult(s) * printStudyMult(s)) } };
+  next.research = { done: next.research?.done ?? [], current: { id, startedAt: now, endsAt: now + Math.round(t.minutes * 60_000 * wonderStudyMult(s) * printStudyMult(s) * (heroHere(s, "mage") ? HERO_STUDY : 1)) } };
   return { ok: true, state: next };
 }
 
@@ -485,6 +489,18 @@ export function setRoute(state: GameState, neighbourId: number, volume: number, 
 }
 
 /** Send a caravan of one good to a distant market, at today's price, optionally with hired guards. */
+/** Take a hero from the tavern into the town's service. */
+export function hireHero(state: GameState, id: HeroId, days: number, now: number): Result {
+  const s = advance(state, now), a = analyze(s);
+  const why = heroBlocker(s, a, id, days, now);
+  if (why) return { ok: false, error: why };
+  const next = structuredClone(s);
+  pay(next, heroCost(id, days, a.townhallLevel));
+  next.heroes = [...(next.heroes ?? []), { id, until: now + days * DAY }];
+  chronicle(next, now, `${HEROES[id].name}, ${HEROES[id].title}, entered the town's service.`);
+  return { ok: true, state: next };
+}
+
 /** Ready the town's horse for the next midsummer race. */
 export function prepareRace(state: GameState, prep: Prep, now: number): Result {
   const s = advance(state, now);
@@ -506,14 +522,14 @@ export function sendCaravan(state: GameState, marketId: number, good: Resource, 
   const why = caravanBlocker(s, a, m, good, amount);
   if (why) return { ok: false, error: why };
   const coins = Math.round(marketPrice(s, m!, good, now) * amount);
-  const guards = guarded ? guardCost(coins) : 0;
+  const guards = guarded && !heroHere(s, "rogue") ? guardCost(coins) : 0;
   if (s.resources.coins < guards) return { ok: false, error: "Not enough coins to hire guards" };
   const next = structuredClone(s);
   next.resources[good] -= amount;
   next.resources.coins -= guards;
   const id = (s.caravanSeq ?? 0) + 1;
   next.caravanSeq = id;
-  next.caravans = [...(s.caravans ?? []), { id, market: m!.id, good, amount, coins, departs: now, returns: now + tripTime(m!, a.horses), guarded }];
+  next.caravans = [...(s.caravans ?? []), { id, market: m!.id, good, amount, coins, departs: now, returns: now + tripTime(m!, a.horses), guarded: guarded || heroHere(s, "rogue") }];
   chronicle(next, now, `A caravan left for ${m!.name} with ${amount.toLocaleString("en")} ${good}${guarded ? ", under guard" : ""}.`);
   return { ok: true, state: next };
 }

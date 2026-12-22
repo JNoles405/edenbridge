@@ -5,7 +5,7 @@ import { useState } from "react";
 import {
   nameProblem, NAME_MAX, LEGACY_CAP, LEGACY_COINS, LEGACY_OUTPUT, crestOf, HEIRLOOMS, heirloomChoices, heirloomsOf, type HeirloomId,
   pathCost, PATHS,
-  BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildSeconds, canAfford,
+  BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildTime, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoost, hasTech, TECHS,
   STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, festivalCost, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
   titleOf, ISLANDS, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, upgradeBlocker, upgradeCost, BASIC_RESOURCES, classCounts, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALL_SHELTER, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
@@ -159,7 +159,7 @@ export function BuildInfo({ state, analysis, type, onClose }: {
       <div className="flex items-start justify-between">
         <div>
           <h2 className="font-display text-2xl text-amber-100">{def.name}</h2>
-          <p className="text-xs text-stone-400">{def.size}×{def.size} tiles · builds in {fmtTime(def.buildSeconds)}{def.maxLevel > 1 ? ` · upgrades to level ${def.maxLevel}` : ""}</p>
+          <p className="text-xs text-stone-400">{def.size}×{def.size} tiles · builds in {fmtTime(buildTime(state, type, 1))}{def.maxLevel > 1 ? ` · upgrades to level ${def.maxLevel}` : ""}</p>
         </div>
         <button onClick={onClose} aria-label="Hide" className="rounded-lg px-2 text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
       </div>
@@ -230,9 +230,10 @@ export function BuildMenu({ state, analysis, active, onPick }: {
 }
 
 /** Buildings with a panel of their own (places.tsx). */
-export type PlacePanel = "stables";
+export type PlacePanel = "stables" | "tavern";
 const PLACES: Partial<Record<BuildingType, { panel: PlacePanel; label: string }>> = {
   stables: { panel: "stables", label: "🏇 Horses and the race" },
+  tavern: { panel: "tavern", label: "🍺 Heroes for hire" },
 };
 
 export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace }: {
@@ -536,7 +537,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
         <div className="mt-3 rounded-xl bg-white/5 p-3">
           <div className="mb-2 flex justify-between text-sm">
             <span>Upgrade to {building.level + 1}</span>
-            <span className="text-stone-400">⏱ {fmtTime(buildSeconds(building.type, building.level + 1))}</span>
+            <span className="text-stone-400">⏱ {fmtTime(buildTime(state, building.type, building.level + 1))}</span>
           </div>
           <Cost cost={nextCost} have={state.resources} />
           <button onClick={onUpgrade} disabled={!!blocker}

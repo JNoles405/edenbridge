@@ -499,6 +499,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **Stables:** `stables.ts`. `analysis.horses` is the best working stables' level scaled by its crew (0 without grain); it feeds `report.haul` (raw goods, up to +15%) and `tripTime` (caravans). The race is an event in `advance()` one hour into each summer, for towns with working stables only; the seed decides the luck, so being away changes nothing. Drawing is in `render/horses.ts` (`drawHeading` mirrors the two baked headings into four).
 
+- **Tavern and heroes:** `heroes.ts`. Who sits in the tavern comes from the seed and a 6-hour slot (`heroOffers`), so nothing is stored until a hero is hired: `state.heroes` is a list of `{id, until}`. `heroHere(s, id, t)` is the one test every effect uses: defence (raids.ts), study and building time (`buildTime` in commands.ts, which the UI must show instead of `buildSeconds`), output (`heroMult` in mood.ts), caravan price and guards.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -746,6 +748,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Stables, horses and the midsummer race** (2026-12-22): Stables (Town Hall 4, Production group), horse-drawn carts, riders on the roads, horses grazing, race preparations, a replay in the panel and the field on the town's roads for 5 minutes after. New panels for places live in `components/places.tsx`; add one through `PLACES` in ui.tsx.
 
+- **Tavern and travelling heroes** (2026-12-22): Tavern (Town Hall 4, Food group) turns ale into coins and +2 mood; five heroes for hire for one or three real days (knight, mage, ranger, barbarian, rogue), with room for 1, 2 or 3 at tavern levels 1, 4 and 8. They walk the town with a gold ring at their feet.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -910,6 +914,9 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 
 - `advance()` copies the state every second, so an object from it is a new object each tick: an effect that depends on one restarts every second. Key by a time or id and keep the first copy (the race replay never finished until it did).
 - The built-in browser can paint no frames at all between screenshots. Anything timed by `requestAnimationFrame` only moves when a picture is taken: take a few before deciding it is stuck. Its screenshot size can also change in the middle of a session, so take a new one before clicking.
+
+- Townsfolk are baked from the same KayKit models as the heroes, so a hero in the crowd cannot be told apart: they are drawn 1.3 times as big on a bright ring.
+- Looking at small figures: emulate a viewport about as wide as the browser pane (620 px), or screenshots come back shrunk.
 
 ## 8. How things are verified
 
@@ -1277,6 +1284,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Orchards: `src/game/orchard.test.ts` (seasons, bloom, treats, old saves, online equals offline); looked at in spring, autumn and winter on the test town.
 
 - Stables: `src/game/stables.test.ts` (grain and crew needed, trip times, one race a year online or away, preparations, 200 seeded towns for fairness, replay order); the replay was watched to the finish.
+
+- Tavern: `src/game/heroes.test.ts` (offers, hiring, leaving while away, rooms, every skill). Hired two in the browser, on a desktop and a phone width.
 
 ## 9. Outstanding
 

@@ -31,20 +31,21 @@ export function drawHorse(ctx: Ctx, kind: string, x: number, y: number, dx: numb
   drawHeading(ctx, `${kind}_${up ? "a" : "b"}`, dx, dy, px, py - (up ? 1 : 0));
 }
 
-let cache: { key: GameState["buildings"]; rides: [number, number][][] } | null = null;
+const cache = new Map<string, { key: GameState["buildings"]; rides: [number, number][][] }>();
 
-/** One ride per working stables: from its door to the farthest road it can reach. */
-function rides(s: GameState, a: Analysis) {
-  if (cache?.key === s.buildings) return cache.rides;
+/** One way per working stables (or tavern): from its door to the farthest road it can reach. */
+function rides(s: GameState, a: Analysis, type: "stables" | "tavern" = "stables") {
+  const had = cache.get(type);
+  if (had?.key === s.buildings) return had.rides;
   const roadIds = new Set(s.buildings.filter((b) => b.type === "road" && b.level > 0).map((b) => b.id));
   const isRoad = (x: number, y: number) => x >= 0 && y >= 0 && x < MAP_SIZE && y < MAP_SIZE && roadIds.has(a.occupancy[y * MAP_SIZE + x]);
   const out: [number, number][][] = [];
   for (const b of s.buildings) {
-    if (b.type !== "stables" || !a.reports.get(b.id)?.active) continue;
+    if (b.type !== type || !a.reports.get(b.id)?.active) continue;
     const path = roadPath(doorTiles(b, isRoad), null, isRoad);
     if (path && path.length > 3) out.push(path);
   }
-  cache = { key: s.buildings, rides: out };
+  cache.set(type, { key: s.buildings, rides: out });
   return out;
 }
 
@@ -80,6 +81,35 @@ export function riderDraws(ctx: Ctx, s: GameState, a: Analysis, now: number, t: 
     return out;
   }
   if (!night && a.horses > 0) all.slice(0, 3).forEach((path, i) => put(`rider_${["green", "blue", "red"][i]}`, along(path, (t / 1000) * 1.5 + i * 7, 0.2), 190));
+  return out;
+}
+
+/** Hired heroes walking the town, each with a golden ring at their feet. */
+export function heroDraws(ctx: Ctx, s: GameState, a: Analysis, now: number, t: number, visible: (x: number, y: number) => boolean): Obj[] {
+  const here = (s.heroes ?? []).filter((h) => h.until > now);
+  if (!here.length) return [];
+  const [path] = rides(s, a, "tavern"), out: Obj[] = [];
+  if (!path) return out;
+  here.forEach((h, i) => {
+    const p = along(path, (t / 1000) * 0.55 + i * 3.3, 0.24), [px, py] = P(p.x, p.y);
+    if (!visible(px, py)) return;
+    out.push({ depth: p.x + p.y + 0.05, draw: () => {
+      const beat = 0.75 + 0.25 * Math.sin(t / 400 + i);
+      ctx.fillStyle = `rgba(255,196,60,${0.35 * beat})`;
+      ctx.strokeStyle = `rgba(255,236,150,${beat})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(px, py, 11, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // A head taller than the townsfolk.
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.scale(1.3, 1.3);
+      drawCharacter(ctx, `hero_${h.id}`, "walk", p.dx, p.dy, t, 0, 0);
+      ctx.restore();
+    } });
+  });
   return out;
 }
 

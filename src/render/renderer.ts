@@ -10,7 +10,7 @@ import { wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlo
 import { drawSprite, loadSprites } from "./sprites";
 import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
 import { cartAt, cartRoutes, drawCart } from "./carts";
-import { drawHorse, riderDraws } from "./horses";
+import { drawHorse, heroDraws, riderDraws } from "./horses";
 import { drawBuilding, drawCamp, drawGate, drawReeds, drawLamp, drawRoads, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
 import { daylight, multiplyColor } from "./daylight";
 import { loadFx } from "./fx";
@@ -431,7 +431,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     }
   }
   // Riders from the stables, and the field on race day (horses.ts).
-  if (f.villagers !== false) objs.push(...riderDraws(ctx, f.state, f.analysis, f.now, t, night, visible));
+  if (f.villagers !== false) objs.push(...riderDraws(ctx, f.state, f.analysis, f.now, t, night, visible), ...heroDraws(ctx, f.state, f.analysis, f.now, t, visible));
   for (const wk of f.villagers === false ? [] : walkers) {
     const { x, y } = walkerPos(wk);
     if (!visible(...P(x, y))) continue;

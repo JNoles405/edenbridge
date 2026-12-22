@@ -36,6 +36,7 @@ export * from "./diplomacy";
 export * from "./history";
 export * from "./caravans";
 export * from "./stables";
+export * from "./heroes";
 export * from "./wonders";
 export * from "./land";
 export * from "./weather";
