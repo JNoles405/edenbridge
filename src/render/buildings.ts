@@ -143,15 +143,14 @@ function frontage(ctx: Ctx, x0: number, y1: number, s: number, level: number, L:
   }
 }
 
-/** The glassworks' furnace at the front, its mouth glowing and flickering while it works. */
-function furnace(ctx: Ctx, x0: number, y1: number, t: number, on: boolean, lights: Light[]) {
-  const x = x0 + 0.35, y = y1 - 0.05;
+/** The glassworks' furnace at (x, y), its mouth glowing and flickering while it works. */
+function furnace(ctx: Ctx, x: number, y: number, t: number, on: boolean, lights: Light[]) {
   drawSprite(ctx, "furnace", x, y);
   if (!on || !hasSprite("furnace")) return;
   const f = 0.7 + 0.3 * Math.sin(t / 90) * Math.sin(t / 37), m = y + 0.11;
   poly(ctx, [P(x - 0.09, m, 1), P(x + 0.09, m, 1), P(x + 0.09, m, 0.15 * Z), P(x + 0.05, m, 0.18 * Z), P(x - 0.05, m, 0.18 * Z), P(x - 0.09, m, 0.15 * Z)],
     `rgba(255,${150 + Math.round(60 * f)},60,${0.85 * f})`);
-  lights.push([x, y1, 6, 30]);
+  lights.push([x, y, 6, 30]);
 }
 
 /** Glints over the jeweller's roof while it works. */
@@ -208,8 +207,21 @@ function braziers(ctx: Ctx, x0: number, y1: number, t: number, lights: Light[]) 
   }
 }
 
+/** The model a level earns: the first, a bigger one from level 4, the grandest from level 8 (scripts/props/edenbridge_tiers.py). */
+export const tierOf = (level: number) => (level >= 8 ? 3 : level >= 4 ? 2 : 1);
+
+/** Buildings with a model for each tier. */
+const TIERED = new Set<Building["type"]>(["townhall", "house", "townhouse", "manor", "woodcutter", "quarry", "farm", "sheepfarm", "bakery", "sawmill", "warehouse", "herbalist",
+  "fishery", "weaver", "brewery", "mine", "smithy", "school", "watchtower", "glassworks", "jeweller", "printer"]);
+const tiered = (key: string, level: number) => (tierOf(level) > 1 ? `${key}_${tierOf(level)}` : key);
+
 /** Which baked sprite stands for a building. Null for those built up from several (drawBuildingBody). */
-export function spriteKey(b: Pick<Building, "id" | "type">): string | null {
+export function spriteKey(b: Pick<Building, "id" | "type" | "level">): string | null {
+  const key = baseKey(b);
+  return key && TIERED.has(b.type) ? tiered(key, b.level) : key;
+}
+
+function baseKey(b: Pick<Building, "id" | "type">): string | null {
   switch (b.type) {
     case "house": return hash(b.id, 17) > 0.5 ? "house_b" : "house_a";
     case "townhouse": return hash(b.id, 17) > 0.5 ? "townhouse_b" : "townhouse_a";
@@ -222,11 +234,15 @@ export function spriteKey(b: Pick<Building, "id" | "type">): string | null {
   }
 }
 
-/** How a building's level shows: a slightly bigger model, and pennants from level 4. */
+/**
+ * How a building's level shows between new models: it grows a little each level.
+ * Pennants fly from level 4 on buildings with one model only, and a gold one at level 10 on all.
+ */
 export function levelLook(b: Building) {
   const max = BUILDINGS[b.type].maxLevel;
   const lvl = Math.max(1, b.level);
   if (max <= 1) return { scale: 1, flags: 0, color: "" };
+  if (TIERED.has(b.type)) return { scale: 1 + 0.012 * (lvl - [1, 4, 8][tierOf(lvl) - 1]), flags: lvl >= 10 ? 1 : 0, color: "#f5c542" };
   const scale = 1 + 0.015 * (lvl - 1);
   const flags = lvl >= 10 ? 1 : lvl >= 7 ? 2 : lvl >= 4 ? 1 : 0;
   const color = lvl >= 10 ? "#f5c542" : lvl >= 7 ? "#8b5cf6" : "#3b82f6";
@@ -251,7 +267,9 @@ const SAIL_FRAMES = 16; // over a quarter turn, after which the four sails look 
 /** The windmill's sails, turning while the mill works (the mill itself is baked without them). */
 function sails(ctx: Ctx, b: Building, scale: number, t: number, on: boolean) {
   const f = Math.floor((on ? t / 88 : 0) + b.id * 5) % SAIL_FRAMES;
-  drawSprite(ctx, `sails_${f}`, b.x + 1, b.y + 1, scale);
+  // From tier 2 the mill stands further back, behind its bakehouse.
+  const back = tierOf(b.level) > 1;
+  drawSprite(ctx, `sails_${f}`, b.x + (back ? 0.8 : 1), b.y + (back ? 0.78 : 1), scale);
 }
 
 /** A sawing bench at the front of the sawmill, its blade spinning while it works, throwing sawdust. */
@@ -333,6 +351,14 @@ function plot(ctx: Ctx, b: Building) {
 
 const isHome = (b: Building) => b.type === "house" || b.type === "townhouse" || b.type === "manor";
 
+/** Chimney tops of the higher-level models: tiles from the footprint centre (game x, y) and up. */
+const CHIMNEYS: Record<string, [number, number, number]> = {
+  house_a_2: [0.15, -0.4, 1.95], house_a_3: [0.12, -0.45, 2.4], townhouse_a_2: [0.15, -0.4, 1.95], townhouse_a_3: [0.12, -0.45, 2.4],
+  house_b_2: [0.18, -0.3, 2], house_b_3: [0.15, -0.35, 2.5], townhouse_b_2: [0.18, -0.3, 2], townhouse_b_3: [0.15, -0.35, 2.5],
+  manor_2: [0.15, -0.35, 2.02], manor_3: [0.15, -0.35, 2.47], smithy_2: [0.82, 0.2, 1.57], smithy_3: [0.82, 0.2, 2.02],
+  glassworks_2: [0.52, -0.5, 1.62], glassworks_3: [0.52, -0.5, 1.97],
+};
+
 function drawSpriteBuilding(ctx: Ctx, b: Building, key: string, L: Look): Light[] {
   const s = BUILDINGS[b.type].size;
   const x0 = b.x, y0 = b.y, x1 = b.x + s, y1 = b.y + s;
@@ -348,7 +374,7 @@ function drawSpriteBuilding(ctx: Ctx, b: Building, key: string, L: Look): Light[
   castShadow(ctx, x0 + inset, y0 + inset, x1 - inset, y1 - inset, spriteHeight(key) * 0.75 * look.scale, L.sun);
   // Snow lies on the roofs all winter, as it does on the ground.
   drawSprite(ctx, key, x0 + s / 2, y0 + s / 2, look.scale, L.season === "winter" ? "roofsnow" : undefined);
-  if (b.type === "glassworks") furnace(ctx, x0, y1, L.t, L.active, lights);
+  if (b.type === "glassworks") furnace(ctx, x0 + (tierOf(b.level) > 1 ? 1.6 : 0.35), tierOf(b.level) > 1 ? y0 + 1.58 : y1 - 0.05, L.t, L.active, lights);
   if (b.type === "jeweller" && L.active) sparkle(ctx, x0, y0, s, L.t, b.id);
   if (b.type === "printer") paper(ctx, x0, y1, L.t, L.active, b.id);
   if (b.type === "bakery") sails(ctx, b, look.scale, L.t, L.active);
@@ -360,7 +386,10 @@ function drawSpriteBuilding(ctx: Ctx, b: Building, key: string, L: Look): Light[
   if (look.flags) pennants(ctx, b, spriteHeight(key) * look.scale, look, L.t);
   if (BUILDINGS[b.type].maxLevel > 1 && b.level >= 5) frontage(ctx, x0, y1, s, b.level, L, lights);
   if (b.type === "townhall") braziers(ctx, x0, y1, L.t, lights);
-  if ((isHome(b) || b.type === "smithy" || b.type === "glassworks") && L.active) smoke(ctx, P(x0 + 1.15, y0 + 0.7, 70), L.t + b.id * 700);
+  if ((isHome(b) || b.type === "smithy" || b.type === "glassworks") && L.active) {
+    const [sx, sy, sz] = CHIMNEYS[key] ?? [0.15, -0.3, 1.79];
+    smoke(ctx, P(x0 + s / 2 + sx * look.scale, y0 + s / 2 + sy * look.scale, sz * Z * look.scale), L.t + b.id * 700);
+  }
   // Warm window light spilling out the front at night.
   if (L.glow > 0) lights.push([x0 + s / 2, y1 - 0.25, 10, 26 + s * 12]);
   return lights;
@@ -412,7 +441,7 @@ function drawBuildingBody(ctx: Ctx, b: Building, L: Look): Light[] {
       };
       for (let r = 0; r < 5; r++) row(r);
       castShadow(ctx, x1 - 1, y0 + 0.15, x1 - 0.1, y0 + 1.15, 28, sun);
-      drawSprite(ctx, "barn", x1 - 0.55, y0 + 0.65, 1, winter ? "roofsnow" : undefined);
+      drawSprite(ctx, tiered("barn", b.level), x1 - 0.55, y0 + 0.65, 1, winter ? "roofsnow" : undefined);
       for (let r = 5; r < 11; r++) row(r);
       break;
     }
@@ -424,7 +453,7 @@ function drawBuildingBody(ctx: Ctx, b: Building, L: Look): Light[] {
       drawSprite(ctx, "fence_x", cx, y0 + 0.1);
       drawSprite(ctx, "fence_y", x0 + 0.1, cy);
       castShadow(ctx, x0 + 0.15, y0 + 0.15, x0 + 1.05, y0 + 1.05, 24, sun);
-      drawSprite(ctx, "shed", x0 + 0.6, y0 + 0.6, 1, winter ? "roofsnow" : undefined);
+      drawSprite(ctx, tiered("shed", b.level), x0 + 0.6, y0 + 0.6, 1, winter ? "roofsnow" : undefined);
       for (let k = 0; k < 7; k++) {
         const wander = active ? Math.sin(t / 2400 + k * 1.9) * 0.25 : 0;
         const [sx, sy] = P(x0 + 0.5 + hash(b.id, 40 + k) * (s - 1) + wander, y0 + 1.2 + hash(b.id, 60 + k) * (s - 1.5));

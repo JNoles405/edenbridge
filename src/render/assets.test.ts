@@ -39,13 +39,13 @@ describe("loading art", () => {
 describe("baked sprites", () => {
   it("has every sprite the game asks for by name", () => {
     const wanted = new Set<string>();
-    for (const type of Object.keys(BUILDINGS) as BuildingType[]) for (let id = 0; id < 20; id++) { const k = spriteKey({ id, type }); if (k) wanted.add(k); }
+    for (const type of Object.keys(BUILDINGS) as BuildingType[]) for (let id = 0; id < 20; id++) for (const level of [1, 4, 8]) { const k = spriteKey({ id, type, level }); if (k) wanted.add(k); }
     for (const file of ["buildings", "effects", "carts", "life", "renderer"]) {
       const code = readFileSync(`src/render/${file}.ts`, "utf8");
       for (const m of code.matchAll(/drawSprite(?:At)?\(ctx, (?:[^"`,]+ \? )?"([a-z_0-9]+)"(?: : "([a-z_0-9]+)")?/g)) for (const k of [m[1], m[2]]) if (k) wanted.add(k);
     }
     const range = (p: string, n: number, from = 0) => { for (let i = from; i < n + from; i++) wanted.add(p + i); };
-    range("sails_", 16); range("sawbench_", 3); range("paperline_", 3); range("scaffold_", 3, 1);
+    range("sails_", 16); range("sawbench_", 3); range("paperline_", 3); range("scaffold_", 3, 1); range("barn_", 2, 2); range("shed_", 2, 2);
     for (const c of ["blue", "purple", "gold"]) range(`pennant_${c}_`, 6);
     for (const d of ["xp", "xn", "yp", "yn"]) wanted.add(`cart_${d}`);
     for (const l of ["logs", "stone", "sacks", "barrels", "crates"]) wanted.add(`load_${l}`);

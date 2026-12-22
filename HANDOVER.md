@@ -484,6 +484,12 @@ Game.tsx's `apply` takes a Result, not a function.
 - Fog on unowned land and mud on marsh go through `drawPlotShade`, a small cached texture with soft edges. Plots for sale keep crisp outlines on purpose.
 - With no tiles visible on the ground, a faint grid shows round the ghost while placing.
 
+### Building tiers (scripts/props/edenbridge_tiers.py, 2026-12-22)
+
+- `tierOf(level)` in `buildings.ts`: 1, then 2 from level 4, 3 from level 8. The 22 types in `TIERED` have a sprite `<key>_2` and `<key>_3` (the farm and sheep farm: `barn_N`, `shed_N`). `spriteKey` now needs the level.
+- Rebuild with `bash scripts/props/tiers.sh` (four Blenders, about 7 s), then bake. Seventeen are whole models; quarry, mine, bakery, sawmill, warehouse, brewery and smithy are the pack model plus an `add_<type>_N.glb` set beside it in `models.json`.
+- Move a chimney, and `CHIMNEYS` in `buildings.ts` must follow (the smoke starts there). Move the mill in `bakery_N`, and the offset in `sails()` must follow.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -725,6 +731,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **2026-12-22 — smooth town ground.** First of six additions the owner approved together (then: buildings that change with level, a harbour, stables, a tavern, orchards and beehives). Banks, beaches, woods, rock, roads, fog, marsh and flood pools no longer have square edges.
 
+- **2026-12-22 — buildings change with their level.** 48 Blender models: a second storey, dormers, a clock tower and so on at level 4; stone floors, turrets and towers at level 8. Tiered buildings grow 1.2% a level between models and fly only the gold pennant at level 10; one-model buildings keep the old pennants.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -875,6 +883,10 @@ The garden had a Blender sprite, yet the owner saw the old drawn one. The likely
 ### The built-in browser cannot register service workers
 
 `navigator.serviceWorker.register` fails there with "An unknown error occurred when fetching the script", also in the console on every load, though `/sw.js` returns 200. It is the browser pane, not the file. `src/render/sw.test.ts` runs the real sw.js against a stand-in cache and network instead.
+
+### A Blender script that got slower with every model
+
+Exporting each model with all earlier ones still in the scene made 48 models take over two minutes. Clearing each model after its export and splitting the list over four Blenders: 6.5 s.
 
 ## 8. How things are verified
 
