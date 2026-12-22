@@ -494,6 +494,9 @@ Game.tsx's `apply` takes a Result, not a function.
 
 Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_2` and `_3`) get a second picture, `<key>__snow.png`: white wherever the model faces up. `sprites.ts` lays it over the sprite for the `roofsnow` look and fetches it only when winter first needs it. Its hash is `snow` in the manifest.
 
+- **Orchards, bees and treats:** `orchard` and `apiary` follow `SEASON_OUTPUT` (nothing in winter; fruit mostly in autumn). `analyze` gives each a `bloom` multiplier: a hive within `BLOOM_RADIUS` adds 20% to an orchard, and each flowering neighbour adds 10% to a hive (up to 5). Fruit and honey are `TREATS`, not luxuries: homes take them when the town has some (`state.treats` is the share supplied) and lose nothing when it has none, so old towns' taxes did not change. `FIELD_TYPES` in config.ts is the one list of growing things (rain, drought, marsh, meadow, school).
+- **Place models:** `bash scripts/props/places.sh` exports orchards, hives, stables, tavern, harbour, ships, horses and riders in about 4 s; then bake as usual. Headings baked are xp and yn only; mirror for the other two.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -737,6 +740,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **2026-12-22 — buildings change with their level.** 48 Blender models: a second storey, dormers, a clock tower and so on at level 4; stone floors, turrets and towers at level 8. Tiered buildings grow 1.2% a level between models and fly only the gold pennant at level 10; one-model buildings keep the old pennants.
 
+- **Orchards and beehives** (2026-12-22): Fruit Orchard and Bee Garden (Town Hall 3, Food group), fruit and honey as treats, orders, caravan prices, bees drawn as an effect, four baked orchard seasons. Art for the stables, tavern and harbour is baked too but not used yet.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -895,6 +900,9 @@ Exporting each model with all earlier ones still in the scene made 48 models tak
 ### Snow by height
 
 Whitening the top of each sprite looked right on small houses only: beside a tower, the lower roofs stayed bare and the tower went wholly white. Snow has to come from the model.
+
+- New resources go at the END of `RESOURCES`: caravan price swings are seeded by the index.
+- A test town containing a building type the game does not know shows "Your town would not load": that is the safe-loading screen working, not a bug.
 
 ## 8. How things are verified
 
@@ -1258,6 +1266,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - Tests: wet and dry agree with the tiles at every tile centre (4 islands, 2 seeds); fewer than 5% of bank joints turn by more than 60 degrees; no jump between neighbouring texture pixels over 85 of 255 (a hard edge is about 110).
 - Seen in a production build: whole island, river, forest, rock, marsh, waterfall, winter, and the grid while placing.
+
+- Orchards: `src/game/orchard.test.ts` (seasons, bloom, treats, old saves, online equals offline); looked at in spring, autumn and winter on the test town.
 
 ## 9. Outstanding
 

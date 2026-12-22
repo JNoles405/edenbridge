@@ -93,7 +93,7 @@ export function cartAt(r: CartRoute, t: number) {
 
 /** How each good rides in the cart; anything else goes in crates. */
 const LOADS: Partial<Record<Resource, string>> = {
-  wood: "logs", planks: "logs", stone: "stone", iron: "stone", grain: "sacks", wool: "sacks", hops: "sacks", bread: "sacks", ale: "barrels", fish: "barrels",
+  wood: "logs", planks: "logs", stone: "stone", iron: "stone", grain: "sacks", wool: "sacks", hops: "sacks", bread: "sacks", ale: "barrels", honey: "barrels", fish: "barrels",
 };
 
 /** A little two-wheeled handcart, and its load on the way out. */

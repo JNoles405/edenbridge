@@ -33,7 +33,12 @@
     "levee",
     "banner",
     "barn",
-    "shed"
+    "shed",
+    "stables",
+    "tavern",
+    "harbour",
+    "orchard_winter",
+    "apiary_bare"
   ],
   "sprites": {
     "townhall": {
@@ -1605,6 +1610,237 @@
           "origin": true
         }
       ]
+    },
+    "orchard_spring": {
+      "file": "blender/orchard_spring.glb",
+      "k": 1,
+      "origin": true
+    },
+    "orchard_summer": {
+      "file": "blender/orchard_summer.glb",
+      "k": 1,
+      "origin": true
+    },
+    "orchard_autumn": {
+      "file": "blender/orchard_autumn.glb",
+      "k": 1,
+      "origin": true
+    },
+    "orchard_winter": {
+      "file": "blender/orchard_winter.glb",
+      "k": 1,
+      "origin": true
+    },
+    "apiary": {
+      "file": "blender/apiary.glb",
+      "k": 1,
+      "origin": true
+    },
+    "apiary_bare": {
+      "file": "blender/apiary_bare.glb",
+      "k": 1,
+      "origin": true
+    },
+    "stables": {
+      "file": "blender/stables.glb",
+      "k": 1,
+      "origin": true
+    },
+    "stables_2": {
+      "file": "blender/stables_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "stables_3": {
+      "file": "blender/stables_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "tavern": {
+      "file": "blender/tavern.glb",
+      "k": 1,
+      "origin": true
+    },
+    "tavern_2": {
+      "file": "blender/tavern_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "tavern_3": {
+      "file": "blender/tavern_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "harbour": {
+      "file": "blender/harbour.glb",
+      "k": 1,
+      "origin": true
+    },
+    "harbour_2": {
+      "file": "blender/harbour_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "harbour_3": {
+      "file": "blender/harbour_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "horse_a_xp": {
+      "file": "blender/horse_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "rider_red_a_xp": {
+      "file": "blender/rider_red_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "rider_blue_a_xp": {
+      "file": "blender/rider_blue_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "rider_green_a_xp": {
+      "file": "blender/rider_green_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "rider_gold_a_xp": {
+      "file": "blender/rider_gold_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "horse_a_yn": {
+      "file": "blender/horse_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "rider_red_a_yn": {
+      "file": "blender/rider_red_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "rider_blue_a_yn": {
+      "file": "blender/rider_blue_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "rider_green_a_yn": {
+      "file": "blender/rider_green_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "rider_gold_a_yn": {
+      "file": "blender/rider_gold_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "horse_b_xp": {
+      "file": "blender/horse_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "rider_red_b_xp": {
+      "file": "blender/rider_red_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "rider_blue_b_xp": {
+      "file": "blender/rider_blue_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "rider_green_b_xp": {
+      "file": "blender/rider_green_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "rider_gold_b_xp": {
+      "file": "blender/rider_gold_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "horse_b_yn": {
+      "file": "blender/horse_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "rider_red_b_yn": {
+      "file": "blender/rider_red_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "rider_blue_b_yn": {
+      "file": "blender/rider_blue_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "rider_green_b_yn": {
+      "file": "blender/rider_green_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "rider_gold_b_yn": {
+      "file": "blender/rider_gold_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "horse_bay": {
+      "file": "blender/horse_bay.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "horse_white": {
+      "file": "blender/horse_white.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "ship_xp": {
+      "file": "blender/ship.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "ship_moored_xp": {
+      "file": "blender/ship_moored.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "ship_yn": {
+      "file": "blender/ship.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "ship_moored_yn": {
+      "file": "blender/ship_moored.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
     }
   }
 }

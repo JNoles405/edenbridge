@@ -4,7 +4,7 @@
 // bonus; a ruin pays once when found; a hot spring cheers the town once owned.
 // Scouting takes SCOUT_MS and is settled at the end of advance(). Pure.
 
-import { BUILDINGS, type BuildingType } from "./config";
+import { BUILDINGS, FIELD_TYPES, type BuildingType } from "./config";
 import { chronicle } from "./chronicle";
 import type { Result } from "./commands";
 import { roll } from "./fire";
@@ -15,7 +15,7 @@ import { advance } from "./sim";
 export type SiteKind = "seam" | "meadow" | "grove" | "spring" | "ruin";
 export const SITES: Record<SiteKind, { name: string; icon: string; text: string; types?: BuildingType[]; mult?: number; mood?: number }> = {
   seam: { name: "Rich seam", icon: "⛏️", text: "Quarries and mines here dig 40% more.", types: ["quarry", "mine"], mult: 1.4 },
-  meadow: { name: "Fertile meadow", icon: "🌼", text: "Farms, hop gardens and sheep here yield 30% more.", types: ["farm", "hopfarm", "sheepfarm"], mult: 1.3 },
+  meadow: { name: "Fertile meadow", icon: "🌼", text: "Farms, hop gardens, orchards and sheep here yield 30% more.", types: FIELD_TYPES, mult: 1.3 },
   grove: { name: "Old grove", icon: "🌳", text: "Woodcutters here fell 30% more.", types: ["woodcutter"], mult: 1.3 },
   spring: { name: "Hot spring", icon: "♨️", text: "Owning it gives the town +4 mood.", mood: 4 },
   ruin: { name: "Old ruin", icon: "🏚️", text: "Treasure for whoever finds it first.", },

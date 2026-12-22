@@ -1,7 +1,7 @@
 // Static game data. Pure data, no logic: the client and (later) the server
 // both read it, so balance changes happen in one place.
 
-export const RESOURCES = ["coins", "wood", "stone", "grain", "planks", "bread", "fish", "wool", "cloth", "hops", "ale", "iron", "tools", "fine", "glass", "books"] as const;
+export const RESOURCES = ["coins", "wood", "stone", "grain", "planks", "bread", "fish", "wool", "cloth", "hops", "ale", "iron", "tools", "fine", "glass", "books", "fruit", "honey"] as const;
 export type Resource = (typeof RESOURCES)[number];
 export type ResourceBag = Partial<Record<Resource, number>>;
 
@@ -22,6 +22,8 @@ export const RESOURCE_META: Record<Resource, { label: string; color: string; ico
   fine: { label: "Fine goods", color: "#f0d78c", icon: "✦" },
   glass: { label: "Glass", color: "#8fd3e8", icon: "◇" },
   books: { label: "Books", color: "#b07a52", icon: "▥" },
+  fruit: { label: "Fruit", color: "#e8695a", icon: "❦" },
+  honey: { label: "Honey", color: "#f2ab2e", icon: "⬡" },
 };
 /** Goods every town has from the start; the top bar shows the rest only once the town makes or holds them. */
 export const BASIC_RESOURCES: Resource[] = ["coins", "wood", "stone", "grain", "planks", "bread", "fish"];
@@ -68,6 +70,8 @@ export type BuildingType =
   | "glassworks"
   | "jeweller"
   | "printer"
+  | "orchard"
+  | "apiary"
   | "midwinter";
 
 /** Per-hour rates at level 1; scaled by `levelScale(level)`. */
@@ -251,6 +255,16 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     size: 2, maxLevel: 10, unlockAt: 6, cost: { coins: 600, stone: 150, planks: 120, glass: 20 }, buildSeconds: 120,
     produces: { books: 8 }, consumes: { planks: 15, cloth: 10 }, workers: 3, needsRoad: true,
   },
+  orchard: {
+    type: "orchard", name: "Fruit Orchard", blurb: "Apple and pear trees: blossom in spring, a little early fruit in summer, a great harvest in autumn, nothing in winter. Homes enjoy fruit as a treat: it raises their taxes and the town's mood. A Bee Garden within 3 tiles gives 20% more fruit.",
+    size: 3, maxLevel: 10, unlockAt: 3, cost: { coins: 220, wood: 80, planks: 20 }, buildSeconds: 60,
+    produces: { fruit: 30 }, workers: 3, needsRoad: true, beauty: 2,
+  },
+  apiary: {
+    type: "apiary", name: "Bee Garden", blurb: "Hives among the flowers. Honey is a treat for burghers and merchants, and sells well. Bees work spring to autumn, hardest in summer. +10% for each orchard, garden, flowerbed, farm or hop garden within 3 tiles (up to 5).",
+    size: 2, maxLevel: 10, unlockAt: 3, cost: { coins: 180, wood: 60, planks: 30 }, buildSeconds: 50,
+    produces: { honey: 8 }, workers: 1, needsRoad: true, beauty: 1,
+  },
   midwinter: {
     type: "midwinter", name: "Midwinter Tree", blurb: "A great fir hung with lanterns. It can only be raised in winter, when the snow comes, but it stays all year: +12 harmony within 3 tiles, and beauty for the mood.",
     size: 1, maxLevel: 1, unlockAt: 1, cost: { coins: 250, wood: 80 }, buildSeconds: 30,
@@ -301,14 +315,14 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
 export const BUILD_ORDER: BuildingType[] = [
   "road", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery", "flowerbed", "banner", "statue", "tradepost",
   "townhouse", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "school", "watchtower", "wall", "drain", "gardens", "colossus", "observatory",
-  "glassworks", "jeweller", "printer", "midwinter", "manor",
+  "glassworks", "jeweller", "printer", "midwinter", "manor", "orchard", "apiary",
 ];
 
 /** The build bar's tabs. Every type in BUILD_ORDER belongs to exactly one (a test checks). */
 export const BUILD_GROUPS: { id: string; icon: string; name: string; types: BuildingType[] }[] = [
   { id: "homes", icon: "🏠", name: "Homes & roads", types: ["road", "house", "townhouse", "manor"] },
   { id: "production", icon: "🪓", name: "Production", types: ["woodcutter", "quarry", "sawmill", "warehouse", "tradepost"] },
-  { id: "food", icon: "🌾", name: "Food", types: ["farm", "bakery", "fishery"] },
+  { id: "food", icon: "🌾", name: "Food", types: ["farm", "bakery", "fishery", "orchard", "apiary"] },
   { id: "crafts", icon: "🧶", name: "Crafts", types: ["sheepfarm", "weaver", "hopfarm", "brewery"] },
   { id: "iron", icon: "⚒️", name: "Iron & fine crafts", types: ["mine", "smithy", "glassworks", "jeweller", "printer"] },
   { id: "safety", icon: "🛡️", name: "Safety, care & school", types: ["well", "drain", "herbalist", "levee", "watchtower", "wall", "school"] },
@@ -342,6 +356,26 @@ export const isHome = (type: BuildingType) => HOME_TYPES.includes(type);
  */
 export const LUXURIES: Resource[] = ["cloth", "ale", "books", "glass", "fine"];
 export const LUX_BASE = 0.4;
+/**
+ * Treats: fruit and honey, per hour at level 1. Homes take them when the town
+ * has them and never miss them when it has not: each one fully supplied adds
+ * TREAT_TAX to the home's taxes and TREAT_MOOD to the town's mood.
+ */
+export const TREAT_GOODS = ["fruit", "honey"] as const;
+export type Treat = (typeof TREAT_GOODS)[number];
+export const TREATS: Partial<Record<BuildingType, Partial<Record<Treat, number>>>> = {
+  house: { fruit: 0.5 }, townhouse: { fruit: 1, honey: 0.4 }, manor: { fruit: 1.2, honey: 0.6 },
+};
+export const TREAT_TAX = 0.08;
+export const TREAT_MOOD = 3;
+/** What bees feed on within BLOOM_RADIUS of a hive, and what a hive does for an orchard in turn. */
+export const BLOOM_TYPES: BuildingType[] = ["orchard", "garden", "flowerbed", "farm", "hopfarm", "gardens"];
+export const BLOOM_RADIUS = 3;
+export const BLOOM_BONUS = 0.1;
+export const BLOOM_CAP = 5;
+export const POLLINATION = 0.2;
+/** Growing things: rain waters them, drought withers them, drained marsh and meadows suit them. */
+export const FIELD_TYPES: BuildingType[] = ["farm", "hopfarm", "sheepfarm", "orchard"];
 /** The luxuries a home wants, from its consumption report or definition. */
 export const luxuriesOf = (consumes: Partial<Record<Resource, number>> | undefined) => LUXURIES.filter((g) => (consumes?.[g] ?? 0) > 0);
 export function luxTax(consumes: Partial<Record<Resource, number>> | undefined, shares: Partial<Record<Resource, number>> | undefined) {
@@ -375,13 +409,13 @@ export function buildSeconds(type: BuildingType, toLevel: number): number {
 export const BASE_STORAGE = 500;
 export const START_RESOURCES: Record<Resource, number> = {
   coins: 600, wood: 300, stone: 150, grain: 50, planks: 0, bread: 60, fish: 0,
-  wool: 0, cloth: 0, hops: 0, ale: 0, iron: 0, tools: 0, fine: 0, glass: 0, books: 0,
+  wool: 0, cloth: 0, hops: 0, ale: 0, iron: 0, tools: 0, fine: 0, glass: 0, books: 0, fruit: 0, honey: 0,
 };
 /**
  * Districts: each other working building of the same kind within 2 empty tiles
  * adds this much output, up to DISTRICT_CAP (a woodcutters' quarter, a row of farms).
  */
-export const DISTRICT_TYPES: BuildingType[] = ["woodcutter", "quarry", "farm", "bakery", "sawmill", "fishery", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "glassworks", "jeweller", "printer"];
+export const DISTRICT_TYPES: BuildingType[] = ["woodcutter", "quarry", "farm", "bakery", "sawmill", "fishery", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "glassworks", "jeweller", "printer", "orchard"];
 export const DISTRICT_BONUS = 0.05;
 /**
  * Smoke: workshops with chimneys and furnaces foul the air within SMOKE_RADIUS
@@ -412,7 +446,7 @@ export const ORDER_REFILL_MS = 5 * 60_000;
 export const ORDER_HOURS: [number, number] = [0.5, 1.5];
 /** Coins per unit when sold through an order, before the premium. */
 export const ORDER_VALUE: Partial<Record<Resource, number>> = {
-  wood: 1, stone: 1.3, grain: 1, planks: 3, bread: 2.5, fish: 2, wool: 1.5, cloth: 4.5, hops: 1.2, ale: 4, iron: 2.5, tools: 8, fine: 40, glass: 5, books: 12,
+  wood: 1, stone: 1.3, grain: 1, planks: 3, bread: 2.5, fish: 2, wool: 1.5, cloth: 4.5, hops: 1.2, ale: 4, iron: 2.5, tools: 8, fine: 40, glass: 5, books: 12, fruit: 2.5, honey: 7,
 };
 /** Orders pay this multiple of the goods' value (min..max). */
 export const ORDER_PREMIUM: [number, number] = [1.4, 1.9];
@@ -488,6 +522,9 @@ export const SEASON_OUTPUT: Partial<Record<BuildingType, readonly [number, numbe
   // Shearing is in spring; hops are picked in late summer and autumn.
   sheepfarm: [1.3, 1, 1, 0.8],
   hopfarm: [1, 1.2, 1.3, 0],
+  // Blossom in spring, the harvest in autumn; bees sleep through the winter.
+  orchard: [0, 0.6, 2, 0],
+  apiary: [0.8, 1.5, 0.7, 0],
 };
 export const WINTER_BREAD = 1.3;
 /** Wood a level-1 cottage burns per hour in winter; scaled by levelScale. */

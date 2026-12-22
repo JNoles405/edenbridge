@@ -337,6 +337,18 @@ function lanterns(ctx: Ctx, b: Building, t: number, glow: number, lights: Light[
   lights.push([b.x + s / 2, y, z, 18 + s * 6]);
 }
 
+/** Bees looping between the hives and the flowers. */
+function bees(ctx: Ctx, x0: number, y0: number, s: number, t: number, id: number) {
+  for (let k = 0; k < 14; k++) {
+    const h = hash(id + k, 91), a = t / (900 + h * 700) + k * 1.7;
+    const [x, y] = P(x0 + s * (0.2 + 0.6 * h) + Math.cos(a) * 0.32, y0 + s * (0.2 + 0.6 * hash(k, id)) + Math.sin(a * 1.3) * 0.32, 10 + Math.sin(a * 2.1) * 6 + h * 8);
+    ctx.fillStyle = "rgba(255,255,255,0.7)";
+    ctx.fillRect(x - 0.4, y - 1.5, 1.6, 0.9);
+    ctx.fillStyle = k % 2 ? "#f2b52e" : "#3a2a18";
+    ctx.fillRect(x - 1, y - 0.7, 2, 1.4);
+  }
+}
+
 /** A snowman beside a home in winter (some homes, picked by id). */
 function snowman(ctx: Ctx, x0: number, y1: number, id: number) {
   if (id % 3) return;
@@ -479,6 +491,15 @@ function drawBuildingBody(ctx: Ctx, b: Building, L: Look): Light[] {
       ctx.restore();
       break;
     }
+    case "orchard": {
+      // Blossom, green, fruit and gold, or bare under the snow.
+      drawSprite(ctx, `orchard_${L.season ?? "summer"}`, cx, cy, 1, winter ? "roofsnow" : undefined);
+      break;
+    }
+    case "apiary":
+      drawSprite(ctx, winter ? "apiary_bare" : "apiary", cx, cy, 1, winter ? "roofsnow" : undefined);
+      if (active && !winter && sun > 0.1) bees(ctx, x0, y0, s, t, b.id);
+      break;
     case "garden":
       poly(ctx, tileDiamond(x0, y0, s, 0.04), winter ? "#c9dac8" : "#5fa84a");
       drawSprite(ctx, "garden", cx, cy, 1, winter ? "snowy" : undefined);

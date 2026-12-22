@@ -1,6 +1,6 @@
 import {
   ADJACENCY_BONUS, ADJACENCY_CAP, SMOKE, SMOKE_RADIUS, SMOKE_TAX_CAP, BASE_STORAGE, DISTRICT_BONUS, DISTRICT_CAP, DISTRICT_TYPES, BUILDINGS, MAP_SIZE, RESOURCES, START_RESOURCES,
-  CONTENTMENT_START, CLASSES, LUXURIES, luxTax, UNFED_HOUSE_FACTOR, isHome, levelScale, type BuildingType, type Resource,
+  BLOOM_BONUS, BLOOM_CAP, BLOOM_RADIUS, BLOOM_TYPES, POLLINATION, TREATS, TREAT_GOODS, TREAT_TAX, type Treat, CONTENTMENT_START, CLASSES, LUXURIES, luxTax, UNFED_HOUSE_FACTOR, isHome, levelScale, type BuildingType, type Resource,
 } from "./config";
 import { outputMult, stepMood } from "./mood";
 import type { Legacy } from "./legacy";
@@ -110,6 +110,8 @@ export interface GameState {
   fed?: number;
   /** Share of the luxuries the upper classes want met in the last step, per good (for the HUD). */
   luxury?: Partial<Record<Resource, number>>;
+  /** Share of the fruit and honey the homes would like that the town had for them in the last step. */
+  treats?: Partial<Record<Treat, number>>;
   /** Start of the city's first spring. Missing in old saves: advance() sets it. */
   seasonEpoch?: number;
   /** Share of the winter firewood need met in the last step (for the HUD). */
@@ -244,6 +246,8 @@ export interface BuildingReport {
   connected: boolean;
   /** District multiplier: neighbours of the same kind (1 = none). */
   district: number;
+  /** Bees and blossom: flowers near a hive, or a hive near an orchard (1 = none). */
+  bloom: number;
   /** Terrain adjacency multiplier (1 = no bonus). */
   terrainMult: number;
   /** Harmony at the building's footprint (houses use it). */
@@ -257,6 +261,8 @@ export interface BuildingReport {
   /** Per-hour flows at full input supply, after staffing and bonuses. */
   produces: Partial<Record<Resource, number>>;
   consumes: Partial<Record<Resource, number>>;
+  /** Fruit and honey this home would enjoy, per hour. */
+  treats: Partial<Record<Treat, number>>;
 }
 
 export interface Analysis {
@@ -279,6 +285,9 @@ export interface Analysis {
 }
 
 export const harmonyMult = (h: number) => 1 + Math.min(h, 100) / 100;
+/** What fruit and honey add to a home's taxes, from what it would like and the share of each it gets. */
+export const treatTax = (wants: Partial<Record<Treat, number>>, shares: Partial<Record<Treat, number>> | undefined) =>
+  1 + TREAT_TAX * (Object.keys(wants) as Treat[]).reduce((n, g) => n + (shares?.[g] ?? 0), 0);
 export const smokeMult = (smoke: number) => 1 - Math.min(SMOKE_TAX_CAP, smoke / 100);
 
 /** Jobs a building offers at a level (construction sites plan for level 1). */
@@ -414,7 +423,8 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
     if (isHome(b.type) && b.type !== "townhall") for (const [x, y] of footprint(b)) smoke = Math.max(smoke, smokeField[y * n + x]);
     const jobs = def.workers ? jobsAt(b.type, b.level) : 0;
     const staffed = staffedById.get(b.id) ?? 0;
-    let district = 1;
+    let district = 1, bloom = 1;
+    const treats: BuildingReport["treats"] = {};
     const produces: BuildingReport["produces"] = {};
     const consumes: BuildingReport["consumes"] = {};
     if (active) {
@@ -425,7 +435,10 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
       const near = pre.filter((o) => o.active && o.b !== b && o.b.type === b.type && gap(o.b, b) <= 2).length;
       district = 1 + Math.min(DISTRICT_CAP, near) * DISTRICT_BONUS;
     }
-    const out = ls * work * terrainMult * district * (isHome(b.type) ? harmonyMult(harmony) * smokeMult(smoke) : 1);
+    if (b.type === "apiary") bloom = 1 + BLOOM_BONUS * Math.min(BLOOM_CAP, pre.filter((o) => o.active && BLOOM_TYPES.includes(o.b.type) && gap(o.b, b) <= BLOOM_RADIUS).length);
+    if (b.type === "orchard" && pre.some((o) => o.active && o.b.type === "apiary" && gap(o.b, b) <= BLOOM_RADIUS)) bloom = 1 + POLLINATION;
+    for (const [g, v] of Object.entries(TREATS[b.type] ?? {}) as [Treat, number][]) treats[g] = v * ls;
+    const out = ls * work * terrainMult * district * bloom * (isHome(b.type) ? harmonyMult(harmony) * smokeMult(smoke) : 1);
       const pace = paceOf(b);
       const spec = specOf(b);
       for (const [r, v] of Object.entries(def.produces ?? {}) as [Resource, number][]) produces[r] = v * out * (pace?.out ?? 1) * (spec?.out ?? 1);
@@ -434,7 +447,7 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
       if (fine) produces.fine = Object.entries(produces).reduce((n, [r, v]) => n + (r === "coins" ? 0 : v ?? 0), 0) * fine;
       for (const [r, v] of Object.entries(spec?.extra ?? {}) as [Resource, number][]) produces[r] = (produces[r] ?? 0) + v * out;
     }
-    reports.set(b.id, { id: b.id, active, connected, district, terrainMult, harmony, smoke, jobs, staffed, produces, consumes });
+    reports.set(b.id, { id: b.id, active, connected, district, terrainMult, harmony, smoke, jobs, staffed, produces, consumes, bloom, treats });
   }
 
   storage = Math.round(storage * storageMult(state));
@@ -511,12 +524,21 @@ function step(state: GameState, a: Analysis, res: Record<Resource, number>, t: n
     luxury[g] = ate / need;
   }
   if (Object.keys(luxury).length) state.luxury = luxury;
+  // Fruit and honey, shared evenly among the homes that like them. No one misses them when there are none.
+  const treats: Partial<Record<Treat, number>> = {};
+  for (const g of TREAT_GOODS) {
+    const need = houses.reduce((s, [r]) => s + (r.treats[g] ?? 0) * h, 0), ate = Math.min(res[g], need);
+    if (ate <= 0) continue;
+    res[g] -= ate;
+    treats[g] = ate / need;
+  }
+  if (state.treats || Object.keys(treats).length) state.treats = treats;
   // A burning cottage pays no taxes (m is 0).
   const taxWonder = taxMult(state);
   // The council's wages (council.ts), paid as the hours pass.
   res.coins = Math.max(0, res.coins - councilWage(state) * h);
   for (const [r, m] of houses) {
-    const lux = luxTax(r.consumes, luxury);
+    const lux = luxTax(r.consumes, luxury) * treatTax(r.treats, treats);
     capAdd(res, "coins", (r.produces.coins ?? 0) * h * factor * m * lux * taxWonder, a.storage);
   }
   stepMood(state, a, fed, t, dtMs, warm);
@@ -686,6 +708,10 @@ export function netRates(state: GameState, a: Analysis = analyze(state)) {
       food += (r.consumes.bread ?? 0) * bread;
       for (const g of LUXURIES) net[g] -= r.consumes[g] ?? 0;
     } else for (const [k, v] of Object.entries(r.consumes) as [Resource, number][]) net[k] -= v * m;
+  }
+  for (const g of TREAT_GOODS) {
+    const need = [...a.reports.values()].reduce((n, r) => n + (r.treats[g] ?? 0), 0);
+    net[g] -= state.resources[g] >= 1 ? need : Math.min(need, net[g]);
   }
   net.coins -= councilWage(state);
   for (const { nb, send, get } of activeRoutes(state, a)) {

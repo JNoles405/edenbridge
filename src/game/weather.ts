@@ -3,7 +3,7 @@
 // summer fires from starting; a storm slows outdoor work and its lightning may
 // strike one building; snow is only for the eye. Pure.
 
-import type { BuildingType } from "./config";
+import { FIELD_TYPES, type BuildingType } from "./config";
 import { roll } from "./fire";
 import { seasonAt, seasonEpoch } from "./seasons";
 import type { GameState } from "./sim";
@@ -28,10 +28,10 @@ export const WEATHER_META: Record<WeatherKind, { icon: string; name: string; eff
 };
 
 /** Crops that drink the rain. */
-export const RAIN_CROPS: BuildingType[] = ["farm", "hopfarm", "sheepfarm"];
+export const RAIN_CROPS: BuildingType[] = FIELD_TYPES;
 export const RAIN_MULT = 1.15;
 /** Work out of doors, slowed by a storm. */
-export const OUTDOOR: BuildingType[] = ["woodcutter", "quarry", "farm", "hopfarm", "sheepfarm", "fishery", "mine"];
+export const OUTDOOR: BuildingType[] = ["woodcutter", "quarry", "fishery", "mine", "apiary", ...FIELD_TYPES];
 export const STORM_MULT = 0.75;
 /** Chance that a storm's lightning strikes a building. */
 export const LIGHTNING_CHANCE = 0.4;

@@ -22,7 +22,7 @@ const MAX_TILES = 120;
 const PAD = 24;
 const CLUSTER_PX = 34;
 /** The colour of a caravan's load on the map. */
-const RESOURCE_TINT: Partial<Record<string, string>> = { wood: "#8a5a2b", stone: "#a8a29e", planks: "#d6a25c", grain: "#e8c35a", bread: "#c98a3c", fish: "#7fb3c8", fine: "#c084fc", iron: "#6b7280", tools: "#9ca3af", wool: "#f5f5f4", cloth: "#93c5fd", hops: "#84cc16", ale: "#d97706" };
+const RESOURCE_TINT: Partial<Record<string, string>> = { wood: "#8a5a2b", stone: "#a8a29e", planks: "#d6a25c", grain: "#e8c35a", bread: "#c98a3c", fish: "#7fb3c8", fine: "#c084fc", iron: "#6b7280", tools: "#9ca3af", wool: "#f5f5f4", cloth: "#93c5fd", hops: "#84cc16", ale: "#d97706", fruit: "#e8695a", honey: "#f2ab2e" };
 
 type RGB = [number, number, number];
 const COLOR: Record<Biome, RGB> = {

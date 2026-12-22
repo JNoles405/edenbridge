@@ -8,7 +8,7 @@ import {
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, MAX_BUILDERS, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCES, RESOURCE_META, buildSeconds, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoost, hasTech, TECHS,
   STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, festivalCost, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
-  titleOf, ISLANDS, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, upgradeBlocker, upgradeCost, BASIC_RESOURCES, classCounts, luxTax as luxTaxOf, luxuriesOf, isHome, householdOf, homeWants, memberRole, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALL_SHELTER, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
+  titleOf, ISLANDS, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, upgradeBlocker, upgradeCost, BASIC_RESOURCES, classCounts, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALL_SHELTER, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
   SMOKE, SMOKE_RADIUS, smokeMult, WORLD_EVENTS, worldEventAt,
 } from "@/game";
@@ -249,7 +249,8 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
   const home = isHome(building.type) && rep.active;
   // A cottage eats half bread, half fish when the town has both (see step() in sim.ts).
   // A townhouse pays more taxes the more of its luxuries the town can sell it (see step() in sim.ts).
-  const luxTax = home ? luxTaxOf(rep.consumes, state.luxury) : 1;
+  const treats = home ? treatTax(rep.treats, state.treats) : 1;
+  const luxTax = home ? luxTaxOf(rep.consumes, state.luxury) * treats : 1;
   const fishShare = state.resources.fish >= 1 ? (state.resources.bread >= 1 ? 0.5 : 1) : 0;
   const flows = [
     ...Object.entries(rep.produces).map(([r, v]) => ({ r: r as Resource, v: v * m * (r === "coins" ? luxTax : 1) })),
@@ -260,6 +261,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
     }),
   ];
   // Winter: a cottage burns firewood.
+  if (home) for (const [g, v] of Object.entries(rep.treats) as [Treat, number][]) if (state.treats?.[g]) flows.push({ r: g, v: -v * state.treats[g] });
   if (home && season.season === "winter") flows.push({ r: "wood", v: -FIREWOOD_PER_HOUSE * levelScale(building.level) });
   const pay = building.strike ? strikePay(analysis, building) : 0;
   return (
@@ -343,7 +345,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
           {def.workers && !building.strike && sk !== 1 && rep.active && (
             <div className="flex justify-between text-stone-400">
               <span>{SEASON_META[season.season].icon} {SEASON_META[season.season].label}</span>
-              <span className={`tabular-nums ${sk > 1 ? "text-emerald-300" : "text-rose-300"}`}>{sk === 0 ? "fields lie fallow" : `×${sk.toFixed(1)}`}</span>
+              <span className={`tabular-nums ${sk > 1 ? "text-emerald-300" : "text-rose-300"}`}>{sk === 0 ? (building.type === "apiary" ? "the bees sleep" : building.type === "orchard" ? (season.season === "spring" ? "in blossom, no fruit yet" : "the trees rest") : "fields lie fallow") : `×${sk.toFixed(1)}`}</span>
             </div>
           )}
           {boost && hasTech(state, boost[0]) && rep.active && (
@@ -369,6 +371,18 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
           {def.likes && (
             <div className="flex justify-between text-stone-400">
               <span>Nearby {def.likes}</span><span className="tabular-nums">+{Math.round((rep.terrainMult - 1) * 100)}%</span>
+            </div>
+          )}
+          {home && Object.keys(rep.treats).length > 0 && (
+            <div className="flex justify-between text-stone-400" title="Homes enjoy fruit and honey when the town has them, and do not miss them when it has not.">
+              <span>Treats {(Object.keys(rep.treats) as Treat[]).map((g) => `${RESOURCE_META[g].label.toLowerCase()} ${Math.round((state.treats?.[g] ?? 0) * 100)}%`).join(" · ")}</span>
+              <span className={`tabular-nums ${treats > 1 ? "text-emerald-300" : ""}`}>×{treats.toFixed(2)} taxes</span>
+            </div>
+          )}
+          {(building.type === "apiary" || building.type === "orchard") && rep.active && (
+            <div className="flex justify-between text-stone-400">
+              <span>{building.type === "apiary" ? "🌼 Blossom nearby" : "🐝 Bees nearby"}</span>
+              <span className={`tabular-nums ${rep.bloom > 1 ? "text-emerald-300" : ""}`}>{rep.bloom > 1 ? `+${Math.round((rep.bloom - 1) * 100)}%` : building.type === "apiary" ? "plant flowers or an orchard" : "build a Bee Garden within 3 tiles"}</span>
             </div>
           )}
           {DISTRICT_TYPES.includes(building.type) && rep.active && (
@@ -397,7 +411,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
             </div>
           )}
           {home && luxuriesOf(rep.consumes).length > 0 && (() => {
-            const lux = luxTax;
+            const lux = luxTax / treats;
             return (
               <div className="flex justify-between text-stone-400">
                 <span>Luxuries {luxuriesOf(rep.consumes).map((g) => `${RESOURCE_META[g].icon} ${Math.round((state.luxury?.[g] ?? 0) * 100)}%`).join(" · ")}</span>

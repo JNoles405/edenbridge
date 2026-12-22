@@ -5,7 +5,7 @@
 // change reputation or mood, cure the sick, or set a timed modifier on some
 // buildings' output. Some carry a risk, rolled from the seed when answered.
 
-import { BUILDINGS, type BuildingType, type Resource, type ResourceBag } from "./config";
+import { BUILDINGS, FIELD_TYPES, type BuildingType, type Resource, type ResourceBag } from "./config";
 import { roll } from "./fire";
 import { contentmentOf } from "./mood";
 import { seasonAt, seasonEpoch } from "./seasons";
@@ -93,7 +93,7 @@ export function dilemmaFor(s: GameState, a: Analysis, t: number): Dilemma | null
     case "drought":
       options.push(
         { label: "Buy water from the neighbours", outcome: "Water carts came from the neighbours, and the fields held on.", effect: { cost: { coins: r10(120 * th) } } },
-        { label: "Ration the fields", outcome: "The fields were rationed through the drought.", effect: { modifier: { label: "Drought", types: ["farm", "hopfarm", "sheepfarm"], mult: 0.6, hours: 8 } } });
+        { label: "Ration the fields", outcome: "The fields were rationed through the drought.", effect: { modifier: { label: "Drought", types: FIELD_TYPES, mult: 0.6, hours: 8 } } });
       break;
     case "stall":
       options.push(

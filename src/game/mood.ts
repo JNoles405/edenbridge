@@ -19,7 +19,7 @@ import {
   BUILDINGS, CONTENTMENT_BASE, CONTENTMENT_START, CONTENTMENT_TAU_MS, CONTENT_FED, CONTENT_HARMONY_CAP, CONTENT_HARMONY_PER,
   CONTENT_HUNGER, CONTENT_IDLE, CONTENT_PER_STRIKE, FESTIVAL_BONUS, FESTIVAL_BREAD_PER_RESIDENT, FESTIVAL_COINS,
   FESTIVAL_COINS_PER_RESIDENT, IDLE_GRACE, MOOD_BEST, MOOD_STEADY, MOOD_WORST, STRIKE_AFTER_MS, STRIKE_BELOW,
-  STRIKE_ENDS_AT, STRIKE_PAY_PER_WORKER, CONTENT_PER_FIRE, CONTENT_PER_FLOOD, SILT_MULT, CONTENT_SICK, CONTENT_COLD, CONTENT_HEAT, CONTENT_SPRING, CONTENT_VARIED, BEAUTY_CAP, HEAT_SHADE, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, levelScale, type ResourceBag, isHome, SMOKE_MOOD,
+  STRIKE_ENDS_AT, STRIKE_PAY_PER_WORKER, CONTENT_PER_FIRE, CONTENT_PER_FLOOD, SILT_MULT, CONTENT_SICK, CONTENT_COLD, CONTENT_HEAT, CONTENT_SPRING, CONTENT_VARIED, BEAUTY_CAP, HEAT_SHADE, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, levelScale, type ResourceBag, isHome, SMOKE_MOOD, TREAT_GOODS, TREAT_MOOD,
 } from "./config";
 import { seasonAt } from "./seasons";
 import { hasTech, techOutput, TOWN_CRIERS_MOOD } from "./research";
@@ -92,6 +92,10 @@ export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, w
     out.push({ label: f >= 1 ? "Well fed" : `Food (${Math.round(f * 100)}% fed)`, value: CONTENT_FED * f + CONTENT_HUNGER * (1 - f) });
   }
   if (breadNeeded && s.varied) out.push({ label: "Varied food (bread and fish)", value: CONTENT_VARIED });
+  if (homes > 0) for (const g of TREAT_GOODS) {
+    const share = s.treats?.[g] ?? 0;
+    if (share > 0.01) out.push({ label: g === "fruit" ? "Fresh fruit" : "Honey for the table", value: TREAT_MOOD * share });
+  }
   if (homes > 0) {
     out.push({ label: "Harmony at home", value: Math.min(CONTENT_HARMONY_CAP, (harmonySum / homes) * CONTENT_HARMONY_PER) });
     if (smoky > 0) out.push({ label: `Smoky homes (${Math.round((smoky / homes) * 100)}% of residents)`, value: SMOKE_MOOD * (smoky / homes) });

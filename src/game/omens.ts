@@ -9,7 +9,7 @@
 //
 // Spring has its floods already (floods.ts), so it has no omen.
 
-import { BUILDINGS, isHome, type BuildingType } from "./config";
+import { BUILDINGS, FIELD_TYPES, isHome, type BuildingType } from "./config";
 import { roll } from "./fire";
 import { towerDefence } from "./raids";
 import { seasonAt } from "./seasons";
@@ -28,8 +28,8 @@ export const OMEN_WARN_MS = 45 * 60_000;
 /** How long it lasts once it strikes. */
 export const DISASTER_MS = 45 * 60_000;
 
-const FIELDS: BuildingType[] = ["farm", "sheepfarm", "hopfarm"];
-const OUTSIDE: BuildingType[] = ["woodcutter", "quarry", "mine", "farm", "sheepfarm", "hopfarm", "fishery"];
+const FIELDS: BuildingType[] = FIELD_TYPES;
+const OUTSIDE: BuildingType[] = ["woodcutter", "quarry", "mine", "fishery", "apiary", ...FIELD_TYPES];
 
 export const DISASTERS: Record<DisasterKind, {
   name: string; icon: string; omen: string; struck: string; prepare: string; fix: BuildingType;

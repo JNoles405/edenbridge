@@ -3,7 +3,7 @@
 // that trade's jobs held by skilled residents. One course at a time, paid up
 // front, finishing on its own (an event in advance()), like a study.
 
-import { BUILDINGS, levelScale, type BuildingType, type ResourceBag } from "./config";
+import { BUILDINGS, FIELD_TYPES, levelScale, type BuildingType, type ResourceBag } from "./config";
 // Types only: sim imports mood, which imports this module.
 import type { GameState } from "./sim";
 
@@ -17,7 +17,7 @@ export interface TradeDef {
 }
 
 export const TRADES: Record<Trade, TradeDef> = {
-  farming: { name: "Farming", icon: "🌾", types: ["farm", "sheepfarm", "hopfarm"] },
+  farming: { name: "Farming", icon: "🌾", types: [...FIELD_TYPES, "apiary"] },
   woodcraft: { name: "Woodcraft", icon: "🪓", types: ["woodcutter", "sawmill"] },
   masonry: { name: "Masonry and mining", icon: "⛏️", types: ["quarry", "mine"] },
   milling: { name: "Baking and brewing", icon: "🍞", types: ["bakery", "brewery"] },

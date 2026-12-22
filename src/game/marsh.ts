@@ -5,7 +5,7 @@
 // has a building on counts as drained. Seeded per plot like the explore sites.
 // Pure.
 
-import { BUILDINGS, type BuildingType, type ResourceBag } from "./config";
+import { BUILDINGS, FIELD_TYPES, type BuildingType, type ResourceBag } from "./config";
 import { chronicle } from "./chronicle";
 import type { Result } from "./commands";
 import { roll } from "./fire";
@@ -14,7 +14,7 @@ import { advance, type Building, type GameState } from "./sim";
 
 export const MARSH_CHANCE = 0.18;
 export const MARSH_MULT = 1.25;
-export const MARSH_TYPES: BuildingType[] = ["farm", "hopfarm", "sheepfarm"];
+export const MARSH_TYPES: BuildingType[] = FIELD_TYPES;
 
 /** Whether a plot is marsh (from the seed alone; never the town's first land). */
 export function marshAt(seed: number, plot: number): boolean {
