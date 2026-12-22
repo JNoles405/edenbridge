@@ -477,6 +477,13 @@ Game.tsx's `apply` takes a Result, not a function.
 - `src/render/assets.ts` loads every list and picture, retrying a failure after 1, 3, 8, 20 and 60 s. `assets.test.ts` checks every sprite key the renderer asks for exists and that hashes match the files.
 - **World map blending** (`ground()` in worldmap.tsx): colours ease from one biome to the next by height and wetness (`worldWet` in world.ts) instead of switching at a threshold; detail tiles are sampled at half resolution and scaled up smoothly. Sea fades to the backdrop colour over the last 220 units, so the world has no square edge. `biomeAt` still decides what may stand where.
 
+### Smooth ground (src/render/ground.ts, plotShade.ts, 2026-12-22)
+
+- The town's ground is one texture (16 px a tile, painted in tile space by `paintGround`, laid down with an isometric transform by `groundCanvas`). Each tile's terrain is a value at its centre, eased to its neighbours and nudged by noise. The bank is the 0.5 line of `wetAt`; `bankOf` cuts it into short bits that carry the foam. The rules still use square tiles, and a test checks both agree at every tile centre on every island.
+- Roads are one joined path (`drawRoads`): rounded where they end or turn, a fillet inside each bend, one fill so no seams.
+- Fog on unowned land and mud on marsh go through `drawPlotShade`, a small cached texture with soft edges. Plots for sale keep crisp outlines on purpose.
+- With no tiles visible on the ground, a faint grid shows round the ghost while placing.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -715,6 +722,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 - **Only one tab plays a town at a time.** A second tab pauses instead of overwriting the save (section 5, `onetab.ts`). Covers the challenge town too, and a late cloud answer is ignored in a paused tab.
 
 - **2026-12-21 — no more drawn objects, and a smooth world map.** The owner sent a screenshot of a drawn snowman and the old drawn garden, and one of stair-stepped borders on the world map. All vector stand-ins are gone (`box`, `gable`, `pyramid` and friends removed from draw.ts); see "Blender props" and "World map blending" in section 5. 157 sprites baked, 79 of them new; no existing picture changed.
+
+- **2026-12-22 — smooth town ground.** First of six additions the owner approved together (then: buildings that change with level, a harbour, stables, a tavern, orchards and beehives). Banks, beaches, woods, rock, roads, fog, marsh and flood pools no longer have square edges.
 
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
@@ -1224,6 +1233,11 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Seen in a production build on a test town: winter by day and night and summer, with the snowman, Midwinter tree, lanterns, lamps, braziers, bunting, pennants, carts, mine cart, saw bench, furnace, paper line, scaffold, wall and gate, farm, hop garden, sheep farm, garden, bandit camp, reeds, boats. World map at home, at a coast and forest border, zoomed in, and whole: no steps, no square edge.
 - Tests: 6 new (retries, sprite keys, hashes, service worker).
 - **Not seen:** a real phone, Safari or Firefox; the service worker in a real browser; frame time (the pane was hidden, so the measurement never ran).
+
+### Smooth ground (2026-12-22)
+
+- Tests: wet and dry agree with the tiles at every tile centre (4 islands, 2 seeds); fewer than 5% of bank joints turn by more than 60 degrees; no jump between neighbouring texture pixels over 85 of 255 (a hard edge is about 110).
+- Seen in a production build: whole island, river, forest, rock, marsh, waterfall, winter, and the grid while placing.
 
 ## 9. Outstanding
 

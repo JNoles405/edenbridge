@@ -70,20 +70,54 @@ export function drawGate(ctx: Ctx, b: Building, wallAt: (x: number, y: number) =
 /** Light sources a building contributes at night: [x, y, z, radius]. */
 export type Light = [number, number, number, number];
 
-export function drawRoad(ctx: Ctx, b: Building) {
-  const { x, y } = b;
-  const g = ctx.createLinearGradient(...P(x, y), ...P(x + 1, y + 1));
-  g.addColorStop(0, "#d6c296");
-  g.addColorStop(1, "#c4ae82");
-  poly(ctx, tileDiamond(x, y), g);
-  // Cobbles.
-  for (let i = 0; i < 6; i++) {
-    const [cx, cy] = P(x + 0.15 + hash(x + i, y) * 0.7, y + 0.15 + hash(x, y + i) * 0.7);
-    ctx.fillStyle = i % 2 ? "rgba(120,100,70,0.35)" : "rgba(255,245,220,0.35)";
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, 2.6, 1.3, 0, 0, Math.PI * 2);
-    ctx.fill();
+/** Traces a road tile, its corners rounded where the road ends or turns, and eased where two roads meet. */
+function roadPath(path: Path2D, x: number, y: number, road: (x: number, y: number) => boolean) {
+  const R = 0.34, F = 0.2;
+  // Clockwise corners, each with the two neighbours that share it.
+  const corners: [number, number, number, number][] = [[0, 0, -1, -1], [1, 0, 1, -1], [1, 1, 1, 1], [0, 1, -1, 1]];
+  corners.forEach(([cx, cy, dx, dy], i) => {
+    const px = x + cx, py = y + cy, sx = road(x + dx, y), sy = road(x, y + dy), r = sx || sy ? 0 : R;
+    // Where we come from and go to along the tile's edge: x first on even corners.
+    const ax = P(px - dx * r, py), ay = P(px, py - dy * r);
+    const [from, to] = i % 2 ? [ax, ay] : [ay, ax];
+    if (i === 0) path.moveTo(...from);
+    else path.lineTo(...from);
+    path.quadraticCurveTo(...P(px, py), ...to);
+  });
+  path.closePath();
+  // A fillet in the inside of each bend.
+  for (const [cx, cy, dx, dy] of corners) {
+    if (!road(x + dx, y) || !road(x, y + dy) || road(x + dx, y + dy)) continue;
+    const px = x + cx, py = y + cy;
+    path.moveTo(...P(px, py));
+    path.lineTo(...P(px + dx * F, py));
+    path.quadraticCurveTo(...P(px, py), ...P(px, py + dy * F));
+    path.closePath();
   }
+}
+
+/** All the roads in one go, as one joined shape: a worn verge, the packed earth, then cobbles. */
+export function drawRoads(ctx: Ctx, tiles: { x: number; y: number }[], road: (x: number, y: number) => boolean) {
+  if (!tiles.length) return;
+  const path = new Path2D(), dark = new Path2D(), pale = new Path2D();
+  for (const { x, y } of tiles) {
+    roadPath(path, x, y, road);
+    for (let i = 0; i < 6; i++) {
+      const [cx, cy] = P(x + 0.15 + hash(x + i, y) * 0.7, y + 0.15 + hash(x, y + i) * 0.7), to = i % 2 ? dark : pale;
+      to.moveTo(cx + 2.6, cy);
+      to.ellipse(cx, cy, 2.6, 1.3, 0, 0, Math.PI * 2);
+    }
+  }
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "rgba(150,128,84,0.35)";
+  ctx.lineWidth = 5;
+  ctx.stroke(path);
+  ctx.fillStyle = "#cdb88c";
+  ctx.fill(path);
+  ctx.fillStyle = "rgba(120,100,70,0.35)";
+  ctx.fill(dark);
+  ctx.fillStyle = "rgba(255,245,220,0.35)";
+  ctx.fill(pale);
 }
 
 /** Lamp posts stand on some road tiles. Deterministic per tile. */

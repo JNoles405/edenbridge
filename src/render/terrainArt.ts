@@ -1,9 +1,10 @@
 // Terrain: a cached, textured ground layer plus animated water on top.
-// Beaches and water depth are derived from the terrain map for looks only;
-// the rules still see plain grass/water.
+// The ground is smooth (ground.ts): banks, beaches and depth are derived from the
+// terrain map for looks only; the rules still see plain square tiles.
 
 import { MAP_SIZE, type TerrainMap } from "@/game";
-import { P, TH, TW, hash, line, mix, poly, shade, type Ctx, type Pt } from "./draw";
+import { P, TH, TW, hash, line, poly, shade, type Ctx } from "./draw";
+import { RES, bankOf, fieldsOf, paintGround, sample, wetAt, type BankBit } from "./ground";
 
 export const ORIGIN_X = (MAP_SIZE * TW) / 2;
 export const PAD_TOP = 40;
@@ -12,10 +13,8 @@ export const CLIFF = 46;
 interface TerrainInfo {
   /** Distance (tiles, capped at 4) from a water tile to the nearest land; 0 for land. */
   depth: Uint8Array;
-  /** Land tiles touching water (4-neighbour). */
-  beach: Uint8Array;
-  /** Shoreline edges as [a, b] world points, on the water side, with an outward normal. */
-  shore: { a: Pt; b: Pt; nx: number; ny: number; seed: number }[];
+  /** The curved bank, in short bits (tile coordinates). */
+  bank: BankBit[];
   /** Water tiles on the map's front edges, where waterfalls pour off the island. */
   falls: { x: number; y: number; side: "left" | "right" }[];
 }
@@ -28,8 +27,6 @@ export function terrainInfo(seed: number, t: TerrainMap): TerrainInfo {
   const n = MAP_SIZE;
   const at = (x: number, y: number) => (x < 0 || y < 0 || x >= n || y >= n ? undefined : t[y * n + x]);
   const depth = new Uint8Array(n * n);
-  const beach = new Uint8Array(n * n);
-  const shore: TerrainInfo["shore"] = [];
   const falls: TerrainInfo["falls"] = [];
   // Multi-source BFS from land into water.
   let frontier: number[] = [];
@@ -39,10 +36,7 @@ export function terrainInfo(seed: number, t: TerrainMap): TerrainInfo {
       depth[y * n + x] = 255;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const v = at(x + dx, y + dy);
-        if (v !== undefined && v !== "water") {
-          depth[y * n + x] = 1;
-          beach[(y + dy) * n + (x + dx)] = 1;
-        }
+        if (v !== undefined && v !== "water") depth[y * n + x] = 1;
       }
       if (depth[y * n + x] === 1) frontier.push(y * n + x);
     }
@@ -65,26 +59,13 @@ export function terrainInfo(seed: number, t: TerrainMap): TerrainInfo {
   for (let y = 0; y < n; y++)
     for (let x = 0; x < n; x++) {
       if (t[y * n + x] !== "water") continue;
-      const edges: [number, number, Pt, Pt][] = [
-        [0, -1, P(x, y), P(x + 1, y)],
-        [1, 0, P(x + 1, y), P(x + 1, y + 1)],
-        [0, 1, P(x, y + 1), P(x + 1, y + 1)],
-        [-1, 0, P(x, y), P(x, y + 1)],
-      ];
-      for (const [dx, dy, a, b] of edges) {
-        const v = at(x + dx, y + dy);
-        if (v !== undefined && v !== "water") shore.push({ a, b, nx: dx, ny: dy, seed: hash(x * 7 + dx, y * 13 + dy) });
-      }
       if (y === n - 1) falls.push({ x, y, side: "left" });
       if (x === n - 1) falls.push({ x, y, side: "right" });
     }
-  const info = { depth, beach, shore, falls };
+  const info = { depth, bank: bankOf(fieldsOf(t, depth)), falls };
   infoCache.set(t, info);
   return info;
 }
-
-const GRASS = ["#86bb4f", "#80b44b", "#8cc155", "#7aad46", "#83b84d"];
-const WATER = ["", "#5ab4dc", "#469fcf", "#3a8cc0", "#2f7ab0"];
 
 let cache: { key: string; canvas: HTMLCanvasElement; scale: number; t: TerrainMap } | null = null;
 
@@ -118,51 +99,38 @@ export function groundCanvas(seed: number, t: TerrainMap) {
     line(ctx, [x, y], [x + (hash(i, i) - 0.5) * 4, y + len], "rgba(60,90,30,0.6)", 1);
   }
 
+  // The land itself: painted flat, one square texture, and laid down in perspective.
+  const f = fieldsOf(t, info.depth), size = n * RES;
+  const tex = document.createElement("canvas");
+  tex.width = tex.height = size;
+  tex.getContext("2d")!.putImageData(new ImageData(paintGround(f), size, size), 0, 0);
+  ctx.save();
+  ctx.imageSmoothingQuality = "high";
+  ctx.transform(TW / 2 / RES, TH / 2 / RES, -TW / 2 / RES, TH / 2 / RES, 0, 0);
+  ctx.drawImage(tex, 0, 0);
+  ctx.restore();
+
+  // Blades of grass, pebbles and wildflowers, each fitting the ground it stands on.
   for (let y = 0; y < n; y++)
     for (let x = 0; x < n; x++) {
-      const i = y * n + x;
-      const tt = t[i];
-      const h = hash(x, y), h2 = hash(y + 101, x + 7);
-      const quad = [P(x, y), P(x + 1, y), P(x + 1, y + 1), P(x, y + 1)];
-      if (tt === "water") {
-        const d = info.depth[i];
-        poly(ctx, quad, WATER[d]);
-        continue;
-      }
-      let base = GRASS[Math.floor(h * GRASS.length)];
-      if (tt === "forest") base = mix("#5c9a3a", "#4e8a33", h);
-      else if (tt === "rock") base = mix("#9aa27a", "#8d9670", h);
-      else if (info.beach[i]) base = mix("#d9cc8e", "#cfc483", h);
-      // Light from the top corner of each tile.
-      const g = ctx.createLinearGradient(quad[0][0], quad[0][1], quad[2][0], quad[2][1]);
-      g.addColorStop(0, shade(base, 0.06));
-      g.addColorStop(1, shade(base, -0.05));
-      poly(ctx, quad, g);
-      // Texture: blades of grass, pebbles, moss.
-      const count = tt === "grass" && !info.beach[i] ? 5 : 3;
-      for (let k = 0; k < count; k++) {
-        const [px, py] = P(x + 0.15 + hash(x * 3 + k, y) * 0.7, y + 0.15 + hash(x, y * 3 + k) * 0.7);
-        if (tt === "rock" || info.beach[i]) {
-          ctx.fillStyle = info.beach[i] ? "rgba(160,140,90,0.35)" : "rgba(110,110,100,0.5)";
+      for (let k = 0; k < 5; k++) {
+        const tx = x + hash(x * 3 + k, y), ty = y + hash(x, y * 3 + k);
+        if (wetAt(f, tx, ty) > 0.42) continue;
+        const [px, py] = P(tx, ty), sandy = sample(f.near, tx, ty) > 0.25;
+        if (sandy || sample(f.rock, tx, ty) > 0.5) {
+          if (k > 2) continue;
+          ctx.fillStyle = sandy ? "rgba(160,140,90,0.35)" : "rgba(110,110,100,0.5)";
           ctx.beginPath();
           ctx.ellipse(px, py, 1.6, 1, 0, 0, Math.PI * 2);
           ctx.fill();
-        } else {
-          line(ctx, [px, py], [px + (hash(k, x) - 0.5) * 2, py - 2.5], k % 2 ? "rgba(255,255,220,0.25)" : "rgba(40,80,20,0.3)", 1);
-        }
+        } else line(ctx, [px, py], [px + (hash(k, x) - 0.5) * 2, py - 2.5], k % 2 ? "rgba(255,255,220,0.25)" : "rgba(40,80,20,0.3)", 1);
       }
-      if (tt === "grass" && !info.beach[i] && h2 > 0.93) {
-        // Wildflowers.
+      if (t[y * n + x] === "grass" && hash(y + 101, x + 7) > 0.93 && sample(f.near, x + 0.5, y + 0.5) < 0.1) {
         const [px, py] = P(x + 0.5, y + 0.5);
-        const col = ["#f6e27a", "#ffffff", "#f29ab4", "#b9a4f2"][Math.floor(h * 4)];
-        for (let k = 0; k < 4; k++) {
-          ctx.fillStyle = col;
-          ctx.fillRect(px + (hash(k, y) - 0.5) * 16, py + (hash(x, k) - 0.5) * 8, 1.6, 1.6);
-        }
+        ctx.fillStyle = ["#f6e27a", "#ffffff", "#f29ab4", "#b9a4f2"][Math.floor(hash(x, y) * 4)];
+        for (let k = 0; k < 4; k++) ctx.fillRect(px + (hash(k, y) - 0.5) * 16, py + (hash(x, k) - 0.5) * 8, 1.6, 1.6);
       }
     }
-  // Wet sand line along the shore.
-  for (const s of info.shore) line(ctx, s.a, s.b, "rgba(240,230,190,0.55)", 2);
 
   cache = { key, canvas: c, scale, t };
   return cache;
@@ -187,26 +155,20 @@ export function drawWater(ctx: Ctx, seed: number, t: TerrainMap, time: number, v
         if (info.depth[i] >= 3) line(ctx, [cx - 2, cy + 4], [cx + 6, cy + 4], `rgba(200,230,255,${a * 0.5})`, 1);
       }
     }
-  // Foam: little puffs that bob in and out along every shoreline edge.
+  // Foam: little puffs that bob in and out along the bank.
   // Batched into three paths by brightness: one fill each instead of one per puff.
   const buckets: Path2D[] = [new Path2D(), new Path2D(), new Path2D()];
-  for (const s of info.shore) {
-    const mx = (s.a[0] + s.b[0]) / 2, my = (s.a[1] + s.b[1]) / 2;
-    if (!visible(mx, my)) continue;
-    const bob = Math.sin(time / 600 + s.seed * 12) * 0.5 + 0.5;
-    // Pull the foam into the water (opposite of the normal toward land).
-    const [ox, oy] = P(-s.nx * (0.06 + bob * 0.1), -s.ny * (0.06 + bob * 0.1));
-    const path = buckets[Math.min(2, Math.floor(bob * 3))];
-    for (let k = 0; k < 3; k++) {
-      const f = (k + 0.5) / 3;
-      const px = s.a[0] + (s.b[0] - s.a[0]) * f + ox, py = s.a[1] + (s.b[1] - s.a[1]) * f + oy;
-      const rx = 3 + bob * 2;
-      path.moveTo(px + rx, py);
-      path.ellipse(px, py, rx, 1.4 + bob, 0, 0, Math.PI * 2);
-    }
+  for (const s of info.bank) {
+    // Neighbouring bits bob together, so the foam rolls along rather than flickering.
+    const bob = Math.sin(time / 700 + (s.x0 + s.y0 * 0.7) * 2.2) * 0.5 + 0.5, out = 0.04 + bob * 0.09 + s.seed * 0.03;
+    const [px, py] = P((s.x0 + s.x1) / 2 + s.nx * out, (s.y0 + s.y1) / 2 + s.ny * out);
+    if (!visible(px, py)) continue;
+    const path = buckets[Math.min(2, Math.floor(bob * 3))], rx = 2.8 + bob * 1.8 + s.seed;
+    path.moveTo(px + rx, py);
+    path.ellipse(px, py, rx, 1.1 + bob * 0.8, 0, 0, Math.PI * 2);
   }
   buckets.forEach((path, i) => {
-    ctx.fillStyle = `rgba(255,255,255,${0.42 + i * 0.16})`;
+    ctx.fillStyle = `rgba(255,255,255,${0.34 + i * 0.14})`;
     ctx.fill(path);
   });
   // Waterfalls off the island edge, with mist at the bottom.

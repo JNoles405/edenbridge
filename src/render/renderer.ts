@@ -10,7 +10,7 @@ import { wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlo
 import { drawSprite, loadSprites } from "./sprites";
 import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
 import { cartAt, cartRoutes, drawCart } from "./carts";
-import { drawBuilding, drawCamp, drawGate, drawReeds, drawLamp, drawRoad, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
+import { drawBuilding, drawCamp, drawGate, drawReeds, drawLamp, drawRoads, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
 import { daylight, multiplyColor } from "./daylight";
 import { loadFx } from "./fx";
 import { drawWeather, fogAt, wetness } from "./weather";
@@ -21,6 +21,7 @@ import {
   bush, drawWalker, stump, dustBurst, rock, spawnPopups, tree, treeShadow, updateWalkers, walkerPos, walkers,
 } from "./effects";
 import { ORIGIN_X, PAD_TOP, drawWater, groundCanvas } from "./terrainArt";
+import { drawPlotShade } from "./plotShade";
 
 export { TW, TH };
 
@@ -160,14 +161,14 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     const own = new Set(landOf(f.state));
     const sale = f.landMode ? new Set(buyablePlots(f.state)) : null;
     const seen = seenPlots(f.state), scouts = f.exploreMode ? new Set(scoutable(f.state)) : null;
+    // Land nobody has scouted lies under a thicker fog (explore.ts). Its edges are soft.
+    drawPlotShade(ctx, "fog", "8,12,22", 0.35, (p) => (own.has(p) || sale?.has(p) || scouts?.has(p) ? 0 : seen.has(p) ? 0.34 : 0.62));
     for (let p = 0; p < PLOTS * PLOTS; p++) {
       if (own.has(p)) continue;
       const { px, py } = plotXY(p);
       const forSale = sale?.has(p), toScout = scouts?.has(p);
-      // Land nobody has scouted lies under a thicker fog (explore.ts).
-      const shade = seen.has(p) ? "rgba(8,12,22,0.34)" : "rgba(8,12,22,0.62)";
-      poly(ctx, tileDiamond(px * PLOT, py * PLOT, PLOT), forSale ? "rgba(250,210,90,0.22)" : toScout ? "rgba(90,170,250,0.32)" : shade,
-        forSale ? "rgba(255,225,120,0.9)" : toScout ? "rgba(140,200,255,0.9)" : undefined, 1.5);
+      if (forSale || toScout) poly(ctx, tileDiamond(px * PLOT, py * PLOT, PLOT), forSale ? "rgba(250,210,90,0.22)" : "rgba(90,170,250,0.32)",
+        forSale ? "rgba(255,225,120,0.9)" : "rgba(140,200,255,0.9)", 1.5);
       if (f.state.scouting?.plot === p) poly(ctx, tileDiamond(px * PLOT, py * PLOT, PLOT), "rgba(140,200,255,0.12)", "rgba(140,200,255,0.9)", 2);
       if (forSale && f.landMode) tags.push(P(px * PLOT + PLOT / 2, py * PLOT + PLOT / 2));
     }
@@ -177,10 +178,11 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   const drainTags: [number, number][] = [];
   {
     const own = new Set(landOf(f.state));
-    for (const p of wetPlots(f.state)) {
+    const marsh = new Set(wetPlots(f.state));
+    if (marsh.size) drawPlotShade(ctx, "marsh", "70,78,40", 0.8, (p) => (marsh.has(p) ? 0.46 : 0));
+    for (const p of marsh) {
       const { px, py } = plotXY(p);
       if (!visible(...P(px * PLOT + PLOT / 2, py * PLOT + PLOT / 2))) continue;
-      poly(ctx, tileDiamond(px * PLOT, py * PLOT, PLOT, 0.15), "rgba(70,78,40,0.42)");
       for (let k = 0; k < 7; k++) {
         const fx = px * PLOT + 0.6 + hash(p, k) * (PLOT - 1.4), fy = py * PLOT + 0.6 + hash(k, p) * (PLOT - 1.4);
         const [cx, cy] = P(fx, fy);
@@ -202,7 +204,9 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   const walls = new Set<number>();
   for (const b of f.state.buildings) if (b.type === "wall" && b.id !== f.movingId) walls.add(b.y * 1000 + b.x);
   const wallAt = (x: number, y: number) => walls.has(y * 1000 + x);
-  for (const b of f.state.buildings) if (b.type === "road" && b.id !== f.movingId && visible(...P(b.x + 0.5, b.y + 0.5))) drawRoad(ctx, b);
+  const roads = f.state.buildings.filter((b) => b.type === "road" && b.id !== f.movingId);
+  const roadAt = new Set(roads.map((b) => b.y * 1000 + b.x));
+  drawRoads(ctx, roads.filter((b) => visible(...P(b.x + 0.5, b.y + 0.5))), (x, y) => roadAt.has(y * 1000 + x));
   // Puddles on the roads while it rains, drying in the hour after.
   const wet = f.weatherFx === false ? 0 : wetness(f.state, f.now);
   if (wet > 0.02) {
@@ -227,7 +231,15 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     const s = BUILDINGS[b.type].size;
     if (b.silt !== undefined && b.silt > f.now && !b.flood) poly(ctx, tileDiamond(b.x, b.y, s, 0.05), "rgba(70,48,28,0.28)");
     if (!b.flood || !visible(...P(b.x + s / 2, b.y + s / 2))) continue;
-    poly(ctx, tileDiamond(b.x - 0.45, b.y - 0.45, s + 0.9), "rgba(40,115,205,0.72)", "rgba(200,232,255,0.85)", 1.4);
+    const pool = new Path2D(), q = [P(b.x - 0.5, b.y - 0.5), P(b.x + s + 0.5, b.y - 0.5), P(b.x + s + 0.5, b.y + s + 0.5), P(b.x - 0.5, b.y + s + 0.5)];
+    const mid = (i: number): [number, number] => [(q[i % 4][0] + q[(i + 1) % 4][0]) / 2, (q[i % 4][1] + q[(i + 1) % 4][1]) / 2];
+    pool.moveTo(...mid(0));
+    for (let i = 1; i <= 4; i++) pool.bezierCurveTo((mid(i - 1)[0] + q[i % 4][0] * 3) / 4, (mid(i - 1)[1] + q[i % 4][1] * 3) / 4, (mid(i)[0] + q[i % 4][0] * 3) / 4, (mid(i)[1] + q[i % 4][1] * 3) / 4, ...mid(i));
+    ctx.fillStyle = "rgba(40,115,205,0.72)";
+    ctx.fill(pool);
+    ctx.strokeStyle = "rgba(200,232,255,0.85)";
+    ctx.lineWidth = 1.4;
+    ctx.stroke(pool);
     for (let k = 0; k < 3; k++) {
       const p = (t / 2200 + k / 3 + hash(b.id, 3)) % 1;
       const [cx, cy] = P(b.x + s / 2, b.y + s / 2);
@@ -253,6 +265,15 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   }
   if (f.ghost) {
     const def = BUILDINGS[f.ghost.type], s = def.size, { x, y } = f.ghost;
+    // The ground shows no tiles, so a faint grid round the spot helps to line things up.
+    ctx.lineWidth = 1;
+    for (let k = -4; k <= s + 4; k++) {
+      ctx.strokeStyle = `rgba(255,255,255,${0.26 * (1 - Math.max(0, -k, k - s) / 5)})`;
+      ctx.beginPath();
+      if (x + k >= 0 && x + k <= MAP_SIZE) { ctx.moveTo(...P(x + k, Math.max(0, y - 4))); ctx.lineTo(...P(x + k, Math.min(MAP_SIZE, y + s + 4))); }
+      if (y + k >= 0 && y + k <= MAP_SIZE) { ctx.moveTo(...P(Math.max(0, x - 4), y + k)); ctx.lineTo(...P(Math.min(MAP_SIZE, x + s + 4), y + k)); }
+      ctx.stroke();
+    }
     if (def.harmonyRadius) ring(x, y, s, def.harmonyRadius, "rgba(255,170,220,0.12)", "rgba(255,170,220,0.55)");
     if (def.douses) ring(x, y, s, def.douses + wellBonus(f.state), "rgba(80,160,255,0.22)", "rgba(150,205,255,0.95)");
     if (def.holds) ring(x, y, s, def.holds + leveeBonus(f.state), "rgba(225,120,30,0.24)", "rgba(255,170,60,1)", 2.5);
@@ -416,7 +437,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
       draw: () => {
         ctx.globalAlpha = 0.72;
         const fake: Building = { id: -1, type: gh.type, level: 1, x: gh.x, y: gh.y };
-        if (gh.type === "road") drawRoad(ctx, fake);
+        if (gh.type === "road") drawRoads(ctx, [fake], () => false);
         else drawBuilding(ctx, fake, { t, glow: 0, sun: 0, active: false });
         ctx.globalAlpha = 1;
       },
