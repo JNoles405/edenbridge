@@ -10,6 +10,7 @@ import { wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlo
 import { drawSprite, loadSprites } from "./sprites";
 import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
 import { cartAt, cartRoutes, drawCart } from "./carts";
+import { drawHorse, riderDraws } from "./horses";
 import { drawBuilding, drawCamp, drawGate, drawReeds, drawLamp, drawRoads, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
 import { daylight, multiplyColor } from "./daylight";
 import { loadFx } from "./fx";
@@ -421,9 +422,16 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   objs.push(...lifeDraws(ctx, f.state, f.terrain, t, season.season === "winter", visible));
   // Carts carry goods along the roads by day (carts.ts).
   if (f.villagers !== false && !night) for (const r of cartRoutes(f.state, f.analysis)) {
-    const c = cartAt(r, t);
-    if (visible(...P(c.x, c.y))) objs.push({ depth: c.x + c.y + 0.03, draw: () => drawCart(ctx, r, t) });
+    const horse = f.analysis.horses > 0, c = cartAt(r, t, horse);
+    if (!visible(...P(c.x, c.y))) continue;
+    objs.push({ depth: c.x + c.y + 0.03, draw: () => drawCart(ctx, r, t, horse) });
+    if (horse) {
+      const way = c.laden ? 0.5 : -0.5, x = c.x + c.dx * way, y = c.y + c.dy * way;
+      objs.push({ depth: x + y + 0.03, draw: () => drawHorse(ctx, "horse", x, y, c.dx * way, c.dy * way, t + r.seed * 90, 260) });
+    }
   }
+  // Riders from the stables, and the field on race day (horses.ts).
+  if (f.villagers !== false) objs.push(...riderDraws(ctx, f.state, f.analysis, f.now, t, night, visible));
   for (const wk of f.villagers === false ? [] : walkers) {
     const { x, y } = walkerPos(wk);
     if (!visible(...P(x, y))) continue;

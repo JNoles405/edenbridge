@@ -189,15 +189,15 @@ def horse(pose, coat="bay", rider=None, k=0.0):
         b.scale = (1.75, 0.82, 0.98)
         ball("rump", -0.13, 0, z + 0.01 + up, 0.095, coat, sub=2)
         ball("chest", 0.13, 0, z + 0.01 + up, 0.088, coat, sub=2)
-        nx, nz = (0.27, z + 0.2) if pose != 1 else (0.31, z + 0.15)
-        rod("neck", (0.13, 0, z + 0.03 + up), (nx, 0, nz + up), 0.052, coat, n=8)
-        rod("head", (nx - 0.015, 0, nz + 0.015 + up), (nx + 0.12, 0, nz - 0.055 + up), 0.037, coat, n=8)
+        nx, nz = (0.25, z + 0.125) if pose != 1 else (0.29, z + 0.09)
+        rod("neck", (0.13, 0, z + 0.03 + up), (nx, 0, nz + up), 0.062, coat, n=8)
+        rod("head", (nx - 0.015, 0, nz + 0.015 + up), (nx + 0.115, 0, nz - 0.06 + up), 0.041, coat, n=8)
         ball("muz", nx + 0.125, 0, nz - 0.06 + up, 0.034, dark, sub=2)
         for s in (-1, 1):
             cone(f"ear{s}", nx - 0.01, s * 0.022, nz + 0.035 + up, 0.014, 0.05, coat, n=5)
         for i in range(6):
             f = i / 5
-            ball(f"m{i}", 0.1 + (nx - 0.13) * f, 0, z + 0.1 + (nz - z - 0.04) * f + up, 0.026, "mane", sub=1)
+            ball(f"m{i}", 0.1 + (nx - 0.13) * f, 0, z + 0.105 + (nz - z - 0.05) * f + up, 0.026, "mane", sub=1)
         tail = (-0.36, 0, z + 0.03) if pose == 1 else (-0.28, 0, z - 0.1)
         rod("tail", (-0.21, 0, z + 0.05 + up), (tail[0], 0, tail[2] + up), 0.022, "mane", n=5)
         # Legs: hip, knee, hoof.

@@ -22,7 +22,8 @@ import { militiaCost, militiaSize } from "./raids";
 import { seasonAt } from "./seasons";
 import { printStudyMult, wonderStudyMult } from "./wonders";
 import { landBlocker, landCost, landOf, plotOf } from "./land";
-import { caravanBlocker, guardCost, marketById, marketPrice } from "./caravans";
+import { caravanBlocker, guardCost, marketById, marketPrice, tripTime } from "./caravans";
+import { PREPS, nextRace, prepsFor, type Prep } from "./stables";
 import { COURSE_COST, COURSE_MS, TRADES, courseBlocker, courseSeats, tradeJobs, type Trade } from "./school";
 
 /**
@@ -484,6 +485,20 @@ export function setRoute(state: GameState, neighbourId: number, volume: number, 
 }
 
 /** Send a caravan of one good to a distant market, at today's price, optionally with hired guards. */
+/** Ready the town's horse for the next midsummer race. */
+export function prepareRace(state: GameState, prep: Prep, now: number): Result {
+  const s = advance(state, now);
+  if (!Object.hasOwn(PREPS, prep)) return { ok: false, error: "There is no such preparation" };
+  if (analyze(s).horses <= 0) return { ok: false, error: "Working stables with grain are needed first" };
+  const { year } = nextRace(s, now), done = prepsFor(s, year);
+  if (done.includes(prep)) return { ok: false, error: "That is done already" };
+  if (!canAfford(s.resources, PREPS[prep].cost)) return { ok: false, error: "Not enough resources" };
+  const next = structuredClone(s);
+  for (const [r, v] of Object.entries(PREPS[prep].cost) as [Resource, number][]) next.resources[r] -= v;
+  next.racing = { runs: 0, wins: 0, ...s.racing, year, preps: [...done, prep] };
+  return { ok: true, state: next };
+}
+
 export function sendCaravan(state: GameState, marketId: number, good: Resource, amount: number, guarded: boolean, now: number): Result {
   const s = advance(state, now);
   const a = analyze(s);
@@ -498,7 +513,7 @@ export function sendCaravan(state: GameState, marketId: number, good: Resource, 
   next.resources.coins -= guards;
   const id = (s.caravanSeq ?? 0) + 1;
   next.caravanSeq = id;
-  next.caravans = [...(s.caravans ?? []), { id, market: m!.id, good, amount, coins, departs: now, returns: now + m!.tripMs, guarded }];
+  next.caravans = [...(s.caravans ?? []), { id, market: m!.id, good, amount, coins, departs: now, returns: now + tripTime(m!, a.horses), guarded }];
   chronicle(next, now, `A caravan left for ${m!.name} with ${amount.toLocaleString("en")} ${good}${guarded ? ", under guard" : ""}.`);
   return { ok: true, state: next };
 }

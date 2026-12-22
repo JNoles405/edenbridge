@@ -40,15 +40,15 @@ function boat(ctx: Ctx, x: number, y: number, dir: number, t: number, k: number)
   mirrored(ctx, "boat", px, py + bob, dir);
 }
 
-function beast(ctx: Ctx, x: number, y: number, face: number, kind: "sheep" | "cow", t: number, k: number) {
+function beast(ctx: Ctx, x: number, y: number, face: number, kind: "sheep" | "cow" | "horse", t: number, k: number) {
   const [px, py] = P(x, y);
   const nod = Math.sin(t / 700 + k * 1.7) > 0.6 ? 2 : 0;
-  const big = kind === "cow" ? 1.35 : 1;
+  const big = kind === "sheep" ? 1 : 1.35;
   ctx.fillStyle = "rgba(0,0,0,0.18)";
   ctx.beginPath();
   ctx.ellipse(px, py + 1, 7 * big, 2.5 * big, 0, 0, Math.PI * 2);
   ctx.fill();
-  mirrored(ctx, kind === "cow" ? "cow" : "sheep_a", px, py - nod * 0.4, face);
+  mirrored(ctx, kind === "horse" ? (k % 2 ? "horse_white" : "horse_bay") : kind === "cow" ? "cow" : "sheep_a", px, py - nod * 0.4, face);
 }
 
 function duck(ctx: Ctx, x: number, y: number, face: number, t: number, k: number) {
@@ -60,10 +60,10 @@ function duck(ctx: Ctx, x: number, y: number, face: number, t: number, k: number
 export function lifeDraws(ctx: Ctx, s: GameState, terrain: TerrainMap, t: number, winter: boolean, visible: (x: number, y: number) => boolean): Obj[] {
   if (winter) return [];
   const out: Obj[] = [];
-  // Grazing: sheep round sheep farms, cows round farms, wandering a little.
+  // Grazing: sheep round sheep farms, cows round farms, horses round stables, wandering a little.
   for (const b of s.buildings) {
-    if (b.level < 1 || (b.type !== "sheepfarm" && b.type !== "farm")) continue;
-    const kind = b.type === "sheepfarm" ? "sheep" : "cow";
+    if (b.level < 1 || (b.type !== "sheepfarm" && b.type !== "farm" && b.type !== "stables")) continue;
+    const kind = b.type === "sheepfarm" ? "sheep" : b.type === "stables" ? "horse" : "cow";
     const n = kind === "sheep" ? 3 : 2, size = BUILDINGS[b.type].size;
     for (let i = 0; i < n; i++) {
       const h = hash(b.id * 7 + i, 13);

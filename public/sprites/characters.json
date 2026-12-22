@@ -62,6 +62,26 @@
   "villager_d": {
    "w": 384,
    "h": 480
+  },
+  "hero_knight": {
+   "w": 384,
+   "h": 480
+  },
+  "hero_mage": {
+   "w": 384,
+   "h": 480
+  },
+  "hero_ranger": {
+   "w": 384,
+   "h": 480
+  },
+  "hero_barbarian": {
+   "w": 384,
+   "h": 480
+  },
+  "hero_rogue": {
+   "w": 384,
+   "h": 480
   }
  }
 }

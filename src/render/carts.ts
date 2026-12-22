@@ -18,7 +18,7 @@ export interface CartRoute { path: [number, number][]; res: Resource; seed: numb
 let cache: { key: GameState["buildings"]; routes: CartRoute[] } | null = null;
 
 /** Road tiles touching a building's footprint. */
-function doorTiles(b: Building, isRoad: (x: number, y: number) => boolean) {
+export function doorTiles(b: Building, isRoad: (x: number, y: number) => boolean) {
   const s = BUILDINGS[b.type].size, out: [number, number][] = [];
   for (let k = 0; k < s; k++)
     for (const [x, y] of [[b.x + k, b.y - 1], [b.x + k, b.y + s], [b.x - 1, b.y + k], [b.x + s, b.y + k]] as [number, number][])
@@ -26,14 +26,19 @@ function doorTiles(b: Building, isRoad: (x: number, y: number) => boolean) {
   return out;
 }
 
-/** Shortest road path from any of `from` to any of `to` (4-connected BFS). */
-function roadPath(from: [number, number][], to: [number, number][], isRoad: (x: number, y: number) => boolean): [number, number][] | null {
-  const n = MAP_SIZE, prev = new Int32Array(n * n).fill(-2), goal = new Set(to.map(([x, y]) => y * n + x));
+/** Shortest road path from any of `from` to any of `to`, or to the farthest road reached when `to` is null (4-connected BFS). */
+export function roadPath(from: [number, number][], to: [number, number][] | null, isRoad: (x: number, y: number) => boolean): [number, number][] | null {
+  const n = MAP_SIZE, prev = new Int32Array(n * n).fill(-2), goal = new Set((to ?? []).map(([x, y]) => y * n + x));
   const q: number[] = [];
+  /** Whether the search can still go on from tile `k`. */
+  const grows = (k: number) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => {
+    const x = k % n + dx, y = Math.floor(k / n) + dy;
+    return isRoad(x, y) && prev[y * n + x] === -2;
+  });
   for (const [x, y] of from) { const k = y * n + x; if (prev[k] === -2) { prev[k] = -1; q.push(k); } }
   for (let h = 0; h < q.length; h++) {
     const k = q[h];
-    if (goal.has(k)) {
+    if (goal.has(k) || (!to && h === q.length - 1 && !grows(k))) {
       const path: [number, number][] = [];
       for (let c = k; c !== -1; c = prev[c]) path.push([c % n, Math.floor(c / n)]);
       return path.reverse();
@@ -74,18 +79,22 @@ export function cartRoutes(state: GameState, a: Analysis): CartRoute[] {
   return cache.routes;
 }
 
+/** How much faster a horse draws a cart than a man. */
+const HORSE_PACE = 1.6;
+
 /** Where a cart is at time `t`: tile coordinates (fractional), and whether it is laden. */
-export function cartAt(r: CartRoute, t: number) {
+export function cartAt(r: CartRoute, t: number, horse = false) {
+  const speed = CART_SPEED * (horse ? HORSE_PACE : 1);
   const len = r.path.length - 1;
   // Out and back, with a short stop at each end.
-  const cycle = 2 * len / CART_SPEED + 4;
+  const cycle = 2 * len / speed + 4;
   let u = ((t / 1000 + r.seed * 3.7) % cycle + cycle) % cycle;
-  const legT = len / CART_SPEED;
+  const legT = len / speed;
   let laden = true;
   if (u < 2) u = 0;
-  else if (u < 2 + legT) u = (u - 2) * CART_SPEED;
+  else if (u < 2 + legT) u = (u - 2) * speed;
   else if (u < 4 + legT) u = len;
-  else { laden = false; u = len - (u - 4 - legT) * CART_SPEED; }
+  else { laden = false; u = len - (u - 4 - legT) * speed; }
   const i = Math.min(len - 1, Math.floor(u)), f = u - i;
   const [x0, y0] = r.path[i], [x1, y1] = r.path[i + 1];
   return { x: x0 + (x1 - x0) * f + 0.5, y: y0 + (y1 - y0) * f + 0.5, laden, dx: x1 - x0, dy: y1 - y0 };
@@ -97,8 +106,8 @@ const LOADS: Partial<Record<Resource, string>> = {
 };
 
 /** A little two-wheeled handcart, and its load on the way out. */
-export function drawCart(ctx: Ctx, r: CartRoute, t: number) {
-  const c = cartAt(r, t);
+export function drawCart(ctx: Ctx, r: CartRoute, t: number, horse = false) {
+  const c = cartAt(r, t, horse);
   const [px, py] = P(c.x, c.y);
   ctx.fillStyle = "rgba(20,30,20,0.2)";
   ctx.beginPath();

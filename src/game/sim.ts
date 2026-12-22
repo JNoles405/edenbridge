@@ -7,6 +7,7 @@ import type { Legacy } from "./legacy";
 import type { FolkId, FolkState } from "./townsfolk";
 import type { Expedition } from "./expeditions";
 import { breadMult, firewoodNeed, nextSeasonChange, seasonAt } from "./seasons";
+import { HAULED, haulMult, nextRace, resolveRace, stableLevel, type RaceResult, type Racing } from "./stables";
 import { fireSeason, gap, nextFireTick, resolveFires, type Fire } from "./fire";
 import { resolveSickness, sicknessSeason } from "./sickness";
 import { floodSeason, resolveFloods, type Flood } from "./floods";
@@ -194,6 +195,9 @@ export interface GameState {
   /** Caravans on the road to distant markets, and the last one home (see caravans.ts). */
   caravans?: Caravan[];
   caravanSeq?: number;
+  /** The town's race horse and the last midsummer race (see stables.ts). */
+  racing?: Racing;
+  lastRace?: RaceResult;
   caravansDone?: number;
   lastCaravan?: CaravanResult;
   /** A caravan came home safe from the farthest market. */
@@ -248,6 +252,8 @@ export interface BuildingReport {
   district: number;
   /** Bees and blossom: flowers near a hive, or a hive near an orchard (1 = none). */
   bloom: number;
+  /** Horses hauling raw goods (1 = no stables, or not a hauled good). */
+  haul: number;
   /** Terrain adjacency multiplier (1 = no bonus). */
   terrainMult: number;
   /** Harmony at the building's footprint (houses use it). */
@@ -282,6 +288,8 @@ export interface Analysis {
   storage: number;
   townhallLevel: number;
   buildersBusy: number;
+  /** The level of the best working stables (0 = none; see stables.ts). */
+  horses: number;
 }
 
 export const harmonyMult = (h: number) => 1 + Math.min(h, 100) / 100;
@@ -406,6 +414,8 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
   const idle = Math.max(0, residents - assigned);
   let storage = BASE_STORAGE;
 
+  const activeIds = new Set(pre.filter((o) => o.active).map((o) => o.b.id));
+  const horses = stableLevel(state, (b) => activeIds.has(b.id));
   const reports = new Map<number, BuildingReport>();
   for (const { b, connected, active } of pre) {
     const def = BUILDINGS[b.type];
@@ -423,6 +433,7 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
     if (isHome(b.type) && b.type !== "townhall") for (const [x, y] of footprint(b)) smoke = Math.max(smoke, smokeField[y * n + x]);
     const jobs = def.workers ? jobsAt(b.type, b.level) : 0;
     const staffed = staffedById.get(b.id) ?? 0;
+    const haul = HAULED.includes(b.type) ? haulMult(horses) : 1;
     let district = 1, bloom = 1;
     const treats: BuildingReport["treats"] = {};
     const produces: BuildingReport["produces"] = {};
@@ -438,7 +449,7 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
     if (b.type === "apiary") bloom = 1 + BLOOM_BONUS * Math.min(BLOOM_CAP, pre.filter((o) => o.active && BLOOM_TYPES.includes(o.b.type) && gap(o.b, b) <= BLOOM_RADIUS).length);
     if (b.type === "orchard" && pre.some((o) => o.active && o.b.type === "apiary" && gap(o.b, b) <= BLOOM_RADIUS)) bloom = 1 + POLLINATION;
     for (const [g, v] of Object.entries(TREATS[b.type] ?? {}) as [Treat, number][]) treats[g] = v * ls;
-    const out = ls * work * terrainMult * district * bloom * (isHome(b.type) ? harmonyMult(harmony) * smokeMult(smoke) : 1);
+    const out = ls * work * terrainMult * district * bloom * haul * (isHome(b.type) ? harmonyMult(harmony) * smokeMult(smoke) : 1);
       const pace = paceOf(b);
       const spec = specOf(b);
       for (const [r, v] of Object.entries(def.produces ?? {}) as [Resource, number][]) produces[r] = v * out * (pace?.out ?? 1) * (spec?.out ?? 1);
@@ -447,12 +458,12 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
       if (fine) produces.fine = Object.entries(produces).reduce((n, [r, v]) => n + (r === "coins" ? 0 : v ?? 0), 0) * fine;
       for (const [r, v] of Object.entries(spec?.extra ?? {}) as [Resource, number][]) produces[r] = (produces[r] ?? 0) + v * out;
     }
-    reports.set(b.id, { id: b.id, active, connected, district, terrainMult, harmony, smoke, jobs, staffed, produces, consumes, bloom, treats });
+    reports.set(b.id, { id: b.id, active, connected, district, terrainMult, harmony, smoke, jobs, staffed, produces, consumes, bloom, haul, treats });
   }
 
   storage = Math.round(storage * storageMult(state));
   return {
-    occupancy, reports, residents, workersNeeded, assigned, idle, sick, workforce, storage, townhallLevel, buildersBusy,
+    occupancy, reports, residents, workersNeeded, assigned, idle, sick, workforce, storage, townhallLevel, buildersBusy, horses,
   };
 }
 
@@ -594,6 +605,8 @@ export function advance(state: GameState, now: number): GameState {
     nextEvent = Math.min(nextEvent, nextWeatherChange(s, t));
     // Caravans pay out when they come home.
     for (const c of s.caravans ?? []) if (c.returns > t) nextEvent = Math.min(nextEvent, c.returns);
+    // The midsummer race.
+    if (s.buildings.some((b) => b.type === "stables")) nextEvent = Math.min(nextEvent, nextRace(s, t).at);
     // A finished study changes rates from that moment.
     const study = s.research?.current;
     if (study && study.endsAt > t) nextEvent = Math.min(nextEvent, study.endsAt);
@@ -624,6 +637,10 @@ export function advance(state: GameState, now: number): GameState {
       chronicle(s, t, c.robbed
         ? `Robbers waylaid the caravan back from ${m?.name}: it brought home only ${c.coins.toLocaleString("en")} coins.`
         : `The caravan came home from ${m?.name} with ${c.coins.toLocaleString("en")} coins.`);
+    }
+    if (s.buildings.some((b) => b.type === "stables")) {
+      const at = analyze(s);
+      resolveRace(s, at.horses, at.townhallLevel, t);
     }
     const taught = resolveSchool(s, t);
     if (taught) chronicle(s, t, `${taught.seats} residents finished a course in ${TRADES[taught.trade].name.toLowerCase()}.`);

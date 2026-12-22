@@ -11,6 +11,7 @@ import { roll } from "./fire";
 import { reputationMult } from "./orders";
 import { payMult } from "./research";
 import { seasonEpoch } from "./seasons";
+import { tripMult } from "./stables";
 import { tradeOpen } from "./bridges";
 import type { Analysis, GameState } from "./sim";
 
@@ -68,6 +69,9 @@ export interface CaravanResult {
   reputation: number;
   robbed: boolean;
 }
+
+/** There and back, with the horses the town has (stables.ts). */
+export const tripTime = (m: Market, horses: number) => Math.round(m.tripMs * tripMult(horses));
 
 export const marketById = (id: number) => MARKETS.find((m) => m.id === id);
 export const caravanLoad = (a: Pick<Analysis, "townhallLevel">) => CARAVAN_LOAD * Math.max(1, a.townhallLevel);

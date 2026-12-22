@@ -6,6 +6,7 @@ import type { GoalShow } from "./goals";
 import { contentmentOf } from "./mood";
 import { DISASTERS, omenAt, preparedness } from "./omens";
 import { WORLD_EVENTS, worldEventAt } from "./worldevents";
+import { PREP_ORDER, nextRace, prepsFor } from "./stables";
 import type { Analysis, GameState, netRates } from "./sim";
 
 export type AdviceFix = GoalShow | { id: number };
@@ -81,6 +82,13 @@ export function advise(s: GameState, a: Analysis, rates: ReturnType<typeof netRa
   const empty = a.workersNeeded - a.assigned;
   if (a.idle === 0 && empty > 0) out.push({ level: 1, icon: "🏠", text: `${empty} ${empty === 1 ? "job is" : "jobs are"} empty: the town needs more residents.`, fix: { build: "house" }, fixLabel: "Build a cottage" });
   if (a.sick > 0) out.push({ level: 1, icon: "🤒", text: `${a.sick} ${a.sick === 1 ? "resident is" : "residents are"} ill and cannot work.`, fix: { panel: "mood" }, fixLabel: "Mood" });
+
+  // The midsummer race is close and the horse is not ready.
+  if (a.horses > 0) {
+    const race = nextRace(s, s.time), left = race.at - s.time, todo = PREP_ORDER.length - prepsFor(s, race.year).length;
+    const yard = s.buildings.find((b) => b.type === "stables" && b.level >= 1);
+    if (left < 2 * 3_600_000 && todo > 0 && yard) out.push({ level: 1, icon: "🐎", text: `The midsummer race is in ${hm(left / 3_600_000)}, and your horse could be better prepared.`, fix: { id: yard.id }, fixLabel: "Stables" });
+  }
 
   // Full stores waste what is made.
   const full = (Object.keys(rates) as (keyof typeof rates)[]).find((r) => r !== "coins" && rates[r] > 0.01 && s.resources[r] >= a.storage - 0.5);

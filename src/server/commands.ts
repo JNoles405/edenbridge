@@ -5,11 +5,11 @@
 
 import {
   BUILDINGS, TECHS, acceptVisitor, assignWorkers, buildBridge, cancelResearch, claimGoal, declineOrder, deliverFair,
-  demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, foundDaughterTown, helpFolk, FOLK, type FolkId, startExpedition, returnExpedition, EXPEDITIONS, type ExpeditionKind, CHALLENGES, claimWeekly, type Metric, LAWS, passLaw, type LawId, specialise, SEATS, SKILLS, appoint, type Seat, type Councillor, scout, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, type TownPath, settleStrike, startResearch, upgrade,
+  demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, prepareRace, PREPS, type Prep, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, foundDaughterTown, helpFolk, FOLK, type FolkId, startExpedition, returnExpedition, EXPEDITIONS, type ExpeditionKind, CHALLENGES, claimWeekly, type Metric, LAWS, passLaw, type LawId, specialise, SEATS, SKILLS, appoint, type Seat, type Councillor, scout, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, type TownPath, settleStrike, startResearch, upgrade,
   type BuildingType, type GameState, type Result, type TechId,
 } from "../game";
 
-type Arg = "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path" | "name" | "folk" | "expedition" | "weekly" | "law" | "spec" | "seat" | "councillor";
+type Arg = "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path" | "name" | "folk" | "expedition" | "weekly" | "law" | "spec" | "seat" | "councillor" | "prep";
 interface Spec {
   args: Arg[];
   run: (s: GameState, a: never[], now: number) => Result;
@@ -32,6 +32,7 @@ const check: Record<Arg, (v: unknown) => boolean> = {
   seat: (v) => typeof v === "string" && Object.hasOwn(SEATS, v),
   councillor: (v) => v === null || (typeof v === "string" && Object.hasOwn(SKILLS, v)),
   spec: (v) => typeof v === "string" && v.length <= 24 && /^[a-z]+$/.test(v),
+  prep: (v) => typeof v === "string" && Object.hasOwn(PREPS, v),
   folk: (v) => typeof v === "string" && Object.hasOwn(FOLK, v),
 };
 
@@ -81,6 +82,7 @@ export const COMMANDS: Record<string, Spec> = {
   callMilitia: spec<[]>([], (s, _, n) => callMilitia(s, n)),
   buyLand: spec<[number]>(["int"], (s, [p], n) => buyLand(s, p, n)),
   sendCaravan: spec<[number, Resource, number, boolean]>(["int", "resource", "int", "bool"], (s, [m, g, amt, gd], n) => sendCaravan(s, m, g, amt, gd, n)),
+  prepareRace: spec<[Prep]>(["prep"], (s, [p], n) => prepareRace(s, p, n)),
   startCourse: spec<[Trade]>(["trade"], (s, [t], n) => startCourse(s, t, n)),
   cancelCourse: spec<[]>([], (s, _, n) => cancelCourse(s, n)),
   setRoute: spec<[number, number]>(["int", "int"], (s, [id, v], n) => setRoute(s, id, v, n)),

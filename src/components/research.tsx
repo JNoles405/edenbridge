@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import {
-  ACHIEVEMENTS, MARKETS, MAX_CARAVANS, caravanBlocker, caravanLoad, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, STEWARD, type GoalShow, type Advice, type AdviceFix, FOLK, folkBlocker, folkStep, folkWaiting, type FolkId, EXPEDITIONS, EXPEDITION_TOWNHALL, FRAGMENTS_FOR_RUIN, expeditionBlocker, type ExpeditionKind, goalMet, hasTech, researchBlocker, seasonAdvice,
+  ACHIEVEMENTS, MARKETS, MAX_CARAVANS, caravanBlocker, caravanLoad, tripTime, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, STEWARD, type GoalShow, type Advice, type AdviceFix, FOLK, folkBlocker, folkStep, folkWaiting, type FolkId, EXPEDITIONS, EXPEDITION_TOWNHALL, FRAGMENTS_FOR_RUIN, expeditionBlocker, type ExpeditionKind, goalMet, hasTech, researchBlocker, seasonAdvice,
   RESOURCES, DILEMMA_META, FINE_VALUE, PATHS, PATH_TOWNHALL, type TownPath, questsOf, friendshipOf, MAX_FRIENDSHIP, FRIEND_ROUTE_BONUS, canChoose, type Option, type Resource, type Analysis, type GameState, type TechId,
   weeklyChallenges, weeklyReward, weekEndsAt, type Metric, LAWS, LAW_IDS, lawBlocker, lawsOf, nextLawAt, type LawId,
   campsAt, attackForce, CAMP_RAID, gazetteYears, gazetteFor, buildingTally, SEASON_META, SEASONS, type Sample,
@@ -699,7 +699,7 @@ function CaravanMarkets({ state, analysis, now, onSend }: {
             <li key={m.id} className={`rounded-xl bg-white/5 p-3 ring-1 ring-white/10 ${locked ? "opacity-50" : ""}`}>
               <div className="flex items-baseline justify-between">
                 <span className="font-display text-lg text-amber-100">{m.icon} {m.name}</span>
-                <span className="text-xs text-stone-400">{fmtTime(m.tripMs / 1000)} there and back</span>
+                <span className="text-xs text-stone-400">{fmtTime(tripTime(m, analysis.horses) / 1000)} there and back{analysis.horses > 0 ? " 🐎" : ""}</span>
               </div>
               <p className="text-xs text-stone-400">{m.blurb}{m.risk ? ` · robbers ${Math.round(m.risk * 100)}%` : " · a safe road"}{m.reputation ? ` · +${m.reputation} reputation` : ""}</p>
               {locked ? <p className="mt-1 text-xs text-stone-300">Reached from Town Hall level {m.unlockAt}.</p> : (

@@ -229,7 +229,14 @@ export function BuildMenu({ state, analysis, active, onPick }: {
   );
 }
 
-export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate }: {
+/** Buildings with a panel of their own (places.tsx). */
+export type PlacePanel = "stables";
+const PLACES: Partial<Record<BuildingType, { panel: PlacePanel; label: string }>> = {
+  stables: { panel: "stables", label: "🏇 Horses and the race" },
+};
+
+export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace }: {
+  onPlace?: (p: PlacePanel) => void;
   onCopy?: () => void; onGate?: () => void;
   state: GameState; analysis: Analysis; building: Building; now: number; onTrade?: () => void; onShift?: (on: boolean) => void; onPace?: (p: Pace | null) => void;
   onSpec?: (spec: string) => void;
@@ -399,6 +406,12 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
           )}
           {building.type === "tradepost" && onTrade && building.level >= 1 && (
             <button onClick={onTrade} className="mt-1 w-full rounded-xl bg-amber-300/20 py-2 text-sm font-medium text-amber-100 hover:bg-amber-300/30">🌉 Neighbours, routes and caravans</button>
+          )}
+          {rep.haul > 1 && (
+            <div className="flex justify-between text-stone-400"><span>🐎 Hauled by horses</span><span className="tabular-nums text-emerald-300">+{Math.round((rep.haul - 1) * 100)}%</span></div>
+          )}
+          {PLACES[building.type] && onPlace && building.level >= 1 && (
+            <button onClick={() => onPlace(PLACES[building.type]!.panel)} className="mt-1 w-full rounded-xl bg-amber-300/20 py-2 text-sm font-medium text-amber-100 hover:bg-amber-300/30">{PLACES[building.type]!.label}</button>
           )}
           {isHome(building.type) && (
             <div className="flex justify-between text-stone-400">

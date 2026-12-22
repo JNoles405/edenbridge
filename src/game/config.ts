@@ -70,6 +70,7 @@ export type BuildingType =
   | "glassworks"
   | "jeweller"
   | "printer"
+  | "stables"
   | "orchard"
   | "apiary"
   | "midwinter";
@@ -255,6 +256,11 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     size: 2, maxLevel: 10, unlockAt: 6, cost: { coins: 600, stone: 150, planks: 120, glass: 20 }, buildSeconds: 120,
     produces: { books: 8 }, consumes: { planks: 15, cloth: 10 }, workers: 3, needsRoad: true,
   },
+  stables: {
+    type: "stables", name: "Stables", blurb: "Horses for the town. While they have grain and grooms, carts carry raw goods faster (up to 15% more from farms, woods, mines and the river) and caravans come home up to 37% sooner. Every midsummer the town's horse runs against the neighbours'. Only the best stables count.",
+    size: 3, maxLevel: 10, unlockAt: 4, cost: { coins: 700, wood: 200, planks: 90 }, buildSeconds: 150,
+    consumes: { grain: 10 }, workers: 2, needsRoad: true,
+  },
   orchard: {
     type: "orchard", name: "Fruit Orchard", blurb: "Apple and pear trees: blossom in spring, a little early fruit in summer, a great harvest in autumn, nothing in winter. Homes enjoy fruit as a treat: it raises their taxes and the town's mood. A Bee Garden within 3 tiles gives 20% more fruit.",
     size: 3, maxLevel: 10, unlockAt: 3, cost: { coins: 220, wood: 80, planks: 20 }, buildSeconds: 60,
@@ -315,13 +321,13 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
 export const BUILD_ORDER: BuildingType[] = [
   "road", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery", "flowerbed", "banner", "statue", "tradepost",
   "townhouse", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "school", "watchtower", "wall", "drain", "gardens", "colossus", "observatory",
-  "glassworks", "jeweller", "printer", "midwinter", "manor", "orchard", "apiary",
+  "glassworks", "jeweller", "printer", "midwinter", "manor", "orchard", "apiary", "stables",
 ];
 
 /** The build bar's tabs. Every type in BUILD_ORDER belongs to exactly one (a test checks). */
 export const BUILD_GROUPS: { id: string; icon: string; name: string; types: BuildingType[] }[] = [
   { id: "homes", icon: "🏠", name: "Homes & roads", types: ["road", "house", "townhouse", "manor"] },
-  { id: "production", icon: "🪓", name: "Production", types: ["woodcutter", "quarry", "sawmill", "warehouse", "tradepost"] },
+  { id: "production", icon: "🪓", name: "Production", types: ["woodcutter", "quarry", "sawmill", "warehouse", "tradepost", "stables"] },
   { id: "food", icon: "🌾", name: "Food", types: ["farm", "bakery", "fishery", "orchard", "apiary"] },
   { id: "crafts", icon: "🧶", name: "Crafts", types: ["sheepfarm", "weaver", "hopfarm", "brewery"] },
   { id: "iron", icon: "⚒️", name: "Iron & fine crafts", types: ["mine", "smithy", "glassworks", "jeweller", "printer"] },

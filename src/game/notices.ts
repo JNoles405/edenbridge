@@ -37,6 +37,9 @@ export function notices(prev: GameState, next: GameState): Notice[] {
   const known = new Set(campsAt(prev, prev.time).map((c) => c.id));
   const pitched = campsAt(next, next.time).filter((c) => !known.has(c.id));
   if (pitched.length && prev.time > 0) out.push({ title: "⛺ A bandit camp", body: `Bandits have pitched camp near ${name(next)}. Raids will come more often while it stands.`, tag: "camp" });
+  if (next.lastRace && next.lastRace.at !== prev.lastRace?.at) out.push(next.lastRace.place === 1
+    ? { title: "🏆 Your horse won!", body: `First in the midsummer race: ${next.lastRace.coins.toLocaleString("en")} coins for ${name(next)}.`, tag: "race" }
+    : { title: "🐎 The midsummer race", body: `${next.lastRace.runners[0].name} won. Your horse came home number ${next.lastRace.place}.`, tag: "race" });
   if (prev.scouting && !next.scouting) out.push({ title: "🧭 The scouts are back", body: "Come and see what they found.", tag: "scouts" });
   const o1 = omenAt(prev, prev.time), o2 = omenAt(next, next.time);
   if (o2 && o2.phase !== o1?.phase) {

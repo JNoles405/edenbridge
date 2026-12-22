@@ -3,12 +3,13 @@
 import { CrestDesigner } from "./crest";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
-  BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
+  prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
-import { AwayModal, BuildInfo, BuildMenu, DaughterTownDialog, Inspector, MoodPanel, NewCityDialog, OrdersBoard, TopBar, fmt, fmtTime } from "./ui";
+import { StablesPanel } from "./places";
+import { type PlacePanel, AwayModal, BuildInfo, BuildMenu, DaughterTownDialog, Inspector, MoodPanel, NewCityDialog, OrdersBoard, TopBar, fmt, fmtTime } from "./ui";
 import { sound, type AudioSettings } from "@/audio/sound";
 import { daylight } from "@/render/daylight";
 import { CLOUD, CloudMenu, CloudSync, type CloudStatus } from "./cloud";
@@ -180,7 +181,7 @@ function Town() {
   const [toast, setToast] = useState<{ msg: string; good: boolean } | null>(null);
   // One left-hand panel at a time: the orders board or the contentment panel.
   // On a phone it is the one open sheet, so the tabs' own sheets (build, notices, town, more) count too.
-  type LeftPanel = "orders" | "mood" | "research" | "chronicle" | "bridges" | "honours" | "neighbours" | "laws" | "council";
+  type LeftPanel = "orders" | "mood" | "research" | "chronicle" | "bridges" | "honours" | "neighbours" | "laws" | "council" | PlacePanel;
   const phone = usePhone();
   const [leftRaw, setLeft] = useState<LeftPanel | PhoneTab | null>(null);
   const phoneOnly = leftRaw === "build" || leftRaw === "notices" || leftRaw === "town" || leftRaw === "more";
@@ -228,6 +229,7 @@ function Town() {
   const seenHonours = useRef<{ title: number; got: number } | null>(null);
   const seenRaid = useRef<{ at?: number; fought?: number } | null>(null);
   const seenCaravan = useRef<number | null | undefined>(undefined);
+  const seenRace = useRef<number | null | undefined>(undefined);
   const seenGazette = useRef<number | undefined>(undefined);
   const seenBolt = useRef<number | null | undefined>(undefined);
   const seenFires = useRef<Set<string> | null>(null);
@@ -245,6 +247,7 @@ function Town() {
       seenHonours.current = null;
       seenRaid.current = null;
       seenCaravan.current = undefined;
+      seenRace.current = undefined;
       seenGazette.current = undefined;
       seenBolt.current = undefined;
       seenFires.current = null;
@@ -421,6 +424,17 @@ function Town() {
     const c = state.lastCaravan, m = MARKETS.find((x) => x.id === c.market);
     sound.play(c.robbed ? "thunder" : "fanfare");
     flash(c.robbed ? `🗡️ Robbers waylaid the caravan from ${m?.name}: only ${c.coins.toLocaleString("en")} coins came home` : `🐪 The caravan is home from ${m?.name} with ${c.coins.toLocaleString("en")} coins`, !c.robbed);
+  }, [state, flash]);
+
+  // The midsummer race (not one run before the page loaded).
+  useEffect(() => {
+    if (!state) return;
+    const at = state.lastRace?.at ?? null, before = seenRace.current;
+    seenRace.current = at;
+    if (before === undefined || at === before || !state.lastRace) return;
+    const r = state.lastRace;
+    sound.play(r.place === 1 ? "fanfare" : "horn");
+    flash(r.place === 1 ? `🏆 ${horseName(state)} wins the midsummer race: +${r.coins.toLocaleString("en")} coins!` : `🏇 ${r.runners[0].name} wins the midsummer race. ${horseName(state)} comes in number ${r.place}`, r.place <= 2);
   }, [state, flash]);
 
   // The crier rings when a year's gazette is printed (not for ones already out on load).
@@ -934,6 +948,8 @@ function Town() {
             {left === "chronicle" && <ChroniclePanel state={state} onClose={() => setLeft(null)} />}
             {left === "honours" && <HonoursPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
               onClaimWeekly={(m) => { if (apply(claimWeekly(state, m, Date.now()))) { sound.play("fanfare"); flash("Weekly challenge met!", true); } }} />}
+            {left === "stables" && <StablesPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
+              onPrepare={(p) => { if (apply(prepareRace(state, p, Date.now()))) flash(`${PREPS[p].icon} ${horseName(state)} is in better form`, true); }} />}
             {left === "council" && <CouncilPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
               onBack={(f) => { if (apply(backFaction(state, f, Date.now()))) flash(`🗳️ The town backs the ${FACTIONS[f].name.toLowerCase()} in this year's vote`, true); }}
               onAppoint={(seat, who) => { if (apply(appoint(state, seat, who, Date.now()))) flash(who ? `${councillorName(who)} takes a seat on the council` : "The seat stands empty", true); }} />}
@@ -962,6 +978,7 @@ function Town() {
     <>
             {selected && mode.kind === "none" && (
               <Inspector state={state} analysis={analysis} building={selected} now={now}
+                onPlace={(p) => { toggleLeft(p); if (narrow()) setSelectedId(null); }}
                 onTrade={() => { toggleLeft("bridges"); if (narrow()) setSelectedId(null); }}
                 onUpgrade={() => apply(upgrade(state, selected.id, Date.now()))}
                 onAssign={(n) => apply(assignWorkers(state, selected.id, n, Date.now()))}

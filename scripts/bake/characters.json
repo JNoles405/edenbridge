@@ -88,6 +88,22 @@
         "Helmet",
         "Cape"
       ]
+    },
+    "hero_knight": {
+      "model": "knight"
+    },
+    "hero_mage": {
+      "model": "mage"
+    },
+    "hero_ranger": {
+      "model": "ranger"
+    },
+    "hero_barbarian": {
+      "model": "barbarian",
+      "tool": "axe2"
+    },
+    "hero_rogue": {
+      "model": "rogue_hooded"
     }
   }
 }
