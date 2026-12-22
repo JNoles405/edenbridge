@@ -44,6 +44,19 @@ const sun = new THREE.DirectionalLight(0xfff1d6, 2.1);
 sun.position.set(-6, 9, 1.5);
 scene.add(sun);
 
+// Snow: white on what faces up, nothing elsewhere (but still hiding what is behind it).
+const SNOW = new THREE.ShaderMaterial({
+  blending: THREE.NoBlending,
+  vertexShader: "varying vec3 n; void main() { n = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+  fragmentShader: `varying vec3 n;
+    void main() {
+      vec3 m = normalize(n);
+      float a = 0.94 * smoothstep(0.3, 0.55, m.y);
+      float light = 0.84 + 0.16 * clamp(dot(m, normalize(vec3(-6.0, 9.0, 1.5))), 0.0, 1.0);
+      gl_FragColor = vec4(vec3(light * 0.98, light * 0.99, light) * a, a);
+    }`,
+});
+
 const loader = new GLTFLoader();
 const cache = new Map();
 async function load(url) {
@@ -101,7 +114,7 @@ async function place(url, { tiles = 1, fill = 0.9, k, height, rotate = 0, lift =
  * Render a sprite spec: one model (`file`) or several (`parts`). Returns a
  * cropped canvas and the anchor (footprint centre) in it, in sprite pixels.
  */
-async function render(root, spec) {
+async function render(root, spec, snowed = false) {
   const parts = spec.parts ?? [spec];
   const group = new THREE.Group();
   let height = 0, size = null;
@@ -129,7 +142,6 @@ async function render(root, spec) {
     return { at: round(at), u: round([u[0] - at[0], u[1] - at[1]]), v: round([v[0] - at[0], v[1] - at[1]]) };
   });
   renderer.render(scene, camera);
-  scene.remove(group);
 
   // Crop to the drawn pixels.
   const src = renderer.domElement;
@@ -150,7 +162,19 @@ async function render(root, spec) {
   out.width = x1 - x0 + 1;
   out.height = y1 - y0 + 1;
   out.getContext("2d").drawImage(tmp, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+  let snow = null;
+  if (snowed) {
+    scene.overrideMaterial = SNOW;
+    renderer.render(scene, camera);
+    scene.overrideMaterial = null;
+    snow = document.createElement("canvas");
+    snow.width = out.width;
+    snow.height = out.height;
+    snow.getContext("2d").drawImage(src, -x0, -y0);
+  }
+  scene.remove(group);
   return {
+    snow,
     canvas: out,
     ax: ORIGIN[0] - x0,
     ay: ORIGIN[1] - y0,
@@ -182,20 +206,27 @@ async function sheet(dir) {
   status(`Sheet: ${list.length} models at 2 tiles wide`);
 }
 
+/** Save a picture; returns a short hash of it. */
+async function save(key, canvas) {
+  const blob = await new Promise((ok) => canvas.toBlob(ok, "image/png"));
+  const res = await fetch(`/save/${key}.png`, { method: "POST", body: blob });
+  if (!res.ok) throw new Error(`save ${key}: ${res.status}`);
+  // The hash goes in the picture's URL, so a cached copy of an older bake is never used.
+  const sum = new Uint8Array(await crypto.subtle.digest("SHA-1", await blob.arrayBuffer()));
+  return [...sum.slice(0, 4)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 async function bake() {
   const models = await fetch("/models.json").then((r) => r.json());
   const manifest = { spr: SPR, sprites: {} };
   let n = 0;
   for (const [key, m] of Object.entries(models.sprites)) {
     status(`Baking ${key} (${++n}/${Object.keys(models.sprites).length})`);
-    const r = await render(`/assets/${models.root}`, m);
-    const blob = await new Promise((ok) => r.canvas.toBlob(ok, "image/png"));
-    const res = await fetch(`/save/${key}.png`, { method: "POST", body: blob });
-    if (!res.ok) throw new Error(`save ${key}: ${res.status}`);
-    // A short hash of the picture goes in its URL, so a cached copy of an older bake is never used.
-    const sum = new Uint8Array(await crypto.subtle.digest("SHA-1", await blob.arrayBuffer()));
-    const v = [...sum.slice(0, 4)].map((b) => b.toString(16).padStart(2, "0")).join("");
-    manifest.sprites[key] = { v, w: r.canvas.width, h: r.canvas.height, ax: r.ax, ay: r.ay, height: r.height, ...(r.pins.length ? { pin: r.pins[0] } : {}) };
+    // The base name decides: "house_a" covers house_a_2 and house_a_3.
+    const r = await render(`/assets/${models.root}`, m, models.snowed.includes(key.replace(/_[23]$/, "")));
+    const v = await save(key, r.canvas);
+    const snow = r.snow ? await save(`${key}__snow`, r.snow) : undefined;
+    manifest.sprites[key] = { v, ...(snow ? { snow } : {}), w: r.canvas.width, h: r.canvas.height, ax: r.ax, ay: r.ay, height: r.height, ...(r.pins.length ? { pin: r.pins[0] } : {}) };
     show(r, key);
   }
   await fetch("/save/manifest.json", { method: "POST", body: JSON.stringify(manifest, null, 1) });

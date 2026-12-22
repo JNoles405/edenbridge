@@ -5,7 +5,7 @@ import { BUILDINGS, type BuildingType } from "@/game";
 import { loadImage, loadJson, retryWait } from "./assets";
 import { spriteKey } from "./buildings";
 
-const manifest = JSON.parse(readFileSync("public/sprites/manifest.json", "utf8")) as { sprites: Record<string, { v?: string }> };
+const manifest = JSON.parse(readFileSync("public/sprites/manifest.json", "utf8")) as { sprites: Record<string, { v?: string; snow?: string }> };
 
 describe("loading art", () => {
   beforeEach(() => { vi.useFakeTimers(); });
@@ -57,5 +57,8 @@ describe("baked sprites", () => {
   it("lists each picture's own hash, so a new bake gets a new address", () => {
     const wrong = Object.entries(manifest.sprites).filter(([k, { v }]) => v !== createHash("sha1").update(readFileSync(`public/sprites/${k}.png`)).digest("hex").slice(0, 8));
     expect(wrong.map(([k]) => k)).toEqual([]);
+    const snowy = Object.entries(manifest.sprites).filter(([, m]) => m.snow);
+    expect(snowy.length).toBeGreaterThan(70);
+    expect(snowy.filter(([k, m]) => m.snow !== createHash("sha1").update(readFileSync(`public/sprites/${k}__snow.png`)).digest("hex").slice(0, 8)).map(([k]) => k)).toEqual([]);
   });
 });

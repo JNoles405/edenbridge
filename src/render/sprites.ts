@@ -8,6 +8,8 @@ import { P, type Ctx } from "./draw";
 interface Meta {
   /** Hash of the picture: part of its URL, so a new bake is never hidden by a cached old one. */
   v?: string;
+  /** Hash of its snow picture (<key>__snow.png), for things that stand out all winter. */
+  snow?: string;
   w: number; // image size in sprite pixels
   h: number;
   ax: number; // footprint centre within the image
@@ -48,9 +50,24 @@ const LOOKS: Record<string, [GlobalCompositeOperation, string, number][]> = {
   bare: [["saturation", "#808080", 0.7], ["screen", "#b9c6d6", 0.45]],
   snowy: [["saturation", "#808080", 0.4], ["screen", "#d8e3f0", 0.55]],
 };
-/** "roofsnow": white laid over the top of a building sprite, where its roof is. */
+/** "roofsnow": the snow baked for this sprite, lying on whatever faces up. */
 export type SpriteLook = keyof typeof LOOKS | "roofsnow" | `${keyof typeof LOOKS}+roofsnow`;
 const variants = new Map<string, HTMLCanvasElement>();
+
+/** Snow pictures, fetched the first time winter needs them. */
+const snows = new Map<string, HTMLImageElement | null>();
+function snowOf(key: string) {
+  const v = metas[key]?.snow;
+  if (!v) return null;
+  if (!snows.has(key)) {
+    snows.set(key, null);
+    loadImage(`/sprites/${key}__snow.png?v=${v}`, (img) => {
+      snows.set(key, img);
+      for (const id of [...variants.keys()]) if (id.startsWith(key + "|") && id.includes("roofsnow")) variants.delete(id);
+    });
+  }
+  return snows.get(key) ?? null;
+}
 
 function variant(key: string, img: HTMLImageElement, look: string) {
   const id = key + "|" + look;
@@ -69,14 +86,10 @@ function variant(key: string, img: HTMLImageElement, look: string) {
       g.fillRect(0, 0, c.width, c.height);
     }
     if (parts.includes("roofsnow")) {
-      // Only on the sprite's own pixels, fading out down the walls.
       g.globalCompositeOperation = "source-atop";
-      const grad = g.createLinearGradient(0, 0, 0, c.height * 0.55);
-      grad.addColorStop(0, "rgba(248,250,255,0.95)");
-      grad.addColorStop(0.6, "rgba(240,245,252,0.8)");
-      grad.addColorStop(1, "rgba(236,242,250,0)");
-      g.fillStyle = grad;
-      g.fillRect(0, 0, c.width, c.height);
+      g.globalAlpha = 1;
+      const snow = snowOf(key);
+      if (snow) g.drawImage(snow, 0, 0);
     }
     g.globalCompositeOperation = "destination-in";
     g.globalAlpha = 1;

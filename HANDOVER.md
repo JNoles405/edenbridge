@@ -490,6 +490,10 @@ Game.tsx's `apply` takes a Result, not a function.
 - Rebuild with `bash scripts/props/tiers.sh` (four Blenders, about 7 s), then bake. Seventeen are whole models; quarry, mine, bakery, sawmill, warehouse, brewery and smithy are the pack model plus an `add_<type>_N.glb` set beside it in `models.json`.
 - Move a chimney, and `CHIMNEYS` in `buildings.ts` must follow (the smoke starts there). Move the mill in `bakery_N`, and the offset in `sails()` must follow.
 
+### Baked snow (2026-12-22)
+
+Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_2` and `_3`) get a second picture, `<key>__snow.png`: white wherever the model faces up. `sprites.ts` lays it over the sprite for the `roofsnow` look and fetches it only when winter first needs it. Its hash is `snow` in the manifest.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -887,6 +891,10 @@ The garden had a Blender sprite, yet the owner saw the old drawn one. The likely
 ### A Blender script that got slower with every model
 
 Exporting each model with all earlier ones still in the scene made 48 models take over two minutes. Clearing each model after its export and splitting the list over four Blenders: 6.5 s.
+
+### Snow by height
+
+Whitening the top of each sprite looked right on small houses only: beside a tower, the lower roofs stayed bare and the tower went wholly white. Snow has to come from the model.
 
 ## 8. How things are verified
 
