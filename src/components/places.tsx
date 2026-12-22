@@ -1,15 +1,15 @@
 "use client";
 
 // Panels for the places a building opens: the stables and the midsummer race,
-// and the tavern with its heroes.
+// the tavern with its heroes, and the harbour with its ships.
 
 import { useEffect, useRef, useState } from "react";
 import {
-  HEROES, STAYS, heroBlocker, heroCost, heroOffers, heroRooms, type HeroId, PREPS, PREP_ORDER, RACE_SHOW_MS, canAfford, haulMult, horseName, nextRace, prepsFor, raceOdds, racePrize, tripMult,
+  CURIOS, RESOURCE_META, SHIP_REPUTATION, harbourLevel, nextShip, settlerRoom, settlersCost, shipBonus, shipIn, HEROES, STAYS, heroBlocker, heroCost, heroOffers, heroRooms, type HeroId, PREPS, PREP_ORDER, RACE_SHOW_MS, canAfford, haulMult, horseName, nextRace, prepsFor, raceOdds, racePrize, tripMult,
   type Analysis, type GameState, type Prep, type RaceResult,
 } from "@/game";
 import { drawRace, silkOf } from "@/render/horses";
-import { Cost, PANEL, fmt, fmtTime } from "./ui";
+import { Cost, PANEL, ResIcon, fmt, fmtTime } from "./ui";
 
 export function PanelHead({ title, onClose }: { title: string; onClose: () => void }) {
   return (
@@ -131,6 +131,67 @@ export function TavernPanel({ state, analysis, now, onHire, onClose }: {
         })}
         {inn.length === 0 && <li className="rounded-xl bg-white/5 p-3 text-sm text-stone-300">Everyone here already works for the town. New faces come in later.</li>}
       </ul>
+    </aside>
+  );
+}
+
+const LINE = "flex items-center justify-between gap-2 rounded-xl bg-white/5 p-2.5 text-sm";
+
+export function HarbourPanel({ state, analysis, now, onBuy, onLoad, onWelcome, onClose }: {
+  state: GameState; analysis: Analysis; now: number; onBuy: (i: number) => void; onLoad: (i: number) => void; onWelcome: () => void; onClose: () => void;
+}) {
+  const ship = shipIn(state, now), level = harbourLevel(state, analysis), coins = state.resources.coins;
+  const curio = ship && CURIOS[ship.curio.id];
+  const buy = (i: number, lot: { coins: number; done?: boolean }) => (
+    <button disabled={lot.done || coins < lot.coins} onClick={() => onBuy(i)} className={`${GO} shrink-0 !px-2.5 text-xs`}>{lot.done ? "✓ Bought" : `${fmt(lot.coins)} coins`}</button>
+  );
+  return (
+    <aside className={PANEL}>
+      <PanelHead title="Harbour" onClose={onClose} />
+      {level === 0 && <p className="mt-2 rounded-xl bg-rose-500/15 p-3 text-sm text-rose-200">The harbour is closed, so no ship will call: it needs workers and a road to the Town Hall.</p>}
+      <div className={`${ROW} mt-2`}><span className="text-stone-300">🏘️ Settlers by the quay</span><span className="tabular-nums text-stone-100">{state.settlers ?? 0} of {settlerRoom(level)}</span></div>
+      {!ship ? (
+        <p className="mt-2 rounded-xl bg-white/5 p-3 text-sm text-stone-300">
+          The quay is quiet. The next ship is due in <b className="text-amber-100">{fmtTime((nextShip(state, now) - now) / 1000)}</b>. Ships call in spring, summer and autumn, and stay a little over an hour. Fill your stores: they pay well for a full hold.
+        </p>
+      ) : (
+        <>
+          <div className="mt-3 rounded-xl bg-amber-300/10 p-3 text-sm">
+            <span className="block font-semibold text-amber-100">⛵ {ship.name}</span>
+            <span className="text-stone-300">out of {ship.port}, sails in <b className="tabular-nums text-amber-100">{fmtTime((ship.leavesAt - now) / 1000)}</b></span>
+          </div>
+          <h3 className="mt-4 text-sm text-stone-400">Cargo it wants</h3>
+          <ul className="mt-1 space-y-1.5">
+            {ship.wants.map((l, i) => {
+              const have = Math.floor(state.resources[l.good]);
+              return (
+                <li key={l.good} className={LINE}>
+                  <span className="flex min-w-0 items-center gap-1.5"><ResIcon r={l.good} /><span><span className="text-stone-100">{l.amount} {RESOURCE_META[l.good].label.toLowerCase()}</span>
+                    {!l.done && <span className={`block text-[11px] tabular-nums ${have >= l.amount ? "text-teal-300" : "text-rose-300"}`}>you have {fmt(have)}</span>}</span></span>
+                  <button disabled={l.done || have < l.amount} onClick={() => onLoad(i)} className={`${GO} shrink-0 !px-2.5 text-xs`}>{l.done ? "✓ Aboard" : `Load for ${fmt(l.coins)}`}</button>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-1 text-xs text-stone-400">{ship.wants.every((l) => l.done) ? "The hold is full. The captain drinks your health." : `A full hold pays ${fmt(shipBonus(ship))} coins and ${SHIP_REPUTATION} reputation more.`}</p>
+          <h3 className="mt-4 text-sm text-stone-400">For sale</h3>
+          <ul className="mt-1 space-y-1.5">
+            {ship.sells.map((l, i) => (
+              <li key={l.good} className={LINE}><span className="flex items-center gap-1.5 text-stone-100"><ResIcon r={l.good} />{l.amount} {RESOURCE_META[l.good].label.toLowerCase()}</span>{buy(i, l)}</li>
+            ))}
+            <li className={LINE}><span className="min-w-0"><span className="block text-stone-100">{curio!.icon} {curio!.name}</span><span className="block text-[11px] text-stone-400">{curio!.text}</span></span>{buy(2, ship.curio)}</li>
+          </ul>
+          {ship.settlers > 0 && (
+            <>
+              <h3 className="mt-4 text-sm text-stone-400">Looking for a home</h3>
+              <div className={`${LINE} mt-1`}>
+                <span><span className="block text-stone-100">🧳 {ship.settlers} settlers</span><Cost cost={settlersCost(ship.settlers)} have={state.resources} /></span>
+                <button disabled={!canAfford(state.resources, settlersCost(ship.settlers))} onClick={onWelcome} className={`${GO} shrink-0 !px-2.5 text-xs`}>Welcome them</button>
+              </div>
+            </>
+          )}
+        </>
+      )}
     </aside>
   );
 }

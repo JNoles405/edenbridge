@@ -230,9 +230,10 @@ export function BuildMenu({ state, analysis, active, onPick }: {
 }
 
 /** Buildings with a panel of their own (places.tsx). */
-export type PlacePanel = "stables" | "tavern";
+export type PlacePanel = "stables" | "tavern" | "harbour";
 const PLACES: Partial<Record<BuildingType, { panel: PlacePanel; label: string }>> = {
   stables: { panel: "stables", label: "🏇 Horses and the race" },
+  harbour: { panel: "harbour", label: "⛵ Ships and settlers" },
   tavern: { panel: "tavern", label: "🍺 Heroes for hire" },
 };
 

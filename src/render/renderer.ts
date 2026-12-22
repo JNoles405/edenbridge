@@ -10,6 +10,7 @@ import { wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlo
 import { drawSprite, loadSprites } from "./sprites";
 import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
 import { cartAt, cartRoutes, drawCart } from "./carts";
+import { drawShip, shipAt } from "./ships";
 import { drawHorse, heroDraws, riderDraws } from "./horses";
 import { drawBuilding, drawCamp, drawGate, drawReeds, drawLamp, drawRoads, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
 import { daylight, multiplyColor } from "./daylight";
@@ -419,7 +420,9 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   }
   if (f.villagers !== false) objs.push(...workerDraws(ctx, t, night, visible));
   // Grazing animals, boats and ducks (life.ts).
-  objs.push(...lifeDraws(ctx, f.state, f.terrain, t, season.season === "winter", visible));
+  const ship = shipAt(f.state, f.terrain, f.now);
+  objs.push(...lifeDraws(ctx, f.state, f.terrain, t, season.season === "winter", visible, ship));
+  if (ship && visible(...P(ship.x, ship.y))) objs.push({ depth: ship.x + ship.y + 0.6, draw: () => drawShip(ctx, ship, t) });
   // Carts carry goods along the roads by day (carts.ts).
   if (f.villagers !== false && !night) for (const r of cartRoutes(f.state, f.analysis)) {
     const horse = f.analysis.horses > 0, c = cartAt(r, t, horse);

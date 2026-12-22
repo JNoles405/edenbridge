@@ -72,6 +72,7 @@ export type BuildingType =
   | "printer"
   | "stables"
   | "tavern"
+  | "harbour"
   | "orchard"
   | "apiary"
   | "midwinter";
@@ -257,6 +258,11 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     size: 2, maxLevel: 10, unlockAt: 6, cost: { coins: 600, stone: 150, planks: 120, glass: 20 }, buildSeconds: 120,
     produces: { books: 8 }, consumes: { planks: 15, cloth: 10 }, workers: 3, needsRoad: true,
   },
+  harbour: {
+    type: "harbour", name: "Harbour", blurb: "A stone quay for sea-going ships, safe above any flood. One calls every spring, summer and autumn: it sells rare goods, pays well for a large order, and may bring settlers who make their home by the quay. Must stand on the river, not the lake. Bigger harbours draw richer ships and house more settlers.",
+    size: 3, maxLevel: 10, unlockAt: 5, cost: { coins: 1200, stone: 250, planks: 150 }, buildSeconds: 240,
+    produces: { coins: 60 }, workers: 4, onWater: true, needsRoad: true, limit: 1,
+  },
   tavern: {
     type: "tavern", name: "Tavern", blurb: "Ale turned into coins and good company: +2 town mood while it has ale. Travelling heroes stop here, and will serve the town for a day or three: a knight, a scholar, a ranger, a giant or a guide. Bigger taverns have room for more.",
     size: 2, maxLevel: 10, unlockAt: 4, cost: { coins: 500, wood: 150, planks: 60 }, buildSeconds: 120,
@@ -327,13 +333,13 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
 export const BUILD_ORDER: BuildingType[] = [
   "road", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery", "flowerbed", "banner", "statue", "tradepost",
   "townhouse", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "school", "watchtower", "wall", "drain", "gardens", "colossus", "observatory",
-  "glassworks", "jeweller", "printer", "midwinter", "manor", "orchard", "apiary", "stables", "tavern",
+  "glassworks", "jeweller", "printer", "midwinter", "manor", "orchard", "apiary", "stables", "tavern", "harbour",
 ];
 
 /** The build bar's tabs. Every type in BUILD_ORDER belongs to exactly one (a test checks). */
 export const BUILD_GROUPS: { id: string; icon: string; name: string; types: BuildingType[] }[] = [
   { id: "homes", icon: "🏠", name: "Homes & roads", types: ["road", "house", "townhouse", "manor"] },
-  { id: "production", icon: "🪓", name: "Production", types: ["woodcutter", "quarry", "sawmill", "warehouse", "tradepost", "stables"] },
+  { id: "production", icon: "🪓", name: "Production", types: ["woodcutter", "quarry", "sawmill", "warehouse", "tradepost", "stables", "harbour"] },
   { id: "food", icon: "🌾", name: "Food", types: ["farm", "bakery", "fishery", "orchard", "apiary", "tavern"] },
   { id: "crafts", icon: "🧶", name: "Crafts", types: ["sheepfarm", "weaver", "hopfarm", "brewery"] },
   { id: "iron", icon: "⚒️", name: "Iron & fine crafts", types: ["mine", "smithy", "glassworks", "jeweller", "printer"] },

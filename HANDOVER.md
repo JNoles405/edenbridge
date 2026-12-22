@@ -501,6 +501,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **Tavern and heroes:** `heroes.ts`. Who sits in the tavern comes from the seed and a 6-hour slot (`heroOffers`), so nothing is stored until a hero is hired: `state.heroes` is a list of `{id, until}`. `heroHere(s, id, t)` is the one test every effect uses: defence (raids.ts), study and building time (`buildTime` in commands.ts, which the UI must show instead of `buildSeconds`), output (`heroMult` in mood.ts), caravan price and guards.
 
+- **Harbour and ships:** `ships.ts`. One ship per spring, summer and autumn, 15 minutes into the season, for 75 minutes (`resolveShips`, an event in `advance()`), only if the harbour is working at that moment. What it brings is settled on arrival and kept in `state.ship`; the ship stays in the state after it leaves so the renderer can show it sailing away. `state.settlers` adds residents in `analyze()`, up to 3 per harbour level, and only while a harbour stands. `onBank()` (floods.ts) decides where water buildings may stand: the harbour needs the river (x < `RIVER_EAST`), because ships cannot reach the lake, and it never floods. `render/ships.ts` works out where the ship is from the state and the clock; little boats steer round it (`lifeDraws`).
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -750,6 +752,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Tavern and travelling heroes** (2026-12-22): Tavern (Town Hall 4, Food group) turns ale into coins and +2 mood; five heroes for hire for one or three real days (knight, mage, ranger, barbarian, rogue), with room for 1, 2 or 3 at tavern levels 1, 4 and 8. They walk the town with a gold ring at their feet.
 
+- **Harbour and ships** (2026-12-22): Harbour (Town Hall 5, one per town, Production group). A ship sails down the river, moors at the quay and sells two rare goods and a curiosity, wants a large order (each line pays when loaded, with a bonus for all of it), and may bring settlers. This finishes the owner's six: smooth ground, tiered buildings, harbour, stables, tavern, orchards.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -917,6 +921,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 
 - Townsfolk are baked from the same KayKit models as the heroes, so a hero in the crowd cannot be told apart: they are drawn 1.3 times as big on a bright ring.
 - Looking at small figures: emulate a viewport about as wide as the browser pane (620 px), or screenshots come back shrunk.
+
+- `checkPlacement` in a test needs the Town Hall level as well as land: without it every site is refused, which looks like a terrain bug.
 
 ## 8. How things are verified
 
@@ -1287,6 +1293,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - Tavern: `src/game/heroes.test.ts` (offers, hiring, leaving while away, rooms, every skill). Hired two in the browser, on a desktop and a phone width.
 
+- Harbour: `src/game/ships.test.ts` (seasons, the same online or away, buying, loading, settlers, curiosities, river sites on three maps). In the browser: watched the ship arrive, moor and leave, made every trade, and saw the new buildings on a winter night.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -1343,6 +1351,8 @@ Planned with world events, but they need other players' towns, which means the s
 ### Push notifications when the game is closed
 
 The current notifications come from the open page. For "your building finished" with the game closed, the server needs Web Push: VAPID keys in Vercel env vars, a `push_subscriptions` table, and a cron that works out due events from each saved town. This needs the owner's server setup first, plus a decision on the cron schedule (Vercel Cron limits on the plan).
+
+- **Balance of the 2026-12-22 round is untested in real play:** fruit and honey, haulage bonus, race odds (about 55% with a new stables and no preparation), hero wages and skills, ship prices (1.6 times value) and orders (2.2 times value), settlers. The stables panel was only seen at desktop width, the harbour panel only at phone and tablet width.
 
 ## 10. Code conventions
 

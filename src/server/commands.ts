@@ -5,7 +5,7 @@
 
 import {
   BUILDINGS, TECHS, acceptVisitor, assignWorkers, buildBridge, cancelResearch, claimGoal, declineOrder, deliverFair,
-  demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, prepareRace, hireHero, HEROES, type HeroId, PREPS, type Prep, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, foundDaughterTown, helpFolk, FOLK, type FolkId, startExpedition, returnExpedition, EXPEDITIONS, type ExpeditionKind, CHALLENGES, claimWeekly, type Metric, LAWS, passLaw, type LawId, specialise, SEATS, SKILLS, appoint, type Seat, type Councillor, scout, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, type TownPath, settleStrike, startResearch, upgrade,
+  demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, prepareRace, buyFromShip, loadShip, welcomeSettlers, hireHero, HEROES, type HeroId, PREPS, type Prep, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, foundDaughterTown, helpFolk, FOLK, type FolkId, startExpedition, returnExpedition, EXPEDITIONS, type ExpeditionKind, CHALLENGES, claimWeekly, type Metric, LAWS, passLaw, type LawId, specialise, SEATS, SKILLS, appoint, type Seat, type Councillor, scout, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, type TownPath, settleStrike, startResearch, upgrade,
   type BuildingType, type GameState, type Result, type TechId,
 } from "../game";
 
@@ -84,6 +84,9 @@ export const COMMANDS: Record<string, Spec> = {
   buyLand: spec<[number]>(["int"], (s, [p], n) => buyLand(s, p, n)),
   sendCaravan: spec<[number, Resource, number, boolean]>(["int", "resource", "int", "bool"], (s, [m, g, amt, gd], n) => sendCaravan(s, m, g, amt, gd, n)),
   hireHero: spec<[HeroId, number]>(["hero", "int"], (s, [h, d], n) => hireHero(s, h, d, n)),
+  buyFromShip: spec<[number]>(["int"], (s, [i], n) => buyFromShip(s, i, n)),
+  loadShip: spec<[number]>(["int"], (s, [i], n) => loadShip(s, i, n)),
+  welcomeSettlers: spec<[]>([], (s, _a, n) => welcomeSettlers(s, n)),
   prepareRace: spec<[Prep]>(["prep"], (s, [p], n) => prepareRace(s, p, n)),
   startCourse: spec<[Trade]>(["trade"], (s, [t], n) => startCourse(s, t, n)),
   cancelCourse: spec<[]>([], (s, _, n) => cancelCourse(s, n)),

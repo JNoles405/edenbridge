@@ -14,13 +14,23 @@ export interface Flood {
 /** Whether flood ticks matter after `t`: in spring, or while anything is under water. */
 export const floodSeason = (s: GameState, t: number) => seasonAt(s, t).season === "spring" || s.buildings.some((b) => b.flood);
 
-/** Water within one tile of the footprint. Roads and levees never flood. */
+/** The river keeps to the west of the map; water east of this is a lake (terrain.ts). */
+export const RIVER_EAST = 23;
+
+/** Water within one tile of the footprint. Roads, levees and the harbour's stone quay never flood. */
 export function riverside(s: GameState, b: Building) {
-  if (b.type === "road" || BUILDINGS[b.type].holds) return false;
+  if (b.type === "road" || b.type === "harbour" || BUILDINGS[b.type].holds) return false;
+  return nearWater(s, b);
+}
+
+/** May this stand here as far as water goes? Ships reach a harbour only by the river. */
+export const onBank = (s: GameState, b: Building) => nearWater(s, b, b.type === "harbour" ? RIVER_EAST : undefined);
+
+function nearWater(s: GameState, b: Building, east = Infinity) {
   const terrain = terrainOf(s);
   const size = BUILDINGS[b.type].size;
   for (let y = b.y - 1; y <= b.y + size; y++)
-    for (let x = b.x - 1; x <= b.x + size; x++) if (terrainAt(terrain, x, y) === "water") return true;
+    for (let x = b.x - 1; x <= Math.min(b.x + size, east - 1); x++) if (terrainAt(terrain, x, y) === "water") return true;
   return false;
 }
 

@@ -9,7 +9,7 @@ import { BARD_MS, BUILDINGS, FESTIVAL_MS, MAP_SIZE, ORDER_REFILL_MS, buildSecond
 import { MAX_BUILDERS, advance, analyze, footprint, jobsAt, type GameState } from "./sim";
 import { festivalCost, strikePay } from "./mood";
 import { terrainOf, terrainAt } from "./terrain";
-import { riverside } from "./floods";
+import { onBank } from "./floods";
 import { TECHS, researchBlocker, type TechId } from "./research";
 import { currentGoal, goalMet } from "./goals";
 import { INSPECTOR_MOOD } from "./visitors";
@@ -23,6 +23,7 @@ import { seasonAt } from "./seasons";
 import { printStudyMult, wonderStudyMult } from "./wonders";
 import { landBlocker, landCost, landOf, plotOf } from "./land";
 import { caravanBlocker, guardCost, marketById, marketPrice, tripTime } from "./caravans";
+import { SHIP_REPUTATION, applyCurio, settlersCost, shipBonus, shipIn } from "./ships";
 import { DAY, HEROES, HERO_BUILD, HERO_STUDY, heroBlocker, heroCost, heroHere, type HeroId } from "./heroes";
 import { PREPS, nextRace, prepsFor, type Prep } from "./stables";
 import { COURSE_COST, COURSE_MS, TRADES, courseBlocker, courseSeats, tradeJobs, type Trade } from "./school";
@@ -59,7 +60,7 @@ export function checkPlacement(state: GameState, type: BuildingType, x: number, 
     if (!own.has(plotOf(tx, ty))) return "Outside your land: buy that plot first";
     if (a.occupancy[ty * MAP_SIZE + tx]) return "Tile occupied";
   }
-  if (def.onWater && !riverside(state, { id: 0, type, level: 1, x, y })) return "Must be built on the riverbank";
+  if (def.onWater && !onBank(state, { id: 0, type, level: 1, x, y })) return type === "harbour" ? "Must be built on the river, where ships can reach it" : "Must be built on the riverbank";
   return null;
 }
 
@@ -489,6 +490,61 @@ export function setRoute(state: GameState, neighbourId: number, volume: number, 
 }
 
 /** Send a caravan of one good to a distant market, at today's price, optionally with hired guards. */
+/** Buy one of the ship's lots (0, 1), or its curiosity (2). */
+export function buyFromShip(state: GameState, i: number, now: number): Result {
+  const s = advance(state, now), ship = shipIn(s, now);
+  if (!ship) return { ok: false, error: "No ship is in the harbour" };
+  const lot = i === 2 ? null : ship.sells[i];
+  if (i !== 2 && !lot) return { ok: false, error: "The ship has no such thing" };
+  if ((lot ?? ship.curio).done) return { ok: false, error: "Already bought" };
+  const cost = { coins: (lot ?? ship.curio).coins };
+  if (!canAfford(s.resources, cost)) return { ok: false, error: "Not enough coins" };
+  if (lot && s.resources[lot.good] + lot.amount > analyze(s).storage) return { ok: false, error: "The stores have no room for it" };
+  const next = structuredClone(s);
+  pay(next, cost);
+  if (lot) {
+    next.resources[lot.good] += lot.amount;
+    next.ship!.sells[i].done = true;
+  } else {
+    next.ship!.curio.done = true;
+    applyCurio(next, ship.curio.id, now);
+  }
+  return { ok: true, state: next };
+}
+
+/** Load one line of the ship's order: it pays at once, and the last one brings the bonus. */
+export function loadShip(state: GameState, i: number, now: number): Result {
+  const s = advance(state, now), ship = shipIn(s, now), lot = ship?.wants[i];
+  if (!ship || !lot) return { ok: false, error: ship ? "The ship wants no such thing" : "No ship is in the harbour" };
+  if (lot.done) return { ok: false, error: "Already aboard" };
+  if (!canAfford(s.resources, { [lot.good]: lot.amount })) return { ok: false, error: "Not enough goods" };
+  const next = structuredClone(s);
+  pay(next, { [lot.good]: lot.amount });
+  next.resources.coins += lot.coins;
+  next.ship!.wants[i].done = true;
+  if (next.ship!.wants.every((l) => l.done)) {
+    next.resources.coins += shipBonus(ship);
+    next.reputation = (next.reputation ?? 0) + SHIP_REPUTATION;
+    chronicle(next, now, `${ship.name} took on its whole cargo at the harbour.`);
+  }
+  return { ok: true, state: next };
+}
+
+/** Give the ship's settlers a home by the quay. */
+export function welcomeSettlers(state: GameState, now: number): Result {
+  const s = advance(state, now), ship = shipIn(s, now);
+  if (!ship) return { ok: false, error: "No ship is in the harbour" };
+  if (!ship.settlers) return { ok: false, error: "Nobody aboard is looking for a home" };
+  const cost = settlersCost(ship.settlers);
+  if (!canAfford(s.resources, cost)) return { ok: false, error: "Not enough bread or coins" };
+  const next = structuredClone(s);
+  pay(next, cost);
+  next.settlers = (next.settlers ?? 0) + ship.settlers;
+  next.ship!.settlers = 0;
+  chronicle(next, now, `${ship.settlers} settlers from ${ship.port} made their home by the harbour.`);
+  return { ok: true, state: next };
+}
+
 /** Take a hero from the tavern into the town's service. */
 export function hireHero(state: GameState, id: HeroId, days: number, now: number): Result {
   const s = advance(state, now), a = analyze(s);

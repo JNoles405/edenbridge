@@ -7,6 +7,7 @@ import type { Legacy } from "./legacy";
 import type { FolkId, FolkState } from "./townsfolk";
 import type { Expedition } from "./expeditions";
 import { breadMult, firewoodNeed, nextSeasonChange, seasonAt } from "./seasons";
+import { nextShip, resolveShips, settlerRoom, type Ship } from "./ships";
 import { resolveHeroes, type Hired } from "./heroes";
 import { HAULED, haulMult, nextRace, resolveRace, stableLevel, type RaceResult, type Racing } from "./stables";
 import { fireSeason, gap, nextFireTick, resolveFires, type Fire } from "./fire";
@@ -196,6 +197,9 @@ export interface GameState {
   /** Caravans on the road to distant markets, and the last one home (see caravans.ts). */
   caravans?: Caravan[];
   caravanSeq?: number;
+  /** The ship at the harbour, or the last one that called, and the settlers ships have brought (see ships.ts). */
+  ship?: Ship;
+  settlers?: number;
   /** Heroes in the town's service (see heroes.ts). */
   heroes?: Hired[];
   /** The town's race horse and the last midsummer race (see stables.ts). */
@@ -398,6 +402,7 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
     assigned += b.workers ?? 0;
     if (!active) continue;
     residents += Math.round((def.residents ?? 0) * levelScale(b.level));
+    if (b.type === "harbour") residents += Math.min(state.settlers ?? 0, settlerRoom(b.level));
     workersNeeded += jobsAt(b.type, b.level);
   }
   // Assigned workers turn up in building order until the residents run out
@@ -610,6 +615,8 @@ export function advance(state: GameState, now: number): GameState {
     for (const c of s.caravans ?? []) if (c.returns > t) nextEvent = Math.min(nextEvent, c.returns);
     // Hired heroes move on.
     for (const h of s.heroes ?? []) if (h.until > t) nextEvent = Math.min(nextEvent, h.until);
+    // A ship is due at the harbour.
+    if (s.buildings.some((b) => b.type === "harbour")) nextEvent = Math.min(nextEvent, nextShip(s, t));
     // The midsummer race.
     if (s.buildings.some((b) => b.type === "stables")) nextEvent = Math.min(nextEvent, nextRace(s, t).at);
     // A finished study changes rates from that moment.
@@ -648,6 +655,7 @@ export function advance(state: GameState, now: number): GameState {
       resolveRace(s, at.horses, at.townhallLevel, t);
     }
     resolveHeroes(s, t);
+    if (s.buildings.some((b) => b.type === "harbour")) resolveShips(s, analyze(s), t);
     const taught = resolveSchool(s, t);
     if (taught) chronicle(s, t, `${taught.seats} residents finished a course in ${TRADES[taught.trade].name.toLowerCase()}.`);
     for (const b of finished) if (b.type === "townhall") chronicle(s, t, `The Town Hall rose to level ${b.level}.`);

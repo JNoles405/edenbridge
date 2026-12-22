@@ -21,7 +21,7 @@ type Obj = { depth: number; draw: () => void };
 
 /** The river's middle per map row (x), or null where the row has no river water. Cached per map. */
 const rivers = new WeakMap<TerrainMap, (number | null)[]>();
-function riverLine(terrain: TerrainMap) {
+export function riverLine(terrain: TerrainMap) {
   let line = rivers.get(terrain);
   if (line) return line;
   line = [];
@@ -57,7 +57,7 @@ function duck(ctx: Ctx, x: number, y: number, face: number, t: number, k: number
 }
 
 /** Animals and boats, as depth-sorted objects for the renderer. */
-export function lifeDraws(ctx: Ctx, s: GameState, terrain: TerrainMap, t: number, winter: boolean, visible: (x: number, y: number) => boolean): Obj[] {
+export function lifeDraws(ctx: Ctx, s: GameState, terrain: TerrainMap, t: number, winter: boolean, visible: (x: number, y: number) => boolean, ship: { x: number; y: number } | null = null): Obj[] {
   if (winter) return [];
   const out: Obj[] = [];
   // Grazing: sheep round sheep farms, cows round farms, horses round stables, wandering a little.
@@ -86,7 +86,9 @@ export function lifeDraws(ctx: Ctx, s: GameState, terrain: TerrainMap, t: number
       const y = y0 + (u < span ? u : 2 * span - u), dir = u < span ? 1 : -1;
       const a = line[Math.floor(y)], b = line[Math.min(y1, Math.floor(y) + 1)];
       if (a == null) continue;
-      const x = b == null ? a : a + (b - a) * (y - Math.floor(y));
+      let x = b == null ? a : a + (b - a) * (y - Math.floor(y));
+      // Little boats keep out of a ship's way, on the far side of it.
+      if (ship) { const near = Math.max(0, 1 - Math.abs(y - ship.y) / 4); x += (x > ship.x + 0.05 ? 1 : -1) * 1.15 * near * near * (3 - 2 * near); }
       if (!visible(...P(x, y))) continue;
       // Moving down the map (+y) goes left on screen.
       out.push({ depth: x + y + 0.3, draw: () => boat(ctx, x, y, -dir, t, k) });

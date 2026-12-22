@@ -6,6 +6,7 @@ import type { GoalShow } from "./goals";
 import { contentmentOf } from "./mood";
 import { DISASTERS, omenAt, preparedness } from "./omens";
 import { WORLD_EVENTS, worldEventAt } from "./worldevents";
+import { shipIn } from "./ships";
 import { PREP_ORDER, nextRace, prepsFor } from "./stables";
 import type { Analysis, GameState, netRates } from "./sim";
 
@@ -89,6 +90,10 @@ export function advise(s: GameState, a: Analysis, rates: ReturnType<typeof netRa
     const yard = s.buildings.find((b) => b.type === "stables" && b.level >= 1);
     if (left < 2 * 3_600_000 && todo > 0 && yard) out.push({ level: 1, icon: "🐎", text: `The midsummer race is in ${hm(left / 3_600_000)}, and your horse could be better prepared.`, fix: { id: yard.id }, fixLabel: "Stables" });
   }
+
+  // A ship in the harbour with trade left to do.
+  const ship = shipIn(s), quay = s.buildings.find((b) => b.type === "harbour");
+  if (ship && quay && (ship.settlers > 0 || ship.wants.some((l) => !l.done))) out.push({ level: 1, icon: "⛵", text: `${ship.name} sails in ${hm((ship.leavesAt - s.time) / 3_600_000)}${ship.settlers ? `, and ${ship.settlers} settlers wait aboard` : ", with room still in its hold"}.`, fix: { id: quay.id }, fixLabel: "Harbour" });
 
   // Full stores waste what is made.
   const full = (Object.keys(rates) as (keyof typeof rates)[]).find((r) => r !== "coins" && rates[r] > 0.01 && s.resources[r] >= a.storage - 0.5);

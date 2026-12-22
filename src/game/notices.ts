@@ -41,6 +41,7 @@ export function notices(prev: GameState, next: GameState): Notice[] {
   if (next.lastRace && next.lastRace.at !== prev.lastRace?.at) out.push(next.lastRace.place === 1
     ? { title: "🏆 Your horse won!", body: `First in the midsummer race: ${next.lastRace.coins.toLocaleString("en")} coins for ${name(next)}.`, tag: "race" }
     : { title: "🐎 The midsummer race", body: `${next.lastRace.runners[0].name} won. Your horse came home number ${next.lastRace.place}.`, tag: "race" });
+  if (next.ship && next.ship.slot !== prev.ship?.slot && next.time < next.ship.leavesAt) out.push({ title: "⛵ A ship is in", body: `${next.ship.name} has moored at ${name(next)} with goods to trade.`, tag: "ship" });
   for (const h of prev.heroes ?? []) if (h.until <= next.time && h.until > prev.time) out.push({ title: "🍺 A hero moves on", body: `${HEROES[h.id].name} has left the service of ${name(next)}.`, tag: `hero-${h.id}` });
   if (prev.scouting && !next.scouting) out.push({ title: "🧭 The scouts are back", body: "Come and see what they found.", tag: "scouts" });
   const o1 = omenAt(prev, prev.time), o2 = omenAt(next, next.time);

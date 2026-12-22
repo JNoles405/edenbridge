@@ -4,7 +4,7 @@
 // building likes nearby, and close to the Town Hall. Pure: reads the state only.
 
 import { BUILDINGS, MAP_SIZE, type BuildingType } from "./config";
-import { riverside } from "./floods";
+import { onBank } from "./floods";
 import { landOf, plotOf } from "./land";
 import { analyze, type GameState } from "./sim";
 import { terrainAt, terrainOf } from "./terrain";
@@ -28,7 +28,7 @@ export function suggestSpot(s: GameState, type: BuildingType): Suggestion | null
       if (terrainAt(terrain, tx, ty) !== "grass" || !own.has(plotOf(tx, ty)) || a.occupancy[ty * MAP_SIZE + tx]) ok = false;
     }
     if (!ok) continue;
-    if (def.onWater && !riverside(s, { id: 0, type, level: 1, x, y })) continue;
+    if (def.onWater && !onBank(s, { id: 0, type, level: 1, x, y })) continue;
     let touches = false;
     for (let i = 0; i < n && !touches; i++) {
       const edge = [[x + i, y - 1], [x + i, y + n], [x - 1, y + i], [x + n, y + i]];

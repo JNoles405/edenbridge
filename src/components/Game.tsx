@@ -3,12 +3,12 @@
 import { CrestDesigner } from "./crest";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
-  hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
+  buyFromShip, loadShip, welcomeSettlers, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
-import { StablesPanel, TavernPanel } from "./places";
+import { HarbourPanel, StablesPanel, TavernPanel } from "./places";
 import { type PlacePanel, AwayModal, BuildInfo, BuildMenu, DaughterTownDialog, Inspector, MoodPanel, NewCityDialog, OrdersBoard, TopBar, fmt, fmtTime } from "./ui";
 import { sound, type AudioSettings } from "@/audio/sound";
 import { daylight } from "@/render/daylight";
@@ -230,6 +230,7 @@ function Town() {
   const seenRaid = useRef<{ at?: number; fought?: number } | null>(null);
   const seenCaravan = useRef<number | null | undefined>(undefined);
   const seenRace = useRef<number | null | undefined>(undefined);
+  const seenShip = useRef<number | null | undefined>(undefined);
   const seenGazette = useRef<number | undefined>(undefined);
   const seenBolt = useRef<number | null | undefined>(undefined);
   const seenFires = useRef<Set<string> | null>(null);
@@ -248,6 +249,7 @@ function Town() {
       seenRaid.current = null;
       seenCaravan.current = undefined;
       seenRace.current = undefined;
+      seenShip.current = undefined;
       seenGazette.current = undefined;
       seenBolt.current = undefined;
       seenFires.current = null;
@@ -435,6 +437,16 @@ function Town() {
     const r = state.lastRace;
     sound.play(r.place === 1 ? "fanfare" : "horn");
     flash(r.place === 1 ? `🏆 ${horseName(state)} wins the midsummer race: +${r.coins.toLocaleString("en")} coins!` : `🏇 ${r.runners[0].name} wins the midsummer race. ${horseName(state)} comes in number ${r.place}`, r.place <= 2);
+  }, [state, flash]);
+
+  // A ship comes in (not one that was already here on load).
+  useEffect(() => {
+    if (!state) return;
+    const at = state.ship?.arrivedAt ?? null, before = seenShip.current;
+    seenShip.current = at;
+    if (before === undefined || at === before || !state.ship) return;
+    sound.play("horn");
+    flash(`⛵ ${state.ship.name} sails in from ${state.ship.port}`, true);
   }, [state, flash]);
 
   // The crier rings when a year's gazette is printed (not for ones already out on load).
@@ -948,6 +960,10 @@ function Town() {
             {left === "chronicle" && <ChroniclePanel state={state} onClose={() => setLeft(null)} />}
             {left === "honours" && <HonoursPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
               onClaimWeekly={(m) => { if (apply(claimWeekly(state, m, Date.now()))) { sound.play("fanfare"); flash("Weekly challenge met!", true); } }} />}
+            {left === "harbour" && <HarbourPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
+              onBuy={(i) => { if (apply(buyFromShip(state, i, Date.now()))) sound.play("coin"); }}
+              onLoad={(i) => { if (apply(loadShip(state, i, Date.now()))) sound.play("coin"); }}
+              onWelcome={() => { const n = state.ship?.settlers ?? 0; if (apply(welcomeSettlers(state, Date.now()))) { sound.play("fanfare"); flash(`🧳 ${n} settlers make their home by the harbour`, true); } }} />}
             {left === "tavern" && <TavernPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
               onHire={(id, days) => { if (apply(hireHero(state, id, days, Date.now()))) { sound.play("coin"); flash(`🍺 ${HEROES[id].name} joins the town for ${days === 1 ? "a day" : `${days} days`}`, true); } }} />}
             {left === "stables" && <StablesPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
