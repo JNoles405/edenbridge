@@ -129,6 +129,11 @@ class Engine {
     this.timer = setInterval(() => this.tick(), 120);
   }
 
+  /** Fall silent when the town leaves the page; the next unlock() starts again. */
+  hush() {
+    if (this.ctx?.state === "running") void this.ctx.suspend();
+  }
+
   get ready() {
     return !!this.ctx && this.ctx.state === "running";
   }

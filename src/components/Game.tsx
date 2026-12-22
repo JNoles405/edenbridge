@@ -1,7 +1,7 @@
 "use client";
 
 import { CrestDesigner } from "./crest";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
@@ -18,6 +18,7 @@ import { WorldMap } from "./worldmap";
 import { FirstHint } from "./hints";
 import { MoreSheet, PhoneStrip, PhoneTabs, PlacingBar, TownSheet, isPhone, usePhone, type MenuItem, type PhoneTab } from "./phone";
 import { sendNotices } from "./notify";
+import { townHold, type Hold } from "./onetab";
 import { AdvisorCard, ExpeditionCard, FolkCard, BridgesPanel, ChroniclePanel, DailyCard, DilemmaCard, PathCard, RaidCard, HonoursPanel, GoalCard, ResearchPanel, VisitorCard, LawsPanel, CouncilPanel, CampsCard, NightMarketCard, MidwinterCard, StoryCard, ChallengeCard } from "./research";
 
 const SAVE_KEY = "edenbridge.save.v1";
@@ -107,7 +108,32 @@ type Mode = { kind: "none" } | { kind: "build"; type: BuildingType } | { kind: "
 /** Roads and walls are painted by dragging. */
 const PAINTED = new Set<BuildingType>(["road", "wall"]);
 
+/** Shown instead of the town while another tab is playing it. */
+function OtherTab() {
+  return (
+    <div className="absolute inset-0 grid place-items-center p-4">
+      <div className="max-w-sm rounded-2xl bg-slate-900 p-5 text-sm text-stone-200 shadow-xl ring-1 ring-white/10">
+        <h2 className="font-display text-xl text-amber-100">Your town is open in another tab</h2>
+        <p className="mt-2 text-stone-300">Only one tab can play at a time, so that nothing you build is lost. Close the other tab and the town opens here, or bring it here now.</p>
+        <button autoFocus onClick={() => { townHold().take(); sound.unlock(); }} className="mt-4 w-full rounded-xl bg-amber-400/30 py-2 font-semibold text-amber-50 hover:bg-amber-400/40">Play here</button>
+      </div>
+    </div>
+  );
+}
+
+// Kept outside the component: a new subscribe function on each render would let go of the town each time.
+const watchHold = (f: () => void) => townHold().subscribe(f);
+const readHold = () => townHold().status;
+const holdOnServer = (): Hold => "waiting";
+
+/** Only the tab that holds the town mounts it. A paused tab keeps nothing, and loads the save again when it plays. */
 export default function Game() {
+  const hold = useSyncExternalStore(watchHold, readHold, holdOnServer);
+  if (hold === "mine") return <Town />;
+  return <div className="fixed inset-0 bg-slate-950">{hold === "other" && <OtherTab />}</div>;
+}
+
+function Town() {
   const [state, setState] = useState<GameState | null>(null);
   /** The raw save, when it would not load: nothing is saved until the player chooses. */
   const [broken, setBroken] = useState<string | null>(null);
@@ -253,7 +279,8 @@ export default function Game() {
   }, []);
   useEffect(() => {
     // The key comes from the state itself, so a challenge town can never be written over the player's own town.
-    if (state) localStorage.setItem(state.challenge ? CHALLENGE_KEY : SAVE_KEY, JSON.stringify(state));
+    // Asked before every save: another tab may have taken the town over (onetab.ts).
+    if (state && townHold().owns()) localStorage.setItem(state.challenge ? CHALLENGE_KEY : SAVE_KEY, JSON.stringify(state));
   }, [state]);
 
   const terrain = useMemo(() => (state ? terrainOf(state) : null), [state]);
@@ -303,7 +330,7 @@ export default function Game() {
     const unlock = () => sound.unlock();
     window.addEventListener("pointerdown", unlock);
     window.addEventListener("keydown", unlock);
-    return () => { window.removeEventListener("pointerdown", unlock); window.removeEventListener("keydown", unlock); };
+    return () => { window.removeEventListener("pointerdown", unlock); window.removeEventListener("keydown", unlock); sound.hush(); };
   }, []);
   // The soundscape follows the town: season, daylight, fires, rain, work.
   useEffect(() => {

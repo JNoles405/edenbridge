@@ -462,6 +462,14 @@ Game.tsx's `apply` takes a Result, not a function.
 
 - **Hiding the notice cards (`Prefs.cardsHidden`, settings.tsx):** desktop only. The column of cards has a sticky "Hide ▴" button; hidden, it becomes one "📋 Notices ▾" pill. The choice is stored with the other preferences (`edenbridge.prefs`), not in the save. A phone has a Notices tab instead, closed until tapped, with a badge counting advice, a visitor, a dilemma, a raid, the daily gift and a finished goal.
 
+### One tab plays the town (`src/components/onetab.ts`)
+
+- `Game` mounts `Town` only while this tab holds the town; otherwise it shows "Your town is open in another tab" with **Play here**. A paused tab keeps no state and loads the save again when it plays.
+- The hold is a Web Lock (`edenbridge.town`), freed by the browser when a tab closes or crashes. **Play here** steals it. The holder also writes its id to `edenbridge.tab.v1`, and `owns()` checks that before every save, so a tab frozen in the background cannot write an old town when it wakes.
+- A paused tab on screen takes over once the lock has been free for 3 looks, one second apart. Fewer, and reloading the playing tab hands the town to the paused one (seen). A paused tab in the background never takes over.
+- Web Locks need https or localhost. Without them (a phone on http://192.168.x.x) the newest tab plays and the older one pauses at its next save.
+- The subscribe function for `useSyncExternalStore` must stay outside the component: a new one each render lets go of the town.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -697,6 +705,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **2026-12-21: the phone interface is minimal** (owner: "the UI has to be absolutely minimal on mobile to be able to see the gameplay ... incredibly organized"). At 375×812 the top bar was 138 px, the build tray 136 px, with cards between them. Now a 28 px strip of stores and a 48 px row of five tabs (Build, Orders, Notices, Town, More) are all that stays on screen; everything else is a sheet, one at a time, at most half the screen high, closed by its tab, its ✕ or a tap on the map. The + / − buttons moved into More, because pinch does the job. The desktop layout did not change, except that Explore land has its own icon.
 
+- **Only one tab plays a town at a time.** A second tab pauses instead of overwriting the save (section 5, `onetab.ts`). Covers the challenge town too, and a late cloud answer is ignored in a paused tab.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -838,7 +848,7 @@ Dispatching `pointermove` at the canvas from a script did not show the ghost; a 
 
 - **World-map crest hidden by a neighbour's label.** Measured, not guessed: recording `fillText` showed the 🌾 charge drawn at (511, 319) and "Thornhill" at (489, 318), with the label painted later. Pixel counts around the charge went from 0 gold and 0 green to 73 and 41 once crests were drawn last, to one side. Also, an open world map keeps running its old code after a hot reload: reload the page and reopen the map before measuring.
 
-- **Two pages open on the same town overwrite each other's save.** Each page writes its own state to localStorage every second, so the last writer wins and the other page's changes are lost at the next reload. Found when a cottage placed in a test vanished: two pane tabs had localhost:3000 open. Close the other tabs before testing anything that must survive a reload. Not fixed (see Outstanding).
+- **Two pages open on the same town used to overwrite each other's save.** Each page writes its own state to localStorage every second, so the last writer won and the other page's changes were lost at the next reload. Found when a cottage placed in a test vanished: two pane tabs had localhost:3000 open. Fixed by `onetab.ts` (section 5): never write the save without asking `townHold().owns()`.
 
 ## 8. How things are verified
 
@@ -1190,6 +1200,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - Phone interface (2026-12-21, dev pane, emulated touch): 375×812, 320×568 and 740×360. Strip 28 px and tabs 48 px. Each sheet measured at most 406 px of 812. Scripted: every town and world item in More opens its sheet or its placing bar (World map, Neighbours and the Game group were not opened); Done leaves a clear map; Show me closes the sheet and marks the spot. Seen: a tapped Town Hall slides clear of its sheet, a cottage was placed, a scripted pinch zoomed out. Desktop at 1280×800 looks as before. Not checked: a real phone, large text size, a town with many luxuries (the strip should scroll sideways).
 
+- One tab at a time: 8 tests with a fake lock manager. In two pane tabs, saves in 5 s were 5 and 0, then 0 and 6 after **Play here** (before the fix: 5 and 5). A placed cottage survived a reload and moves between tabs; reloading the playing tab kept the town; leaving it opened the town in the other. Not checked: a real phone, Safari or Firefox, the page without Web Locks (test only), or cloud sync (accounts are off).
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** look at the winter variants and the river boats and ducks in play. The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v2`.
@@ -1246,8 +1258,6 @@ Planned with world events, but they need other players' towns, which means the s
 ### Push notifications when the game is closed
 
 The current notifications come from the open page. For "your building finished" with the game closed, the server needs Web Push: VAPID keys in Vercel env vars, a `push_subscriptions` table, and a cron that works out due events from each saved town. This needs the owner's server setup first, plus a decision on the cron schedule (Vercel Cron limits on the plan).
-
-- Two tabs on one town: the last to save wins (section 7). Wanted: the second page notices (a `storage` event or the Web Locks API) and pauses, instead of overwriting.
 
 ## 10. Code conventions
 

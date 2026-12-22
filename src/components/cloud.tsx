@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { advance, migrate, type GameState } from "@/game";
 import type { StoredCity } from "@/server/cities";
 import { onSignIn, type CloudLink } from "@/server/sync";
+import { townHold } from "./onetab";
 
 /** Sign-in is set up for this build. */
 export const CLOUD = !!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
@@ -60,6 +61,7 @@ export function CloudSync({ state, replace, flash, onStatus }: {
   const ready = useRef<string | null>(null); // the account this browser is synced with
 
   const load = useCallback((owner: string, city: StoredCity) => {
+    if (!townHold().owns()) return; // an answer that came after another tab took the town
     replace(advance(migrate(city.state), Date.now()));
     writeLink({ owner, version: city.version });
   }, [replace]);
