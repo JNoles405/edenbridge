@@ -1331,7 +1331,7 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - World map art, production build with a test town at five spots (seeds 7, 825, 840, 43, 523): coast, hills, forest, mountains, snow, meadow; default zoom, close up, far out and whole world at 1280×860, and 375×812. Frames while the map fills: 5 to 26 ms, then about 5 ms; the first view is complete in about a second. A test checks 40 seeds for towns closer than 13 units. Not seen in a browser: other players' towns, guild halls and player caravans (they need accounts); a real phone.
 
-- Production build with a test town at 1280×860, 1000×700 and 375×812: map in summer, autumn night and winter, whole world, a boat and a wagon on their way, exploring, sending a boat, museum panel, animals. Map frames on the phone size: 1.6 ms median, 2.9 ms at most, on this computer. 14 tests for the new rules. Not seen in a browser: rain, storm and falling snow on the map; explorers, wagons and boats coming home (tested as rules only); the commands through the server; a real phone.
+- Production build with a test town at 1280×860, 1000×700 and 375×812: map in summer, autumn night and winter, whole world, a boat and a wagon on their way, exploring, sending a boat, museum panel, animals. Map frames on the phone size: 1.6 ms median, 2.9 ms at most, on this computer. 14 tests for the new rules. Storm and falling snow on the map seen at 900×640. Not seen in a browser: explorers, wagons and boats coming home (tested as rules only); the commands through the server; a real phone.
 
 ## 9. Outstanding
 
