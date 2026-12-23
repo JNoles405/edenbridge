@@ -8,6 +8,9 @@ import type { FolkId, FolkState } from "./townsfolk";
 import type { Expedition } from "./expeditions";
 import { breadMult, firewoodNeed, nextSeasonChange, seasonAt } from "./seasons";
 import { nextShip, resolveShips, settlerRoom, type Ship } from "./ships";
+import { RELIC_COINS, addRelic, keepsakeOf, relicTaxMult, type RelicId } from "./relics";
+import { nextWilds, resolveWilds, type Outpost, type Survey, type SurveyResult } from "./wilds";
+import { nextFleet, resolveFleet, type Boat, type VoyageResult } from "./fleet";
 import { resolveHeroes, type Hired } from "./heroes";
 import { HAULED, haulMult, nextRace, resolveRace, stableLevel, type RaceResult, type Racing } from "./stables";
 import { fireSeason, gap, nextFireTick, resolveFires, type Fire } from "./fire";
@@ -200,6 +203,19 @@ export interface GameState {
   /** The ship at the harbour, or the last one that called, and the settlers ships have brought (see ships.ts). */
   ship?: Ship;
   settlers?: number;
+  /** Pieces found for the museum (relics.ts). */
+  relics?: RelicId[];
+  /** Lost places explored on the world map, the explorers out now, and what they last found (wilds.ts). */
+  found?: number[];
+  survey?: Survey;
+  lastSurvey?: SurveyResult;
+  /** Camps out in the country that send goods home (wilds.ts). */
+  outposts?: Outpost[];
+  /** The town's own boats, voyages so far, and the last one home (fleet.ts). */
+  fleet?: Boat[];
+  voyageSeq?: number;
+  voyagesDone?: number;
+  lastVoyage?: VoyageResult;
   /** Heroes in the town's service (see heroes.ts). */
   heroes?: Hired[];
   /** The town's race horse and the last midsummer race (see stables.ts). */
@@ -462,6 +478,8 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
       const spec = specOf(b);
       for (const [r, v] of Object.entries(def.produces ?? {}) as [Resource, number][]) produces[r] = v * out * (pace?.out ?? 1) * (spec?.out ?? 1);
       for (const [r, v] of Object.entries(def.consumes ?? {}) as [Resource, number][]) consumes[r] = v * ls * work * (pace?.inputs ?? 1);
+      // Visitors pay to see each piece on show.
+      if (b.type === "museum") produces.coins = (produces.coins ?? 0) + (state.relics?.length ?? 0) * RELIC_COINS * out;
       const fine = fineShare(state, b);
       if (fine) produces.fine = Object.entries(produces).reduce((n, [r, v]) => n + (r === "coins" ? 0 : v ?? 0), 0) * fine;
       for (const [r, v] of Object.entries(spec?.extra ?? {}) as [Resource, number][]) produces[r] = (produces[r] ?? 0) + v * out;
@@ -613,6 +631,8 @@ export function advance(state: GameState, now: number): GameState {
     nextEvent = Math.min(nextEvent, nextWeatherChange(s, t));
     // Caravans pay out when they come home.
     for (const c of s.caravans ?? []) if (c.returns > t) nextEvent = Math.min(nextEvent, c.returns);
+    // Explorers, outpost wagons and boats come home.
+    nextEvent = Math.min(nextEvent, nextWilds(s, t), nextFleet(s, t));
     // Hired heroes move on.
     for (const h of s.heroes ?? []) if (h.until > t) nextEvent = Math.min(nextEvent, h.until);
     // A ship is due at the harbour.
@@ -654,7 +674,13 @@ export function advance(state: GameState, now: number): GameState {
       const at = analyze(s);
       resolveRace(s, at.horses, at.townhallLevel, t);
     }
+    for (const h of s.heroes ?? []) if (h.until <= t) addRelic(s, keepsakeOf(h.id), t);
     resolveHeroes(s, t);
+    if (s.survey || s.outposts || s.fleet) {
+      const at = analyze(s);
+      resolveWilds(s, at, t);
+      resolveFleet(s, at, t);
+    }
     if (s.buildings.some((b) => b.type === "harbour")) resolveShips(s, analyze(s), t);
     const taught = resolveSchool(s, t);
     if (taught) chronicle(s, t, `${taught.seats} residents finished a course in ${TRADES[taught.trade].name.toLowerCase()}.`);
@@ -722,7 +748,7 @@ export function migrate(state: GameState): GameState {
 
 /** Net per-hour rates at full supply, for the HUD. */
 /** Every town-wide multiplier on home taxes: wonders, the guild, laws, the council and the mayor. */
-export const taxMult = (state: GameState) => wonderTaxMult(state) * guildTaxMult(state) * lawTaxMult(state) * councilTaxMult(state) * mayorTaxMult(state);
+export const taxMult = (state: GameState) => wonderTaxMult(state) * guildTaxMult(state) * lawTaxMult(state) * councilTaxMult(state) * mayorTaxMult(state) * relicTaxMult(state);
 
 export function netRates(state: GameState, a: Analysis = analyze(state)) {
   const net = Object.fromEntries(RESOURCES.map((r) => [r, 0])) as Record<Resource, number>;

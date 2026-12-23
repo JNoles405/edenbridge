@@ -11,9 +11,11 @@ import { crestCode, crestOf, parseCrest } from "./crest";
 import { neighbourTowns } from "./bridges";
 import { MARKETS, marketById } from "./caravans";
 import { roll } from "./fire";
+import { PORTS } from "./fleet";
+import { LOST_PLACES, OUTPOSTS, OUTPOST_ORDER, RINGS, isFound, outpostOf, type OutpostKind } from "./wilds";
 import type { GameState } from "./sim";
 
-export type PlaceKind = "home" | "neighbour" | "market" | "player" | "hall";
+export type PlaceKind = "home" | "neighbour" | "market" | "player" | "hall" | "lost" | "outpost" | "port";
 
 export interface Place {
   key: string;
@@ -28,6 +30,8 @@ export interface Place {
   locked?: boolean;
   /** A bridge (neighbours) or road (markets) is built to it. */
   linked?: boolean;
+  /** Lost places: still hidden in the mist. Outposts: not founded yet. */
+  hidden?: boolean;
   /** For players: how big their town is (drawn bigger). */
   residents?: number;
   /** The home town's and players' crests (crest.ts code). */
@@ -150,7 +154,7 @@ const TOWN_ROOM = 13;
 /** A spot on land about `r` from (hx, hy) towards `angle`, swung round and outward until it is clear of the places already there. */
 function roomNear(taken: Place[], hx: number, hy: number, angle: number, r: number): [number, number] {
   let best: [number, number] = [hx, hy], most = -1;
-  for (let k = 0; k < 40; k++) {
+  for (let k = 0; k < 140; k++) {
     const a = angle + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.26, d = r + k * 0.4;
     const spot = landNear(hx + Math.cos(a) * d, hy + Math.sin(a) * d);
     const room = Math.min(...taken.map((p) => Math.hypot(p.x - spot[0], p.y - spot[1])));
@@ -183,6 +187,167 @@ export function worldPlaces(s: GameState, townhall: number, others: OtherTown[] 
     out.push({ key: `pl${o.owner}`, kind: "player", id: o.owner, name: o.name, icon: "🏡", x, y, note: `${o.title} · ${o.residents} residents`, residents: o.residents, ...(parseCrest(o.crest) ? { crest: o.crest! } : {}) });
   }
   return out;
+}
+
+/** Rounds of the search for a camp's spot: how far from home, and the ground it wants. */
+const CAMP_GROUND: Record<OutpostKind, (x: number, y: number) => boolean> = {
+  lumber: (x, y) => biomeAt(x, y, 4) === "forest",
+  mining: (x, y) => { const b = biomeAt(x, y, 4); return b === "mountain" || b === "hills"; },
+  fishing: (x, y) => biomeAt(x, y, 4) === "sand",
+};
+/** A camp settles for ordinary land when its own kind of ground is farther than this. */
+const CAMP_REACH = 180;
+
+const wildCache = new Map<string, [number, number][]>();
+
+/** Spots for the lost places and then the outposts round a town, clear of the places in `taken`. The search is long, so it is remembered. */
+function wildSpots(seed: number, taken: Place[]): [number, number][] {
+  const [home] = taken, key = `${seed}:${home.x},${home.y}`, had = wildCache.get(key);
+  if (had) return had;
+  const all = [...taken], out: [number, number][] = [], spin = roll(seed, 1, 89) * Math.PI * 2;
+  const put = ([x, y]: [number, number]) => { out.push([x, y]); all.push({ ...home, x, y }); };
+  const inRing = { 1: 0, 2: 0, 3: 0 };
+  for (const p of LOST_PLACES) {
+    const k = inRing[p.ring]++, a = spin + (k + p.ring / 3 + 0.5 * roll(seed, p.id, 97)) * (Math.PI / 2);
+    put(roomNear(all, home.x, home.y, a, { 1: 22, 2: 38, 3: 58 }[p.ring] + 8 * roll(seed, p.id, 101)));
+  }
+  OUTPOST_ORDER.forEach((kind, i) => {
+    let spot: [number, number] | null = null;
+    for (let r = 24; r < CAMP_REACH && !spot; r += 3)
+      for (let k = 0; k < 24 && !spot; k++) {
+        const a = spin + i * 2.1 + (k / 24) * Math.PI * 2, x = Math.round(home.x + Math.cos(a) * r), y = Math.round(home.y + Math.sin(a) * r);
+        if (CAMP_GROUND[kind](x, y) && all.every((q) => Math.hypot(q.x - x, q.y - y) >= TOWN_ROOM)) spot = [x, y];
+      }
+    put(spot ?? roomNear(all, home.x, home.y, spin + i * 2.1 + 1, 30));
+  });
+  wildCache.set(key, out);
+  return out;
+}
+
+/** The lost places and outposts round the player's town. `places` are the towns, home first (worldPlaces). */
+export function wildPlaces(s: GameState, townhall: number, places: Place[]): Place[] {
+  const spots = wildSpots(s.seed, places.filter((p) => p.kind === "home" || p.kind === "neighbour" || p.kind === "market"));
+  return [
+    ...LOST_PLACES.map((p, i): Place => {
+      const hidden = !isFound(s, p.id);
+      return { key: `lost${p.id}`, kind: "lost", id: p.id, name: hidden ? "Unexplored" : p.name, icon: hidden ? "❔" : "🗺️", x: spots[i][0], y: spots[i][1],
+        note: hidden ? "Something stands here, deep in the mist." : p.tale, hidden, locked: hidden && townhall < RINGS[p.ring].unlockAt };
+    }),
+    ...OUTPOST_ORDER.map((kind, i): Place => {
+      const o = outpostOf(s, kind), [x, y] = spots[LOST_PLACES.length + i];
+      return { key: `camp_${kind}`, kind: "outpost", id: kind, name: OUTPOSTS[kind].name, icon: OUTPOSTS[kind].icon, x, y, note: OUTPOSTS[kind].text, hidden: !o, linked: !!o, locked: !o && townhall < OUTPOSTS[kind].unlockAt };
+    }),
+  ];
+}
+
+// ------------------------------------------------------------------ the sea
+/** The sea as a grid, for finding a boat's way round the land. */
+const SEA_CELL = 25, SEA_N = WORLD_SIZE / SEA_CELL;
+let seaGrid: Uint8Array | null = null;
+function seaCells() {
+  if (seaGrid) return seaGrid;
+  const wet = new Uint8Array(SEA_N * SEA_N);
+  for (let j = 0; j < SEA_N; j++) for (let i = 0; i < SEA_N; i++) wet[j * SEA_N + i] = worldHeight((i + 0.5) * SEA_CELL, (j + 0.5) * SEA_CELL, 4) < -0.03 ? 1 : 0;
+  // Only the open sea, reached from the corner of the world: a lake is no way to a far port.
+  seaGrid = new Uint8Array(SEA_N * SEA_N);
+  const queue = [0];
+  seaGrid[0] = 1;
+  for (let q = 0; q < queue.length; q++) {
+    const c = queue[q], i = c % SEA_N, j = Math.floor(c / SEA_N);
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const ni = i + a, nj = j + b, n = nj * SEA_N + ni;
+      if (ni < 0 || nj < 0 || ni >= SEA_N || nj >= SEA_N || !wet[n] || seaGrid[n]) continue;
+      seaGrid[n] = 1;
+      queue.push(n);
+    }
+  }
+  return seaGrid;
+}
+/** Roughly where each far port lies; it stands on the nearest beach. */
+const PORT_AT: [number, number][] = [[900, 1100], [3300, 900], [1100, 3300], [3200, 3300]];
+let portSpots: [number, number][] | null = null;
+
+const portOrder = new Map<string, number[]>();
+
+/** The four far ports, each on a beach with open water beside it. With a home given, the ports are dealt out by how far the sea road is, so the longest voyage is the longest line on the map. */
+export function portPlaces(townhall: number, home?: { x: number; y: number }): Place[] {
+  portSpots ??= PORT_AT.map(([px, py]) => {
+    for (let r = 0; r < 900; r += 8)
+      for (let k = 0, n = Math.max(1, Math.round(r / 3)); k < n; k++) {
+        const x = Math.round(px + Math.cos((k / n) * Math.PI * 2) * r), y = Math.round(py + Math.sin((k / n) * Math.PI * 2) * r);
+        const i = Math.floor(x / SEA_CELL), j = Math.floor(y / SEA_CELL);
+        if (i < 1 || j < 1 || i >= SEA_N - 1 || j >= SEA_N - 1 || biomeAt(x, y, 6) !== "sand") continue;
+        const g = seaCells();
+        if ([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => g[(j + b) * SEA_N + i + a])) return [x, y];
+      }
+    return landNear(px, py);
+  });
+  const spots = portSpots, key = home ? `${home.x},${home.y}` : "";
+  let order = portOrder.get(key);
+  if (!order) {
+    order = spots.map((_, i) => i);
+    if (home) {
+      const far = spots.map(([x, y]) => { const r = seaRoute(home, { x, y }); return r.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - r[i][0], p[1] - r[i][1]), 0); });
+      const trips = PORTS.map((_, i) => i).sort((a, b) => PORTS[a].tripMs - PORTS[b].tripMs), near = [...order].sort((a, b) => far[a] - far[b]);
+      trips.forEach((p, k) => { order![p] = near[k]; });
+    }
+    portOrder.set(key, order);
+  }
+  return PORTS.map((p, i) => ({ key: `port${p.id}`, kind: "port", id: p.id, name: p.name, icon: p.icon, x: spots[order![i]][0], y: spots[order![i]][1], note: p.blurb, locked: townhall < p.unlockAt }));
+}
+
+const routeCache = new Map<string, [number, number][]>();
+
+/** The way by sea from the coast nearest a town to a port, as points in world units, port last. */
+export function seaRoute(home: { x: number; y: number }, port: { x: number; y: number }): [number, number][] {
+  const key = `${home.x},${home.y}>${port.x},${port.y}`, had = routeCache.get(key);
+  if (had) return had;
+  const g = seaCells(), cell = (v: number) => Math.max(0, Math.min(SEA_N - 1, Math.floor(v / SEA_CELL)));
+  const mid = (c: number): [number, number] => [((c % SEA_N) + 0.5) * SEA_CELL, (Math.floor(c / SEA_N) + 0.5) * SEA_CELL];
+  // From the water beside the port outward over all the sea it can reach, in rings (eight ways, no cutting corners of land).
+  const from = new Int32Array(SEA_N * SEA_N).fill(-1);
+  let start = -1, near = Infinity;
+  for (let j = cell(port.y) - 2; j <= cell(port.y) + 2; j++) for (let i = cell(port.x) - 2; i <= cell(port.x) + 2; i++) {
+    if (i < 0 || j < 0 || i >= SEA_N || j >= SEA_N || !g[j * SEA_N + i]) continue;
+    const [x, y] = mid(j * SEA_N + i), d = Math.hypot(x - port.x, y - port.y);
+    if (d < near) { near = d; start = j * SEA_N + i; }
+  }
+  const out: [number, number][] = [];
+  if (start >= 0) {
+    from[start] = start;
+    const queue = [start];
+    let land = start, best = Infinity;
+    for (let q = 0; q < queue.length; q++) {
+      const c = queue[q], i = c % SEA_N, j = Math.floor(c / SEA_N), [x, y] = mid(c), d = Math.hypot(x - home.x, y - home.y);
+      if (d < best) { best = d; land = c; }
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const ni = i + a, nj = j + b, n = nj * SEA_N + ni;
+        if (ni < 0 || nj < 0 || ni >= SEA_N || nj >= SEA_N || !g[n] || from[n] >= 0 || (a && b && (!g[j * SEA_N + ni] || !g[nj * SEA_N + i]))) continue;
+        from[n] = c;
+        queue.push(n);
+      }
+    }
+    for (let c = land; ; c = from[c]) { out.push(mid(c)); if (from[c] === c) break; }
+    // Even out the steps of the grid.
+    for (let k = 0; k < 6; k++) for (let i = 1; i < out.length - 1; i++) out[i] = [(out[i - 1][0] + out[i][0] * 2 + out[i + 1][0]) / 4, (out[i - 1][1] + out[i][1] * 2 + out[i + 1][1]) / 4];
+  }
+  out.push([port.x, port.y]);
+  routeCache.set(key, out);
+  return out;
+}
+
+/** A point a share `f` of the way along a route, and which way it runs there. */
+export function alongRoute(route: [number, number][], f: number) {
+  const seg = route.slice(1).map((p, i) => Math.hypot(p[0] - route[i][0], p[1] - route[i][1]));
+  let d = Math.max(0, Math.min(1, f)) * seg.reduce((n, x) => n + x, 0);
+  for (let i = 0; i < seg.length; i++) {
+    if (d <= seg[i] || i === seg.length - 1) {
+      const [a, b] = [route[i], route[i + 1]], k = seg[i] ? Math.min(1, d / seg[i]) : 0;
+      return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, dx: b[0] - a[0], dy: b[1] - a[1] };
+    }
+    d -= seg[i];
+  }
+  return { x: route[0][0], y: route[0][1], dx: 1, dy: 0 };
 }
 
 /** Where each caravan is on its way: out to the market for the first half of the trip, then back. */

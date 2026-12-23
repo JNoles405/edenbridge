@@ -4,10 +4,11 @@ import { CrestDesigner } from "./crest";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   buyFromShip, loadShip, welcomeSettlers, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
-  netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
+  explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
+import { MuseumPanel, ShipyardPanel } from "./ventures";
 import { HarbourPanel, StablesPanel, TavernPanel } from "./places";
 import { type PlacePanel, AwayModal, BuildInfo, BuildMenu, DaughterTownDialog, Inspector, MoodPanel, NewCityDialog, OrdersBoard, fmt, fmtTime, ordersReady } from "./ui";
 import { sound, type AudioSettings } from "@/audio/sound";
@@ -188,6 +189,8 @@ function Town() {
   // On a phone it is the one open sheet, so the tabs' own sheets (build, notices, town, more) count too.
   type LeftPanel = "orders" | "mood" | "research" | "chronicle" | "bridges" | "honours" | "neighbours" | "laws" | "council" | "stores" | "people" | "season" | PlacePanel;
   const phone = usePhone();
+  /** The port picked on the world map, for the shipyard's panel to start with. */
+  const [seaPort, setSeaPort] = useState(1);
   const [leftRaw, setLeft] = useState<LeftPanel | PhoneTab | null>(null);
   const phoneOnly = leftRaw === "build" || leftRaw === "notices" || leftRaw === "town" || leftRaw === "more";
   const left = phoneOnly && !phone ? null : leftRaw;
@@ -926,7 +929,7 @@ function Town() {
                 onSend={(k) => { if (apply(startExpedition(state, k, Date.now()))) flash(`${EXPEDITIONS[k].icon} The ${EXPEDITIONS[k].name.toLowerCase()} sets out`, true); }}
                 onReturn={() => {
                   const r = returnExpedition(state, Date.now());
-                  if (apply(r)) { sound.play("fanfare"); flash(`🗺️ ${r.ok ? r.state.chronicle?.at(-1)?.text ?? "" : ""}`, true); }
+                  if (apply(r)) { sound.play("fanfare"); flash(`🗺️ ${r.ok ? (r.state.chronicle ?? []).slice(r.relic ? -2 : -1).map((c) => c.text).join(" ") : ""}`, true); }
                 }} />
               <PathCard state={state} analysis={analysis}
                 onChoose={(p) => { if (apply(choosePath(state, p, Date.now()))) { sound.play("fanfare"); flash(`${PATHS[p].icon} The town takes the ${PATHS[p].name}`, true); } }} />
@@ -1009,6 +1012,10 @@ function Town() {
               onBuy={(i) => { if (apply(buyFromShip(state, i, Date.now()))) sound.play("coin"); }}
               onLoad={(i) => { if (apply(loadShip(state, i, Date.now()))) sound.play("coin"); }}
               onWelcome={() => { const n = state.ship?.settlers ?? 0; if (apply(welcomeSettlers(state, Date.now()))) { sound.play("fanfare"); flash(`🧳 ${n} settlers make their home by the harbour`, true); } }} />}
+            {left === "shipyard" && <ShipyardPanel key={seaPort} state={state} analysis={analysis} now={now} port={seaPort} onClose={() => setLeft(null)}
+              onBuild={() => { if (apply(buildBoat(state, Date.now()))) flash("⛵ The shipwrights lay the keel. She will be ready in an hour", true); }}
+              onSail={(b, p, good, n, pilot) => { if (apply(sendBoat(state, b, p, good, n, pilot, Date.now()))) { sound.play("coin"); flash(`⛵ Fair winds! She sails for ${portById(p)?.name}`, true); } }} />}
+            {left === "museum" && <MuseumPanel state={state} onClose={() => setLeft(null)} />}
             {left === "tavern" && <TavernPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
               onHire={(id, days) => { if (apply(hireHero(state, id, days, Date.now()))) { sound.play("coin"); flash(`🍺 ${HEROES[id].name} joins the town for ${days === 1 ? "a day" : `${days} days`}`, true); } }} />}
             {left === "stables" && <StablesPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
@@ -1203,11 +1210,14 @@ function Town() {
 
       {worldOpen && state && analysis && (() => {
         const props = {
-          state, townhall: analysis.townhallLevel, now,
+          state, analysis, townhall: analysis.townhallLevel, now, weatherFx: prefs.weatherFx,
+          onExplore: (id: number) => { if (apply(explorePlace(state, id, Date.now()))) sound.play("coin"); },
+          onOutpost: (kind: OutpostKind) => { if (apply(growOutpost(state, kind, Date.now()))) sound.play("fanfare"); },
           onClose: () => setWorldOpen(false),
           onPlace: (p: Place) => {
             setWorldOpen(false);
             if (p.kind === "player") setVisiting(String(p.id));
+            else if (p.kind === "port") { setSelectedId(null); setSeaPort(Number(p.id)); setLeft("shipyard"); }
             else { setSelectedId(null); setLeft("bridges"); }
           },
         };

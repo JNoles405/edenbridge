@@ -39,7 +39,7 @@ export function canAfford(res: Record<Resource, number>, cost: ResourceBag) {
   return (Object.entries(cost) as [Resource, number][]).every(([r, v]) => res[r] >= v);
 }
 
-function pay(state: GameState, cost: ResourceBag) {
+export function pay(state: GameState, cost: ResourceBag) {
   for (const [r, v] of Object.entries(cost) as [Resource, number][]) state.resources[r] -= v;
 }
 
@@ -60,7 +60,7 @@ export function checkPlacement(state: GameState, type: BuildingType, x: number, 
     if (!own.has(plotOf(tx, ty))) return "Outside your land: buy that plot first";
     if (a.occupancy[ty * MAP_SIZE + tx]) return "Tile occupied";
   }
-  if (def.onWater && !onBank(state, { id: 0, type, level: 1, x, y })) return type === "harbour" ? "Must be built on the river, where ships can reach it" : "Must be built on the riverbank";
+  if (def.onWater && !onBank(state, { id: 0, type, level: 1, x, y })) return type === "harbour" || type === "shipyard" ? "Must be built on the river, where ships can reach it" : "Must be built on the riverbank";
   return null;
 }
 

@@ -513,6 +513,12 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 - `roomNear` (world.ts) keeps the home town, its neighbours and the markets at least 13 units apart; neighbours are now 14 to 18 units out and markets at least 20.
 - **Baking only some sprites:** open `http://localhost:4510/?only=map_`. It renders the sprites whose names start so and keeps the rest of the manifest.
 
+- **Beyond the town** (pure rules): `game/relics.ts` (museum pieces and sets), `game/wilds.ts` (lost places, outposts), `game/fleet.ts` (ports, boats, voyages), `game/ventures.ts` (the four commands). They resolve inside `advance()` like every other timed thing. Panels and the map card: `components/ventures.tsx`.
+- **The living map** (`render/worldsky.ts`): season colours (`LAND`), ships, clouds, rain and snow, night, mist. All of it follows from the clock, nothing is stored. `turnTo` in worldmap.tsx repaints the overview and tiles when the season changes. `window.edenSeason` and `window.edenPhase` pin season and hour on the map too.
+- **Ports**: `portPlaces(townhall, home)` deals the four beaches out by the length of the sea road from the player's town, so trip time and distance agree. Ports therefore stand in different places for different players; nothing about them is shared. `seaRoute` only uses sea reached from the corner of the world, never a lake.
+- **Animals** (`render/critters.ts`): purely visual, worked out from the clock and the town; dogs go in at night. Trails follow the near edge of a wood, or the trees hide the animals. The villagers switch in Settings hides them too.
+- **Models**: `bash scripts/props/wilds.sh` builds all 36 (about 2 s), then bake with `?only=map_`, `pet_`, `shipyard`, `museum`.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -768,6 +774,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **World map symbols** (2026-12-22, owner: the overworld map symbols need to be better and match the look of the other assets): the triangles, circles and little rectangles are gone. 29 new sprites; caravans are horse-drawn wagons that follow the bend of their road.
 
+- **Six additions** (2026-12-22, owner: build them all): the living map, lost places, outposts, shipyard and sea trade, museum, pets and wildlife. Every new object is a Blender model; only mist, clouds, rain, snow and light are painted. On a phone the map's header fits one line and its footer is one sentence.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -943,6 +951,10 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - **The pack's mountains do not work as ranges.** KayKit's mountains are flat-topped pillars made for hexagon tiles; ours are faceted heightfields.
 - **A hidden Browser pane delivers no animation frames**, so the map seems stuck on "Drawing the world…" there, and a script that awaits `requestAnimationFrame` hangs. To test, replace `window.requestAnimationFrame` with a `setTimeout` before opening the map.
 - The picture-hash test in assets.test.ts can pass its 5 s limit while a build runs beside it. Alone it takes under a second.
+
+- **Snow pictures were skipped for names ending in `_2` or `_3`** (`map_market_2` …): the baker cut the ending before looking in `snowed`. It now looks up both names.
+- **Two tabs on one test address:** the game locks to one tab, and an old hidden test tab keeps the lock and saves over a test town. Close old localhost:3005 tabs first.
+- A test town served from a file needs fresh times for trips and boats, or they are all home at once on loading.
 
 ## 8. How things are verified
 
@@ -1318,6 +1330,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Desktop interface: `src/game/stores.test.ts`. In the browser with a test town at 1440×860 and 1024×680 (also at 130% text), and on a phone at 375×812: the bar stays one row, and the panels, shortcuts and Escape order work.
 
 - World map art, production build with a test town at five spots (seeds 7, 825, 840, 43, 523): coast, hills, forest, mountains, snow, meadow; default zoom, close up, far out and whole world at 1280×860, and 375×812. Frames while the map fills: 5 to 26 ms, then about 5 ms; the first view is complete in about a second. A test checks 40 seeds for towns closer than 13 units. Not seen in a browser: other players' towns, guild halls and player caravans (they need accounts); a real phone.
+
+- Production build with a test town at 1280×860, 1000×700 and 375×812: map in summer, autumn night and winter, whole world, a boat and a wagon on their way, exploring, sending a boat, museum panel, animals. Map frames on the phone size: 1.6 ms median, 2.9 ms at most, on this computer. 14 tests for the new rules. Not seen in a browser: rain, storm and falling snow on the map; explorers, wagons and boats coming home (tested as rules only); the commands through the server; a real phone.
 
 ## 9. Outstanding
 

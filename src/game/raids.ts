@@ -7,6 +7,7 @@
 // (never coins, never buildings). Pure: rolls come from the seed and the slot.
 
 import { HERO_DEFENCE, heroHere } from "./heroes";
+import { relicDefence } from "./relics";
 import { heirloomDefence } from "./heirlooms";
 import { storyDefence } from "./story";
 import { RESOURCES, levelScale, type Resource, type ResourceBag } from "./config";
@@ -76,7 +77,7 @@ export function towerDefence(s: GameState) {
 export const militiaSize = (a: Pick<Analysis, "residents">) => Math.floor(a.residents / MILITIA_PER);
 export const militiaCost = (a: Pick<Analysis, "residents">): ResourceBag => ({ bread: militiaSize(a) * MILITIA_BREAD });
 
-export const defenceOf = (s: GameState) => towerDefence(s) + (s.raid?.militia ?? 0) + wallDefence(s) + storyDefence(s) + heirloomDefence(s) + (heroHere(s, "knight") ? HERO_DEFENCE : 0);
+export const defenceOf = (s: GameState) => towerDefence(s) + (s.raid?.militia ?? 0) + wallDefence(s) + storyDefence(s) + heirloomDefence(s) + (heroHere(s, "knight") ? HERO_DEFENCE : 0) + relicDefence(s);
 
 /** The band that comes on this tick, if any. */
 export function raidFor(s: GameState, a: Analysis, t: number): Raid | null {

@@ -7,6 +7,8 @@ import { contentmentOf } from "./mood";
 import { DISASTERS, omenAt, preparedness } from "./omens";
 import { WORLD_EVENTS, worldEventAt } from "./worldevents";
 import { shipIn } from "./ships";
+import { yardLevel } from "./fleet";
+import { seasonAt } from "./seasons";
 import { PREP_ORDER, nextRace, prepsFor } from "./stables";
 import type { Analysis, GameState, netRates } from "./sim";
 
@@ -91,6 +93,12 @@ export function advise(s: GameState, a: Analysis, rates: ReturnType<typeof netRa
     if (left < 2 * 3_600_000 && todo > 0 && yard) out.push({ level: 1, icon: "🐎", text: `The midsummer race is in ${hm(left / 3_600_000)}, and your horse could be better prepared.`, fix: { id: yard.id }, fixLabel: "Stables" });
   }
 
+  // An idle boat, or explorers with somewhere to go.
+  const yard = s.buildings.find((b) => b.type === "shipyard");
+  const idle = yard && yardLevel(s, a) && seasonAt(s, s.time).season !== "winter" ? s.fleet?.find((b) => !b.voyage && b.ready <= s.time) : undefined;
+  if (yard && idle) out.push({ level: 1, icon: "⛵", text: `The ${idle.name} lies idle in port. Load her with goods for a far port.`, fix: { id: yard.id }, fixLabel: "See the shipyard" });
+  if (s.relics?.length && a.townhallLevel >= BUILDINGS.museum.unlockAt && !s.buildings.some((b) => b.type === "museum"))
+    out.push({ level: 1, icon: "🏺", text: `${s.relics.length === 1 ? "A find is" : `${s.relics.length} finds are`} gathering dust. A museum would show them, and whole sets help the town.`, fix: { build: "museum" }, fixLabel: "Build a museum" });
   // A ship in the harbour with trade left to do.
   const ship = shipIn(s), quay = s.buildings.find((b) => b.type === "harbour");
   if (ship && quay && (ship.settlers > 0 || ship.wants.some((l) => !l.done))) out.push({ level: 1, icon: "⛵", text: `${ship.name} sails in ${hm((ship.leavesAt - s.time) / 3_600_000)}${ship.settlers ? `, and ${ship.settlers} settlers wait aboard` : ", with room still in its hold"}.`, fix: { id: quay.id }, fixLabel: "Harbour" });

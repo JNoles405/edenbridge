@@ -13,6 +13,7 @@ import { cartAt, cartRoutes, drawCart } from "./carts";
 import { drawShip, shipAt } from "./ships";
 import { drawHorse, heroDraws, riderDraws } from "./horses";
 import { drawBuilding, drawCamp, drawGate, drawReeds, drawLamp, drawRoads, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
+import { critterDraws } from "./critters";
 import { daylight, multiplyColor } from "./daylight";
 import { loadFx } from "./fx";
 import { drawWeather, fogAt, wetness } from "./weather";
@@ -433,6 +434,8 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
       objs.push({ depth: x + y + 0.03, draw: () => drawHorse(ctx, "horse", x, y, c.dx * way, c.dy * way, t + r.seed * 90, 260) });
     }
   }
+  // Pets in the streets and wild animals in the woods (critters.ts).
+  if (f.villagers !== false) objs.push(...critterDraws(ctx, f.state, f.analysis, f.terrain, t, day.sun, visible));
   // Riders from the stables, and the field on race day (horses.ts).
   if (f.villagers !== false) objs.push(...riderDraws(ctx, f.state, f.analysis, f.now, t, night, visible), ...heroDraws(ctx, f.state, f.analysis, f.now, t, visible));
   for (const wk of f.villagers === false ? [] : walkers) {

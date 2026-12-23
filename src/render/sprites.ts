@@ -116,15 +116,16 @@ export function drawSpriteAt(ctx: Ctx, key: string, px: number, py: number, scal
 }
 
 /** As drawSpriteAt, with the sprite's foot fading out, so a mountain rises from the ground instead of standing on it. */
-export function drawRising(ctx: Ctx, key: string, px: number, py: number, scale: number) {
-  const img = images.get(key), m = metas[key];
-  if (!img || !m) return;
-  const id = key + "|rising";
+export function drawRising(ctx: Ctx, key: string, px: number, py: number, scale: number, look?: SpriteLook) {
+  const plain = images.get(key), m = metas[key];
+  if (!plain || !m) return;
+  const img = look ? variant(key, plain, look) : plain;
+  const id = `${key}|rising${look ?? ""}`;
   let c = variants.get(id);
   if (!c) {
     c = document.createElement("canvas");
-    c.width = img.naturalWidth;
-    c.height = img.naturalHeight;
+    c.width = plain.naturalWidth;
+    c.height = plain.naturalHeight;
     const g = c.getContext("2d")!;
     g.drawImage(img, 0, 0);
     // Keep an ellipse about the middle of the foot, and everything above it.

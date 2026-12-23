@@ -38,7 +38,38 @@
     "tavern",
     "harbour",
     "orchard_winter",
-    "apiary_bare"
+    "apiary_bare",
+    "shipyard",
+    "museum",
+    "map_home_1",
+    "map_home_2",
+    "map_home_3",
+    "map_village_0",
+    "map_village_1",
+    "map_village_2",
+    "map_player_1",
+    "map_player_2",
+    "map_player_3",
+    "map_player_4",
+    "map_market_1",
+    "map_market_2",
+    "map_market_3",
+    "map_market_4",
+    "map_hall",
+    "map_lost_ruin",
+    "map_lost_tower",
+    "map_lost_shrine",
+    "map_lost_stones",
+    "map_lost_mine",
+    "map_lost_cave",
+    "map_camp_site",
+    "map_camp_lumber",
+    "map_camp_mining",
+    "map_camp_fishing",
+    "map_port_1",
+    "map_port_2",
+    "map_port_3",
+    "map_port_4"
   ],
   "sprites": {
     "townhall": {
@@ -2637,6 +2668,591 @@
           "k": 2,
           "x": 0.75,
           "z": -0.6
+        }
+      ]
+    },
+    "shipyard": {
+      "file": "blender/shipyard.glb",
+      "k": 1,
+      "origin": true
+    },
+    "museum": {
+      "file": "blender/museum.glb",
+      "k": 1,
+      "origin": true
+    },
+    "shipyard_2": {
+      "file": "blender/shipyard_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "museum_2": {
+      "file": "blender/museum_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "shipyard_3": {
+      "file": "blender/shipyard_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "museum_3": {
+      "file": "blender/museum_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "pet_cat_ginger_a_xp": {
+      "file": "blender/cat_ginger_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_cat_ginger_a_yn": {
+      "file": "blender/cat_ginger_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_cat_ginger_b_xp": {
+      "file": "blender/cat_ginger_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_cat_ginger_b_yn": {
+      "file": "blender/cat_ginger_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_cat_ginger_s_xp": {
+      "file": "blender/cat_ginger_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_cat_ginger_s_yn": {
+      "file": "blender/cat_ginger_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_cat_ink_a_xp": {
+      "file": "blender/cat_ink_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_cat_ink_a_yn": {
+      "file": "blender/cat_ink_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_cat_ink_b_xp": {
+      "file": "blender/cat_ink_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_cat_ink_b_yn": {
+      "file": "blender/cat_ink_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_cat_ink_s_xp": {
+      "file": "blender/cat_ink_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_cat_ink_s_yn": {
+      "file": "blender/cat_ink_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_dog_hound_a_xp": {
+      "file": "blender/dog_hound_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_dog_hound_a_yn": {
+      "file": "blender/dog_hound_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_dog_hound_b_xp": {
+      "file": "blender/dog_hound_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_dog_hound_b_yn": {
+      "file": "blender/dog_hound_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_dog_hound_s_xp": {
+      "file": "blender/dog_hound_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_dog_hound_s_yn": {
+      "file": "blender/dog_hound_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_dog_collie_a_xp": {
+      "file": "blender/dog_collie_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_dog_collie_a_yn": {
+      "file": "blender/dog_collie_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_dog_collie_b_xp": {
+      "file": "blender/dog_collie_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_dog_collie_b_yn": {
+      "file": "blender/dog_collie_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_dog_collie_s_xp": {
+      "file": "blender/dog_collie_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_dog_collie_s_yn": {
+      "file": "blender/dog_collie_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_fox_a_xp": {
+      "file": "blender/fox_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_fox_a_yn": {
+      "file": "blender/fox_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_fox_b_xp": {
+      "file": "blender/fox_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_fox_b_yn": {
+      "file": "blender/fox_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_deer_a_xp": {
+      "file": "blender/deer_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_deer_a_yn": {
+      "file": "blender/deer_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_deer_b_xp": {
+      "file": "blender/deer_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_deer_b_yn": {
+      "file": "blender/deer_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_deer_s_xp": {
+      "file": "blender/deer_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_deer_s_yn": {
+      "file": "blender/deer_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_stag_a_xp": {
+      "file": "blender/stag_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_stag_a_yn": {
+      "file": "blender/stag_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_stag_b_xp": {
+      "file": "blender/stag_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_stag_b_yn": {
+      "file": "blender/stag_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_stag_s_xp": {
+      "file": "blender/stag_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_stag_s_yn": {
+      "file": "blender/stag_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "map_lost_ruin": {
+      "file": "blender/lost_ruin.glb",
+      "k": 1,
+      "origin": true
+    },
+    "map_lost_tower": {
+      "file": "blender/lost_tower.glb",
+      "k": 1,
+      "origin": true
+    },
+    "map_lost_shrine": {
+      "file": "blender/lost_shrine.glb",
+      "k": 1,
+      "origin": true
+    },
+    "map_lost_stones": {
+      "file": "blender/lost_stones.glb",
+      "k": 1,
+      "origin": true
+    },
+    "map_lost_mine": {
+      "file": "blender/lost_mine.glb",
+      "k": 1,
+      "origin": true
+    },
+    "map_lost_cave": {
+      "file": "blender/lost_cave.glb",
+      "k": 1,
+      "origin": true
+    },
+    "map_camp_site": {
+      "file": "blender/camp_site.glb",
+      "k": 1,
+      "origin": true
+    },
+    "map_camp_lumber": {
+      "parts": [
+        {
+          "file": "blender/map_yard_small.glb",
+          "k": 1.05,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/green/building_lumbermill_green.gltf",
+          "k": 0.85,
+          "x": 0.05,
+          "z": -0.3
+        },
+        {
+          "file": "blender/camp_wood.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        }
+      ]
+    },
+    "map_camp_mining": {
+      "parts": [
+        {
+          "file": "blender/map_yard_small.glb",
+          "k": 1.05,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        },
+        {
+          "file": "blender/map_peak_4.glb",
+          "k": 0.7,
+          "origin": true,
+          "x": -0.3,
+          "z": -0.75
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/green/building_mine_green.gltf",
+          "k": 0.8,
+          "x": 0.15,
+          "z": -0.05
+        },
+        {
+          "file": "blender/camp_ore.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        }
+      ]
+    },
+    "map_camp_fishing": {
+      "file": "blender/camp_fish.glb",
+      "k": 1,
+      "origin": true
+    },
+    "map_port_1": {
+      "parts": [
+        {
+          "file": "blender/map_yard.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_market_blue.gltf",
+          "k": 0.75,
+          "x": -0.1,
+          "z": 0.1
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_tavern_blue.gltf",
+          "k": 0.72,
+          "x": -0.85,
+          "z": -0.3
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_B_blue.gltf",
+          "k": 0.66,
+          "x": 0.25,
+          "z": -0.75
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_home_A_red.gltf",
+          "k": 0.72,
+          "x": -0.75,
+          "z": 0.5
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/yellow/building_tower_A_yellow.gltf",
+          "k": 0.6,
+          "x": -0.35,
+          "z": -0.9
+        },
+        {
+          "file": "blender/map_quay.glb",
+          "k": 0.9,
+          "origin": true,
+          "x": 0.35,
+          "z": 1.15
+        },
+        {
+          "file": "blender/ship_moored.glb",
+          "k": 0.42,
+          "origin": true,
+          "x": 1.1,
+          "z": 0.6,
+          "rotate": -90
+        }
+      ]
+    },
+    "map_port_2": {
+      "parts": [
+        {
+          "file": "blender/map_yard.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        },
+        {
+          "file": "blender/glassworks.glb",
+          "k": 0.55,
+          "origin": true,
+          "x": -0.45,
+          "z": -0.25
+        },
+        {
+          "file": "blender/glassworks_2.glb",
+          "k": 0.5,
+          "origin": true,
+          "x": 0.6,
+          "z": -0.45
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/green/building_home_A_green.gltf",
+          "k": 0.72,
+          "x": -0.95,
+          "z": 0.5
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/green/building_home_B_green.gltf",
+          "k": 0.66,
+          "x": 0.15,
+          "z": 0.45
+        },
+        {
+          "file": "blender/map_lighthouse.glb",
+          "k": 0.9,
+          "origin": true,
+          "x": -1.05,
+          "z": -0.75
+        },
+        {
+          "file": "blender/map_quay.glb",
+          "k": 0.9,
+          "origin": true,
+          "x": 0.45,
+          "z": 1.2
+        },
+        {
+          "file": "blender/ship_moored.glb",
+          "k": 0.42,
+          "origin": true,
+          "x": 1.15,
+          "z": 0.45,
+          "rotate": -90
+        }
+      ]
+    },
+    "map_port_3": {
+      "parts": [
+        {
+          "file": "blender/map_yard.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_tavern_red.gltf",
+          "k": 0.85,
+          "x": -0.25,
+          "z": -0.3
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_home_B_red.gltf",
+          "k": 0.7,
+          "x": 0.7,
+          "z": -0.5
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_home_A_red.gltf",
+          "k": 0.76,
+          "x": -1,
+          "z": 0.35
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_home_A_red.gltf",
+          "k": 0.76,
+          "x": 0.35,
+          "z": 0.35,
+          "rotate": 90
+        },
+        {
+          "file": "blender/camp_fish.glb",
+          "k": 0.55,
+          "origin": true,
+          "x": -0.45,
+          "z": 0.95
+        },
+        {
+          "file": "blender/map_quay.glb",
+          "k": 0.9,
+          "origin": true,
+          "x": 0.65,
+          "z": 1.15
+        },
+        {
+          "file": "blender/ship_moored.glb",
+          "k": 0.42,
+          "origin": true,
+          "x": 1.2,
+          "z": 0.3,
+          "rotate": -90
+        }
+      ]
+    },
+    "map_port_4": {
+      "parts": [
+        {
+          "file": "blender/map_yard.glb",
+          "k": 1.05,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        },
+        {
+          "file": "blender/map_spice_city.glb",
+          "k": 0.72,
+          "origin": true,
+          "x": -0.15,
+          "z": -0.2
+        },
+        {
+          "file": "blender/map_lighthouse.glb",
+          "k": 1,
+          "origin": true,
+          "x": 1.15,
+          "z": -0.8
+        },
+        {
+          "file": "blender/map_quay.glb",
+          "k": 0.9,
+          "origin": true,
+          "x": 0.1,
+          "z": 1.25
+        },
+        {
+          "file": "blender/ship_moored.glb",
+          "k": 0.42,
+          "origin": true,
+          "x": 1,
+          "z": 0.75,
+          "rotate": -90
+        },
+        {
+          "file": "blender/ship_moored.glb",
+          "k": 0.42,
+          "origin": true,
+          "x": -0.95,
+          "z": 1
         }
       ]
     }

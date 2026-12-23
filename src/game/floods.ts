@@ -17,14 +17,14 @@ export const floodSeason = (s: GameState, t: number) => seasonAt(s, t).season ==
 /** The river keeps to the west of the map; water east of this is a lake (terrain.ts). */
 export const RIVER_EAST = 23;
 
-/** Water within one tile of the footprint. Roads, levees and the harbour's stone quay never flood. */
+/** Water within one tile of the footprint. Roads, levees and the harbour's and shipyard's stone quays never flood. */
 export function riverside(s: GameState, b: Building) {
-  if (b.type === "road" || b.type === "harbour" || BUILDINGS[b.type].holds) return false;
+  if (b.type === "road" || b.type === "harbour" || b.type === "shipyard" || BUILDINGS[b.type].holds) return false;
   return nearWater(s, b);
 }
 
 /** May this stand here as far as water goes? Ships reach a harbour only by the river. */
-export const onBank = (s: GameState, b: Building) => nearWater(s, b, b.type === "harbour" ? RIVER_EAST : undefined);
+export const onBank = (s: GameState, b: Building) => nearWater(s, b, b.type === "harbour" || b.type === "shipyard" ? RIVER_EAST : undefined);
 
 function nearWater(s: GameState, b: Building, east = Infinity) {
   const terrain = terrainOf(s);

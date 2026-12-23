@@ -212,7 +212,7 @@ export const tierOf = (level: number) => (level >= 8 ? 3 : level >= 4 ? 2 : 1);
 
 /** Buildings with a model for each tier. */
 const TIERED = new Set<Building["type"]>(["townhall", "house", "townhouse", "manor", "woodcutter", "quarry", "farm", "sheepfarm", "bakery", "sawmill", "warehouse", "herbalist",
-  "fishery", "weaver", "brewery", "mine", "smithy", "school", "watchtower", "glassworks", "jeweller", "printer", "stables", "tavern", "harbour"]);
+  "fishery", "weaver", "brewery", "mine", "smithy", "school", "watchtower", "glassworks", "jeweller", "printer", "stables", "tavern", "harbour", "shipyard", "museum"]);
 const tiered = (key: string, level: number) => (tierOf(level) > 1 ? `${key}_${tierOf(level)}` : key);
 
 /** Which baked sprite stands for a building. Null for those built up from several (drawBuildingBody). */
@@ -227,7 +227,7 @@ function baseKey(b: Pick<Building, "id" | "type">): string | null {
     case "townhouse": return hash(b.id, 17) > 0.5 ? "townhouse_b" : "townhouse_a";
     case "weaver": case "brewery": case "mine": case "smithy": case "school": case "watchtower": case "gardens": case "colossus": case "observatory": return b.type;
     // Made in Blender (scripts/blender/edenbridge_models.py).
-    case "manor": case "glassworks": case "jeweller": case "printer": case "stables": case "tavern": case "harbour": return b.type;
+    case "manor": case "glassworks": case "jeweller": case "printer": case "stables": case "tavern": case "harbour": case "shipyard": case "museum": return b.type;
     case "townhall": case "woodcutter": case "quarry": case "bakery":
     case "sawmill": case "warehouse": case "fountain": case "well": case "herbalist": case "levee": case "fishery": case "banner": case "tradepost": return b.type;
     default: return null;
@@ -392,7 +392,7 @@ function drawSpriteBuilding(ctx: Ctx, b: Building, key: string, L: Look): Light[
   if (b.type === "bakery") sails(ctx, b, look.scale, L.t, L.active);
   if (b.type === "sawmill") sawBench(ctx, x0, y1, s, L.t, L.active);
   if (b.type === "mine") mineCart(ctx, x0, y1, L.t, L.active, b.id);
-  if ((b.type === "fishery" || b.type === "harbour") && L.active) gulls(ctx, x0, y0, s, L.t, b.id);
+  if ((b.type === "fishery" || b.type === "harbour" || b.type === "shipyard") && L.active) gulls(ctx, x0, y0, s, L.t, b.id);
   if (b.type === "townhall" && L.festival) drawSprite(ctx, "bunting", x0 + s / 2, y0 + s / 2);
   if (isHome(b) && L.season === "winter") snowman(ctx, x0, y1, b.id);
   if (look.flags) pennants(ctx, b, spriteHeight(key) * look.scale, look, L.t);

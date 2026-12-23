@@ -6,13 +6,18 @@
 // drawn on demand, sharper the closer you look, and cached. Everything standing
 // on the ground is a baked sprite (src/render/worldart.ts). Towns that crowd
 // together at a low zoom merge into numbered clusters, and a search box finds
-// any town by name.
+// any town by name. Seasons, weather, ships and night come from worldsky.ts.
 
 import { drawCrest } from "@/render/crest";
 import { drawSpriteAt, loadSprites, spriteBox } from "@/render/sprites";
-import { clearingOf, drawWagon, paintScenery, sceneryReady, townScale, townSprite, type Clearing } from "@/render/worldart";
+import { clearingOf, drawWagon, paintScenery, sceneryReady, sizeOf, townScale, townSprite, type Clearing } from "@/render/worldart";
+import { LAND, drawClouds, drawFacing, drawFall, drawMist, drawNight, drawSail, drawShips, mapSeason, sailScale, type Pane } from "@/render/worldsky";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { convoyPositions, type Convoy, parseCrest, WORLD_SIZE, caravanPositions, worldHeight, worldWet, worldPlaces, type Biome, type GameState, type OtherTown, type Place } from "@/game";
+import {
+  LOST_PLACES, OUTPOST_MS, WORLD_SIZE, alongRoute, caravanPositions, convoyPositions, parseCrest, portPlaces, seaRoute, seasonAt, weatherAt, wildPlaces, worldHeight, worldPlaces, worldWet,
+  type Analysis, type Convoy, type GameState, type OtherTown, type OutpostKind, type Place, type Season,
+} from "@/game";
+import { VentureCard } from "./ventures";
 
 const BASE_PX = 800; // overview image size; 5 world units a pixel
 const TILE = 64; // detail tile size in world units
@@ -26,10 +31,9 @@ const MAX_TILE_PIXELS = 26_000_000;
 const PAD = 2;
 const CLUSTER_PX = 34;
 type RGB = [number, number, number];
-const COLOR: Record<Biome, RGB> = {
-  deep: [29, 79, 110], sea: [47, 126, 166], sand: [227, 210, 155], grass: [127, 176, 74], meadow: [167, 194, 90],
-  forest: [86, 140, 58], hills: [140, 160, 88], mountain: [139, 143, 148], snow: [242, 244, 246],
-};
+const DEEP: RGB = [29, 79, 110], SEA: RGB = [47, 126, 166];
+/** The season the overview and the tiles are painted for, and its ground colours. */
+let painted: Season = "spring", land = LAND.spring;
 
 /** 0 below a, 1 above b, easing between. */
 const ease = (a: number, b: number, v: number) => {
@@ -38,7 +42,6 @@ const ease = (a: number, b: number, v: number) => {
 };
 const blend = (a: RGB, b: RGB, k: number): RGB => (k <= 0 ? a : k >= 1 ? b : [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]);
 const SHALLOWS: RGB = [86, 170, 186];
-const WET_SAND: RGB = [196, 184, 136];
 
 /**
  * Ground colour at a point, shaded by slope (light from the north-west) and
@@ -49,29 +52,29 @@ function ground(x: number, y: number, oct: number): RGB {
   // Slope sampled over a fixed distance, so the overview and the detail tiles shade alike.
   const step = 6;
   const h = worldHeight(x, y, oct);
-  let sea: RGB = COLOR.sea;
+  let sea: RGB = SEA;
   if (h < 0.008) {
-    sea = blend(COLOR.sea, COLOR.deep, ease(-0.05, -0.2, h));
+    sea = blend(SEA, DEEP, ease(-0.05, -0.2, h));
     sea = blend(sea, SHALLOWS, ease(-0.045, 0, h) * 0.8);
     // Out to open ocean at the rim, the colour of the backdrop, so the world has no visible edge.
-    sea = blend(COLOR.deep, sea, ease(0, 220, Math.min(x, y, WORLD_SIZE - x, WORLD_SIZE - y)));
+    sea = blend(DEEP, sea, ease(0, 220, Math.min(x, y, WORLD_SIZE - x, WORLD_SIZE - y)));
     if (h <= -0.008) return sea;
   }
-  let land = blend(WET_SAND, COLOR.sand, ease(0, 0.014, h));
+  let soil = blend(land.wet, land.sand, ease(0, 0.014, h));
   if (h > 0.022) {
     const wet = worldWet(x, y);
-    let c = blend(COLOR.meadow, COLOR.grass, ease(-0.33, -0.17, wet));
-    c = blend(c, COLOR.forest, ease(0.05, 0.19, wet));
-    c = blend(c, COLOR.hills, ease(0.36, 0.48, h));
-    c = blend(c, COLOR.mountain, ease(0.54, 0.66, h));
-    c = blend(c, COLOR.snow, ease(0.74, 0.86, h));
-    land = blend(land, c, ease(0.022, 0.048, h));
+    let c = blend(land.meadow, land.grass, ease(-0.33, -0.17, wet));
+    c = blend(c, land.forest, ease(0.05, 0.19, wet));
+    c = blend(c, land.hills, ease(0.36, 0.48, h));
+    c = blend(c, land.mountain, ease(0.54, 0.66, h));
+    c = blend(c, land.snow, ease(0.74, 0.86, h));
+    soil = blend(soil, c, ease(0.022, 0.048, h));
   }
   const dh = worldHeight(x - step, y - step, oct) - h;
   // A gentle cap on the bright side: more washes the sand and grass out.
   const k = 1 + Math.max(-0.3, Math.min(0.14, dh * 7));
-  land = [Math.min(255, land[0] * k), Math.min(255, land[1] * k), Math.min(255, land[2] * k)];
-  return blend(sea, land, ease(-0.008, 0.008, h));
+  soil = [Math.min(255, soil[0] * k), Math.min(255, soil[1] * k), Math.min(255, soil[2] * k)];
+  return blend(sea, soil, ease(-0.008, 0.008, h));
 }
 
 // ------------------------------------------------------------- overview image
@@ -128,7 +131,7 @@ function drawTile(tx: number, ty: number, q: number) {
   sg.putImageData(img, 0, 0);
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(soft, 0, 0, c.width, c.height);
-  paintScenery(ctx, x0, y0, span, q, clearings);
+  paintScenery(ctx, x0, y0, span, q, clearings, painted);
   return c;
 }
 
@@ -159,29 +162,48 @@ function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number
   ctx.fillText(text, x, y + 0.5);
 }
 
+/** Paint the world again in another season's colours. The old picture stays until the new rows cover it. */
+function turnTo(season: Season) {
+  if (season === painted) return;
+  painted = season;
+  land = LAND[season];
+  baseRows = 0;
+  tiles.clear();
+  tilePixels = 0;
+}
+
 type View = { cx: number; cy: number; scale: number };
 /** `w` and `h` are a town's picture on screen: its half width, and its height above and depth below the spot. */
 type Drawn = { p: Place; x: number; y: number; w: number; up: number; down: number } | { cluster: Place[]; x: number; y: number };
 
-export function WorldMap({ state, townhall, now, others, me, halls, convoys, onPlace, onClose }: {
-  state: GameState; townhall: number; now: number;
+export function WorldMap({ state, analysis, townhall, now, others, me, halls, convoys, weatherFx = true, onPlace, onExplore, onOutpost, onClose }: {
+  state: GameState; analysis: Analysis; townhall: number; now: number;
+  /** Clouds, rain and snow (a setting). */
+  weatherFx?: boolean;
+  onExplore: (id: number) => void; onOutpost: (kind: OutpostKind) => void;
   others: OtherTown[]; me: string | null;
   /** Guild halls and player caravans (convoys.ts): only with accounts. */
   halls?: Place[]; convoys?: Pick<Convoy, "id" | "sender" | "recipient" | "sentAt" | "arriveAt" | "good">[];
   onPlace: (p: Place) => void; onClose: () => void;
 }) {
-  const places = useMemo(() => [...worldPlaces(state, townhall, others, me), ...(halls ?? [])], [state, townhall, others, me, halls]);
+  const places = useMemo(() => {
+    const towns = worldPlaces(state, townhall, others, me);
+    return [...towns, ...(halls ?? []), ...portPlaces(townhall, towns[0]), ...wildPlaces(state, townhall, towns)];
+  }, [state, townhall, others, me, halls]);
   const home = places[0];
   const canvas = useRef<HTMLCanvasElement>(null);
   const view = useRef<View>({ cx: home.x, cy: home.y, scale: 6 });
   const drawn = useRef<Drawn[]>([]);
-  const [picked, setPicked] = useState<Place | null>(null);
+  // By key: the places are worked out afresh every second.
+  const [pickedKey, setPickedKey] = useState<string | null>(null);
+  const picked = places.find((p) => p.key === pickedKey) ?? null;
+  const setPicked = (p: Place | null) => setPickedKey(p?.key ?? null);
   const [ready, setReady] = useState(baseRows >= BASE_PX);
   const [query, setQuery] = useState("");
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef<{ moved: boolean; dist: number } | null>(null);
-  const live = useRef({ places, state, now, convoys, townhall });
-  useEffect(() => { live.current = { places, state, now, convoys, townhall }; }, [places, state, now, convoys, townhall]);
+  const live = useRef({ places, state, now, convoys, townhall, weatherFx });
+  useEffect(() => { live.current = { places, state, now, convoys, townhall, weatherFx }; }, [places, state, now, convoys, townhall, weatherFx]);
   useEffect(loadSprites, []);
 
   // The render loop.
@@ -204,6 +226,9 @@ export function WorldMap({ state, townhall, now, others, me, halls, convoys, onP
       const minScale = Math.min(W, H) / WORLD_SIZE * 0.95;
       v.scale = Math.max(minScale, Math.min(14, v.scale));
       const toScreen = (x: number, y: number): [number, number] => [(x - v.cx) * v.scale + W / 2, (y - v.cy) * v.scale + H / 2];
+      const clock = Date.now(), t = performance.now();
+      turnTo(mapSeason(seasonAt(live.current.state, clock).season));
+      const pane: Pane = { cx: v.cx, cy: v.cy, scale: v.scale, W, H, at: toScreen };
       ctx.fillStyle = "rgb(29,79,110)";
       ctx.fillRect(0, 0, W, H);
       // Overview.
@@ -215,7 +240,7 @@ export function WorldMap({ state, townhall, now, others, me, halls, convoys, onP
       // Detail tiles once a unit is more than a pixel or so.
       if (v.scale > 1.3 && sceneryReady()) {
         const { places: all, townhall: th } = live.current;
-        const sig = all.map((p) => `${p.x},${p.y},${townSprite(p, th)}`).join(";");
+        const sig = all.map((p) => { const c = clearingOf(p, th); return `${c.x},${c.y},${Math.round(c.r)}`; }).join(";");
         if (sig !== cleared) {
           cleared = sig;
           clearings = all.map((p) => clearingOf(p, th));
@@ -253,14 +278,18 @@ export function WorldMap({ state, townhall, now, others, me, halls, convoys, onP
       }
       // The overview waits while there are tiles to draw: they are what is being looked at.
       if (!busy && baseRows < BASE_PX && growBase(40)) setReady(true);
-      const { places: ps, state: st, now: nw, convoys: cvs, townhall: th } = live.current;
+      const { places: ps, state: st, now: nw, convoys: cvs, townhall: th, weatherFx: fx } = live.current;
+      const sky = weatherAt(st, clock).kind, winter = painted === "winter";
+      // Lost places and camps come into sight as you look closer.
+      const near = Math.max(0, Math.min(1, (v.scale - 1.6) / 0.8));
+      drawShips(ctx, pane, t);
       // Roads to linked places: a trodden track, or faint dots where none is built yet.
       const [hx, hy] = toScreen(ps[0].x, ps[0].y);
       const bend = (x: number, y: number): [number, number] => [(hx + x) / 2 + (y - hy) * 0.12, (hy + y) / 2 - (x - hx) * 0.12];
       const wide = Math.max(1, Math.min(2.2, v.scale / 5));
       ctx.lineCap = "round";
       for (const p of ps) {
-        if (p.kind !== "neighbour" && p.kind !== "market") continue;
+        if (p.kind !== "neighbour" && p.kind !== "market" && !(p.kind === "outpost" && p.linked && near)) continue;
         const [x, y] = toScreen(p.x, p.y);
         const line = (color: string, w: number) => {
           ctx.strokeStyle = color;
@@ -289,6 +318,49 @@ export function WorldMap({ state, townhall, now, others, me, halls, convoys, onP
         drawWagon(ctx, g * g * hx + 2 * g * f * qx + f * f * mx, g * g * hy + 2 * g * f * qy + f * f * my,
           (g * (qx - hx) + f * (mx - qx)) * way, (g * (qy - hy) + f * (my - qy)) * way, cv.good, cv.heading === "out", wagon);
       }
+      // A point on the bend to a place, `f` of the way there, and which way it runs.
+      const onBend = (p: Place, f: number) => {
+        const [mx, my] = toScreen(p.x, p.y), [qx, qy] = bend(mx, my), g = 1 - f;
+        return { x: g * g * hx + 2 * g * f * qx + f * f * mx, y: g * g * hy + 2 * g * f * qy + f * f * my, dx: g * (qx - hx) + f * (mx - qx), dy: g * (qy - hy) + f * (my - qy) };
+      };
+      // Outpost wagons: out empty in the first half of the round, home laden in the second.
+      if (near) for (const o of st.outposts ?? []) {
+        const p = ps.find((q) => q.kind === "outpost" && q.id === o.kind);
+        if (!p) continue;
+        const u = Math.max(0, Math.min(1, 1 - (o.next - nw) / OUTPOST_MS)), home = u > 0.5, w = onBend(p, home ? 2 - 2 * u : 2 * u), way = home ? -1 : 1;
+        drawWagon(ctx, w.x, w.y, w.dx * way, w.dy * way, o.kind === "lumber" ? "wood" : o.kind === "mining" ? "stone" : "fish", home, wagon * 0.85);
+      }
+      // Explorers riding to a lost place, looking round it, and riding back.
+      const trip = st.survey, goal = trip && ps.find((p) => p.kind === "lost" && p.id === trip.place);
+      if (trip && goal) {
+        const u = Math.max(0, Math.min(1, (nw - trip.departs) / (trip.returns - trip.departs))), back = u > 0.55, w = onBend(goal, u < 0.45 ? u / 0.45 : back ? (1 - u) / 0.45 : 1), way = back ? -1 : 1;
+        const [gx, gy] = toScreen(goal.x, goal.y);
+        ctx.setLineDash([2, 7]);
+        ctx.strokeStyle = "rgba(255,247,214,0.75)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(hx, hy);
+        ctx.quadraticCurveTo(...bend(gx, gy), gx, gy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        drawFacing(ctx, `rider_green_${Math.floor(t / 220) % 2 ? "a" : "b"}`, w.x, w.y, w.dx * way, w.dy * way, wagon * 0.95);
+      }
+      // The town's own boats, on their way round the land.
+      for (const b of st.fleet ?? []) {
+        const p = b.voyage && ps.find((q) => q.kind === "port" && q.id === b.voyage!.port);
+        if (!b.voyage || !p) continue;
+        const way = seaRoute(ps[0], p), u = Math.max(0, Math.min(1, (nw - b.voyage.departs) / (b.voyage.returns - b.voyage.departs))), back = u > 0.5;
+        ctx.setLineDash([5, 7]);
+        ctx.strokeStyle = "rgba(255,255,255,0.6)";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (const [x, y] of way) ctx.lineTo(...toScreen(x, y));
+        ctx.stroke();
+        ctx.setLineDash([]);
+        const q = alongRoute(way, back ? 2 - 2 * u : 2 * u), [x, y] = toScreen(q.x, q.y);
+        drawSail(ctx, x, y, back ? -q.dx : q.dx, back ? -q.dy : q.dy, Math.max(0.34, sailScale(v.scale)), t);
+        if (v.scale > 0.12) label(ctx, b.name, x, y + 16, "#fde68a");
+      }
       // Player caravans on the road between towns: a faint track and a wagon with its load.
       for (const cv of convoyPositions(cvs ?? [], Date.now())) {
         const [ax, ay] = toScreen(cv.from[0], cv.from[1]), [bx, by] = toScreen(cv.to[0], cv.to[1]);
@@ -306,18 +378,20 @@ export function WorldMap({ state, townhall, now, others, me, halls, convoys, onP
       // Places, merged into clusters where they crowd.
       const out: Drawn[] = [];
       const ts = townScale(v.scale);
-      const pts = ps.map((p) => {
-        const [x, y] = toScreen(p.x, p.y), b = spriteBox(townSprite(p, th)) ?? { w: 80, h: 60, ax: 40, ay: 40 };
-        return { p, x, y, w: (b.w / 2) * ts, up: b.ay * ts, down: (b.h - b.ay) * ts };
+      const pts = ps.filter((p) => near || (p.kind !== "lost" && p.kind !== "outpost")).map((p) => {
+        const [x, y] = toScreen(p.x, p.y), b = spriteBox(townSprite(p, th)) ?? { w: 80, h: 60, ax: 40, ay: 40 }, k = ts * sizeOf(p);
+        return { p, x, y, w: (b.w / 2) * k, up: b.ay * k, down: (b.h - b.ay) * k };
       }).filter((q) => q.x > -90 && q.y > -90 && q.x < W + 90 && q.y < H + 90);
+      // Never merged into a number: the town itself, and what stands in the wilds.
+      const lone = (p: Place) => p.kind === "home" || p.kind === "lost" || p.kind === "outpost" || p.kind === "port";
       const used = new Set<Place>();
       // Far out, the home town stands for its own neighbours and markets too: a number on top would hide it.
       for (const q of pts) if ((q.p.kind === "neighbour" || q.p.kind === "market") && Math.hypot(q.x - hx, q.y - hy) < CLUSTER_PX) used.add(q.p);
       for (const q of pts) {
         if (used.has(q.p)) continue;
         used.add(q.p);
-        if (q.p.kind === "home") { out.push(q); continue; }
-        const group = pts.filter((o) => !used.has(o.p) && o.p.kind !== "home" && Math.hypot(o.x - q.x, o.y - q.y) < CLUSTER_PX);
+        if (lone(q.p)) { out.push(q); continue; }
+        const group = pts.filter((o) => !used.has(o.p) && !lone(o.p) && Math.hypot(o.x - q.x, o.y - q.y) < CLUSTER_PX);
         if (!group.length) { out.push(q); continue; }
         for (const g of group) used.add(g.p);
         const all = [q, ...group];
@@ -339,16 +413,22 @@ export function WorldMap({ state, townhall, now, others, me, halls, convoys, onP
           ctx.textBaseline = "middle";
           ctx.fillText(String(d.cluster.length), d.x, d.y + 0.5);
         } else {
-          ctx.globalAlpha = d.p.locked ? 0.55 : 1;
-          drawSpriteAt(ctx, townSprite(d.p, th), d.x, d.y, ts);
+          const wild = d.p.kind === "lost" || d.p.kind === "outpost";
+          ctx.globalAlpha = (d.p.locked && d.p.kind !== "lost" ? 0.55 : 1) * (wild ? near : 1);
+          drawSpriteAt(ctx, townSprite(d.p, th), d.x, d.y, ts * sizeOf(d.p), winter ? "roofsnow" : undefined);
           ctx.globalAlpha = 1;
+          if (d.p.kind === "lost" && d.p.hidden && near > 0.5) drawMist(ctx, d.x, d.y - d.up * 0.3, d.w * 1.5, t, Number(d.p.id));
         }
       }
+      if (fx) drawClouds(ctx, pane, clock, sky, true);
+      if (fx) drawClouds(ctx, pane, clock, sky, false);
+      drawNight(ctx, W, H, clock, out.flatMap((d): [number, number, number][] => ("cluster" in d ? [] : d.p.hidden || (d.p.kind === "lost" && LOST_PLACES.find((l) => l.id === d.p.id)?.kind !== "shrine") ? [] : [[d.x, d.y - d.up * 0.25, Math.max(10, d.w * 1.3)]])));
+      if (fx) drawFall(ctx, W, H, t, sky);
       // Labels last, over every village.
       for (const d of out)
-        if (!("cluster" in d) && (v.scale > 0.9 || d.p.kind === "home"))
+        if (!("cluster" in d) && (v.scale > 0.9 || d.p.kind === "home" || (d.p.kind === "port" && v.scale > 0.12)) && !((d.p.kind === "lost" || d.p.kind === "outpost") && d.p.hidden && v.scale < 4))
           label(ctx, `${d.p.name}${d.p.locked ? " 🔒" : ""}`, d.x, d.y + d.down + 7,
-            d.p.kind === "home" ? "#fde68a" : d.p.kind === "player" ? "#bae6fd" : d.p.kind === "hall" ? "#e9d5ff" : d.p.locked ? "#a8a29e" : "#fef3c7");
+            d.p.kind === "home" ? "#fde68a" : d.p.kind === "port" ? "#a5f3fc" : d.p.kind === "lost" && d.p.hidden ? "#cbd5e1" : d.p.kind === "player" ? "#bae6fd" : d.p.kind === "hall" ? "#e9d5ff" : d.p.locked ? "#a8a29e" : "#fef3c7");
       // Crests last of all, at each town's upper right, so no label covers them.
       for (const d of out) {
         if ("cluster" in d) continue;
@@ -404,6 +484,7 @@ export function WorldMap({ state, townhall, now, others, me, halls, convoys, onP
 
   const found = query.trim().length >= 2
     ? places.filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 8) : [];
+  const wild = picked && (picked.kind === "lost" || picked.kind === "outpost" || picked.kind === "port");
   const players = places.filter((p) => p.kind === "player").length;
 
   return (
@@ -424,7 +505,7 @@ export function WorldMap({ state, townhall, now, others, me, halls, convoys, onP
           </div>
           <button onClick={() => zoomAt(1.4)} className="h-8 w-8 rounded-lg bg-white/10 text-stone-100 hover:bg-white/20" aria-label="Zoom in">+</button>
           <button onClick={() => zoomAt(1 / 1.4)} className="h-8 w-8 rounded-lg bg-white/10 text-stone-100 hover:bg-white/20" aria-label="Zoom out">−</button>
-          <button onClick={() => { view.current = { cx: WORLD_SIZE / 2, cy: WORLD_SIZE / 2, scale: 0.01 }; }} className="h-8 rounded-lg bg-white/10 px-2 text-xs text-stone-100 hover:bg-white/20">Whole world</button>
+          <button onClick={() => { view.current = { cx: WORLD_SIZE / 2, cy: WORLD_SIZE / 2, scale: 0.01 }; }} className="h-8 rounded-lg bg-white/10 px-2 text-xs text-stone-100 hover:bg-white/20"><span className="hidden sm:inline">Whole world</span><span className="sm:hidden">World</span></button>
           <button onClick={() => goTo(home)} className="h-8 rounded-lg bg-white/10 px-2 text-xs text-stone-100 hover:bg-white/20">Home</button>
           <button onClick={onClose} className="h-8 w-8 rounded-lg bg-white/10 text-stone-100 hover:bg-white/20" aria-label="Close">✕</button>
         </div>
@@ -469,12 +550,13 @@ export function WorldMap({ state, townhall, now, others, me, halls, convoys, onP
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="text-amber-100">{picked.icon} {picked.name}</div>
-                <div className="text-xs text-stone-400">{picked.note}{picked.locked ? " · opens at a higher Town Hall" : ""}</div>
+                <div className="text-xs text-stone-400">{picked.note}{picked.locked && !wild ? " · opens at a higher Town Hall" : ""}</div>
                 {picked.kind !== "home" && <div className="text-xs text-stone-500">{Math.round(Math.hypot(picked.x - home.x, picked.y - home.y))} leagues from your town</div>}
               </div>
               <button onClick={() => setPicked(null)} className="text-stone-400 hover:text-stone-100" aria-label="Close">✕</button>
             </div>
-            {picked.kind !== "home" && !picked.locked && (
+            {wild && <VentureCard place={picked} state={state} analysis={analysis} now={now} onExplore={onExplore} onOutpost={onOutpost} onPort={() => onPlace(picked)} />}
+            {!wild && picked.kind !== "home" && !picked.locked && (
               <button onClick={() => onPlace(picked)} className="mt-2 w-full rounded-lg bg-amber-400 py-1.5 font-semibold text-slate-950 hover:bg-amber-300">
                 {picked.kind === "player" ? "Visit" : picked.kind === "market" ? "Send a caravan" : "Trade"}
               </button>
@@ -484,7 +566,7 @@ export function WorldMap({ state, townhall, now, others, me, halls, convoys, onP
         )}
       </div>
       <p className="mx-auto mt-2 w-full max-w-5xl text-[11px] text-stone-400">
-        {players ? `${players} other ${players === 1 ? "village" : "villages"} in the world.` : "Other players' villages appear here once accounts are switched on."} Drag to look around; scroll, pinch or use +/− to zoom. Crowded towns merge into numbered circles: tap one to zoom in.
+        <span className="hidden sm:inline">{players ? `${players} other ${players === 1 ? "village" : "villages"} in the world.` : "Other players' villages appear here once accounts are switched on."} </span>{`You have explored ${state.found?.length ?? 0} of ${LOST_PLACES.length} lost places near your town.`}<span className="hidden sm:inline"> Drag to look around; scroll, pinch or use +/− to zoom. Crowded towns merge into numbered circles: tap one to zoom in.</span>
       </p>
     </div>
   );

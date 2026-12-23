@@ -3,11 +3,11 @@
 // from the same building models the player builds with (scripts/bake/models.json
 // and scripts/props/edenbridge_map.py). Only waves, roads and shadows are drawn.
 
-import { biomeAt, worldHeight, type Place, type Resource } from "@/game";
+import { LOST_PLACES, biomeAt, worldHeight, type Place, type Resource, type Season } from "@/game";
 import { spriteKey } from "./buildings";
 import { LOADS } from "./carts";
 import { drawHeading } from "./horses";
-import { drawRising, drawSpriteAt, hasSprite, spriteBox } from "./sprites";
+import { drawRising, drawSpriteAt, hasSprite, spriteBox, type SpriteLook } from "./sprites";
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -18,7 +18,8 @@ const HIGH = ["map_peak_0", "map_peak_1", "map_peak_3"], LOW = ["map_peak_4", "m
 const SCENERY = [...PINES, ...BROAD, ...FLOWERS, ...ROCKS, ...HIGH, ...LOW, ...SNOWY, ...HILLS];
 /** Every sprite the map can ask for (assets.test.ts checks they exist). */
 export const WORLD_SPRITES = [
-  ...SCENERY, ...[1, 2, 3].map((k) => `map_home_${k}`), ...keys("map_village_", 3), ...[1, 2, 3, 4].flatMap((k) => [`map_player_${k}`, `map_market_${k}`]), "map_hall",
+  ...SCENERY, ...[1, 2, 3].map((k) => `map_home_${k}`), ...keys("map_village_", 3), ...[1, 2, 3, 4].flatMap((k) => [`map_player_${k}`, `map_market_${k}`, `map_port_${k}`]), "map_hall",
+  ...["ruin", "tower", "shrine", "stones", "mine", "cave"].map((k) => `map_lost_${k}`), ...["site", "lumber", "mining", "fishing"].map((k) => `map_camp_${k}`), "ship_xp", "ship_yn", "rider_green_a_xp", "rider_green_a_yn",
 ];
 
 let ready = false;
@@ -81,8 +82,16 @@ export function sceneryIn(x0: number, y0: number, x1: number, y1: number, clear:
   return out.sort((a, b) => a.y - b.y || a.x - b.x);
 }
 
+/** How a piece of scenery looks in a season, as in the town (effects.ts): undefined for its own colours, null to leave it out. */
+function lookOf(it: Item, season: Season): SpriteLook | undefined | null {
+  const { key } = it, broad = key.startsWith("broad");
+  if (season === "winter") return key.startsWith("map_flowers") ? null : broad ? "bare" : key.startsWith("map_snow") ? undefined : "snowy";
+  if (season === "autumn") return key.startsWith("map_flowers") ? null : broad ? "autumn" : undefined;
+  return season === "spring" && broad && hash(Math.round(it.x * 9), Math.round(it.y * 9)) < 0.3 ? "blossom" : undefined;
+}
+
 /** Paint the scenery of a tile whose top left is world point (x0, y0), at `q` pixels a world unit. */
-export function paintScenery(ctx: Ctx, x0: number, y0: number, w: number, q: number, clear: Clearing[]) {
+export function paintScenery(ctx: Ctx, x0: number, y0: number, w: number, q: number, clear: Clearing[], season: Season = "summer") {
   ctx.imageSmoothingQuality = "high";
   for (let gy = Math.floor(y0 / 5); gy <= Math.ceil((y0 + w) / 5); gy++)
     for (let gx = Math.floor(x0 / 5); gx <= Math.ceil((x0 + w) / 5); gx++) {
@@ -90,16 +99,18 @@ export function paintScenery(ctx: Ctx, x0: number, y0: number, w: number, q: num
       if (hash(gx * 7, gy * 5) < 0.16 && biomeAt(x, y, 6) === "sea") wave(ctx, (x - x0) * q, (y - y0) * q, q / 4);
     }
   for (const it of sceneryIn(x0, y0, x0 + w, y0 + w, clear)) {
+    const look = lookOf(it, season);
+    if (look === null) continue;
     const px = (it.x - x0) * q, py = (it.y - y0) * q, s = it.s * q, box = spriteBox(it.key);
     if (/^map_(peak|snow|hill)/.test(it.key)) {
       // Hills let some of the ground through, so they are as light or as shaded as the slope they stand on.
       ctx.globalAlpha = it.key.startsWith("map_hill") ? 0.62 : 1;
-      drawRising(ctx, it.key, px, py, s);
+      drawRising(ctx, it.key, px, py, s, look);
       ctx.globalAlpha = 1;
       continue;
     }
     if (box && !it.key.startsWith("map_")) shadow(ctx, px + box.w * s * 0.12, py, box.w * s * 0.42);
-    drawSpriteAt(ctx, it.key, px, py, s);
+    drawSpriteAt(ctx, it.key, px, py, s, look);
   }
 }
 
@@ -122,12 +133,15 @@ function wave(ctx: Ctx, x: number, y: number, s: number) {
 }
 
 /** The picture of a town. The player's own has their Town Hall as it looks now; other players' grow with their residents. */
-export function townSprite(p: Pick<Place, "kind" | "id" | "residents">, townhall: number): string {
+export function townSprite(p: Pick<Place, "kind" | "id" | "residents" | "hidden">, townhall: number): string {
   if (p.kind === "home") {
     const tier = /_([23])$/.exec(spriteKey({ id: 0, type: "townhall", level: townhall }) ?? "");
     return `map_home_${tier ? tier[1] : 1}`;
   }
   if (p.kind === "hall") return "map_hall";
+  if (p.kind === "lost") return `map_lost_${LOST_PLACES.find((l) => l.id === p.id)?.kind ?? "ruin"}`;
+  if (p.kind === "outpost") return `map_camp_${p.hidden ? "site" : p.id}`;
+  if (p.kind === "port") return `map_port_${p.id}`;
   if (p.kind === "market") return `map_market_${p.id}`;
   if (p.kind === "neighbour") return `map_village_${Number(p.id) % 3}`;
   const n = p.residents ?? 0;
@@ -139,9 +153,12 @@ export const TOWN_UNITS = 0.088;
 /** A town's size on screen at a map scale: to scale, but never too small to see nor big enough to blur. */
 export const townScale = (scale: number) => Math.max(0.32, Math.min(1, scale * TOWN_UNITS));
 
+/** Lost places and camps are drawn a little smaller than towns. */
+export const sizeOf = (p: Pick<Place, "kind">) => (p.kind === "lost" || p.kind === "outpost" ? 0.8 : 1);
+
 export function clearingOf(p: Place, townhall: number): Clearing {
   const box = spriteBox(townSprite(p, townhall));
-  return { x: p.x, y: p.y, r: ((box?.w ?? 100) / 2) * TOWN_UNITS + 0.6 };
+  return { x: p.x, y: p.y, r: ((box?.w ?? 100) / 2) * TOWN_UNITS * sizeOf(p) + 0.6 };
 }
 
 /** A horse-drawn wagon and its load, facing the way it goes on screen. */

@@ -7,6 +7,7 @@
 import { type Resource, type ResourceBag } from "./config";
 import { chronicle } from "./chronicle";
 import { roll } from "./fire";
+import { RELICS, addRelic, wildRelic, type RelicId } from "./relics";
 import { advance, analyze, type GameState } from "./sim";
 import { canAfford, type Result } from "./commands";
 
@@ -77,7 +78,7 @@ export function startExpedition(state: GameState, kind: ExpeditionKind, now: num
 }
 
 /** Hear the party out once they are back: settle what they found. */
-export function returnExpedition(state: GameState, now: number): Result & { find?: Find } {
+export function returnExpedition(state: GameState, now: number): Result & { find?: Find; relic?: RelicId | null } {
   const s = advance(state, now);
   const e = s.expedition;
   if (!e) return { ok: false, error: "No party is out" };
@@ -107,5 +108,7 @@ export function returnExpedition(state: GameState, now: number): Result & { find
     next.reputation = (next.reputation ?? 0) + find.reputation;
     chronicle(next, now, `The ${party} told of ${find.text}. The tale spread, and the town's name with it.`);
   }
-  return { ok: true, state: next, find };
+  const relic = wildRelic(next, e.n, e.kind === "trek");
+  if (relic && addRelic(next, relic, now)) chronicle(next, now, `The ${party} also brought ${RELICS[relic].name.replace(/^The /, "the ").replace(/^A /, "a ")} for the museum.`);
+  return { ok: true, state: next, find, relic };
 }

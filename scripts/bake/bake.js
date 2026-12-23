@@ -230,7 +230,7 @@ async function bake(only = "") {
   for (const [key, m] of wanted) {
     status(`Baking ${key} (${++n}/${wanted.length})`);
     // The base name decides: "house_a" covers house_a_2 and house_a_3.
-    const r = await render(`/assets/${models.root}`, m, models.snowed.includes(key.replace(/_[23]$/, "")));
+    const r = await render(`/assets/${models.root}`, m, [key, key.replace(/_[23]$/, "")].some((k) => models.snowed.includes(k)));
     const v = await save(key, r.canvas);
     const snow = r.snow ? await save(`${key}__snow`, r.snow) : undefined;
     manifest.sprites[key] = { v, ...(snow ? { snow } : {}), w: r.canvas.width, h: r.canvas.height, ax: r.ax, ay: r.ay, height: r.height, ...(r.pins.length ? { pin: r.pins[0] } : {}) };

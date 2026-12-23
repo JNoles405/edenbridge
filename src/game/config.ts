@@ -73,6 +73,8 @@ export type BuildingType =
   | "stables"
   | "tavern"
   | "harbour"
+  | "shipyard"
+  | "museum"
   | "orchard"
   | "apiary"
   | "midwinter";
@@ -263,6 +265,16 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     size: 3, maxLevel: 10, unlockAt: 5, cost: { coins: 1200, stone: 250, planks: 150 }, buildSeconds: 240,
     produces: { coins: 60 }, workers: 4, onWater: true, needsRoad: true, limit: 1,
   },
+  shipyard: {
+    type: "shipyard", name: "Shipyard", blurb: "Builds the town's own boats. Send them with goods to four far ports on the world map, and they come home with tools, glass, iron or fine goods. Each port gives a piece for the museum the first time. No boat can leave in winter, when the river freezes. Must stand on the river. Bigger yards keep up to three boats.",
+    size: 3, maxLevel: 10, unlockAt: 5, cost: { coins: 1000, stone: 150, planks: 180 }, buildSeconds: 240,
+    produces: { coins: 40 }, workers: 4, onWater: true, needsRoad: true, limit: 1,
+  },
+  museum: {
+    type: "museum", name: "Museum", blurb: "A home for the relics found by explorers, boats, scouts and heroes. Visitors pay to see them, more for each piece, and every complete set gives the town a lasting bonus. It needs staff to open.",
+    size: 3, maxLevel: 10, unlockAt: 3, cost: { coins: 600, stone: 180, planks: 60 }, buildSeconds: 150,
+    produces: { coins: 25 }, workers: 2, needsRoad: true, limit: 1, beauty: 2,
+  },
   tavern: {
     type: "tavern", name: "Tavern", blurb: "Ale turned into coins and good company: +2 town mood while it has ale. Travelling heroes stop here, and will serve the town for a day or three: a knight, a scholar, a ranger, a giant or a guide. Bigger taverns have room for more.",
     size: 2, maxLevel: 10, unlockAt: 4, cost: { coins: 500, wood: 150, planks: 60 }, buildSeconds: 120,
@@ -333,17 +345,17 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
 export const BUILD_ORDER: BuildingType[] = [
   "road", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery", "flowerbed", "banner", "statue", "tradepost",
   "townhouse", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "school", "watchtower", "wall", "drain", "gardens", "colossus", "observatory",
-  "glassworks", "jeweller", "printer", "midwinter", "manor", "orchard", "apiary", "stables", "tavern", "harbour",
+  "glassworks", "jeweller", "printer", "midwinter", "manor", "orchard", "apiary", "stables", "tavern", "harbour", "shipyard", "museum",
 ];
 
 /** The build bar's tabs. Every type in BUILD_ORDER belongs to exactly one (a test checks). */
 export const BUILD_GROUPS: { id: string; icon: string; name: string; types: BuildingType[] }[] = [
   { id: "homes", icon: "🏠", name: "Homes & roads", types: ["road", "house", "townhouse", "manor"] },
-  { id: "production", icon: "🪓", name: "Production", types: ["woodcutter", "quarry", "sawmill", "warehouse", "tradepost", "stables", "harbour"] },
+  { id: "production", icon: "🪓", name: "Production", types: ["woodcutter", "quarry", "sawmill", "warehouse", "tradepost", "stables", "harbour", "shipyard"] },
   { id: "food", icon: "🌾", name: "Food", types: ["farm", "bakery", "fishery", "orchard", "apiary", "tavern"] },
   { id: "crafts", icon: "🧶", name: "Crafts", types: ["sheepfarm", "weaver", "hopfarm", "brewery"] },
   { id: "iron", icon: "⚒️", name: "Iron & fine crafts", types: ["mine", "smithy", "glassworks", "jeweller", "printer"] },
-  { id: "safety", icon: "🛡️", name: "Safety, care & school", types: ["well", "drain", "herbalist", "levee", "watchtower", "wall", "school"] },
+  { id: "safety", icon: "🛡️", name: "Safety, care & school", types: ["well", "drain", "herbalist", "levee", "watchtower", "wall", "school", "museum"] },
   { id: "decor", icon: "🌷", name: "Decor", types: ["flowerbed", "garden", "banner", "fountain", "statue", "midwinter"] },
   { id: "wonders", icon: "🏛️", name: "Wonders", types: ["gardens", "colossus", "observatory"] },
 ];
