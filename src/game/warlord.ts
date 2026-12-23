@@ -36,7 +36,7 @@ export const ACCUSE_MOOD = 4;
 export const SPY_BOUNTY = 300;
 /** Each thing made ready is worth this share of his army. */
 export const PREP_SHARE = 0.15;
-/** The most a lost siege takes of each stored good. */
+/** The most a lost siege takes of each stored good; each later one takes a fifth less. */
 export const SIEGE_TAKE = 0.25;
 
 export type SiegePrep = "stores" | "walls" | "friends";
@@ -108,7 +108,7 @@ function fight(s: GameState, t: number) {
     chronicle(s, t, `${LORD.name} came with ${strength} men and broke on ${defence} defenders. The siege is over.`);
     return;
   }
-  const share = SIEGE_TAKE * wallTakeMult(s), lost: ResourceBag = {};
+  const share = SIEGE_TAKE * 0.8 ** (l.lost ?? 0) * wallTakeMult(s), lost: ResourceBag = {};
   for (const r of RESOURCES) {
     if (r === "coins") continue;
     const take = Math.floor(s.resources[r] * share);

@@ -912,7 +912,7 @@ describe("expeditions", () => {
 describe("fine-craft chains", () => {
   it("turns wood and stone into glass, iron and glass into fine goods, planks and cloth into books", async () => {
     const { BUILDINGS, makesFine } = await import("./index");
-    expect(BUILDINGS.glassworks.produces).toEqual({ glass: 15 });
+    expect(BUILDINGS.glassworks.produces).toEqual({ glass: 19 });
     expect(BUILDINGS.jeweller.consumes).toEqual({ iron: 10, glass: 10 });
     expect(BUILDINGS.printer.consumes).toEqual({ planks: 15, cloth: 10 });
     // The jeweller's output is already fine goods; no fine work on top.

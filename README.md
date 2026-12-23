@@ -37,6 +37,7 @@ Play the live build at https://edenbridge-xi.vercel.app (deployed from `main`).
 - 🌉 **A working river**: drag a bridge across to open the far bank. A watermill's wheel drives the bakeries, sawmills, weavers, smithies and printers near it. Barges run between two landings and carry raw goods from the workplaces beside them. Wheels and barges stop when the river freezes.
 - **Townspeople you can follow**: tap anyone on the map to see their name, age, home, job and what is on their mind, and the camera walks with them until you let them go.
 - **A rival lord**: Lord Varrick sends an envoy, then a spy who hides among your townspeople, then an army that camps in sight of the town. Prepare, hold the siege, and choose what becomes of him.
+- **Fairer costs**: upper levels climb more gently, stores hold more, and fine crafts earn their keep. `npm run balance` plays six towns for ten days to check.
 - 📜 **Orders** (top bar) shows three requests for goods. Deliver them for coins and reputation; reputation raises what later orders pay. The badge counts orders you can fill now.
 - Workplaces need workers. New ones take idle residents when they finish building; use − and + (or Fill) in the building panel to move people between jobs. The 👥 counter shows how many residents are idle.
 - 🎵 **Sound and music** (Edenbridge menu): a soundtrack that changes with the seasons and the time of day, birds, crickets, wind, axes and hammers at work, crackling fires. All made in code; they start after your first tap.

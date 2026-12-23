@@ -533,6 +533,9 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **The rival lord** (`src/game/warlord.ts`): `state.lord` walks envoy → quiet → spy → eve → march → won → done; every stage but the last two has an `until`, so the story moves on by itself, offline too. `lordPerks` is added inside `storyPerks`, `lordWorkMult` inside `outputMult`. The spy is walker number `lord.spy` (0..5); `personOf` marks them `spy` and only their talk (`spyThought`) gives them away. The camp (`src/render/siege.ts`) is only drawn: it stands on the nearest clearing and blocks nothing.
 
+- **`costScale` has a knee** (`COST_KNEE` 5): ×1.75 a level up to 5, ×1.5 after. Output still grows by a flat 60% of level 1 per level.
+- **`npm run balance`** plays six towns for 10 days, one process each, in about a minute (`BALANCE_DAYS` for longer). The bot also fills orders it can spare and studies; the table says what the next Town Hall waited for.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -800,6 +803,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **A rival lord**: Lord Varrick of Ravenhold comes once the Town Hall is level 4 with 40 residents. His envoy wants tribute; a spy slows all work by 5% until you pick them out of the crowd (or pay for a search); then his army camps in sight of the town and you ready the larders, the streets and your friends before the fight. Losing costs up to a quarter of stored goods, never coins or buildings, and he returns weaker; winning gives one of two lasting perks.
 
+- **Balance pass.** Measured first, then changed: upper-level costs (hall 10 wanted 46,181 stone against a store of 6,300; now 17,805), hall stone 300 → 250, warehouses 800 → 1,000, order premium 1.4–1.9 → 1.2–1.6, reputation bonus 2% up to +100% → 1% up to +50%, and more out of the smithy (10 → 14 tools), glassworks (15 → 19), jeweller (2 → 3) and printing house (8 → 11).
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -985,6 +990,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - **React's compiler lint counts a ref read in the draw loop as frozen if it is declared below it**: `drag` and `pinch` had to move above the render-loop effect in `Game.tsx`, or every later write to them was an error.
 
 - **Rebuilding while `next start` runs breaks the open test page** ("This page couldn't load"): it serves files the build has just replaced. Stop it, build, start it again.
+
+- **One bot town proves nothing.** Runs swing by a level or two on the same rules, because one missed build changes everything after it. A quarry boost (45 → 56) looked right and made the six towns worse in total (hall levels 35 → 32), so it was taken out: the bot stops adding quarries once a day's gathering would cover the hall. Compare the sum over all six.
 
 ## 8. How things are verified
 
@@ -1373,6 +1380,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - Rival lord: 7 tests (start conditions, every chapter by itself, tribute, spy, preparations, a lost and a won siege). In the browser: the camp and trebuchets, the siege card, the spy hunt and accusation.
 
+- Balance, day 10, six towns: Town Hall levels summed 31 before and 35 after; no hour without food in any. A swing of a level or two in one town is noise, so read the 31 to 35 as a small gain, not a precise one. The bot buys no wonders, festivals or heroes, so its pile of coins (40,000 to 130,000) overstates a player's.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -1386,7 +1395,7 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Sprites seen in the running game: Town Hall, both cottages, woodcutter, quarry, bakery, sawmill, warehouse (in a generated test town), construction stages, night lighting. **The fountain was only checked in the baker.**
 - **Seasons, the rest.** Settled: 2 h seasons; fire damages, never destroys (built). Winter is harsh (owner, 2026-12-21; built). Winter sickness, the herbalist, spring floods, levees and the harvest fair are built: every part of the seasons proposal is done. Fire balance is untested in real play (see the probe in section 8): a packed town without wells loses about two levels a summer. Season balance is untested in real play: with 2-hour seasons, winter comes 6 hours into a new city, and a town without a woodcutter turns cold at once.
 - Contentment balance is untested in real play: a town whose bread runs out while the player is away comes back to strikes after about an hour, which may be too harsh for an idle game. The knobs are `CONTENTMENT_TAU_MS` and `STRIKE_AFTER_MS`. Strikers picket in daylight and at night alike.
-- Orders balance is untested in real play: payouts (1.4–1.9× value) may be small next to taxes later on. Nothing in the world shows a delivery yet (a cart leaving the Town Hall would).
+- Orders balance is untested in real play: payouts (now 1.2–1.6× value) may be small next to taxes later on. Nothing in the world shows a delivery yet (a cart leaving the Town Hall would).
 - Workers walk in straight lines (no pathfinding), so they can cross buildings or water on the way to a tree. Up to 4 figures per building are shown; more workers count but stay indoors.
 - Quarrymen swing a two-handed axe; the Adventurers pack has no pickaxe or hoe (RPG Tools Bits probably does). The carried sack reads as a crate.
 - Character atlases are 818 KB of the 1.4 MB of sprites; lossy PNG or WebP would roughly halve that.
@@ -1431,6 +1440,8 @@ Planned with world events, but they need other players' towns, which means the s
 The current notifications come from the open page. For "your building finished" with the game closed, the server needs Web Push: VAPID keys in Vercel env vars, a `push_subscriptions` table, and a cron that works out due events from each saved town. This needs the owner's server setup first, plus a decision on the cron schedule (Vercel Cron limits on the plan).
 
 - **Balance of the 2026-12-22 round is untested in real play:** fruit and honey, haulage bonus, race odds (about 55% with a new stables and no preparation), hero wages and skills, ship prices (1.6 times value) and orders (2.2 times value), settlers. The stables panel was only seen at desktop width, the harbour panel only at phone and tablet width.
+
+- Balance is measured with a simple bot only up to Town Hall 7; levels 8 to 10 and the late trades are checked by arithmetic, not by play.
 
 ## 10. Code conventions
 

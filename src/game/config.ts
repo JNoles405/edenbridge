@@ -122,7 +122,7 @@ export interface BuildingDef {
 export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   townhall: {
     type: "townhall", name: "Town Hall", blurb: "Heart of Edenbridge. Its level unlocks new buildings and raises storage.",
-    size: 3, maxLevel: 10, unlockAt: 0, cost: { coins: 400, wood: 300, stone: 300 }, buildSeconds: 120,
+    size: 3, maxLevel: 10, unlockAt: 0, cost: { coins: 400, wood: 300, stone: 250 }, buildSeconds: 120,
     produces: { coins: 20 }, storage: 1000, residents: 4, needsRoad: false, limit: 1,
   },
   house: {
@@ -176,7 +176,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   warehouse: {
     type: "warehouse", name: "Warehouse", blurb: "Raises the storage cap of every resource.",
     size: 2, maxLevel: 10, unlockAt: 2, cost: { coins: 120, wood: 100, stone: 60 }, buildSeconds: 50,
-    storage: 800, workers: 1, needsRoad: true,
+    storage: 1000, workers: 1, needsRoad: true,
   },
   tradepost: {
     type: "tradepost", name: "Trading Post", blurb: "Opens the road to neighbouring towns: build bridges and run trade routes.",
@@ -261,22 +261,22 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   smithy: {
     type: "smithy", name: "Smithy", blurb: "Forges iron into tools. Every upgrade to level 6 and above needs tools.",
     size: 2, maxLevel: 10, unlockAt: 5, cost: { coins: 400, stone: 150, planks: 80 }, buildSeconds: 90,
-    produces: { tools: 10 }, consumes: { iron: 25, wood: 15 }, workers: 3, needsRoad: true,
+    produces: { tools: 14 }, consumes: { iron: 25, wood: 15 }, workers: 3, needsRoad: true,
   },
   glassworks: {
     type: "glassworks", name: "Glassworks", blurb: "Melts sand from the quarry with a hot wood fire into glass. Glass sells well and the printing house needs it.",
     size: 2, maxLevel: 10, unlockAt: 5, cost: { coins: 450, stone: 200, planks: 80 }, buildSeconds: 90,
-    produces: { glass: 15 }, consumes: { wood: 20, stone: 30 }, workers: 3, needsRoad: true,
+    produces: { glass: 19 }, consumes: { wood: 20, stone: 30 }, workers: 3, needsRoad: true,
   },
   jeweller: {
     type: "jeweller", name: "Jeweller", blurb: "Sets iron and glass into rings and brooches: fine goods, the most valuable thing a town can sell.",
     size: 2, maxLevel: 10, unlockAt: 6, cost: { coins: 800, stone: 200, planks: 100, tools: 20 }, buildSeconds: 120,
-    produces: { fine: 2 }, consumes: { iron: 10, glass: 10 }, workers: 2, needsRoad: true,
+    produces: { fine: 3 }, consumes: { iron: 10, glass: 10 }, workers: 2, needsRoad: true,
   },
   printer: {
     type: "printer", name: "Printing House", blurb: "Prints books on cloth paper. Books sell to the far cities, and every level of printing house makes studies 4% faster (up to 30%).",
     size: 2, maxLevel: 10, unlockAt: 6, cost: { coins: 600, stone: 150, planks: 120, glass: 20 }, buildSeconds: 120,
-    produces: { books: 8 }, consumes: { planks: 15, cloth: 10 }, workers: 3, needsRoad: true,
+    produces: { books: 11 }, consumes: { planks: 15, cloth: 10 }, workers: 3, needsRoad: true,
   },
   harbour: {
     type: "harbour", name: "Harbour", blurb: "A stone quay for sea-going ships, safe above any flood. One calls every spring, summer and autumn: it sells rare goods, pays well for a large order, and may bring settlers who make their home by the quay. Must stand on the river, not the lake. Bigger harbours draw richer ships and house more settlers.",
@@ -390,7 +390,9 @@ export const BUILD_GROUPS: { id: string; icon: string; name: string; types: Buil
 /** Output/consumption/residents/storage multiplier at a level. */
 export const levelScale = (level: number) => 1 + (level - 1) * 0.6;
 /** Cost multiplier to reach `level`. */
-export const costScale = (level: number) => Math.pow(1.75, level - 1);
+/** It climbs steeply to level COST_KNEE, then more gently: at 1.75 all the way, a level 10 hall asked for 46,000 stone, seven times what it could store. */
+export const COST_KNEE = 5;
+export const costScale = (level: number) => Math.pow(1.75, Math.min(level, COST_KNEE) - 1) * Math.pow(1.5, Math.max(0, level - COST_KNEE));
 /** Build time multiplier to reach `level`. */
 export const timeScale = (level: number) => Math.pow(1.6, level - 1);
 
@@ -505,10 +507,10 @@ export const ORDER_VALUE: Partial<Record<Resource, number>> = {
   wood: 1, stone: 1.3, grain: 1, planks: 3, bread: 2.5, fish: 2, wool: 1.5, cloth: 4.5, hops: 1.2, ale: 4, iron: 2.5, tools: 8, fine: 40, glass: 5, books: 12, fruit: 2.5, honey: 7,
 };
 /** Orders pay this multiple of the goods' value (min..max). */
-export const ORDER_PREMIUM: [number, number] = [1.4, 1.9];
-/** Each reputation point raises order payouts by 2%, up to +100%. */
-export const REPUTATION_BONUS = 0.02;
-export const REPUTATION_BONUS_CAP = 1;
+export const ORDER_PREMIUM: [number, number] = [1.2, 1.6];
+/** Each reputation point raises order payouts by 1%, up to +50%. (2% and +100% doubled every order after 50 of them, and coins had nowhere to go.) */
+export const REPUTATION_BONUS = 0.01;
+export const REPUTATION_BONUS_CAP = 0.5;
 /** Until the town produces any goods, the board asks for a little of a starting good. */
 export const ORDER_STARTER_GOODS: Resource[] = ["wood", "stone", "grain"];
 export const ORDER_STARTER_AMOUNT: [number, number] = [15, 30];

@@ -6,7 +6,7 @@
 
 import {
   BUILDINGS, CENTER, MAP_SIZE, PLOTS, buyLand, buyablePlots, RESOURCES, advance, analyze, assignWorkers, checkPlacement, claimGoal, currentGoal,
-  jobsAt, netRates, upgradeCost, place, settleStrike, upgrade, upgradeBlocker,
+  TECHS, fulfilOrder, openStudies, scholarsFree, startResearch, jobsAt, netRates, upgradeCost, place, settleStrike, upgrade, upgradeBlocker,
   type Analysis, type BuildingType, type GameState, type Resource,
 } from "@/game";
 
@@ -135,12 +135,38 @@ function staff(s: GameState, now: number): GameState {
 
 const have = (s: GameState, t: BuildingType) => s.buildings.filter((b) => b.type === t).length;
 
+/** What a player does between builds: fill every order the stores can spare, and study whatever is open and affordable, cheapest first. */
+function chores(s: GameState, now: number): GameState {
+  const keep = upgradeCost("townhall", analyze(s).townhallLevel + 1);
+  for (let i = 0; i < (s.orders?.length ?? 0); i++) {
+    const w = s.orders![i].order?.wants;
+    if (w && (Object.entries(w) as [Resource, number][]).every(([r, n]) => s.resources[r] > n * 2 && (r === "bread" || r === "fish" || s.resources[r] - n >= (keep[r] ?? 0)))) s = ok(fulfilOrder(s, i, now), s);
+  }
+  const th = analyze(s).townhallLevel, hall = upgradeCost("townhall", th + 1);
+  if (scholarsFree(s, th)) {
+    const open = openStudies(s, th).sort((p, q) => (TECHS[p].cost.coins ?? 0) - (TECHS[q].cost.coins ?? 0));
+    const id = open.find((x) => (Object.entries(TECHS[x].cost) as [Resource, number][]).every(([r, n]) => s.resources[r] >= n && (r === "coins" || s.resources[r] - n >= (hall[r] ?? 0) * 0.3)));
+    if (id) s = ok(startResearch(s, id, now), s);
+  }
+  return s;
+}
+
+/** The good the next Town Hall waits for longest, or why else it waits. */
+export function hallWait(s: GameState): string {
+  const a = analyze(s), cost = upgradeCost("townhall", a.townhallLevel + 1), r = netRates(s, a);
+  const short = (Object.entries(cost) as [Resource, number][]).filter(([k, n]) => s.resources[k] < n);
+  const full = short.find(([k, n]) => k !== "coins" && n > a.storage);
+  if (full) return "store too small";
+  if (!short.length) return "ready";
+  return short.map(([k, n]) => [k, r[k] > 0 ? (n - s.resources[k]) / r[k] : Infinity] as const).sort((p, q) => q[1] - p[1])[0][0];
+}
+
 /** One hour of play. */
 export function botHour(s0: GameState, now: number): GameState {
   let s = advance(s0, now);
   for (let i = 0; i < 3 && currentGoal(s); i++) { const r = claimGoal(s, now); if (!r.ok) break; s = r.state; }
   for (const b of s.buildings) if (b.strike) s = ok(settleStrike(s, b.id, now), s);
-  s = staff(s, now);
+  s = chores(staff(s, now), now);
   for (let k = 0; k < 2; k++) {
     const a = analyze(s), r = netRates(s, a), th = a.townhallLevel;
     const low = (res: Resource, rate: number) => r[res] < rate;
@@ -169,7 +195,7 @@ export function botHour(s0: GameState, now: number): GameState {
     else if ((hallCost.tools ?? 0) > s.resources.tools && unlocked("mine") && have(s, "mine") < 1) next = "mine";
     else if ((hallCost.tools ?? 0) > s.resources.tools && unlocked("smithy") && have(s, "smithy") < 1) next = "smithy";
     else if (low("planks", 2) && unlocked("sawmill") && have(s, "sawmill") < th) next = "sawmill";
-    else if (RESOURCES.some((res) => res !== "coins" && s.resources[res] > a.storage * 0.9) && unlocked("warehouse")) next = "warehouse";
+    else if (unlocked("warehouse") && (RESOURCES.some((res) => res !== "coins" && (hallCost[res] ?? 0) > a.storage) || (["wood", "stone", "planks"] as Resource[]).some((res) => s.resources[res] > a.storage * 0.9)) && have(s, "warehouse") < 1 + th) next = "warehouse";
     else if (unlocked("well") && have(s, "well") < Math.floor(homes / 6)) next = "well";
     // Idle hands: a workplace for whatever the next Town Hall is shortest of.
     else if (a.idle > 8) {
@@ -188,7 +214,7 @@ export function botHour(s0: GameState, now: number): GameState {
       const c = upgradeCost(b.type, b.level + 1);
       return RESOURCES.every((res) => s.resources[res] >= (c[res] ?? 0) + (hallCost[res] ?? 0));
     };
-    const cand = s.buildings.filter((b) => (b.type === "house" || b.type === "farm" || b.type === "bakery") && !upgradeBlocker(s, b.id) && spare(b)).sort((p, q) => p.level - q.level)[0];
+    const cand = s.buildings.filter((b) => ["house", "townhouse", "farm", "bakery", "woodcutter", "quarry", "sawmill", "warehouse", "mine", "smithy"].includes(b.type) && !upgradeBlocker(s, b.id) && spare(b)).sort((p, q) => p.level - q.level)[0];
     if (cand) s = ok(upgrade(s, cand.id, now), s);
     else break;
   }
