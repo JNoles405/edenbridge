@@ -1398,7 +1398,7 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - Army: 15 tests (both rings, training limits, rations, hunger, camp won and lost, casualties never exceed the force, raid and siege forecasts equal the result, strongholds). Measured with full beds: power about 57 at Town Hall 3 against a camp of ~53, 146 against ~74 at level 5, 227 against ~105 at level 8, which is why strongholds exist. In the browser, desktop and phone width: the panel, two marches, the battle to its end, the raid card. The siege battle view was not watched, only tested as rules.
 
-- Marches: 11 tests (half-way fight, homecoming, relic, already explored, beaten, one long absence equals many short looks, defence without them, robber odds, bounty, half takings, server orders). Watched in the browser: the march card and the caravan choice at 375x812, a caravan really sent, the march and the escort on the map, both new battle views. Not watched: a real phone, and a lost fight's battle view.
+- Marches: 10 tests (half-way fight, homecoming, relic, already explored, beaten, one long absence equals many short looks, defence without them, robber odds, bounty, half takings, server orders). Watched in the browser: the march card and the caravan choice at 375x812, a caravan really sent, the march and the escort on the map, both new battle views. Not watched: a real phone, and a lost fight's battle view.
 
 ## 9. Outstanding
 
