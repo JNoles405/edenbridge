@@ -3,11 +3,13 @@
 import { CrestDesigner } from "./crest";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
-  buyFromShip, loadShip, welcomeSettlers, isWay, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
+  buyFromShip, loadShip, welcomeSettlers, isWay, type Who, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
+import { personAt, placeOf } from "@/render/folk";
+import { PersonCard } from "./person";
 import { MuseumPanel, ShipyardPanel } from "./ventures";
 import { HarbourPanel, StablesPanel, TavernPanel } from "./places";
 import { type PlacePanel, AwayModal, BuildInfo, BuildMenu, DaughterTownDialog, Inspector, MoodPanel, NewCityDialog, OrdersBoard, fmt, fmtTime, ordersReady } from "./ui";
@@ -103,6 +105,8 @@ const WORKSHOPS: BuildingType[] = ["sawmill", "smithy", "weaver", "brewery", "ba
 type Mode = { kind: "none" } | { kind: "build"; type: BuildingType } | { kind: "move"; id: number } | { kind: "land" } | { kind: "explore" };
 
 /** Roads and walls are painted by dragging. */
+/** Buildings too low to hide anybody behind them. */
+const LOW = new Set<BuildingType>(["garden", "farm", "sheepfarm", "orchard", "drain", "well"]);
 const PAINTED = new Set<BuildingType>(["road", "bridge", "wall"]);
 
 /** Shown instead of the town while another tab is playing it. */
@@ -131,6 +135,11 @@ export default function Game() {
 }
 
 function Town() {
+  const [selectedId, selectId] = useState<number | null>(null);
+  // Someone tapped on the map, and whether the camera goes with them.
+  const [person, setPerson] = useState<Who | null>(null);
+  const [follow, setFollow] = useState(false);
+  const setSelectedId = (id: number | null) => { selectId(id); setPerson(null); };
   const [state, setState] = useState<GameState | null>(null);
   /** The raw save, when it would not load: nothing is saved until the player chooses. */
   const [broken, setBroken] = useState<string | null>(null);
@@ -182,7 +191,6 @@ function Town() {
   useEffect(() => {
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
   }, []);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [hover, setHover] = useState<{ x: number; y: number } | null>(null);
   const [toast, setToast] = useState<{ msg: string; good: boolean } | null>(null);
   // One left-hand panel at a time: the orders board or the contentment panel.
@@ -608,11 +616,15 @@ function Town() {
   const lapseState = useMemo(() => (state && lapse !== null ? townAtStep(state, lapse) : null), [state, lapse]);
   const lapseAnalysis = useMemo(() => (lapseState ? analyze(lapseState) : null), [lapseState]);
 
+  // One finger (or the mouse) dragging, and the two-finger gesture if there is one.
+  const drag = useRef<{ sx: number; sy: number; cx: number; cy: number; moved: boolean; painting: boolean; last: string } | null>(null);
+  const pinch = useRef<{ dist: number; mx: number; my: number } | null>(null);
+
   // Render loop reads the latest values through a ref.
   const landPrice = state && mode.kind === "land" ? Object.entries(landCost(state)).map(([r, v]) => `${fmt(v as number)} ${RESOURCE_META[r as Resource].label.toLowerCase()}`).join(", ") : null;
-  const frame = useRef({ state, analysis, terrain, ghost, hover, selectedId, movingId: null as number | null, landMode: null as { price: string; drain: string } | null, exploreMode: false, prefs, suggest: null as { x: number; y: number; size: number } | null });
+  const frame = useRef({ state, analysis, terrain, ghost, hover, selectedId, movingId: null as number | null, landMode: null as { price: string; drain: string } | null, exploreMode: false, person, follow, prefs, suggest: null as { x: number; y: number; size: number } | null });
   useEffect(() => {
-    frame.current = { state: lapseState ?? state, analysis: lapseAnalysis ?? analysis, terrain, ghost, hover: photo ? null : hover, selectedId: photo ? null : selectedId, movingId: mode.kind === "move" ? mode.id : null, landMode: landPrice ? { price: landPrice, drain: Object.entries(drainCost(state!)).map(([r, v]) => `${fmt(v as number)} ${RESOURCE_META[r as Resource].label.toLowerCase()}`).join(", ") } : null, exploreMode: mode.kind === "explore", prefs, suggest: shownSuggest };
+    frame.current = { state: lapseState ?? state, analysis: lapseAnalysis ?? analysis, terrain, ghost, hover: photo ? null : hover, selectedId: photo ? null : selectedId, movingId: mode.kind === "move" ? mode.id : null, landMode: landPrice ? { price: landPrice, drain: Object.entries(drainCost(state!)).map(([r, v]) => `${fmt(v as number)} ${RESOURCE_META[r as Resource].label.toLowerCase()}`).join(", ") } : null, exploreMode: mode.kind === "explore", person: photo ? null : person, follow, prefs, suggest: shownSuggest };
   });
 
   useEffect(() => {
@@ -635,10 +647,15 @@ function Town() {
         camera.current.y += step;
         glide.current -= step;
       }
+      // The camera goes with whoever is followed, easing after them; it waits while they are indoors.
+      if (f.person && f.follow && !drag.current && !pinch.current) {
+        const at = placeOf(f.person), k = 0.08, sheet = canvas.clientWidth < 640 ? canvas.clientHeight * 0.2 / camera.current.zoom : 0;
+        if (at) { camera.current.x += (at[0] - camera.current.x) * k; camera.current.y += (at[1] + sheet - camera.current.y) * k; }
+      }
       if (f.state && f.analysis && f.terrain) {
         drawFrame(ctx, {
           state: f.state, analysis: f.analysis, terrain: f.terrain, now: Date.now(), camera: camera.current,
-          hover: f.hover, ghost: f.ghost, selectedId: f.selectedId, movingId: f.movingId, landMode: f.landMode, exploreMode: f.exploreMode, suggest: f.suggest, weatherFx: f.prefs.weatherFx, colourBlind: f.prefs.colourBlind, villagers: f.prefs.villagers,
+          hover: f.hover, ghost: f.ghost, selectedId: f.selectedId, movingId: f.movingId, landMode: f.landMode, exploreMode: f.exploreMode, suggest: f.suggest, person: f.person, weatherFx: f.prefs.weatherFx, colourBlind: f.prefs.colourBlind, villagers: f.prefs.villagers,
         });
       }
       raf = requestAnimationFrame(loop);
@@ -651,7 +668,6 @@ function Town() {
   }, []);
 
   // ------------------------------------------------------------------ input
-  const drag = useRef<{ sx: number; sy: number; cx: number; cy: number; moved: boolean; painting: boolean; last: string } | null>(null);
 
   const tileAt = (e: { clientX: number; clientY: number }) => {
     const c = canvasRef.current!;
@@ -670,7 +686,6 @@ function Town() {
 
   // Every finger currently on the canvas, and the two-finger gesture if there is one.
   const pointers = useRef(new Map<number, { x: number; y: number }>());
-  const pinch = useRef<{ dist: number; mx: number; my: number } | null>(null);
 
   /** Zoom by `factor`, keeping the world point under screen offset (mx, my) from the canvas centre fixed. */
   const zoomAt = (mx: number, my: number, factor: number) => {
@@ -745,6 +760,7 @@ function Town() {
     // Fingers wobble more than a mouse: a tap must not turn into a tiny pan.
     if (!d.moved && Math.hypot(dx, dy) > (e.pointerType === "touch" ? 10 : 5)) d.moved = true;
     if (d.moved) {
+      if (follow) setFollow(false); // dragging the map lets them go on alone
       camera.current.x = d.cx - dx / camera.current.zoom;
       camera.current.y = d.cy - dy / camera.current.zoom;
     }
@@ -818,6 +834,24 @@ function Town() {
       if (apply(buyLand(state, p, Date.now()))) { sound.play("fanfare"); flash(wetPlot(state, p) ? "🗺️ New land, but it is marsh: tap it again to drain it before building" : "🗺️ New land! Build on it right away", true); }
       return;
     }
+    // People stand in front of buildings, so they are asked first.
+    if (prefs.villagers !== false) {
+      const c = canvasRef.current!, box = c.getBoundingClientRect(), cam = camera.current;
+      // Somebody behind a building cannot be seen, so a tap there means the building.
+      const hidden = (x: number, y: number) => [0.6, 1.2, 1.8, 2.4].some((k) => {
+        const id = analysis.occupancy[Math.floor(y + k) * MAP_SIZE + Math.floor(x + k)], b = id ? state.buildings.find((o) => o.id === id) : null;
+        return !!b && !isWay(b.type) && !LOW.has(b.type) && id !== analysis.occupancy[Math.floor(y) * MAP_SIZE + Math.floor(x)];
+      });
+      const hit = personAt((e.clientX - box.left - box.width / 2) / cam.zoom + cam.x, (e.clientY - box.top - box.height / 2) / cam.zoom + cam.y, e.pointerType === "touch" ? 5 / cam.zoom : 0, hidden);
+      if (hit) {
+        selectId(null);
+        setPerson(hit);
+        setFollow(true);
+        setMenuOpen(false);
+        if (narrow()) setLeft(null);
+        return;
+      }
+    }
     const id = inside ? analysis.occupancy[t.y * MAP_SIZE + t.x] : 0;
     setSelectedId(id || null);
     setMenuOpen(false);
@@ -857,7 +891,7 @@ function Town() {
       // One thing at a time, the topmost first.
       if (mode.kind !== "none") setMode({ kind: "none" });
       else if (menuOpen) setMenuOpen(false);
-      else if (selectedId) setSelectedId(null);
+      else if (selectedId || person) setSelectedId(null);
       else setLeft(null);
       return;
     }
@@ -1057,6 +1091,9 @@ function Town() {
   );
   const inspector = ready && (
     <>
+            {person && !selected && mode.kind === "none" && (
+              <PersonCard state={state} analysis={analysis} who={person} now={now} following={follow} onFollow={setFollow} onShow={goTo} onClose={() => setPerson(null)} />
+            )}
             {selected && mode.kind === "none" && (
               <Inspector state={state} analysis={analysis} building={selected} now={now}
                 onPlace={(p) => { toggleLeft(p); if (narrow()) setSelectedId(null); }}

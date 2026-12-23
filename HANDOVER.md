@@ -529,6 +529,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **The working river** (`game/river.ts`, `render/river.ts`): `bridge`, `watermill` and `landing` are ordinary buildings, so nothing new is stored. Use `isWay(type)` (road or bridge), never `=== "road"`, for anything about traffic or for leaving roads out of a count. `analyze()` puts `mill` and `barge` in each report and multiplies them into output; both are 1 in winter. Only water at the front-left or front-right corner counts for a watermill (`wheelSide`), because a wheel anywhere else is hidden behind the building. Barges and bridges are drawn with the ground, barges first, so the deck covers a barge passing under. Sailing boats keep to the longest reach between bridges; a merchant ship opens the span it sails through.
 
+- **Who a figure is** (`src/game/people.ts`, pure, nothing stored): the renderer's figures are named by `{at: building, i}` (workers) or `{road: n}` (walkers; `Walker.n` is the lowest free number). `personOf` deals the grown-ups of `householdOf` out to the workplaces in id order by a fixed draw, so the same figure is always the same person and nobody is two people; when the families run out the rest are lodgers. `src/render/folk.ts` does the tap test and the follow marker.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -792,6 +794,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **2026-12-23 — the river at work**: bridges you drag across the water, watermills (+15% to five kinds of workshop within 4 tiles, +1.5% a level) and barge landings (+10% to raw goods within 5 tiles, +2% a level, two landings needed). Models in `edenbridge_life.py`; the wheel is its own sprite in 6 frames so it can hang on either side.
 
+- **Townspeople you can follow**: tap a figure for a card (name, age, home, job, a thought that fits what is going on) and the camera goes with them; dragging the map or the button stops it. People are asked before buildings on a tap, unless a building hides them.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -973,6 +977,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - A test town served from a file needs fresh times for trips and boats, or they are all home at once on loading.
 
 - **`RiverView` and other notes for buildings that make nothing** must not go inside the "Produces" block of the building panel: that block only shows for buildings with output.
+
+- **React's compiler lint counts a ref read in the draw loop as frozen if it is declared below it**: `drag` and `pinch` had to move above the render-loop effect in `Game.tsx`, or every later write to them was an error.
 
 ## 8. How things are verified
 
@@ -1356,6 +1362,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Festivals: `festival.test.ts` (cost, bonus, the filling square, the takings, that no plan pays for itself in coins). In the browser: stalls, dancers and crowd on the green, the planner on desktop and phone, and holding one from the phone panel. The end-of-festival message was not seen on screen.
 
 - River: `river.test.ts` (crossing joins the far bank, one missing span cuts it off; mill and barge bonuses by level, crew, reach and winter). Looked at in the browser by day and night. Not seen on screen: a merchant ship passing an open span.
+
+- Townspeople: 4 tests (everyone has a name and home, nobody twice, the same after the town grows, urgent thoughts first). Tapped and followed in the browser at 1280×860 and 375×812; not tried on a real phone.
 
 ## 9. Outstanding
 

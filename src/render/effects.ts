@@ -307,6 +307,8 @@ export function drawPopups(ctx: Ctx, dt: number, zoom: number) {
 // ------------------------------------------------------------------ walkers
 
 export interface Walker {
+  /** Their number while they are out: the lowest free one when they set off. Says who they are (game/people.ts). */
+  n: number;
   fx: number; fy: number; tx: number; ty: number; p: number; speed: number; who: string; carry: string | null;
   /** Heading home for the night: the road tile by a home, and steps left before giving up. */
   home?: { x: number; y: number; steps: number };
@@ -357,8 +359,10 @@ export function updateWalkers(state: GameState, a: Analysis, dt: number, night =
   while (walkers.length < target) {
     const r = roads[Math.floor(Math.random() * roads.length)];
     const carry = Math.random() < 0.3 ? ["carry_log", "carry_sack", "carry_stone"][Math.floor(Math.random() * 3)] : null;
-    const i = walkers.length;
-    walkers.push({ fx: r.x, fy: r.y, tx: r.x, ty: r.y, p: 1, speed: 0.5 + Math.random() * 0.4, who: VILLAGERS[i % VILLAGERS.length], carry });
+    const i = walkers.length, out = new Set(walkers.map((w) => w.n));
+    let n = 0;
+    while (out.has(n)) n++;
+    walkers.push({ n, fx: r.x, fy: r.y, tx: r.x, ty: r.y, p: 1, speed: 0.5 + Math.random() * 0.4, who: VILLAGERS[i % VILLAGERS.length], carry });
   }
   // By day the surplus simply leaves; by night it walks home first.
   if (!night) walkers.length = Math.min(walkers.length, target);

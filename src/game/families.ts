@@ -20,10 +20,10 @@ export const COME_OF_AGE = 16, ELDER = 60, LIFESPAN = 72;
 export const HOUSEHOLD_MAX = 6;
 
 const SURNAMES = ["Miller", "Thatcher", "Ashdown", "Brook", "Cooper", "Fenwick", "Hale", "Marsh", "Penrose", "Reed", "Stone", "Tanner", "Underhill", "Wren", "Yarrow", "Bellamy", "Corwen", "Dunmore", "Elsworth", "Fairley"];
-const NAMES = ["Ada", "Alder", "Ash", "Bea", "Bram", "Cass", "Corin", "Dell", "Eda", "Ellis", "Fern", "Finn", "Gale", "Hazel", "Ives", "Jem", "Kit", "Lark", "Linden", "Mabry", "Nell", "Noel", "Oaken", "Pip", "Quill", "Rowan", "Sage", "Tamsin", "Tobin", "Una", "Vale", "Wynn", "Yew", "Zinnia", "Maren", "Robin", "Sorrel", "Teague", "Hollis", "Emery"];
+export const NAMES = ["Ada", "Alder", "Ash", "Bea", "Bram", "Cass", "Corin", "Dell", "Eda", "Ellis", "Fern", "Finn", "Gale", "Hazel", "Ives", "Jem", "Kit", "Lark", "Linden", "Mabry", "Nell", "Noel", "Oaken", "Pip", "Quill", "Rowan", "Sage", "Tamsin", "Tobin", "Una", "Vale", "Wynn", "Yew", "Zinnia", "Maren", "Robin", "Sorrel", "Teague", "Hollis", "Emery"];
 
 /** A small seeded hash: the same seed and parts always give the same number. */
-function hash(...parts: number[]) {
+export function hash(...parts: number[]) {
   let h = 2166136261;
   for (const p of parts) { h ^= p & 0xffffffff; h = Math.imul(h, 16777619); h ^= h >>> 13; }
   return (h >>> 0) / 4294967296;

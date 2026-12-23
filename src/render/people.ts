@@ -351,12 +351,22 @@ export function updateWorkers(state: GameState, a: Analysis, terrain: TerrainMap
   }
 }
 
+let dark = false;
+const outdoors = (w: Worker, night: boolean) => w.phase !== "home" && (!night || w.ns || w.phase !== "work");
+
+/** Every worker who can be seen now: their workplace, their number there, and where they stand. */
+export function workersOut() {
+  const out: { b: number; i: number; x: number; y: number }[] = [];
+  for (const [key, w] of workers) if (outdoors(w, dark)) out.push({ b: w.b, i: Number(key.split(":")[1]), ...pos(w) });
+  return out;
+}
+
 /** Visible workers as depth-sortable draw calls (tile coords for depth). */
 export function workerDraws(ctx: Ctx, t: number, night: boolean, visible: (sx: number, sy: number) => boolean) {
   const out: { depth: number; draw: () => void }[] = [];
+  dark = night;
   for (const w of workers.values()) {
-    if (w.phase === "home") continue; // indoors
-    if (night && !w.ns && w.phase !== "back" && w.phase !== "out" && w.phase !== "picket") continue;
+    if (!outdoors(w, night)) continue;
     const { x, y } = pos(w);
     const [sx, sy] = P(x, y);
     if (!visible(sx, sy)) continue;

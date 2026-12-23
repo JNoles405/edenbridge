@@ -6,11 +6,12 @@
 
 import { isMidwinter } from "../game/midwinter";
 import { drawFireworks, lifeDraws } from "./life";
-import { isWay, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap } from "@/game";
+import { isWay, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap, type Who } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
 import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
 import { cartAt, cartRoutes, drawCart } from "./carts";
 import { drawShip, shipAt } from "./ships";
+import { drawFollowed } from "./folk";
 import { drawBarges, drawBridges } from "./river";
 import { drawHorse, heroDraws, riderDraws } from "./horses";
 import { drawBuilding, drawCamp, drawGate, drawReeds, drawLamp, drawRoads, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
@@ -53,6 +54,8 @@ export interface FrameInput {
   /** Blue/orange in place of green/red, and a cross on bad spots. */
   colourBlind?: boolean;
   villagers?: boolean;
+  /** The person being looked at (folk.ts). */
+  person?: Who | null;
   /** The steward's suggested spot for "Show me" (guide.ts), drawn as a pulsing outline. */
   suggest?: { x: number; y: number; size: number } | null;
 }
@@ -472,6 +475,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   }
   objs.sort((a, b) => a.depth - b.depth);
   for (const o of objs) o.draw();
+  if (f.person && f.villagers !== false) drawFollowed(ctx, f.person, t);
 
   // The steward's suggested spot: a pulsing gold diamond round the footprint, with an arrow above.
   if (f.suggest) {

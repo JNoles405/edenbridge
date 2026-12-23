@@ -14,6 +14,7 @@ export * from "./research";
 export * from "./goals";
 export * from "./guide";
 export * from "./families";
+export * from "./people";
 export * from "./factions";
 export * from "./walls";
 export * from "./health";
