@@ -6,7 +6,7 @@
 
 import { useSyncExternalStore, type ReactNode } from "react";
 import {
-  BASIC_RESOURCES, BUILDINGS, MAX_BUILDERS, RESOURCES, RESOURCE_META, SEASON_META, TECHS, WEATHER_META, contentmentOf, crestOf, currentGoal, goalMet, nextClaim, seasonAt, titleOf, upgradeCost, weatherAt,
+  BASIC_RESOURCES, BUILDINGS, buildersOf, studiesOf, RESOURCES, RESOURCE_META, SEASON_META, TECHS, WEATHER_META, contentmentOf, crestOf, currentGoal, goalMet, nextClaim, seasonAt, titleOf, upgradeCost, weatherAt,
   type Analysis, type BuildingType, type GameState, type Resource,
 } from "@/game";
 import { CrestBadge } from "./crest";
@@ -94,7 +94,7 @@ function SheetHead({ title, note, onClose }: { title: ReactNode; note?: ReactNod
 export function TownSheet({ state, analysis, rates, now, onMood, onResearch, onClose }: {
   state: GameState; analysis: Analysis; rates: Record<Resource, number>; now: number; onMood: () => void; onResearch: () => void; onClose: () => void;
 }) {
-  const study = state.research?.current;
+  const study = studiesOf(state).sort((a, b) => a.endsAt - b.endsAt)[0];
   const season = seasonAt(state, now), weather = WEATHER_META[weatherAt(state, now).kind];
   const vacancies = analysis.workersNeeded - Math.round(analysis.workforce * analysis.workersNeeded);
   const count = (k: "strike" | "fire" | "flood") => state.buildings.filter((b) => b[k]).length;
@@ -126,7 +126,7 @@ export function TownSheet({ state, analysis, rates, now, onMood, onResearch, onC
         <button onClick={onMood} className={row}><span>{moodFace(contentmentOf(state))} Contentment</span><span className="tabular-nums text-stone-300">{Math.round(contentmentOf(state))} / 100 ›</span></button>
         <button onClick={onResearch} className={row}><span>📚 Research</span><span className={`truncate text-right ${study ? "text-stone-300" : "text-sky-300"}`}>{study ? `${TECHS[study.id].name}, ${fmtTime((study.endsAt - now) / 1000)}` : "Pick a study"} ›</span></button>
         <div className={row}><span>👥 {analysis.residents} residents</span><span className="text-right text-stone-300">{[analysis.idle > 0 && `${analysis.idle} idle`, vacancies > 0 && `${vacancies} jobs empty`, analysis.sick > 0 && `${analysis.sick} ill`].filter(Boolean).join(" · ") || "all at work"}</span></div>
-        <div className={row}><span>🔨 Builders</span><span className="tabular-nums text-stone-300">{analysis.buildersBusy} of {MAX_BUILDERS} busy</span></div>
+        <div className={row}><span>🔨 Builders</span><span className="tabular-nums text-stone-300">{analysis.buildersBusy} of {buildersOf(state)} busy</span></div>
         <div className={row}><span>{SEASON_META[season.season].icon} {SEASON_META[season.season].label}</span><span className="text-right text-stone-300">{weather.icon} {weather.name} · {fmtTime((season.endsAt - now) / 1000)} left</span></div>
       </div>
     </aside>

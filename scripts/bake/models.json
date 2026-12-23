@@ -69,7 +69,8 @@
     "map_port_1",
     "map_port_2",
     "map_port_3",
-    "map_port_4"
+    "map_port_4",
+    "university"
   ],
   "sprites": {
     "townhall": {
@@ -3255,6 +3256,21 @@
           "z": 1
         }
       ]
+    },
+    "university": {
+      "file": "blender/university.glb",
+      "k": 1,
+      "origin": true
+    },
+    "university_2": {
+      "file": "blender/university_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "university_3": {
+      "file": "blender/university_3.glb",
+      "k": 1,
+      "origin": true
     }
   }
 }

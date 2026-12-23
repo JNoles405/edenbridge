@@ -7,7 +7,7 @@
 import { BEAUTY_CAP, BUILDINGS } from "./config";
 import { chronicle } from "./chronicle";
 import { GOALS } from "./goals";
-import { TECH_ORDER } from "./research";
+import { TECH_MOST } from "./research";
 import { TRADE_ORDER, tradeJobs } from "./school";
 import type { Analysis, GameState } from "./sim";
 
@@ -58,7 +58,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "trusted", name: "Trusted Supplier", icon: "📜", text: "Earn 10 reputation.", met: (s) => (s.reputation ?? 0) >= 10 },
   { id: "renowned", name: "Renowned", icon: "⭐", text: "Earn 50 reputation.", met: (s) => (s.reputation ?? 0) >= 50 },
   { id: "scholar", name: "Scholar", icon: "📚", text: "Finish 5 studies.", met: (s) => (s.research?.done.length ?? 0) >= 5 },
-  { id: "sage", name: "Sage", icon: "🦉", text: "Finish every study.", met: (s) => (s.research?.done.length ?? 0) >= TECH_ORDER.length },
+  { id: "sage", name: "Sage", icon: "🦉", text: "Finish every study.", met: (s) => (s.research?.done.length ?? 0) >= TECH_MOST },
   { id: "bridge", name: "Across the River", icon: "🌉", text: "Build a bridge to a neighbouring town.", met: (s) => (s.bridges?.open.length ?? 0) >= 1 },
   { id: "all_bridges", name: "Friends on Every Side", icon: "🤝", text: "Build bridges to all three neighbouring towns.", met: (s) => (s.bridges?.open.length ?? 0) >= 3 },
   { id: "beauty", name: "A Beautiful Town", icon: "🌷", text: "Decorate the town to its full beauty.", met: (s) => s.buildings.reduce((n, b) => n + (b.level >= 1 ? BUILDINGS[b.type].beauty ?? 0 : 0), 0) >= BEAUTY_CAP },

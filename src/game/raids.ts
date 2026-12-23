@@ -8,6 +8,7 @@
 
 import { HERO_DEFENCE, heroHere } from "./heroes";
 import { relicDefence } from "./relics";
+import { guardDefence, towerMult } from "./research";
 import { heirloomDefence } from "./heirlooms";
 import { storyDefence } from "./story";
 import { RESOURCES, levelScale, type Resource, type ResourceBag } from "./config";
@@ -63,7 +64,7 @@ export function towerDefence(s: GameState) {
   for (const b of s.buildings) {
     if (b.type !== "watchtower" || b.level < 1) continue;
     const staffed = Math.min(1, (b.workers ?? 0) / Math.max(1, jobsAt(b.type, b.level)));
-    d += TOWER_GUARD * levelScale(b.level) * staffed;
+    d += TOWER_GUARD * towerMult(s) * levelScale(b.level) * staffed;
   }
   d += councilDefence(s) + allyDefence(s);
   // Armouries (specs.ts) arm the town too.
@@ -77,7 +78,7 @@ export function towerDefence(s: GameState) {
 export const militiaSize = (a: Pick<Analysis, "residents">) => Math.floor(a.residents / MILITIA_PER);
 export const militiaCost = (a: Pick<Analysis, "residents">): ResourceBag => ({ bread: militiaSize(a) * MILITIA_BREAD });
 
-export const defenceOf = (s: GameState) => towerDefence(s) + (s.raid?.militia ?? 0) + wallDefence(s) + storyDefence(s) + heirloomDefence(s) + (heroHere(s, "knight") ? HERO_DEFENCE : 0) + relicDefence(s);
+export const defenceOf = (s: GameState) => towerDefence(s) + (s.raid?.militia ?? 0) + wallDefence(s) + storyDefence(s) + heirloomDefence(s) + (heroHere(s, "knight") ? HERO_DEFENCE : 0) + relicDefence(s) + guardDefence(s);
 
 /** The band that comes on this tick, if any. */
 export function raidFor(s: GameState, a: Analysis, t: number): Raid | null {

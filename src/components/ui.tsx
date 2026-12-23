@@ -7,7 +7,7 @@ import {
   nameProblem, NAME_MAX, LEGACY_CAP, LEGACY_COINS, LEGACY_OUTPUT, HEIRLOOMS, heirloomChoices, heirloomsOf, type HeirloomId,
   pathCost, PATHS,
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCE_META, buildTime, canAfford,
-  FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoost, hasTech, TECHS,
+  FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoosts, hasTech, TECHS,
   STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, festivalCost, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
   ISLANDS, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, upgradeBlocker, upgradeCost, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALL_SHELTER, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
@@ -154,12 +154,13 @@ export function BuildMenu({ state, analysis, active, onPick, onPeek, onHide }: {
 }
 
 /** Buildings with a panel of their own (places.tsx). */
-export type PlacePanel = "stables" | "tavern" | "harbour" | "shipyard" | "museum";
+export type PlacePanel = "research" | "stables" | "tavern" | "harbour" | "shipyard" | "museum";
 const PLACES: Partial<Record<BuildingType, { panel: PlacePanel; label: string }>> = {
   stables: { panel: "stables", label: "🏇 Horses and the race" },
   harbour: { panel: "harbour", label: "⛵ Ships and settlers" },
   shipyard: { panel: "shipyard", label: "⛵ Boats and voyages" },
   museum: { panel: "museum", label: "🏺 The collection" },
+  university: { panel: "research", label: "📚 Studies" },
   tavern: { panel: "tavern", label: "🍺 Heroes for hire" },
 };
 
@@ -180,7 +181,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
   const m = outputMult(state, building, now);
   const season = seasonAt(state, now);
   const wm = workMult(contentmentOf(state)), sk = seasonFactor(state, building.type, season.index);
-  const boost = techBoost(building.type);
+  const boosts = techBoosts(building.type).filter(([id]) => hasTech(state, id));
   const home = isHome(building.type) && rep.active;
   // A cottage eats half bread, half fish when the town has both (see step() in sim.ts).
   // A townhouse pays more taxes the more of its luxuries the town can sell it (see step() in sim.ts).
@@ -283,11 +284,11 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
               <span className={`tabular-nums ${sk > 1 ? "text-emerald-300" : "text-rose-300"}`}>{sk === 0 ? (building.type === "apiary" ? "the bees sleep" : building.type === "orchard" ? (season.season === "spring" ? "in blossom, no fruit yet" : "the trees rest") : "fields lie fallow") : `×${sk.toFixed(1)}`}</span>
             </div>
           )}
-          {boost && hasTech(state, boost[0]) && rep.active && (
-            <div className="flex justify-between text-stone-400">
-              <span>📚 {TECHS[boost[0]].name}</span><span className="tabular-nums text-emerald-300">×{boost[1]}</span>
+          {rep.active && boosts.map(([id, k]) => (
+            <div key={id} className="flex justify-between text-stone-400">
+              <span>📚 {TECHS[id].name}</span><span className="tabular-nums text-emerald-300">×{k}</span>
             </div>
-          )}
+          ))}
           {riverside(state, building) && (
             <div className="flex justify-between text-stone-400">
               <span>Floods</span><span className={floodRisk(state, building) ? "text-amber-300" : "text-teal-300"}>{floodRisk(state, building) ? "riverside, no levee" : "a levee holds the river"}</span>

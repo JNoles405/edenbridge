@@ -38,7 +38,7 @@ export function stableLevel(s: GameState, works: (b: Building) => boolean) {
 }
 
 /** Output multiplier for hauled goods at a stables level (0 = no stables). */
-export const haulMult = (level: number) => (level > 0 ? 1 + (HAUL_BASE + HAUL_PER * Math.max(0, level - 1)) * Math.min(1, level) : 1);
+export const haulMult = (level: number, bonus = 0) => (level > 0 ? 1 + (HAUL_BASE + bonus + HAUL_PER * Math.max(0, level - 1)) * Math.min(1, level) : 1);
 /** Share of a caravan's trip that remains with horses at this level. */
 export const tripMult = (level: number) => (level > 0 ? 1 - (SPEED_BASE + SPEED_PER * Math.max(0, level - 1)) * Math.min(1, level) : 1);
 

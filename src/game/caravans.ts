@@ -9,7 +9,7 @@
 import { ORDER_VALUE, RESOURCES, type Resource } from "./config";
 import { roll } from "./fire";
 import { reputationMult } from "./orders";
-import { payMult } from "./research";
+import { hasTech, payMult, termsMult } from "./research";
 import { seasonEpoch } from "./seasons";
 import { HERO_PRICE, heroHere } from "./heroes";
 import { tripMult } from "./stables";
@@ -49,6 +49,7 @@ export const CARAVAN_LOAD = 100;
 export const GUARD_SHARE = 0.12;
 /** Caravans that may be on the road at once. */
 export const MAX_CARAVANS = 2;
+export const maxCaravans = (s: GameState) => MAX_CARAVANS + (hasTech(s, "caravanserai") ? 1 : 0);
 
 export interface Caravan {
   id: number;
@@ -86,7 +87,7 @@ export function priceSwing(s: GameState, market: number, good: Resource, t: numb
 /** Coins one unit of `good` fetches at `market` now (0 if the market does not buy it). */
 export function marketPrice(s: GameState, m: Market, good: Resource, t: number) {
   if (!m.buys.includes(good)) return 0;
-  return (ORDER_VALUE[good] ?? 1) * m.premium * priceSwing(s, m.id, good, t) * reputationMult(s.reputation ?? 0) * payMult(s) * (heroHere(s, "rogue", t) ? HERO_PRICE : 1);
+  return (ORDER_VALUE[good] ?? 1) * m.premium * priceSwing(s, m.id, good, t) * reputationMult(s.reputation ?? 0) * payMult(s) * termsMult(s) * (heroHere(s, "rogue", t) ? HERO_PRICE : 1);
 }
 
 /** When this price slot ends and prices move again. */
@@ -105,7 +106,7 @@ export function caravanBlocker(s: GameState, a: Analysis, m: Market | undefined,
   if (!m) return "There is no such market";
   if (a.townhallLevel < m.unlockAt) return `${m.name} is reached from Town Hall level ${m.unlockAt}`;
   if (!tradeOpen(s, a)) return "A staffed Trading Post is needed to send caravans";
-  if ((s.caravans?.length ?? 0) >= MAX_CARAVANS) return `Only ${MAX_CARAVANS} caravans can be on the road at once`;
+  if ((s.caravans?.length ?? 0) >= maxCaravans(s)) return `Only ${maxCaravans(s)} caravans can be on the road at once`;
   if (!m.buys.includes(good)) return `${m.name} does not buy that`;
   if (!Number.isInteger(amount) || amount < 1) return "Load at least one";
   if (amount > caravanLoad(a)) return `A caravan carries at most ${caravanLoad(a)}`;

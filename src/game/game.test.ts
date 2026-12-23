@@ -1032,7 +1032,7 @@ describe("research", () => {
 
   it("each study changes its rule", () => {
     const base = studyTown(3);
-    const all = { ...base, research: { done: Object.keys(TECHS) as (keyof typeof TECHS)[] } };
+    const all = { ...base, research: { done: (Object.keys(TECHS) as (keyof typeof TECHS)[]).filter((t) => t !== "golden_age") } };
     // Storage +25%.
     expect(analyze(all).storage / analyze(base).storage).toBeCloseTo(1.25, 2);
     // Town criers: +5 mood.

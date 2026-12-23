@@ -22,7 +22,7 @@ import {
   STRIKE_ENDS_AT, STRIKE_PAY_PER_WORKER, CONTENT_PER_FIRE, CONTENT_PER_FLOOD, SILT_MULT, CONTENT_SICK, CONTENT_COLD, CONTENT_HEAT, CONTENT_SPRING, CONTENT_VARIED, BEAUTY_CAP, HEAT_SHADE, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, levelScale, type ResourceBag, isHome, SMOKE_MOOD, TREAT_GOODS, TREAT_MOOD,
 } from "./config";
 import { seasonAt } from "./seasons";
-import { hasTech, techOutput, TOWN_CRIERS_MOOD } from "./research";
+import { COMMON_LAW_MOOD, hasTech, techOutput, TOWN_CRIERS_MOOD } from "./research";
 import { WOLF_MULT, wolvesAbout } from "./visitors";
 import { chronicle } from "./chronicle";
 import { skillMult } from "./school";
@@ -67,6 +67,7 @@ export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, w
   const beauty = s.buildings.reduce((n, b) => n + (b.level >= 1 ? BUILDINGS[b.type].beauty ?? 0 : 0), 0) + specBeauty(s);
   if (beauty > 0) out.push({ label: beauty >= BEAUTY_CAP ? "A beautiful town" : "Town beauty", value: Math.min(BEAUTY_CAP, beauty) });
   if (hasTech(s, "town_criers")) out.push({ label: "Town criers", value: TOWN_CRIERS_MOOD });
+  if (hasTech(s, "common_law")) out.push({ label: "Common law", value: COMMON_LAW_MOOD });
   if (wonderMood(s)) out.push({ label: "Hanging Gardens", value: wonderMood(s) });
   if (pathMood(s)) out.push({ label: "Path of Faith", value: pathMood(s) });
   if (folkMood(s)) out.push({ label: "Sister Ada's blessing", value: folkMood(s) });
@@ -148,7 +149,7 @@ export function stepMood(s: GameState, a: Analysis, fed: number, t: number, dt: 
   if (c >= STRIKE_ENDS_AT) {
     for (const b of s.buildings) delete b.strike;
   }
-  if (c < STRIKE_BELOW) {
+  if (c < STRIKE_BELOW && !hasTech(s, "common_law")) {
     s.grievance = (s.grievance ?? 0) + dt;
     if (s.grievance >= STRIKE_AFTER_MS) {
       s.grievance = 0;

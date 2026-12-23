@@ -75,6 +75,7 @@ export type BuildingType =
   | "harbour"
   | "shipyard"
   | "museum"
+  | "university"
   | "orchard"
   | "apiary"
   | "midwinter";
@@ -275,6 +276,11 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     size: 3, maxLevel: 10, unlockAt: 3, cost: { coins: 600, stone: 180, planks: 60 }, buildSeconds: 150,
     produces: { coins: 25 }, workers: 2, needsRoad: true, limit: 1, beauty: 2,
   },
+  university: {
+    type: "university", name: "University", blurb: "Lecture halls and a library for the town's scholars. While it has staff, a second study can run beside the Town Hall's, and every level makes all studies 4% faster. Students pay for their lessons.",
+    size: 3, maxLevel: 10, unlockAt: 5, cost: { coins: 1500, stone: 300, planks: 160 }, buildSeconds: 240,
+    produces: { coins: 35 }, workers: 4, needsRoad: true, limit: 1, beauty: 1,
+  },
   tavern: {
     type: "tavern", name: "Tavern", blurb: "Ale turned into coins and good company: +2 town mood while it has ale. Travelling heroes stop here, and will serve the town for a day or three: a knight, a scholar, a ranger, a giant or a guide. Bigger taverns have room for more.",
     size: 2, maxLevel: 10, unlockAt: 4, cost: { coins: 500, wood: 150, planks: 60 }, buildSeconds: 120,
@@ -345,7 +351,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
 export const BUILD_ORDER: BuildingType[] = [
   "road", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery", "flowerbed", "banner", "statue", "tradepost",
   "townhouse", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "school", "watchtower", "wall", "drain", "gardens", "colossus", "observatory",
-  "glassworks", "jeweller", "printer", "midwinter", "manor", "orchard", "apiary", "stables", "tavern", "harbour", "shipyard", "museum",
+  "glassworks", "jeweller", "printer", "midwinter", "manor", "orchard", "apiary", "stables", "tavern", "harbour", "shipyard", "museum", "university",
 ];
 
 /** The build bar's tabs. Every type in BUILD_ORDER belongs to exactly one (a test checks). */
@@ -355,7 +361,7 @@ export const BUILD_GROUPS: { id: string; icon: string; name: string; types: Buil
   { id: "food", icon: "🌾", name: "Food", types: ["farm", "bakery", "fishery", "orchard", "apiary", "tavern"] },
   { id: "crafts", icon: "🧶", name: "Crafts", types: ["sheepfarm", "weaver", "hopfarm", "brewery"] },
   { id: "iron", icon: "⚒️", name: "Iron & fine crafts", types: ["mine", "smithy", "glassworks", "jeweller", "printer"] },
-  { id: "safety", icon: "🛡️", name: "Safety, care & school", types: ["well", "drain", "herbalist", "levee", "watchtower", "wall", "school", "museum"] },
+  { id: "safety", icon: "🛡️", name: "Safety, care & school", types: ["well", "drain", "herbalist", "levee", "watchtower", "wall", "school", "university", "museum"] },
   { id: "decor", icon: "🌷", name: "Decor", types: ["flowerbed", "garden", "banner", "fountain", "statue", "midwinter"] },
   { id: "wonders", icon: "🏛️", name: "Wonders", types: ["gardens", "colossus", "observatory"] },
 ];

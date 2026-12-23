@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import {
-  ACHIEVEMENTS, MARKETS, MAX_CARAVANS, caravanBlocker, caravanLoad, tripTime, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, STEWARD, type GoalShow, type Advice, type AdviceFix, FOLK, folkBlocker, folkStep, folkWaiting, type FolkId, EXPEDITIONS, EXPEDITION_TOWNHALL, FRAGMENTS_FOR_RUIN, expeditionBlocker, type ExpeditionKind, goalMet, hasTech, researchBlocker, seasonAdvice,
+  BUILDINGS, BRANCH_ORDER, TECH_BRANCHES, TECH_MOST, openStudies, studiesOf, studySlots, studyTime, type TechBranch,
+  ACHIEVEMENTS, MARKETS, maxCaravans, caravanBlocker, caravanLoad, tripTime, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, STEWARD, type GoalShow, type Advice, type AdviceFix, FOLK, folkBlocker, folkStep, folkWaiting, type FolkId, EXPEDITIONS, EXPEDITION_TOWNHALL, FRAGMENTS_FOR_RUIN, expeditionBlocker, type ExpeditionKind, goalMet, hasTech, researchBlocker, seasonAdvice,
   RESOURCES, DILEMMA_META, FINE_VALUE, PATHS, PATH_TOWNHALL, type TownPath, questsOf, friendshipOf, MAX_FRIENDSHIP, FRIEND_ROUTE_BONUS, canChoose, type Option, type Resource, type Analysis, type GameState, type TechId,
   weeklyChallenges, weeklyReward, weekEndsAt, type Metric, LAWS, LAW_IDS, lawBlocker, lawsOf, nextLawAt, type LawId,
   campsAt, attackForce, CAMP_RAID, gazetteYears, gazetteFor, buildingTally, SEASON_META, SEASONS, type Sample,
@@ -17,82 +18,102 @@ import { Cost, PANEL, fmt, fmtTime } from "./ui";
 /** Shows a reward or gift without marking anything as unaffordable. */
 const PLENTY = Object.fromEntries(RESOURCES.map((r) => [r, Infinity])) as Record<Resource, number>;
 
-const TIER_NAME = ["", "I", "II", "III"];
-
-/** The tech tree: one column per tier on wide screens, one list on a phone. */
+/** The tech tree, one branch at a time: a ladder of Town Hall levels with the studies on each rung. */
 export function ResearchPanel({ state, analysis, now, onStudy, onCancel, onClose }: {
   state: GameState; analysis: Analysis; now: number;
-  onStudy: (id: TechId) => void; onCancel: () => void; onClose: () => void;
+  onStudy: (id: TechId) => void; onCancel: (id: TechId) => void; onClose: () => void;
 }) {
-  const cur = state.research?.current;
-  const done = state.research?.done.length ?? 0;
+  const under = studiesOf(state), slots = studySlots(state), th = analysis.townhallLevel;
+  const open = openStudies(state, th);
+  const [branch, setBranch] = useState<TechBranch>(() => TECHS[open.find((id) => canAfford(state.resources, TECHS[id].cost)) ?? open[0] ?? under[0]?.id ?? "crop_rotation"].branch);
+  const mine = TECH_ORDER.filter((id) => TECHS[id].branch === branch);
+  const tiers = [...new Set(mine.map((id) => TECHS[id].tier))].sort((a, b) => a - b);
   return (
-    <aside className={`${PANEL} sm:w-[46rem]`}>
+    <aside className={`${PANEL} sm:w-[40rem]`}>
       <div className="flex items-start justify-between">
         <div>
           <h2 className="font-display text-2xl text-amber-100">Research</h2>
-          <p className="text-xs text-stone-400">{done} of {TECH_ORDER.length} studied · one study at a time, at the Town Hall</p>
+          <p className="text-xs text-stone-400">{state.research?.done.length ?? 0} of {TECH_MOST} studied · {slots === 2 ? "two studies at once" : "one study at a time"}
+            {slots < 2 && th >= BUILDINGS.university.unlockAt && <span className="text-sky-300"> · a university allows a second</span>}</p>
         </div>
-        <button onClick={onClose} className="rounded-lg px-2 text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
+        <button onClick={onClose} aria-label="Close" className="rounded-lg px-2 text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
       </div>
 
-      {cur && (
-        <div className="mt-3 rounded-xl bg-sky-500/15 p-3 ring-1 ring-sky-300/40">
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-sky-100">{TECHS[cur.id].icon} Studying <b>{TECHS[cur.id].name}</b></span>
-            <span className="tabular-nums text-sky-200">{fmtTime((cur.endsAt - now) / 1000)}</span>
+      {under.map((c) => (
+        <div key={c.id} className="mt-2 rounded-xl bg-sky-500/15 px-3 py-2 ring-1 ring-sky-300/40">
+          <div className="flex items-center gap-2 text-sm">
+            <span className="min-w-0 flex-1 truncate text-sky-100">{TECHS[c.id].icon} <b>{TECHS[c.id].name}</b></span>
+            <span className="tabular-nums text-sky-200">{fmtTime((c.endsAt - now) / 1000)}</span>
+            <button onClick={() => onCancel(c.id)} title="Half the cost comes back" className="rounded-md px-1.5 py-0.5 text-xs text-stone-400 hover:bg-white/10 hover:text-rose-300">Stop</button>
           </div>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
-            <div className="h-full rounded-full bg-sky-300" style={{ width: `${Math.min(100, ((now - cur.startedAt) / (cur.endsAt - cur.startedAt)) * 100)}%` }} />
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
+            <div className="h-full rounded-full bg-sky-300" style={{ width: `${Math.min(100, ((now - c.startedAt) / (c.endsAt - c.startedAt)) * 100)}%` }} />
           </div>
-          <button onClick={onCancel} className="mt-2 text-xs text-stone-400 underline-offset-2 hover:text-rose-300 hover:underline">
-            Stop this study (half the cost back)
-          </button>
+        </div>
+      ))}
+
+      <div role="tablist" className="mt-3 grid grid-cols-4 gap-1.5">
+        {BRANCH_ORDER.map((b) => {
+          const all = TECH_ORDER.filter((id) => TECHS[id].branch === b), most = all.length - all.filter((id) => TECHS[id].or).length / 2;
+          const n = all.filter((id) => hasTech(state, id)).length, ready = open.some((id) => TECHS[id].branch === b);
+          return (
+            <button key={b} role="tab" aria-selected={b === branch} onClick={() => setBranch(b)}
+              className={`relative rounded-xl px-1 py-1.5 text-center text-xs ring-1 transition ${b === branch ? "bg-amber-300/20 text-amber-100 ring-amber-300/60" : "bg-white/5 text-stone-300 ring-white/10 hover:bg-white/10"}`}>
+              <span className="text-base leading-none">{TECH_BRANCHES[b].icon}</span>
+              <span className="block truncate leading-tight max-sm:text-[10px]"><span className="max-sm:hidden">{TECH_BRANCHES[b].name}</span><span className="sm:hidden">{TECH_BRANCHES[b].name.split(" ")[0]}</span></span>
+              <span className="block text-[10px] tabular-nums leading-tight text-stone-400">{n} / {most}</span>
+              {ready && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-sky-400" title="Something here is ready to study" />}
+            </button>
+          );
+        })}
+      </div>
+
+      <ol className="mt-3 space-y-2">
+        {tiers.map((tier) => (
+          <li key={tier} className="flex gap-2">
+            <div className="flex w-9 shrink-0 flex-col items-center" title={`Needs Town Hall level ${tier}`}>
+              <span className={`grid h-7 w-7 place-items-center rounded-full text-xs font-semibold tabular-nums ring-1 ${th >= tier ? "bg-amber-300/20 text-amber-100 ring-amber-300/60" : "bg-white/5 text-stone-500 ring-white/10"}`}>{tier}</span>
+              <span className={`mt-1 w-px flex-1 ${th >= tier ? "bg-amber-300/40" : "bg-white/10"}`} />
+            </div>
+            <div className="grid min-w-0 flex-1 gap-2 pb-1 sm:grid-cols-2">
+              {mine.filter((id) => TECHS[id].tier === tier).map((id) => <StudyCard key={id} id={id} state={state} th={th} studying={under.some((x) => x.id === id)} busy={under.length >= slots} ready={open.includes(id)} onStudy={onStudy} />)}
+            </div>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-1 text-[11px] text-stone-500">The numbers are the Town Hall level each study needs.</p>
+    </aside>
+  );
+}
+
+function StudyCard({ id, state, th, studying, busy, ready, onStudy }: { id: TechId; state: GameState; th: number; studying: boolean; busy: boolean; ready: boolean; onStudy: (id: TechId) => void }) {
+  const t = TECHS[id], studied = hasTech(state, id), afford = canAfford(state.resources, t.cost);
+  const why = studied || studying || ready ? null : researchBlocker({ ...state, research: { done: state.research?.done ?? [] } }, id, th) ?? `The town chose ${t.or ? TECHS[t.or].name : "another"} instead`;
+  const gone = !!t.or && hasTech(state, t.or);
+  if (studied) return (
+    <div className="rounded-xl bg-emerald-500/10 px-2.5 py-1.5 text-sm ring-1 ring-emerald-400/40">
+      <span className="font-medium text-stone-100">{t.icon} {t.name}</span> <span className="text-xs text-emerald-300">✓</span>
+      <p className="text-xs text-stone-400">{t.blurb}</p>
+    </div>
+  );
+  return (
+    <div className={`rounded-xl p-2.5 ring-1 ${studying ? "bg-sky-500/10 ring-sky-300/50" : ready ? "bg-white/5 ring-white/15" : gone ? "bg-white/[0.02] opacity-40 ring-white/5" : "bg-white/[0.02] opacity-70 ring-white/5"}`}>
+      <span className="font-medium text-stone-100">{t.icon} {t.name}</span>
+      <p className="mt-0.5 text-xs text-stone-300">{t.blurb}</p>
+      {t.or && !gone && <p className="mt-0.5 text-[11px] text-amber-200/90">⚖ Choose this or {TECHS[t.or].name}, for good.</p>}
+      {!studying && !gone && (
+        <div className="mt-1.5 flex items-center justify-between gap-2">
+          <div className="text-xs"><Cost cost={t.cost} have={state.resources} /></div>
+          {ready && (
+            <button disabled={busy || !afford} onClick={() => onStudy(id)} title={busy ? "The scholars are busy with another study" : afford ? "Begin this study" : "Not enough resources"}
+              className="shrink-0 rounded-lg bg-sky-500/80 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-sky-400 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-stone-500">
+              Study · {fmtTime(studyTime(state, id) / 1000)}
+            </button>
+          )}
         </div>
       )}
-
-      <div className="mt-3 grid gap-3 sm:grid-cols-3">
-        {[1, 2, 3].map((tier) => (
-          <section key={tier}>
-            <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-stone-400">
-              Tier {TIER_NAME[tier]} <span className="font-normal normal-case tracking-normal text-stone-500">· Town Hall {tier}</span>
-            </h3>
-            <div className="space-y-2">
-              {TECH_ORDER.filter((id) => TECHS[id].tier === tier).map((id) => {
-                const t = TECHS[id];
-                const studied = hasTech(state, id), studying = cur?.id === id;
-                const blocker = researchBlocker(state, id, analysis.townhallLevel);
-                const afford = canAfford(state.resources, t.cost);
-                const locked = !studied && !studying && blocker !== null && blocker !== "The scholars are busy with another study";
-                return (
-                  <div key={id} className={`rounded-xl p-2.5 ring-1 ${studied ? "bg-emerald-500/10 ring-emerald-400/40" : studying ? "bg-sky-500/10 ring-sky-300/50" : locked ? "bg-white/[0.02] opacity-60 ring-white/5" : "bg-white/5 ring-white/10"}`}>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-medium text-stone-100">{t.icon} {t.name}</span>
-                      {studied && <span className="text-xs text-emerald-300">✓ Studied</span>}
-                    </div>
-                    <p className="mt-0.5 text-xs text-stone-300">{t.blurb}</p>
-                    {t.needs.length > 0 && !studied && (
-                      <p className="mt-0.5 text-[11px] text-stone-500">Needs {t.needs.map((n) => TECHS[n].name).join(", ")}</p>
-                    )}
-                    {!studied && !studying && (
-                      <div className="mt-2 flex items-center justify-between gap-2">
-                        <div className="text-xs"><Cost cost={t.cost} have={state.resources} /></div>
-                        <button disabled={blocker !== null || !afford} onClick={() => onStudy(id)}
-                          title={blocker ?? (afford ? `Takes ${t.minutes} minutes` : "Not enough resources")}
-                          className="shrink-0 rounded-lg bg-sky-500/80 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-sky-400 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-stone-500">
-                          Study · {t.minutes}m
-                        </button>
-                      </div>
-                    )}
-                    {locked && blocker && <p className="mt-1 text-[11px] text-amber-300/80">{blocker}</p>}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        ))}
-      </div>
-    </aside>
+      {why && <p className="mt-1 text-[11px] text-amber-300/80">{why}</p>}
+    </div>
   );
 }
 
@@ -672,7 +693,7 @@ function CaravanMarkets({ state, analysis, now, onSend }: {
     <section className="mt-4 border-t border-white/10 pt-3">
       <h3 className="font-display text-xl text-amber-100">Distant markets</h3>
       <p className="text-xs text-stone-400">
-        Send a caravan of up to {load.toLocaleString("en")} goods. Prices change in {fmtTime((nextPriceChange(state, now) - now) / 1000)}; the price is fixed when it leaves. {out.length}/{MAX_CARAVANS} on the road.
+        Send a caravan of up to {load.toLocaleString("en")} goods. Prices change in {fmtTime((nextPriceChange(state, now) - now) / 1000)}; the price is fixed when it leaves. {out.length}/{maxCaravans(state)} on the road.
       </p>
       {out.length > 0 && (
         <ul className="mt-2 space-y-1">

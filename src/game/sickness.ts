@@ -5,7 +5,7 @@ import { roll } from "./fire";
 import { seasonAt, seasonEpoch } from "./seasons";
 // Types only: sim imports this module, so a runtime import back would be circular.
 import type { Analysis, GameState } from "./sim";
-import { careMult } from "./research";
+import { careMult, illnessMult } from "./research";
 import { CROWD_SICK, townHealth } from "./health";
 
 /** Whether sickness ticks matter after `t`: in winter, or while anyone is ill. */
@@ -49,7 +49,7 @@ export function resolveSickness(s: GameState, a: Analysis, t: number) {
     const cold = 1 - Math.max(0, Math.min(1, s.warm ?? 1));
     catchRate += cold * (1 + health.risk);
   }
-  if (catchRate > 0) sick += Math.min(healthy, roundRoll(healthy * catchRate * SICK_CATCH, roll(s.seed, slot, 13)));
+  if (catchRate > 0) sick += Math.min(healthy, roundRoll(healthy * catchRate * SICK_CATCH * illnessMult(s), roll(s.seed, slot, 13)));
   if (sick > 0) s.sick = sick;
   else delete s.sick;
 }

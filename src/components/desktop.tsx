@@ -7,7 +7,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
-  BUILDINGS, DEFAULT_PINS, MAX_BUILDERS, MAX_PINS, RESOURCE_META, SEASONS, SEASON_META, STORE_GROUPS, WEATHER_META, WORLD_EVENTS,
+  BUILDINGS, DEFAULT_PINS, buildersOf, MAX_PINS, RESOURCE_META, SEASONS, SEASON_META, STORE_GROUPS, WEATHER_META, WORLD_EVENTS,
   classCounts, contentmentOf, crestOf, goodStatus, madeBy, seasonAt, titleOf, usedBy, weatherAt, worldEventAt,
   type Analysis, type BuildingType, type GameState, type Resource,
 } from "@/game";
@@ -93,7 +93,7 @@ export function TopBar({ state, analysis, rates, now, pins, open, onOpen }: {
   const strikes = count("strike"), fires = count("fire"), floods = count("flood");
   const trouble = [strikes && `✊ ${strikes} on strike`, fires && `🔥 ${fires} on fire`, floods && `🌊 ${floods} flooded`].filter(Boolean).join(" · ");
   const vacancies = analysis.workersNeeded - Math.round(analysis.workforce * analysis.workersNeeded);
-  const free = MAX_BUILDERS - analysis.buildersBusy;
+  const free = buildersOf(state) - analysis.buildersBusy;
   const season = seasonAt(state, now), wx = WEATHER_META[weatherAt(state, now).kind];
   const low = lowGoods(state, analysis, rates);
   return (
@@ -127,7 +127,7 @@ export function TopBar({ state, analysis, rates, now, pins, open, onOpen }: {
             <span className="text-base">{moodFace(mood)}</span><Two a={Math.round(mood)} b={[strikes && `✊${strikes}`, fires && `🔥${fires}`, floods && `🌊${floods}`].filter(Boolean).join(" ") || "Mood"} />
           </button>
         </Tip>
-        <Tip tip={<><b className="text-stone-100">{analysis.residents} people</b><br />{analysis.idle} without work · {vacancies} empty jobs · {analysis.sick} ill<br />{analysis.buildersBusy} of {MAX_BUILDERS} builders busy</>}>
+        <Tip tip={<><b className="text-stone-100">{analysis.residents} people</b><br />{analysis.idle} without work · {vacancies} empty jobs · {analysis.sick} ill<br />{analysis.buildersBusy} of {buildersOf(state)} builders busy</>}>
           <button onClick={() => onOpen("people")} aria-pressed={open === "people"}
             className={`${CHIP} ${chipTone(open === "people", analysis.idle > 0 && vacancies > 0 ? "bg-amber-400/20 text-amber-100 hover:bg-amber-400/30" : undefined)}`}>
             <span className="text-base">👥</span>
@@ -283,7 +283,7 @@ export function PeoplePanel({ state, analysis, now, onSelect, onClose }: { state
         )) : <p className="text-sm text-stone-400">Every workplace is fully staffed.</p>}
       </div>
       {short.length > 0 && <p className="mt-1 text-xs text-stone-500">{analysis.idle > 0 ? `${analysis.idle} people are free: pick a workplace and press Fill.` : "Nobody is free. Build more homes to bring in workers."}</p>}
-      <h3 className="mb-1 mt-4 text-xs font-semibold text-amber-200/80">Builders: {analysis.buildersBusy} of {MAX_BUILDERS} busy</h3>
+      <h3 className="mb-1 mt-4 text-xs font-semibold text-amber-200/80">Builders: {analysis.buildersBusy} of {buildersOf(state)} busy</h3>
       <div className="space-y-1">
         {sites.length ? sites.map((b) => (
           <button key={b.id} onClick={() => onSelect(b.id)} className={row}><span>{BUILDINGS[b.type].name}{b.level > 0 && ` to level ${b.construction!.toLevel}`}</span><span className="tabular-nums text-stone-400">{fmtTime((b.construction!.endsAt - now) / 1000)} ›</span></button>

@@ -5,7 +5,7 @@
 
 import { BUILDINGS } from "./config";
 import { DISASTERS, omenAt } from "./omens";
-import { TECHS } from "./research";
+import { TECHS, hasTech, studiesOf } from "./research";
 import { HEROES } from "./heroes";
 import { campsAt } from "./camps";
 import { lostPlace } from "./wilds";
@@ -32,8 +32,7 @@ export function notices(prev: GameState, next: GameState): Notice[] {
     if (b.strike && !p?.strike) out.push({ title: "✊ Strike", body: `Workers at the ${BUILDINGS[b.type].name.toLowerCase()} have put down their tools.`, tag: `strike-${b.id}` });
   }
   if (done.length) out.push({ title: "🔨 Building finished", body: `${done.join(", ")} ${done.length === 1 ? "is" : "are"} ready in ${name(next)}.`, tag: "built" });
-  const study = prev.research?.current;
-  if (study && !next.research?.current && next.research?.done.includes(study.id)) out.push({ title: "📚 Study complete", body: `${TECHS[study.id].name} is done. Time to pick the next one.`, tag: "research" });
+  for (const study of studiesOf(prev)) if (hasTech(next, study.id)) out.push({ title: "📚 Study complete", body: `${TECHS[study.id].name} is done. Time to pick the next one.`, tag: "research" });
   const exp = next.expedition;
   if (exp && exp.back <= next.time && exp.back > prev.time) out.push({ title: "🧭 The expedition is back", body: "Come and hear what they found.", tag: "expedition" });
   if (next.raid && !prev.raid) out.push({ title: "🗡️ Bandits sighted", body: `${next.raid.strength} bandits are on the road to ${name(next)}.`, tag: "raid" });

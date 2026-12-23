@@ -6,6 +6,7 @@
 import { RESOURCES, levelScale, type Resource, type ResourceBag } from "./config";
 import { chronicle } from "./chronicle";
 import { RELICS, addRelic, type RelicId } from "./relics";
+import { exploreMult, haulBonus, wagonMult } from "./research";
 import { haulMult, tripMult } from "./stables";
 // Types only: sim imports this module, so a runtime import back would be circular.
 import type { Analysis, GameState } from "./sim";
@@ -56,7 +57,7 @@ export function lostReward(p: LostPlace): { goods: ResourceBag; reputation: numb
 export interface Survey { place: number; departs: number; returns: number }
 export interface SurveyResult { place: number; at: number; relic: RelicId | null }
 
-export const surveyTime = (p: LostPlace, horses: number) => Math.round(RINGS[p.ring].hours * HOUR * tripMult(horses));
+export const surveyTime = (p: LostPlace, horses: number, s?: GameState) => Math.round(RINGS[p.ring].hours * HOUR * tripMult(horses) * (s ? exploreMult(s) : 1));
 
 /** Why explorers cannot set out for this place, or null (the cost is checked by the command). */
 export function surveyBlocker(s: GameState, a: Analysis, p: LostPlace | undefined): string | null {
@@ -87,9 +88,9 @@ export function outpostCost(kind: OutpostKind, toLevel: number): ResourceBag {
   return out;
 }
 /** What one wagon carries. Horses let it carry more. */
-export function outpostLoad(kind: OutpostKind, level: number, horses: number): ResourceBag {
+export function outpostLoad(kind: OutpostKind, level: number, horses: number, s?: GameState): ResourceBag {
   const out: ResourceBag = {};
-  for (const [r, v] of Object.entries(OUTPOSTS[kind].load) as [Resource, number][]) out[r] = Math.round(v * levelScale(level) * haulMult(horses));
+  for (const [r, v] of Object.entries(OUTPOSTS[kind].load) as [Resource, number][]) out[r] = Math.round(v * levelScale(level) * (s ? haulMult(horses, haulBonus(s)) * wagonMult(s) : haulMult(horses)));
   return out;
 }
 /** Why the outpost cannot be founded or made bigger, or null (the cost is checked by the command). */
@@ -133,7 +134,7 @@ export function resolveWilds(s: GameState, a: Analysis, t: number) {
   }
   for (const o of s.outposts ?? [])
     while (o.next <= t) {
-      gain(s, outpostLoad(o.kind, o.level, a.horses), a.storage);
+      gain(s, outpostLoad(o.kind, o.level, a.horses, s), a.storage);
       o.next += OUTPOST_MS;
     }
 }

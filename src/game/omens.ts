@@ -12,6 +12,7 @@
 import { BUILDINGS, FIELD_TYPES, isHome, type BuildingType } from "./config";
 import { roll } from "./fire";
 import { towerDefence } from "./raids";
+import { droughtMult } from "./research";
 import { seasonAt } from "./seasons";
 import type { GameState } from "./sim";
 
@@ -103,7 +104,8 @@ export function disasterMult(s: GameState, type: BuildingType, t: number) {
   if (!o || o.phase !== "strike") return 1;
   const d = DISASTERS[o.kind];
   if (!d.hits(type)) return 1;
-  return d.mult[preparedness(s, o.kind).ready ? 1 : 0];
+  const m = d.mult[preparedness(s, o.kind).ready ? 1 : 0];
+  return o.kind === "drought" ? droughtMult(s, m) : m;
 }
 
 /** The next time the disaster picture changes after `t` (for advance()'s spans). */

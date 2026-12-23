@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 import {
-  OUTPOST_MAX, PORTS, RELICS, RELIC_COINS, RELIC_SETS, RESOURCE_META, RINGS, SET_ORDER, berths, boatBlocker, boatCost, canAfford, hasRelic, holdOf, lostPlace, lostReward, museumOpen,
+  OUTPOST_MAX, PORTS, RELICS, RELIC_COINS, RELIC_SETS, RESOURCE_META, RINGS, SET_ORDER, berths, boatBlocker, boatCost, canAfford, hasRelic, holdOf, relicPayMult, voyageTime, lostPlace, lostReward, museumOpen,
   outpostBlocker, outpostCost, outpostLoad, outpostOf, pilotFee, portById, portTrade, relicsOf, setWhole, surveyBlocker, surveyTime, voyageBlocker, yardLevel,
   type Analysis, type GameState, type OutpostKind, type Place, type Resource, type ResourceBag,
 } from "@/game";
@@ -38,7 +38,7 @@ export function VentureCard({ place, state, analysis, now, onExplore, onOutpost,
     const { goods, reputation } = lostReward(p), { cost } = RINGS[p.ring], why = surveyBlocker(state, analysis, p);
     return (
       <>
-        <Line label="Journey">{fmtTime(surveyTime(p, analysis.horses) / 1000)}, there and back</Line>
+        <Line label="Journey">{fmtTime(surveyTime(p, analysis.horses, state) / 1000)}, there and back</Line>
         <Line label="Takes"><Cost cost={cost} have={state.resources} size={18} /></Line>
         <Line label="Brings"><Goods bag={goods} /><span className="mt-0.5 block text-stone-300">+{reputation} reputation, and a piece for the museum</span></Line>
         <button disabled={!!why || !canAfford(state.resources, cost)} onClick={() => onExplore(p.id)} className={DO}>{why ?? (canAfford(state.resources, cost) ? "Send explorers" : "Not enough supplies")}</button>
@@ -49,8 +49,8 @@ export function VentureCard({ place, state, analysis, now, onExplore, onOutpost,
     const kind = place.id as OutpostKind, o = outpostOf(state, kind), level = o?.level ?? 0, why = outpostBlocker(state, analysis, kind), full = level >= OUTPOST_MAX, cost = outpostCost(kind, level + 1);
     return (
       <>
-        {o && <Line label={`Level ${level}`}><Goods bag={outpostLoad(kind, level, analysis.horses)} /><span className="mt-0.5 block text-stone-300">every two hours; next wagon in <span className="tabular-nums">{fmtTime((o.next - now) / 1000)}</span></span></Line>}
-        {!full && <Line label={o ? "Next level" : "Sends"}><Goods bag={outpostLoad(kind, level + 1, analysis.horses)} />{!o && <span className="mt-0.5 block text-stone-300">home by wagon, every two hours</span>}</Line>}
+        {o && <Line label={`Level ${level}`}><Goods bag={outpostLoad(kind, level, analysis.horses, state)} /><span className="mt-0.5 block text-stone-300">every two hours; next wagon in <span className="tabular-nums">{fmtTime((o.next - now) / 1000)}</span></span></Line>}
+        {!full && <Line label={o ? "Next level" : "Sends"}><Goods bag={outpostLoad(kind, level + 1, analysis.horses, state)} />{!o && <span className="mt-0.5 block text-stone-300">home by wagon, every two hours</span>}</Line>}
         {!full && <Line label="Takes"><Cost cost={cost} have={state.resources} size={18} /></Line>}
         <button disabled={!!why || !canAfford(state.resources, cost)} onClick={() => onOutpost(kind)} className={DO}>{why ?? (!canAfford(state.resources, cost) ? "Not enough resources" : o ? `Raise to level ${level + 1}` : "Found the camp")}</button>
       </>
@@ -63,7 +63,7 @@ export function VentureCard({ place, state, analysis, now, onExplore, onOutpost,
     <>
       <Line label="Takes"><span className="flex flex-wrap gap-1">{p.takes.map((g) => <span key={g} title={RESOURCE_META[g].label}><ResIcon r={g} size={18} /></span>)}</span></Line>
       <Line label="Gives"><span className="flex items-center gap-1"><ResIcon r={p.gives} size={18} />{RESOURCE_META[p.gives].label}</span></Line>
-      <Line label="Voyage">{fmtTime(p.tripMs / 1000)}, there and back</Line>
+      <Line label="Voyage">{fmtTime(voyageTime(state, p) / 1000)}, there and back</Line>
       <button disabled={!yard || !open} onClick={onPort} className={DO}>{!open ? `Opens at Town Hall level ${p.unlockAt}` : !yard ? "Needs a working shipyard" : "Send a boat"}</button>
     </>
   );
@@ -75,7 +75,7 @@ export function ShipyardPanel({ state, analysis, now, port, onBuild, onSail, onC
   port?: number;
   onBuild: () => void; onSail: (boat: number, port: number, good: Resource, amount: number, piloted: boolean) => void; onClose: () => void;
 }) {
-  const level = yardLevel(state, analysis), fleet = state.fleet ?? [], why = boatBlocker(state, analysis), cost = boatCost(fleet.length), hold = holdOf(analysis);
+  const level = yardLevel(state, analysis), fleet = state.fleet ?? [], why = boatBlocker(state, analysis), cost = boatCost(fleet.length), hold = holdOf(state, analysis);
   const [portId, setPort] = useState(port ?? 1);
   const p = portById(portId) ?? PORTS[0];
   const [goodRaw, setGood] = useState<Resource | null>(null);
@@ -113,7 +113,7 @@ export function ShipyardPanel({ state, analysis, now, port, onBuild, onSail, onC
               return (
                 <button key={q.id} disabled={shut} aria-pressed={q.id === p.id} onClick={() => setPort(q.id)} className={`rounded-xl px-2.5 py-2 text-left text-xs disabled:opacity-40 ${q.id === p.id ? "bg-amber-300/25 ring-1 ring-amber-300/60" : "bg-white/5 hover:bg-white/10"}`}>
                   <span className="block text-stone-100">{q.icon} {q.name}</span>
-                  <span className="mt-0.5 flex items-center gap-1 text-stone-400">{shut ? `Town Hall ${q.unlockAt}` : <>{fmtTime(q.tripMs / 1000)} for <ResIcon r={q.gives} size={16} /></>}</span>
+                  <span className="mt-0.5 flex items-center gap-1 text-stone-400">{shut ? `Town Hall ${q.unlockAt}` : <>{fmtTime(voyageTime(state, q) / 1000)} for <ResIcon r={q.gives} size={16} /></>}</span>
                 </button>
               );
             })}
@@ -142,7 +142,7 @@ export function MuseumPanel({ state, onClose }: { state: GameState; onClose: () 
     <aside className={PANEL}>
       <PanelHead title="Museum" onClose={onClose} />
       {!open && <p className="mt-2 rounded-xl bg-rose-500/15 p-3 text-sm text-rose-200">The doors are shut: it needs staff. Nothing is lost, but no set helps the town until it opens.</p>}
-      <p className="mt-2 text-sm text-stone-300">{have} of {Object.keys(RELICS).length} pieces found. Each on show earns at least {RELIC_COINS} coins an hour from visitors.</p>
+      <p className="mt-2 text-sm text-stone-300">{have} of {Object.keys(RELICS).length} pieces found. Each on show earns at least {RELIC_COINS * relicPayMult(state)} coins an hour from visitors.</p>
       <ul className="mt-3 space-y-2">
         {SET_ORDER.map((id) => {
           const set = RELIC_SETS[id], all = relicsOf(id), n = all.filter((r) => hasRelic(state, r)).length, whole = setWhole(state, id);

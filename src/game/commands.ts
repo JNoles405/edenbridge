@@ -6,11 +6,11 @@ import { deliverQuest, questsOf } from "./quests";
 import { applyOption, canChoose } from "./dilemmas";
 import { paceChoices, type Pace } from "./pace";
 import { BARD_MS, BUILDINGS, FESTIVAL_MS, MAP_SIZE, ORDER_REFILL_MS, buildSeconds, upgradeCost, type BuildingType, type Resource, type ResourceBag } from "./config";
-import { MAX_BUILDERS, advance, analyze, footprint, jobsAt, type GameState } from "./sim";
+import { buildersOf, advance, analyze, footprint, jobsAt, type GameState } from "./sim";
 import { festivalCost, strikePay } from "./mood";
 import { terrainOf, terrainAt } from "./terrain";
 import { onBank } from "./floods";
-import { TECHS, researchBlocker, type TechId } from "./research";
+import { TECHS, buildTechMult, researchBlocker, studiesOf, universityStudyMult, type Study, type TechId } from "./research";
 import { currentGoal, goalMet } from "./goals";
 import { INSPECTOR_MOOD } from "./visitors";
 import { contentmentOf } from "./mood";
@@ -65,7 +65,7 @@ export function checkPlacement(state: GameState, type: BuildingType, x: number, 
 }
 
 /** Seconds a level takes to build now: a giant on the crew speeds it up. */
-export const buildTime = (s: GameState, type: BuildingType, level: number) => Math.round(buildSeconds(type, level) * (heroHere(s, "barbarian") ? HERO_BUILD : 1));
+export const buildTime = (s: GameState, type: BuildingType, level: number) => Math.round(buildSeconds(type, level) * buildTechMult(s) * (heroHere(s, "barbarian") ? HERO_BUILD : 1));
 
 export function place(state: GameState, type: BuildingType, x: number, y: number, now: number): Result {
   const def = BUILDINGS[type];
@@ -75,7 +75,7 @@ export function place(state: GameState, type: BuildingType, x: number, y: number
   const cost = upgradeCost(type, 1);
   if (!canAfford(s.resources, cost)) return { ok: false, error: "Not enough resources" };
   const secs = buildTime(s, type, 1);
-  if (secs > 0 && analyze(s).buildersBusy >= MAX_BUILDERS) return { ok: false, error: "All builders are busy" };
+  if (secs > 0 && analyze(s).buildersBusy >= buildersOf(s)) return { ok: false, error: "All builders are busy" };
   const next = structuredClone(s);
   pay(next, cost);
   const id = next.nextId++;
@@ -99,7 +99,7 @@ export function upgradeBlocker(state: GameState, id: number): string | null {
   const th = state.buildings.find((x) => x.type === "townhall")!;
   if (b.type !== "townhall" && b.level >= th.level) return `Town Hall must reach level ${b.level + 1}`;
   if (!canAfford(state.resources, pathCost(state, upgradeCost(b.type, b.level + 1)))) return "Not enough resources";
-  if (analyze(state).buildersBusy >= MAX_BUILDERS) return "All builders are busy";
+  if (analyze(state).buildersBusy >= buildersOf(state)) return "All builders are busy";
   return null;
 }
 
@@ -323,6 +323,10 @@ export function holdFestival(state: GameState, now: number): Result {
   return { ok: true, state: next };
 }
 
+/** How long a study takes this town now, in ms. */
+export const studyTime = (s: GameState, id: TechId) =>
+  Math.round(TECHS[id].minutes * 60_000 * wonderStudyMult(s) * printStudyMult(s) * universityStudyMult(s) * (heroHere(s, "mage", s.time) ? HERO_STUDY : 1));
+
 /** Begin a study at the Town Hall: pays its cost now; it finishes on its own. */
 export function startResearch(state: GameState, id: TechId, now: number): Result {
   const s = advance(state, now);
@@ -332,14 +336,16 @@ export function startResearch(state: GameState, id: TechId, now: number): Result
   if (!canAfford(s.resources, t.cost)) return { ok: false, error: "Not enough resources" };
   const next = structuredClone(s);
   pay(next, t.cost);
-  next.research = { done: next.research?.done ?? [], current: { id, startedAt: now, endsAt: now + Math.round(t.minutes * 60_000 * wonderStudyMult(s) * printStudyMult(s) * (heroHere(s, "mage") ? HERO_STUDY : 1)) } };
+  const study: Study = { id, startedAt: now, endsAt: now + studyTime(s, id) };
+  const r = next.research;
+  next.research = { done: r?.done ?? [], current: r?.current ?? study, ...(r?.current ? { second: study } : {}) };
   return { ok: true, state: next };
 }
 
-/** Stop the study under way. Half its cost comes back; storage limits still apply. */
-export function cancelResearch(state: GameState, now: number): Result {
+/** Stop a study under way (the Town Hall's, unless told which). Half its cost comes back; storage limits still apply. */
+export function cancelResearch(state: GameState, now: number, id?: TechId): Result {
   const s = advance(state, now);
-  const c = s.research?.current;
+  const c = studiesOf(s).find((x) => !id || x.id === id);
   if (!c) return { ok: false, error: "Nothing is being studied" };
   const next = structuredClone(s);
   const cap = analyze(next).storage;
@@ -347,7 +353,8 @@ export function cancelResearch(state: GameState, now: number): Result {
     const back = Math.floor(v / 2);
     next.resources[r] = r === "coins" ? next.resources[r] + back : Math.max(next.resources[r], Math.min(cap, next.resources[r] + back));
   }
-  next.research = { done: next.research!.done };
+  const [left] = studiesOf(s).filter((x) => x !== c);
+  next.research = { done: next.research!.done, ...(left ? { current: left } : {}) };
   return { ok: true, state: next };
 }
 

@@ -8,6 +8,7 @@ import { ORDER_VALUE, type Resource, type ResourceBag } from "./config";
 import { chronicle } from "./chronicle";
 import { roll } from "./fire";
 import { RELICS, addRelic, relicCargoMult, type RelicId } from "./relics";
+import { cargoMult, sailMult, termsMult } from "./research";
 import { seasonAt } from "./seasons";
 // Types only: sim imports this module, so a runtime import back would be circular.
 import type { Analysis, GameState } from "./sim";
@@ -43,11 +44,13 @@ export const yardLevel = (s: GameState, a: Analysis) =>
 /** Boats a yard can keep: 1, then 2 at level 4 and 3 at level 7. */
 export const berths = (level: number) => (level >= 7 ? 3 : level >= 4 ? 2 : level >= 1 ? 1 : 0);
 export const boatCost = (owned: number): ResourceBag => ({ coins: 600 * (owned + 1), planks: 100 * (owned + 1), cloth: 15 * (owned + 1) });
-export const holdOf = (a: Pick<Analysis, "townhallLevel">) => HOLD * Math.max(1, a.townhallLevel);
+export const holdOf = (s: GameState, a: Pick<Analysis, "townhallLevel">) => HOLD * Math.max(1, a.townhallLevel) * cargoMult(s);
+/** There and back. */
+export const voyageTime = (s: GameState, p: Port) => Math.round(p.tripMs * sailMult(s));
 
 const worth = (good: Resource, n: number) => (ORDER_VALUE[good] ?? 1) * n;
 /** What `amount` of `good` fetches at a port, in the port's own good. */
-export const portTrade = (s: GameState, p: Port, good: Resource, amount: number) => Math.floor((worth(good, amount) * p.rate * relicCargoMult(s)) / (ORDER_VALUE[p.gives] ?? 1));
+export const portTrade = (s: GameState, p: Port, good: Resource, amount: number) => Math.floor((worth(good, amount) * p.rate * relicCargoMult(s) * termsMult(s)) / (ORDER_VALUE[p.gives] ?? 1));
 export const pilotFee = (good: Resource, amount: number) => Math.ceil(worth(good, amount) * PILOT_SHARE);
 
 export function boatBlocker(s: GameState, a: Analysis): string | null {
@@ -68,7 +71,7 @@ export function voyageBlocker(s: GameState, a: Analysis, boatId: number, p: Port
   if (a.townhallLevel < p.unlockAt) return `${p.name} is reached from Town Hall level ${p.unlockAt}`;
   if (!p.takes.includes(good)) return `${p.name} does not take that`;
   if (!Number.isInteger(amount) || amount < 1) return "Load at least one";
-  if (amount > holdOf(a)) return `The hold takes at most ${holdOf(a)}`;
+  if (amount > holdOf(s, a)) return `The hold takes at most ${holdOf(s, a)}`;
   if (s.resources[good] < amount) return "Not enough goods in store";
   if (portTrade(s, p, good, amount) < 1) return "Too little to be worth the voyage";
   return null;

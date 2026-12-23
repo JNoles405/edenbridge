@@ -3,7 +3,7 @@
 import type { Resource } from "./config";
 import { chronicle } from "./chronicle";
 import { canAfford, pay, type Result } from "./commands";
-import { BOAT_MS, boatBlocker, boatCost, boatName, pilotFee, portById, portTrade, voyageBlocker } from "./fleet";
+import { BOAT_MS, boatBlocker, boatCost, boatName, pilotFee, portById, portTrade, voyageBlocker, voyageTime } from "./fleet";
 import { advance, analyze, type GameState } from "./sim";
 import { OUTPOSTS, OUTPOST_MS, RINGS, lostPlace, outpostBlocker, outpostCost, outpostOf, surveyBlocker, surveyTime, type OutpostKind } from "./wilds";
 
@@ -17,7 +17,7 @@ export function explorePlace(state: GameState, id: number, now: number): Result 
   if (!canAfford(s.resources, cost)) return no("Not enough supplies");
   const next = structuredClone(s);
   pay(next, cost);
-  next.survey = { place: id, departs: now, returns: now + surveyTime(p, a.horses) };
+  next.survey = { place: id, departs: now, returns: now + surveyTime(p, a.horses, s) };
   chronicle(next, now, "Explorers set out into the mist.");
   return { ok: true, state: next };
 }
@@ -62,7 +62,7 @@ export function sendBoat(state: GameState, boatId: number, portId: number, good:
   next.resources.coins -= fee;
   const n = (next.voyageSeq ?? 0) + 1, boat = next.fleet!.find((b) => b.id === boatId)!;
   next.voyageSeq = n;
-  boat.voyage = { n, port: p.id, good, amount, brings: portTrade(s, p, good, amount), departs: now, returns: now + p.tripMs, piloted };
+  boat.voyage = { n, port: p.id, good, amount, brings: portTrade(s, p, good, amount), departs: now, returns: now + voyageTime(s, p), piloted };
   chronicle(next, now, `The ${boat.name} sailed for ${p.name} with ${amount.toLocaleString("en")} ${good}.`);
   return { ok: true, state: next };
 }

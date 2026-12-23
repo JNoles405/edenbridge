@@ -19,11 +19,10 @@ import { floodSeason, resolveFloods, type Flood } from "./floods";
 import { ordersDue, refreshOrders, type Fair, type OrderSlot } from "./orders";
 import { CENTER, terrainOf, terrainAt, type Island, type TerrainMap } from "./terrain";
 import { DIFFICULTY, type Difficulty } from "./difficulty";
-import { type Research, resolveResearch, storageMult } from "./research";
+import { TECHS, type Research, hasTech, haulBonus, materialMult, relicPayMult, resolveResearch, smokeTechMult, storageMult, streetHarmony, studiesOf, techIncome, techTaxMult } from "./research";
 import { nextVisitTick, resolveVisitors, type Visitor } from "./visitors";
 import { chronicle, type ChronicleEntry } from "./chronicle";
 import { activeRoutes, type BridgeState } from "./bridges";
-import { TECHS } from "./research";
 import { resolveHonours } from "./achievements";
 import { TRADES, resolveSchool, type School } from "./school";
 import { resolveFamilies } from "./families";
@@ -243,6 +242,8 @@ export interface GameState {
 }
 
 export const MAX_BUILDERS = 2;
+/** Crews of builders the town has: a third with the Builders' Guild (research.ts). */
+export const buildersOf = (s: GameState) => MAX_BUILDERS + (hasTech(s, "builders_guild") ? 1 : 0);
 
 export function newGame(seed: number, now: number, opts: { island?: Island; difficulty?: Difficulty } = {}): GameState {
   const buildings: Building[] = [{ id: 1, type: "townhall", level: 1, x: CENTER, y: CENTER }];
@@ -398,7 +399,7 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
   // Smoke field.
   const smokeField = new Float32Array(n * n);
   for (const b of state.buildings) {
-    const amount = SMOKE[b.type];
+    const amount = (SMOKE[b.type] ?? 0) * smokeTechMult(state);
     if (!amount || b.level < 1) continue;
     const s = BUILDINGS[b.type].size, r = SMOKE_RADIUS;
     for (let y = b.y - r; y < b.y + s + r; y++)
@@ -453,11 +454,12 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
     }
     let harmony = 0;
     for (const [x, y] of footprint(b)) harmony = Math.max(harmony, harmonyField[y * n + x]);
+    if (isHome(b.type)) harmony += streetHarmony(state);
     let smoke = 0;
     if (isHome(b.type) && b.type !== "townhall") for (const [x, y] of footprint(b)) smoke = Math.max(smoke, smokeField[y * n + x]);
     const jobs = def.workers ? jobsAt(b.type, b.level) : 0;
     const staffed = staffedById.get(b.id) ?? 0;
-    const haul = HAULED.includes(b.type) ? haulMult(horses) : 1;
+    const haul = HAULED.includes(b.type) ? haulMult(horses, haulBonus(state)) : 1;
     let district = 1, bloom = 1;
     const treats: BuildingReport["treats"] = {};
     const produces: BuildingReport["produces"] = {};
@@ -477,9 +479,9 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
       const pace = paceOf(b);
       const spec = specOf(b);
       for (const [r, v] of Object.entries(def.produces ?? {}) as [Resource, number][]) produces[r] = v * out * (pace?.out ?? 1) * (spec?.out ?? 1);
-      for (const [r, v] of Object.entries(def.consumes ?? {}) as [Resource, number][]) consumes[r] = v * ls * work * (pace?.inputs ?? 1);
+      for (const [r, v] of Object.entries(def.consumes ?? {}) as [Resource, number][]) consumes[r] = v * ls * work * (pace?.inputs ?? 1) * materialMult(state, b.type);
       // Visitors pay to see each piece on show.
-      if (b.type === "museum") produces.coins = (produces.coins ?? 0) + (state.relics?.length ?? 0) * RELIC_COINS * out;
+      if (b.type === "museum") produces.coins = (produces.coins ?? 0) + (state.relics?.length ?? 0) * RELIC_COINS * relicPayMult(state) * out;
       const fine = fineShare(state, b);
       if (fine) produces.fine = Object.entries(produces).reduce((n, [r, v]) => n + (r === "coins" ? 0 : v ?? 0), 0) * fine;
       for (const [r, v] of Object.entries(spec?.extra ?? {}) as [Resource, number][]) produces[r] = (produces[r] ?? 0) + v * out;
@@ -573,7 +575,7 @@ function step(state: GameState, a: Analysis, res: Record<Resource, number>, t: n
   // A burning cottage pays no taxes (m is 0).
   const taxWonder = taxMult(state);
   // The council's wages (council.ts), paid as the hours pass.
-  res.coins = Math.max(0, res.coins - councilWage(state) * h);
+  res.coins = Math.max(0, res.coins - councilWage(state) * h) + techIncome(state, res.coins) * h;
   for (const [r, m] of houses) {
     const lux = luxTax(r.consumes, luxury) * treatTax(r.treats, treats);
     capAdd(res, "coins", (r.produces.coins ?? 0) * h * factor * m * lux * taxWonder, a.storage);
@@ -640,8 +642,7 @@ export function advance(state: GameState, now: number): GameState {
     // The midsummer race.
     if (s.buildings.some((b) => b.type === "stables")) nextEvent = Math.min(nextEvent, nextRace(s, t).at);
     // A finished study changes rates from that moment.
-    const study = s.research?.current;
-    if (study && study.endsAt > t) nextEvent = Math.min(nextEvent, study.endsAt);
+    for (const study of studiesOf(s)) if (study.endsAt > t) nextEvent = Math.min(nextEvent, study.endsAt);
     // So does a finished course.
     const course = s.school?.course;
     if (course && course.endsAt > t) nextEvent = Math.min(nextEvent, course.endsAt);
@@ -661,9 +662,7 @@ export function advance(state: GameState, now: number): GameState {
         finished.push(b);
       }
     }
-    const studying = s.research?.current;
-    resolveResearch(s, t);
-    if (studying && !s.research?.current) chronicle(s, t, `The scholars completed ${TECHS[studying.id].name}.`);
+    for (const id of resolveResearch(s, t)) chronicle(s, t, `The scholars completed ${TECHS[id].name}.`);
     for (const c of resolveCaravans(s, t)) {
       const m = MARKETS.find((x) => x.id === c.market);
       chronicle(s, t, c.robbed
@@ -748,7 +747,7 @@ export function migrate(state: GameState): GameState {
 
 /** Net per-hour rates at full supply, for the HUD. */
 /** Every town-wide multiplier on home taxes: wonders, the guild, laws, the council and the mayor. */
-export const taxMult = (state: GameState) => wonderTaxMult(state) * guildTaxMult(state) * lawTaxMult(state) * councilTaxMult(state) * mayorTaxMult(state) * relicTaxMult(state);
+export const taxMult = (state: GameState) => wonderTaxMult(state) * guildTaxMult(state) * lawTaxMult(state) * councilTaxMult(state) * mayorTaxMult(state) * relicTaxMult(state) * techTaxMult(state);
 
 export function netRates(state: GameState, a: Analysis = analyze(state)) {
   const net = Object.fromEntries(RESOURCES.map((r) => [r, 0])) as Record<Resource, number>;
@@ -770,7 +769,7 @@ export function netRates(state: GameState, a: Analysis = analyze(state)) {
     const need = [...a.reports.values()].reduce((n, r) => n + (r.treats[g] ?? 0), 0);
     net[g] -= state.resources[g] >= 1 ? need : Math.min(need, net[g]);
   }
-  net.coins -= councilWage(state);
+  net.coins += techIncome(state, state.resources.coins) - councilWage(state);
   for (const { nb, send, get } of activeRoutes(state, a)) {
     net[nb.wants] -= send;
     net[nb.sells] += get;
