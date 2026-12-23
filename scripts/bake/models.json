@@ -3271,6 +3271,66 @@
       "file": "blender/university_3.glb",
       "k": 1,
       "origin": true
+    },
+    "fest_bread": {
+      "file": "blender/fest_bread.glb",
+      "k": 1,
+      "origin": true
+    },
+    "fest_fry": {
+      "file": "blender/fest_fry.glb",
+      "k": 1,
+      "origin": true
+    },
+    "fest_harvest": {
+      "file": "blender/fest_harvest.glb",
+      "k": 1,
+      "origin": true
+    },
+    "fest_roast": {
+      "file": "blender/fest_roast.glb",
+      "k": 1,
+      "origin": true
+    },
+    "fest_fiddlers": {
+      "file": "blender/fest_fiddlers.glb",
+      "k": 1,
+      "origin": true
+    },
+    "fest_minstrels": {
+      "file": "blender/fest_minstrels.glb",
+      "k": 1,
+      "origin": true
+    },
+    "fest_pipes": {
+      "file": "blender/fest_pipes.glb",
+      "k": 1,
+      "origin": true
+    },
+    "fest_choir": {
+      "file": "blender/fest_choir.glb",
+      "k": 1,
+      "origin": true
+    },
+    "fest_maypole": {
+      "file": "blender/fest_maypole.glb",
+      "k": 1,
+      "origin": true
+    },
+    "fest_races": {
+      "file": "blender/fest_races.glb",
+      "k": 1,
+      "origin": true
+    },
+    "fest_archery": {
+      "file": "blender/fest_archery.glb",
+      "k": 1,
+      "origin": true
+    },
+    "fest_puppets": {
+      "file": "blender/fest_puppets.glb",
+      "k": 1,
+      "origin": true
     }
   }
 }

@@ -388,7 +388,7 @@ describe("contentment and strikes", () => {
     s = ok(holdFestival(s, T0));
     expect(s.resources.coins).toBe(START_RESOURCES.coins - cost.coins!);
     expect(s.resources.bread).toBe(START_RESOURCES.bread - cost.bread!);
-    expect(moodFactors(s, a, 1, T0 + 1000).find((f) => f.label === "Festival")?.value).toBe(20);
+    expect(moodFactors(s, a, 1, T0 + 1000).find((f) => f.label === "Festival")?.value).toBe(26);
     expect(moodFactors(s, a, 1, T0 + 2 * HOUR + 1)).not.toContainEqual(expect.objectContaining({ label: "Festival" }));
     expect(holdFestival(s, T0 + HOUR)).toEqual({ ok: false, error: "A festival is already on" });
   });

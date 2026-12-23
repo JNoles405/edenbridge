@@ -5,11 +5,11 @@
 
 import {
   BUILDINGS, TECHS, acceptVisitor, assignWorkers, buildBridge, cancelResearch, claimGoal, declineOrder, deliverFair,
-  demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, prepareRace, explorePlace, growOutpost, OUTPOSTS, type OutpostKind, buildBoat, sendBoat, buyFromShip, loadShip, welcomeSettlers, hireHero, HEROES, type HeroId, PREPS, type Prep, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, foundDaughterTown, helpFolk, FOLK, type FolkId, startExpedition, returnExpedition, EXPEDITIONS, type ExpeditionKind, CHALLENGES, claimWeekly, type Metric, LAWS, passLaw, type LawId, specialise, SEATS, SKILLS, appoint, type Seat, type Councillor, scout, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, type TownPath, settleStrike, startResearch, upgrade,
+  FEST, FEST_PARTS, type FestFood, type FestGame, type FestMusic, demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, prepareRace, explorePlace, growOutpost, OUTPOSTS, type OutpostKind, buildBoat, sendBoat, buyFromShip, loadShip, welcomeSettlers, hireHero, HEROES, type HeroId, PREPS, type Prep, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, foundDaughterTown, helpFolk, FOLK, type FolkId, startExpedition, returnExpedition, EXPEDITIONS, type ExpeditionKind, CHALLENGES, claimWeekly, type Metric, LAWS, passLaw, type LawId, specialise, SEATS, SKILLS, appoint, type Seat, type Councillor, scout, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, type TownPath, settleStrike, startResearch, upgrade,
   type BuildingType, type GameState, type Result, type TechId,
 } from "../game";
 
-type Arg = "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path" | "name" | "folk" | "expedition" | "weekly" | "law" | "spec" | "seat" | "councillor" | "prep" | "hero" | "outpost";
+type Arg = "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path" | "name" | "folk" | "expedition" | "weekly" | "law" | "spec" | "seat" | "councillor" | "prep" | "hero" | "outpost" | "fest";
 interface Spec {
   args: Arg[];
   run: (s: GameState, a: never[], now: number) => Result;
@@ -34,6 +34,7 @@ const check: Record<Arg, (v: unknown) => boolean> = {
   spec: (v) => typeof v === "string" && v.length <= 24 && /^[a-z]+$/.test(v),
   prep: (v) => typeof v === "string" && Object.hasOwn(PREPS, v),
   outpost: (v) => typeof v === "string" && Object.hasOwn(OUTPOSTS, v),
+  fest: (v) => typeof v === "string" && FEST_PARTS.some((k) => Object.hasOwn(FEST[k], v)),
   hero: (v) => typeof v === "string" && Object.hasOwn(HEROES, v),
   folk: (v) => typeof v === "string" && Object.hasOwn(FOLK, v),
 };
@@ -52,7 +53,7 @@ export const COMMANDS: Record<string, Spec> = {
   declineOrder: spec<[number]>(["int"], (s, [i], n) => declineOrder(s, i, n)),
   deliverFair: spec<[]>([], (s, _, n) => deliverFair(s, n)),
   settleStrike: spec<[number]>(["int"], (s, [id], n) => settleStrike(s, id, n)),
-  holdFestival: spec<[]>([], (s, _, n) => holdFestival(s, n)),
+  holdFestival: spec<[FestFood, FestMusic, FestGame]>(["fest", "fest", "fest"], (s, [food, music, games], n) => holdFestival(s, n, { food, music, games })),
   startResearch: spec<[TechId]>(["tech"], (s, [id], n) => startResearch(s, id, n)),
   cancelResearch: spec<[TechId]>(["tech"], (s, [id], n) => cancelResearch(s, n, id)),
   claimGoal: spec<[]>([], (s, _, n) => claimGoal(s, n)),

@@ -525,6 +525,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 - `Tech.or` marks an either-or pair. Nothing may need one half of a pair (a test checks), so the end of the tree is reachable either way: `TECH_MOST` (43) is the most one town can finish, and what the Sage honour asks for.
 - `scripts/props/edenbridge_life.py` (`bash scripts/props/life.sh`) holds the university and the models that follow it.
 
+- **Planned festivals** (`game/festival.ts`): `festivalUntil` still says whether any festival is on; `state.festival` is set only for a planned one and holds its fixed bonus and guests, so the mood target stays constant while it runs (stepMood needs that). It resolves as an event in `advance()`. A bard, ship's wine or the fair has no plan and gives `FESTIVAL_BONUS`. The stalls and crowd are drawn by `render/festival.ts` on three tiles of one open green, worked out from the buildings; nothing about them is stored.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -783,6 +785,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 - **Six additions** (2026-12-22, owner: build them all): the living map, lost places, outposts, shipyard and sea trade, museum, pets and wildlife. Every new object is a Blender model; only mist, clouds, rain, snow and light are painted. On a phone the map's header fits one line and its footer is one sentence.
 
 - **2026-12-23 — a bigger tech tree** (owner: "can we add more tech to research?"): 33 new studies, 47 in all, in four branches up to Town Hall 10. Costs from tier 6 need books, glass or tools, to give those goods a use. The University building allows a second study and makes each 4% faster a level. The panel shows one branch at a time, as a ladder of Town Hall levels.
+
+- **2026-12-23 — festivals you plan**: 4 foods, 4 kinds of music and 4 games, one of each liked best in each season. The plain choice costs and gives what the old one-button festival did, except for the season's +3 a part. Twelve stall models in `edenbridge_life.py`. The server command `holdFestival` now takes the three choices.
 
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
@@ -1342,6 +1346,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Production build with a test town at 1280×860, 1000×700 and 375×812: map in summer, autumn night and winter, whole world, a boat and a wagon on their way, exploring, sending a boat, museum panel, animals. Map frames on the phone size: 1.6 ms median, 2.9 ms at most, on this computer. 14 tests for the new rules. Storm and falling snow on the map seen at 900×640. Not seen in a browser: explorers, wagons and boats coming home (tested as rules only); the commands through the server; a real phone.
 
 - Tech tree: `research.test.ts` checks the tree's shape, that it can be walked to the end, both study slots and every new effect. Looked at in the browser at 1280×860 and 375×812.
+
+- Festivals: `festival.test.ts` (cost, bonus, the filling square, the takings, that no plan pays for itself in coins). In the browser: stalls, dancers and crowd on the green, the planner on desktop and phone, and holding one from the phone panel. The end-of-festival message was not seen on screen.
 
 ## 9. Outstanding
 

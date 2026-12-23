@@ -527,12 +527,12 @@ export const STRIKE_AFTER_MS = 15 * 60_000;
 export const STRIKE_ENDS_AT = 45;
 /** Coins per striking worker to settle a strike at once. */
 export const STRIKE_PAY_PER_WORKER = 30;
-/** A festival: +20 to the target for two hours, priced by the number of residents. */
+/** A festival nobody planned: +20 to the target for two hours. Planned ones: festival.ts. */
 export const FESTIVAL_BONUS = 20;
 export const FESTIVAL_MS = 2 * 3_600_000;
 export const FESTIVAL_COINS = 100;
-export const FESTIVAL_COINS_PER_RESIDENT = 5;
-export const FESTIVAL_BREAD_PER_RESIDENT = 2;
+
+
 
 // ---------------------------------------------------------------------------
 // Seasons. A year is four seasons of SEASON_MS each, counted from the city's

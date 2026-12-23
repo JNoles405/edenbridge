@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { FestivalCard } from "./festival";
 import { ResIcon } from "./goods";
 import { BuildingThumb } from "./thumb";
 import {
@@ -8,7 +9,7 @@ import {
   pathCost, PATHS,
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCE_META, buildTime, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoosts, hasTech, TECHS,
-  STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, festivalCost, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
+  STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, type FestPlan, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
   ISLANDS, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, upgradeBlocker, upgradeCost, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALL_SHELTER, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
   SMOKE, SMOKE_RADIUS, smokeMult, WORLD_EVENTS, worldEventAt,
@@ -646,7 +647,7 @@ export const moodTone = (c: number) =>
   c >= 60 ? "bg-emerald-500/20 text-emerald-100" : c >= 40 ? "bg-white/5 text-stone-200" : c >= STRIKE_BELOW ? "bg-amber-400/20 text-amber-100" : "bg-rose-500/25 text-rose-100";
 
 export function MoodPanel({ state, analysis, now, onFestival, onSelect, onClose }: {
-  state: GameState; analysis: Analysis; now: number; onFestival: () => void; onSelect: (id: number) => void; onClose: () => void;
+  state: GameState; analysis: Analysis; now: number; onFestival: (p: FestPlan) => void; onSelect: (id: number) => void; onClose: () => void;
 }) {
   const mood = contentmentOf(state);
   const factors = moodFactors(state, analysis, state.fed ?? 1, now, state.warm ?? 1);
@@ -654,8 +655,6 @@ export function MoodPanel({ state, analysis, now, onFestival, onSelect, onClose 
   const target = moodTarget(factors);
   const speed = workMult(mood);
   const strikers = state.buildings.filter((b) => b.strike);
-  const festival = (state.festivalUntil ?? 0) > now;
-  const cost = festivalCost(analysis);
   const drift = target - mood;
   return (
     <aside className={PANEL}>
@@ -709,17 +708,7 @@ export function MoodPanel({ state, analysis, now, onFestival, onSelect, onClose 
           ))}
         </div>
       )}
-      <div className="mt-3 rounded-xl bg-white/5 p-3">
-        <div className="mb-2 flex justify-between text-sm">
-          <span>🎉 Festival</span>
-          <span className="text-stone-400">{festival ? `on for ${fmtTime(((state.festivalUntil ?? 0) - now) / 1000)}` : "+20 for 2 hours"}</span>
-        </div>
-        {!festival && <Cost cost={cost} have={state.resources} />}
-        <button onClick={onFestival} disabled={festival || !canAfford(state.resources, cost)}
-          className="mt-3 w-full rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 py-2 font-semibold text-slate-900 shadow transition hover:brightness-110 disabled:cursor-not-allowed disabled:from-stone-600 disabled:to-stone-700 disabled:text-stone-400">
-          {festival ? "Festival under way" : "Hold a festival"}
-        </button>
-      </div>
+      <FestivalCard state={state} analysis={analysis} now={now} onFestival={onFestival} />
       <p className="mt-3 text-xs text-stone-500">Keep cottages fed, give homes gardens and fountains, find work for idle hands, and keep wood in store for winter.</p>
     </aside>
   );

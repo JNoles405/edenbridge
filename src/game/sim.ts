@@ -20,6 +20,7 @@ import { ordersDue, refreshOrders, type Fair, type OrderSlot } from "./orders";
 import { CENTER, terrainOf, terrainAt, type Island, type TerrainMap } from "./terrain";
 import { DIFFICULTY, type Difficulty } from "./difficulty";
 import { TECHS, type Research, hasTech, haulBonus, materialMult, relicPayMult, resolveResearch, smokeTechMult, storageMult, streetHarmony, studiesOf, techIncome, techTaxMult } from "./research";
+import { resolveFestival, type Festival, type FestivalResult } from "./festival";
 import { nextVisitTick, resolveVisitors, type Visitor } from "./visitors";
 import { chronicle, type ChronicleEntry } from "./chronicle";
 import { activeRoutes, type BridgeState } from "./bridges";
@@ -109,6 +110,9 @@ export interface GameState {
   grievance?: number;
   /** A festival raises the mood target until this time. */
   festivalUntil?: number;
+  /** The planned festival under way, and how the last one went (see festival.ts). */
+  festival?: Festival;
+  lastFestival?: FestivalResult;
   /** Cottages ate both bread and fish in the last step (a varied diet lifts the mood). */
   varied?: boolean;
   /** Share of the bread need met in the last step (for the HUD). */
@@ -635,6 +639,8 @@ export function advance(state: GameState, now: number): GameState {
     for (const c of s.caravans ?? []) if (c.returns > t) nextEvent = Math.min(nextEvent, c.returns);
     // Explorers, outpost wagons and boats come home.
     nextEvent = Math.min(nextEvent, nextWilds(s, t), nextFleet(s, t));
+    // A planned festival ends: its guests pay up.
+    if (s.festival && (s.festivalUntil ?? 0) > t) nextEvent = Math.min(nextEvent, s.festivalUntil!);
     // Hired heroes move on.
     for (const h of s.heroes ?? []) if (h.until > t) nextEvent = Math.min(nextEvent, h.until);
     // A ship is due at the harbour.
@@ -675,6 +681,7 @@ export function advance(state: GameState, now: number): GameState {
     }
     for (const h of s.heroes ?? []) if (h.until <= t) addRelic(s, keepsakeOf(h.id), t);
     resolveHeroes(s, t);
+    resolveFestival(s, t);
     if (s.survey || s.outposts || s.fleet) {
       const at = analyze(s);
       resolveWilds(s, at, t);

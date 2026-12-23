@@ -17,11 +17,12 @@ import { folkMood, folkMult } from "./townsfolk";
 import { modifierMult } from "./dilemmas";
 import {
   BUILDINGS, CONTENTMENT_BASE, CONTENTMENT_START, CONTENTMENT_TAU_MS, CONTENT_FED, CONTENT_HARMONY_CAP, CONTENT_HARMONY_PER,
-  CONTENT_HUNGER, CONTENT_IDLE, CONTENT_PER_STRIKE, FESTIVAL_BONUS, FESTIVAL_BREAD_PER_RESIDENT, FESTIVAL_COINS,
-  FESTIVAL_COINS_PER_RESIDENT, IDLE_GRACE, MOOD_BEST, MOOD_STEADY, MOOD_WORST, STRIKE_AFTER_MS, STRIKE_BELOW,
-  STRIKE_ENDS_AT, STRIKE_PAY_PER_WORKER, CONTENT_PER_FIRE, CONTENT_PER_FLOOD, SILT_MULT, CONTENT_SICK, CONTENT_COLD, CONTENT_HEAT, CONTENT_SPRING, CONTENT_VARIED, BEAUTY_CAP, HEAT_SHADE, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, levelScale, type ResourceBag, isHome, SMOKE_MOOD, TREAT_GOODS, TREAT_MOOD,
+  CONTENT_HUNGER, CONTENT_IDLE, CONTENT_PER_STRIKE,
+  IDLE_GRACE, MOOD_BEST, MOOD_STEADY, MOOD_WORST, STRIKE_AFTER_MS, STRIKE_BELOW,
+  STRIKE_ENDS_AT, STRIKE_PAY_PER_WORKER, CONTENT_PER_FIRE, CONTENT_PER_FLOOD, SILT_MULT, CONTENT_SICK, CONTENT_COLD, CONTENT_HEAT, CONTENT_SPRING, CONTENT_VARIED, BEAUTY_CAP, HEAT_SHADE, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, levelScale, isHome, SMOKE_MOOD, TREAT_GOODS, TREAT_MOOD,
 } from "./config";
 import { seasonAt } from "./seasons";
+import { festivalMood } from "./festival";
 import { COMMON_LAW_MOOD, hasTech, techOutput, TOWN_CRIERS_MOOD } from "./research";
 import { WOLF_MULT, wolvesAbout } from "./visitors";
 import { chronicle } from "./chronicle";
@@ -127,7 +128,7 @@ export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, w
   if (fires) out.push({ label: fires > 1 ? `${fires} fires` : "A fire", value: CONTENT_PER_FIRE * fires });
   const floods = s.buildings.filter((b) => b.flood).length;
   if (floods) out.push({ label: floods > 1 ? `${floods} flooded` : "A flood", value: CONTENT_PER_FLOOD * floods });
-  if ((s.festivalUntil ?? 0) > t) out.push({ label: "Festival", value: FESTIVAL_BONUS });
+  if (festivalMood(s, t)) out.push({ label: "Festival", value: festivalMood(s, t) });
   return out;
 }
 
@@ -174,9 +175,4 @@ export function strikePay(a: Analysis, b: Building) {
   return STRIKE_PAY_PER_WORKER * Math.max(1, a.reports.get(b.id)?.staffed ?? 0);
 }
 
-export function festivalCost(a: Analysis): ResourceBag {
-  return {
-    coins: FESTIVAL_COINS + FESTIVAL_COINS_PER_RESIDENT * a.residents,
-    bread: FESTIVAL_BREAD_PER_RESIDENT * a.residents,
-  };
-}
+

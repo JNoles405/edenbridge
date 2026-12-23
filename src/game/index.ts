@@ -4,6 +4,7 @@ export * from "./sim";
 export * from "./commands";
 export * from "./orders";
 export * from "./mood";
+export * from "./festival";
 export * from "./seasons";
 export * from "./fire";
 export * from "./sickness";

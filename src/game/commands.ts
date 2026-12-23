@@ -7,7 +7,8 @@ import { applyOption, canChoose } from "./dilemmas";
 import { paceChoices, type Pace } from "./pace";
 import { BARD_MS, BUILDINGS, FESTIVAL_MS, MAP_SIZE, ORDER_REFILL_MS, buildSeconds, upgradeCost, type BuildingType, type Resource, type ResourceBag } from "./config";
 import { buildersOf, advance, analyze, footprint, jobsAt, type GameState } from "./sim";
-import { festivalCost, strikePay } from "./mood";
+import { strikePay } from "./mood";
+import { PLAIN_FESTIVAL, festivalCost, openFestival, validPlan, type FestPlan } from "./festival";
 import { terrainOf, terrainAt } from "./terrain";
 import { onBank } from "./floods";
 import { TECHS, buildTechMult, researchBlocker, studiesOf, universityStudyMult, type Study, type TechId } from "./research";
@@ -310,16 +311,16 @@ export function settleStrike(state: GameState, id: number, now: number): Result 
   return { ok: true, state: next };
 }
 
-/** Throw a festival: coins and bread for a few hours of better mood. One at a time. */
-export function holdFestival(state: GameState, now: number): Result {
+/** Hold the festival you planned: its goods for two hours of better mood, and guests. One at a time. */
+export function holdFestival(state: GameState, now: number, plan: FestPlan = PLAIN_FESTIVAL): Result {
+  if (!validPlan(plan)) return { ok: false, error: "Choose the food, the music and the games" };
   const s = advance(state, now);
   if ((s.festivalUntil ?? 0) > now) return { ok: false, error: "A festival is already on" };
-  const cost = festivalCost(analyze(s));
-  if (!canAfford(s.resources, cost)) return { ok: false, error: "Not enough coins and bread for a festival" };
+  const a = analyze(s), cost = festivalCost(a, plan);
+  if (!canAfford(s.resources, cost)) return { ok: false, error: "Not enough goods for this festival" };
   const next = structuredClone(s);
   pay(next, cost);
-  next.festivalUntil = now + FESTIVAL_MS;
-  chronicle(next, now, "The town held a festival.");
+  openFestival(next, a, plan, now);
   return { ok: true, state: next };
 }
 

@@ -242,6 +242,7 @@ function Town() {
   const seenRaid = useRef<{ at?: number; fought?: number } | null>(null);
   const seenCaravan = useRef<number | null | undefined>(undefined);
   const seenRace = useRef<number | null | undefined>(undefined);
+  const seenFestival = useRef<number | null | undefined>(undefined);
   const seenShip = useRef<number | null | undefined>(undefined);
   const seenGazette = useRef<number | undefined>(undefined);
   const seenBolt = useRef<number | null | undefined>(undefined);
@@ -438,6 +439,16 @@ function Town() {
     const c = state.lastCaravan, m = MARKETS.find((x) => x.id === c.market);
     sound.play(c.robbed ? "thunder" : "fanfare");
     flash(c.robbed ? `🗡️ Robbers waylaid the caravan from ${m?.name}: only ${c.coins.toLocaleString("en")} coins came home` : `🐪 The caravan is home from ${m?.name} with ${c.coins.toLocaleString("en")} coins`, !c.robbed);
+  }, [state, flash]);
+
+  // A festival you planned ends and its guests go home.
+  useEffect(() => {
+    if (!state) return;
+    const at = state.lastFestival?.at ?? null, before = seenFestival.current;
+    seenFestival.current = at;
+    if (before === undefined || at === before || !state.lastFestival) return;
+    const f = state.lastFestival;
+    flash(`🎉 The festival is over. ${f.guests ? `${f.guests} guests left ${f.coins.toLocaleString("en")} coins` : "Only the town came"}${f.reputation ? `, +${f.reputation} ⭐` : ""}`, true);
   }, [state, flash]);
 
   // The midsummer race (not one run before the page loaded).
@@ -970,7 +981,7 @@ function Town() {
     <>
             {left === "mood" && (
               <MoodPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
-                onFestival={() => { if (apply(holdFestival(state, Date.now()))) flash("Festival! The town celebrates for two hours", true); }}
+                onFestival={(p) => { if (apply(holdFestival(state, Date.now(), p))) { sound.play("fanfare"); flash("Festival! The square will fill over the next quarter of an hour", true); } }}
                 onSelect={(id) => { setSelectedId(id); if (narrow()) setLeft(null); }} />
             )}
             {left === "stores" && (

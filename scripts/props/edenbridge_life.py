@@ -137,6 +137,337 @@ def university(tier):
 
 MODELS = {f"university{e}": university(t) for t, e in ((1, ""), (2, "_2"), (3, "_3"))}
 
+# ------------------------------------------------------------- festival stalls
+
+FLAGS = ("flag_red", "flag_yellow", "flag_blue", "flag_green", "flag_pink")
+
+
+def awning(p, x, y, z, w, d, a, b="snow", drop=0.12):
+    """A striped cloth roof on four poles, scalloped along the front."""
+    for i, (ex, ey) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1))):
+        rod(f"{p}p{i}", (x + ex * (w / 2 - 0.03), y + ey * (d / 2 - 0.03), 0), (x + ex * (w / 2 - 0.03), y + ey * (d / 2 - 0.03), z + (drop if ey > 0 else 0)), 0.014, "timber_light", n=6)
+    n = 6
+    for k in range(n):
+        x0, x1 = x - w / 2 - 0.03 + (w + 0.06) * k / n, x - w / 2 - 0.03 + (w + 0.06) * (k + 1) / n
+        m = a if k % 2 == 0 else b
+        y0, y1 = y - d / 2 - 0.05, y + d / 2 + 0.05
+        sheet(f"{p}c{k}", [(x0, y0, z), (x1, y0, z), (x1, y1, z + drop), (x0, y1, z + drop)], [(0, 1, 2, 3)], m)
+        sheet(f"{p}s{k}", [(x0, y0, z), (x1, y0, z), ((x0 + x1) / 2 + (x1 - x0) * 0.3, y0, z - 0.055), ((x0 + x1) / 2 - (x1 - x0) * 0.3, y0, z - 0.055)], [(0, 1, 2, 3)], m)
+    for e in (1,):
+        sheet(f"{p}e{e}", [(x + w / 2 + 0.03, y - d / 2 - 0.05, z - 0.05), (x + w / 2 + 0.03, y + d / 2 + 0.05, z + drop - 0.05), (x + w / 2 + 0.03, y + d / 2 + 0.05, z + drop), (x + w / 2 + 0.03, y - d / 2 - 0.05, z)], [(0, 1, 2, 3)], a)
+
+
+def table(p, x, y, w, d, h=0.2, cloth=None):
+    box(f"{p}t", x, y, h, w, d, 0.022, "timber_light", bevel=0.004)
+    for ex in (-1, 1):
+        for ey in (-1, 1):
+            box(f"{p}l{ex}{ey}", x + ex * (w / 2 - 0.03), y + ey * (d / 2 - 0.03), 0, 0.03, 0.03, h, "tim", bevel=0)
+    if cloth:
+        box(f"{p}c", x, y, h + 0.02, w + 0.02, d + 0.02, 0.008, cloth, bevel=0)
+        box(f"{p}cf", x, y - d / 2 - 0.012, h - 0.08, w + 0.02, 0.008, 0.11, cloth, bevel=0)
+
+
+def garland(p, a, b, sag=0.09, n=6):
+    """Little flags on a string between two points."""
+    at = lambda u: (a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u - math.sin(u * math.pi) * sag)
+    for k in range(n):
+        rod(f"{p}r{k}", at(k / n), at((k + 1) / n), 0.004, "rope" if "rope" in eb.PALETTE else "timber", n=3)
+        q0, q1 = at((k + 0.2) / n), at((k + 0.8) / n)
+        sheet(f"{p}f{k}", [q0, q1, ((q0[0] + q1[0]) / 2, (q0[1] + q1[1]) / 2, (q0[2] + q1[2]) / 2 - 0.075)], [(0, 1, 2)], FLAGS[k % 5])
+
+
+def fest_bread():
+    """A baker's stall: loaves in baskets, a round of cheese."""
+    table("t", 0, 0.02, 0.74, 0.3, cloth="flag_yellow")
+    awning("a", 0, 0.05, 0.56, 0.82, 0.44, "flag_red")
+    for i in range(8):
+        b = ball(f"lf{i}", -0.29 + (i % 4) * 0.095, -0.05 + (i // 4) * 0.12, 0.265, 0.042, "crust" if "crust" in eb.PALETTE else "timber_light", sz=0.7, sub=2)
+        b.scale[0] = 1.3
+    cyl("ch", 0.17, 0.02, 0.228, 0.075, 0.055, "wheat_light", n=16)
+    box("cw", 0.29, -0.04, 0.228, 0.07, 0.05, 0.05, "wheat_light", bevel=0.005, rot=25)
+    T.barrel("br", 0.46, -0.16, r=0.07, h=0.17)
+    cyl("bk", -0.42, -0.2, 0, 0.075, 0.1, "wheat_dark", n=12, r2=0.09)
+    for i in range(3):
+        ball(f"bb{i}", -0.45 + i * 0.03, -0.22 + (i % 2) * 0.05, 0.115, 0.036, "crust" if "crust" in eb.PALETTE else "timber_light", sub=2)
+
+
+def fest_fry():
+    """An iron pan on a fire, fish on a rack."""
+    for i in range(7):
+        a = 2 * math.pi * i / 7
+        ball(f"s{i}", -0.12 + 0.2 * math.cos(a), -0.08 + 0.2 * math.sin(a), 0.02, 0.05, "wall" if i % 2 else "wall_dark", sz=0.7, sub=2)
+    for i in range(3):
+        a = 2 * math.pi * i / 3 + 0.4
+        rod(f"lg{i}", (-0.12 + 0.13 * math.cos(a), -0.08 + 0.13 * math.sin(a), 0.03), (-0.12, -0.08, 0.1), 0.022, "log", n=6)
+        rod(f"tr{i}", (-0.12 + 0.2 * math.cos(a), -0.08 + 0.2 * math.sin(a), 0), (-0.12 + 0.13 * math.cos(a), -0.08 + 0.13 * math.sin(a), 0.2), 0.012, "iron", n=5)
+        cone(f"fl{i}", -0.12 + 0.05 * math.cos(a), -0.08 + 0.05 * math.sin(a), 0.05, 0.045, 0.12, "glow_c", n=6)
+    cyl("pan", -0.12, -0.08, 0.2, 0.17, 0.035, "iron", n=18, r2=0.2)
+    cyl("oil", -0.12, -0.08, 0.232, 0.17, 0.006, "wheat_dark", n=18)
+    rod("hd", (-0.12, -0.28, 0.23), (-0.12, -0.5, 0.26), 0.014, "iron", n=5)
+    for i in range(5):
+        a = 2 * math.pi * i / 5
+        f = ball(f"ff{i}", -0.12 + 0.1 * math.cos(a), -0.08 + 0.1 * math.sin(a), 0.245, 0.03, "wheat_light", sz=0.5, sub=2)
+        f.scale[0] = 1.7
+        f.rotation_euler[2] = a
+    for e in (-1, 1):
+        rod(f"rk{e}", (0.3, 0.12 + e * 0.24, 0), (0.3, 0.12 + e * 0.24, 0.42), 0.016, "tim", n=6)
+    for z in (0.22, 0.4):
+        rod(f"rb{z}", (0.3, -0.14, z), (0.3, 0.38, z), 0.009, "tim", n=5)
+        for i in range(5):
+            f = ball(f"fi{z}{i}", 0.3, -0.06 + i * 0.09, z - 0.05, 0.022, "fish_c", sz=2.4, sub=2)
+            cone(f"ft{z}{i}", 0.3, -0.06 + i * 0.09, z - 0.125, 0.022, 0.035, "fish_c", n=5)
+    T.barrel("br", -0.38, 0.32, r=0.08, h=0.19)
+
+
+def fest_harvest():
+    """A long table under garlands: apples, pears, pies, a sheaf at each end."""
+    table("t", 0, 0, 0.84, 0.27, cloth="flag_green")
+    for i in range(3):
+        x = -0.28 + i * 0.28
+        cyl(f"bw{i}", x, 0.04, 0.228, 0.06, 0.03, "timber_light", n=12, r2=0.08)
+        for k in range(6):
+            a = 2 * math.pi * k / 6
+            ball(f"ap{i}{k}", x + 0.04 * math.cos(a), 0.04 + 0.04 * math.sin(a), 0.268, 0.024, ("flag_red", "wheat_light", "flag_green")[(i + k) % 3], sub=2)
+        ball(f"at{i}", x, 0.04, 0.295, 0.024, "flag_red", sub=2)
+    for i in range(3):
+        cyl(f"pi{i}", -0.16 + i * 0.27, -0.08, 0.228, 0.055, 0.025, "wheat_dark", n=14)
+        cyl(f"pc{i}", -0.16 + i * 0.27, -0.08, 0.25, 0.046, 0.01, "wheat_light", n=14)
+    for e in (-1, 1):
+        rod(f"po{e}", (e * 0.46, 0.18, 0), (e * 0.46, 0.18, 0.62), 0.014, "timber_light", n=6)
+        cone(f"sh{e}", e * 0.46, 0.0, 0, 0.09, 0.17, "wheat", n=10)
+        cyl(f"sb{e}", e * 0.46, 0.0, 0.12, 0.05, 0.02, "flag_red", n=10)
+        c = cone(f"st{e}", e * 0.46, 0.0, 0.13, 0.03, 0.14, "wheat_light", n=10)
+        c.scale[2] = 1
+        ball(f"sx{e}", e * 0.46, 0.0, 0.27, 0.07, "wheat", sz=0.8, sub=2)
+    garland("g", (-0.46, 0.18, 0.6), (0.46, 0.18, 0.6), n=8)
+    for i, (x, y) in enumerate(((-0.3, -0.32), (-0.16, -0.36), (0.34, -0.3))):
+        ball(f"pk{i}", x, y, 0.06, 0.075 - i * 0.008, "carrot", sz=0.8, sub=2)
+        cyl(f"ps{i}", x, y, 0.11, 0.012, 0.035, "pine_light", n=5)
+
+
+def fest_roast():
+    """A joint on a spit over a fire, and barrels of ale on a rack."""
+    for e in (-1, 1):
+        rod(f"fa{e}", (-0.14 + e * 0.24, -0.12, 0), (-0.14 + e * 0.24, -0.12, 0.33), 0.016, "iron", n=6)
+        rod(f"fb{e}", (-0.14 + e * 0.24, -0.12, 0.31), (-0.14 + e * 0.24, -0.15, 0.37), 0.01, "iron", n=5)
+    rod("sp", (-0.46, -0.12, 0.32), (0.2, -0.12, 0.32), 0.01, "iron", n=6)
+    rod("ck", (0.2, -0.12, 0.32), (0.2, -0.12, 0.24), 0.01, "iron", n=5)
+    j = ball("jt", -0.14, -0.12, 0.32, 0.09, "crust" if "crust" in eb.PALETTE else "log", sub=3)
+    j.scale[0] = 1.7
+    for e in (-1, 1):
+        ball(f"jl{e}", -0.14 + e * 0.13, -0.12, 0.29, 0.045, "log", sub=2)
+    for i in range(4):
+        rod(f"lg{i}", (-0.3 + i * 0.1, -0.22, 0.03), (-0.26 + i * 0.07, -0.02, 0.05), 0.024, "log", n=6)
+        cone(f"fl{i}", -0.28 + i * 0.09, -0.12, 0.05, 0.04, 0.12 + 0.03 * (i % 2), "glow_c", n=6)
+    box("rk", 0.18, 0.28, 0, 0.56, 0.2, 0.1, "timber", bevel=0.008)
+    for i in range(3):
+        c = cyl(f"b{i}", 0.0 + i * 0.18, 0.4, 0.185, 0.08, 0.2, "timber_light", n=14)
+        c.rotation_euler[0] = math.radians(90)
+        for k in (0.05, 0.15):
+            r = cyl(f"br{i}{k}", i * 0.18, 0.4 - k, 0.185, 0.084, 0.014, "iron", n=14)
+            r.rotation_euler[0] = math.radians(90)
+        cyl(f"tp{i}", i * 0.18, 0.17, 0.13, 0.012, 0.03, "gilt", n=6)
+    table("t", 0.34, -0.16, 0.24, 0.24, h=0.17)
+    for i in range(4):
+        cyl(f"mg{i}", 0.28 + (i % 2) * 0.1, -0.21 + (i // 2) * 0.1, 0.192, 0.024, 0.045, "timber", n=8)
+        cyl(f"mf{i}", 0.28 + (i % 2) * 0.1, -0.21 + (i // 2) * 0.1, 0.235, 0.022, 0.012, "snow", n=8)
+
+
+def stage(col, back):
+    """A low boarded stage with steps, a cloth skirt and a painted back."""
+    box("st", 0, 0.06, 0, 0.88, 0.62, 0.14, "timber", bevel=0.008)
+    for k in range(7):
+        box(f"bd{k}", -0.375 + k * 0.125, 0.06, 0.14, 0.115, 0.62, 0.015, "timber_light" if k % 2 else "plank", bevel=0)
+    for k in range(8):
+        sheet(f"sk{k}", [(-0.44 + k * 0.11, -0.262, 0.15), (-0.33 + k * 0.11, -0.262, 0.15), (-0.355 + k * 0.11, -0.262, 0.03), (-0.415 + k * 0.11, -0.262, 0.03)], [(0, 1, 2, 3)], col if k % 2 else "wheat_light")
+    if back:
+        for e in (-1, 1):
+            rod(f"bp{e}", (e * 0.42, 0.34, 0.1), (e * 0.42, 0.34, 0.74), 0.018, "timber_light", n=6)
+            ball(f"bo{e}", e * 0.42, 0.34, 0.76, 0.028, "gilt", sub=2)
+        for k in range(7):
+            sheet(f"bc{k}", [(-0.42 + k * 0.12, 0.34 + 0.015 * (k % 2), 0.15), (-0.3 + k * 0.12, 0.34 + 0.015 * ((k + 1) % 2), 0.15), (-0.3 + k * 0.12, 0.34 + 0.015 * ((k + 1) % 2), 0.7), (-0.42 + k * 0.12, 0.34 + 0.015 * (k % 2), 0.7)], [(0, 1, 2, 3)], col if k % 2 else back)
+
+
+def player(p, x, y, z, coat, hat=None, k=1.0):
+    """A musician, standing: about as tall as the townsfolk."""
+    for e in (-1, 1):
+        cyl(f"{p}l{e}", x + e * 0.025 * k, y, z, 0.02 * k, 0.09 * k, "timber", n=6)
+    cone(f"{p}b", x, y, z + 0.07 * k, 0.07 * k, 0.17 * k, coat, n=10)
+    cyl(f"{p}c", x, y, z + 0.13 * k, 0.05 * k, 0.09 * k, coat, n=10, r2=0.04 * k)
+    ball(f"{p}h", x, y, z + 0.275 * k, 0.055 * k, "skin" if "skin" in eb.PALETTE else "belly_pale", sub=2)
+    if hat:
+        cyl(f"{p}hb", x, y, z + 0.305 * k, 0.068 * k, 0.012 * k, hat, n=10)
+        cone(f"{p}ht", x, y, z + 0.31 * k, 0.05 * k, 0.085 * k, hat, n=10)
+    for e in (-1, 1):
+        rod(f"{p}a{e}", (x + e * 0.045 * k, y, z + 0.2 * k), (x + e * 0.045 * k, y - 0.07 * k, z + 0.15 * k), 0.017 * k, coat, n=6)
+
+
+def fest_fiddlers():
+    """Two fiddlers and a stool on a stage."""
+    stage("flag_blue", None)
+    for i, (x, y, c) in enumerate(((-0.2, 0.05, "flag_red"), (0.18, 0.12, "pen_blue"))):
+        player(f"p{i}", x, y, 0.155, c, "pine")
+        b = ball(f"v{i}", x + 0.05, y - 0.09, 0.355, 0.034, "log", sz=0.4, sub=2)
+        b.scale[1] = 1.5
+        rod(f"vn{i}", (x + 0.05, y - 0.12, 0.36), (x + 0.07, y - 0.2, 0.37), 0.007, "tim_dark", n=4)
+        rod(f"bw{i}", (x - 0.06, y - 0.12, 0.33), (x + 0.12, y - 0.08, 0.41), 0.005, "wheat_light", n=4)
+    T.barrel("br", 0.34, -0.12, z=0.155, r=0.05, h=0.11)
+    for e in (-1, 1):
+        rod(f"q{e}", (e * 0.42, 0.34, 0), (e * 0.42, 0.34, 0.66), 0.014, "timber_light", n=6)
+    garland("g", (-0.42, 0.34, 0.65), (0.42, 0.34, 0.65), n=8)
+
+
+def fest_minstrels():
+    """A lute, a harp and a singer before a painted cloth."""
+    stage("flag_red", "flag_yellow")
+    player("a", -0.24, 0.02, 0.155, "pen_purple", "flag_yellow")
+    b = ball("lt", -0.2, -0.08, 0.31, 0.05, "wheat_dark", sz=0.8, sub=2)
+    rod("ln", (-0.2, -0.09, 0.32), (-0.34, -0.09, 0.4), 0.009, "tim_dark", n=4)
+    player("b", 0.02, 0.1, 0.155, "flag_green", "flag_red")
+    player("c", 0.24, 0.02, 0.155, "flag_red", "pen_purple")
+    pts = [(0.3, 0.16), (0.3, 0.42), (0.36, 0.46), (0.42, 0.42), (0.44, 0.36), (0.36, 0.16)]
+    for i in range(len(pts)):
+        (x0, z0), (x1, z1) = pts[i], pts[(i + 1) % len(pts)]
+        rod(f"hf{i}", (x0, -0.1, z0), (x1, -0.1, z1), 0.014, "gilt", n=5)
+    for i in range(5):
+        rod(f"hs{i}", (0.315 + i * 0.02, -0.1, 0.17), (0.315 + i * 0.022, -0.1, 0.42), 0.003, "snow", n=3)
+
+
+def fest_pipes():
+    """A piper and two drummers on the grass, a big drum between them."""
+    cyl("dr", 0.0, -0.12, 0.05, 0.13, 0.17, "flag_red", n=18)
+    for z in (0.05, 0.205):
+        cyl(f"dh{z}", 0.0, -0.12, z, 0.137, 0.02, "wheat_light", n=18)
+    cyl("dt", 0.0, -0.12, 0.224, 0.122, 0.006, "paper", n=18)
+    for i in range(8):
+        a = 2 * math.pi * i / 8
+        rod(f"dz{i}", (0.134 * math.cos(a), -0.12 + 0.134 * math.sin(a), 0.07), (0.134 * math.cos(a + 0.39), -0.12 + 0.134 * math.sin(a + 0.39), 0.205), 0.005, "snow", n=3)
+    player("a", 0.0, 0.08, 0, "pine", "coal", k=1.15)
+    for e in (-1, 1):
+        rod(f"stk{e}", (e * 0.05, 0.0, 0.18), (e * 0.04, -0.12, 0.26), 0.008, "wheat_light", n=4)
+    player("b", -0.3, 0.0, 0, "flag_blue", "pine", k=1.15)
+    ball("bg", -0.23, -0.05, 0.21, 0.06, "scarf", sz=0.9, sub=2)
+    for i, (dx, dz) in enumerate(((0.02, 0.2), (0.07, 0.18), (0.11, 0.14))):
+        rod(f"dn{i}", (-0.22, -0.03, 0.24), (-0.22 + dx, 0.02, 0.24 + dz), 0.008, "tim_dark", n=4)
+    rod("ct", (-0.25, -0.08, 0.2), (-0.29, -0.14, 0.1), 0.007, "tim_dark", n=4)
+    player("c", 0.3, 0.0, 0, "flag_yellow", "coal", k=1.15)
+    cyl("sd", 0.3, -0.13, 0.12, 0.07, 0.07, "pen_blue", n=14)
+    cyl("st", 0.3, -0.13, 0.19, 0.068, 0.006, "paper", n=14)
+    for e in (-1, 1):
+        rod(f"pl{e}", (e * 0.44, 0.24, 0), (e * 0.44, 0.24, 0.72), 0.014, "timber_light", n=6)
+        sheet(f"pf{e}", [(e * 0.44, 0.24, 0.7), (e * 0.44 + 0.17, 0.24, 0.66), (e * 0.44, 0.24, 0.56)], [(0, 1, 2)], "flag_red" if e < 0 else "flag_blue")
+
+
+def fest_choir():
+    """Five singers in white on two steps, holding books, with lanterns at either hand."""
+    box("s1", 0, 0.0, 0, 0.84, 0.44, 0.08, "timber", bevel=0.006)
+    box("s2", 0, 0.12, 0.08, 0.84, 0.2, 0.1, "timber", bevel=0.006)
+    for i in range(5):
+        back = i % 2 == 1
+        x, y, z = -0.3 + i * 0.15, 0.12 if back else -0.08, 0.18 if back else 0.08
+        player(f"p{i}", x, y, z, "snow", None)
+        cyl(f"cl{i}", x, y, z + 0.205, 0.045, 0.02, "flag_red", n=10)
+        ball(f"hr{i}", x, y + 0.012, z + 0.292, 0.054, ("log", "tim_dark", "wheat_dark")[i % 3], sub=2)
+        for e in (-1, 1):
+            b = box(f"bk{i}{e}", x + e * 0.025, y - 0.1, z + 0.145, 0.05, 0.06, 0.01, "cover" if e < 0 else "page", bevel=0)
+            b.rotation_euler[1] = math.radians(e * -20)
+    for e in (-1, 1):
+        rod(f"lp{e}", (e * 0.46, -0.1, 0), (e * 0.46, -0.1, 0.5), 0.013, "coal", n=6)
+        ball(f"lg{e}", e * 0.46, -0.1, 0.53, 0.045, "lamp_glass", sub=2)
+
+
+def fest_maypole():
+    """A tall striped pole with a crown of flowers and ribbons out to the dancers."""
+    cyl("bs", 0, 0, 0, 0.13, 0.05, "timber", n=14)
+    n = 14
+    for k in range(n):
+        cyl(f"pl{k}", 0, 0, 0.05 + k * 0.1, 0.026, 0.1, "snow" if k % 2 else "flag_red", n=10)
+    top = 0.05 + n * 0.1
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        ball(f"fl{k}", 0.09 * math.cos(a), 0.09 * math.sin(a), top - 0.05, 0.035, ("flag_pink", "snow", "flag_yellow", "pine_light")[k % 4], sub=2)
+    ball("tp", 0, 0, top + 0.04, 0.045, "gilt", sub=2)
+    for k in range(8):
+        a = 2 * math.pi * k / 8 + 0.2
+        c, s, m = math.cos(a), math.sin(a), FLAGS[k % 5]
+        pts = [(0.03 + 0.55 * u ** 1.6, top - 0.06 - (top - 0.32) * u) for u in (0, 0.25, 0.5, 0.75, 1)]
+        for i in range(4):
+            (r0, z0), (r1, z1) = pts[i], pts[i + 1]
+            w = 0.018
+            sheet(f"rb{k}{i}", [(r0 * c - w * s, r0 * s + w * c, z0), (r0 * c + w * s, r0 * s - w * c, z0), (r1 * c + w * s, r1 * s - w * c, z1), (r1 * c - w * s, r1 * s + w * c, z1)], [(0, 1, 2, 3)], m)
+
+
+def fest_races():
+    """A finish line: two posts, a banner, sacks and a winners' block."""
+    for e in (-1, 1):
+        rod(f"ps{e}", (e * 0.44, 0.12, 0), (e * 0.44, 0.12, 0.72), 0.02, "timber_light", n=6)
+        ball(f"pb{e}", e * 0.44, 0.12, 0.74, 0.032, "flag_red", sub=2)
+    for k in range(8):
+        for r in range(2):
+            box(f"bn{k}{r}", -0.385 + k * 0.11, 0.12, 0.54 + r * 0.075, 0.11, 0.012, 0.075, "snow" if (k + r) % 2 else "coal", bevel=0)
+    garland("g", (-0.44, 0.12, 0.53), (0.44, 0.12, 0.53), sag=0.05, n=8)
+    for i, (x, h, c) in enumerate(((-0.16, 0.11, "wall_light"), (0.0, 0.17, "gilt"), (0.16, 0.07, "crust" if "crust" in eb.PALETTE else "timber_light"))):
+        box(f"wb{i}", x, -0.2, 0, 0.15, 0.17, h, "timber_light", bevel=0.006)
+        box(f"wf{i}", x, -0.288, h * 0.35, 0.07, 0.008, h * 0.4, c, bevel=0)
+    for i, (x, y) in enumerate(((0.36, -0.18), (0.44, -0.3), (-0.4, -0.22))):
+        cyl(f"sk{i}", x, y, 0, 0.06, 0.13, "wheat_dark", n=10, r2=0.048)
+        cyl(f"sr{i}", x, y, 0.125, 0.055, 0.02, "wheat", n=10)
+
+
+def fest_archery():
+    """Two straw targets on easels, one with arrows in it, and a rack of bows."""
+    for i, (x, y, r) in enumerate(((-0.24, 0.16, 0.2), (0.2, 0.2, 0.16))):
+        for e in (-1, 1):
+            rod(f"l{i}{e}", (x + e * r * 0.9, y - 0.04, 0), (x + e * 0.03, y + 0.05, 0.52), 0.014, "timber", n=5)
+        rod(f"lb{i}", (x, y + 0.24, 0), (x, y + 0.05, 0.5), 0.014, "timber", n=5)
+        for k, (q, m) in enumerate(((1, "wheat"), (0.86, "snow"), (0.66, "flag_blue"), (0.46, "flag_red"), (0.24, "flag_yellow"))):
+            c = cyl(f"t{i}{k}", x, y - (0.03 if k == 0 else 0.078 + k * 0.006), 0.3, r * q, 0.05 if k == 0 else 0.008, m, n=22)
+            c.rotation_euler[0] = math.radians(90)
+    for i, (dx, dz) in enumerate(((0.02, 0.03), (-0.06, -0.04), (0.08, -0.08))):
+        rod(f"a{i}", (-0.24 + dx, 0.1, 0.3 + dz), (-0.23 + dx, -0.08, 0.32 + dz), 0.005, "timber_light", n=4)
+        cone(f"af{i}", -0.23 + dx, -0.08, 0.31 + dz, 0.014, 0.03, "flag_red", n=4)
+    for e in (-1, 1):
+        rod(f"rk{e}", (0.3 + e * 0.13, -0.24, 0), (0.3 + e * 0.13, -0.24, 0.3), 0.013, "tim", n=5)
+    rod("rb", (0.17, -0.24, 0.28), (0.43, -0.24, 0.28), 0.011, "tim", n=5)
+    for i in range(3):
+        x = 0.22 + i * 0.08
+        pts = [(-0.28, 0.02), (-0.3, 0.12), (-0.31, 0.2), (-0.3, 0.28), (-0.28, 0.38)]
+        for k in range(4):
+            rod(f"bw{i}{k}", (x, *pts[k]), (x, *pts[k + 1]), 0.008, "log", n=4)
+        rod(f"bs{i}", (x, -0.28, 0.02), (x, -0.28, 0.38), 0.003, "snow", n=3)
+    cyl("qv", -0.36, -0.24, 0, 0.045, 0.16, "hide_a", n=10)
+    for i in range(5):
+        rod(f"qa{i}", (-0.38 + i * 0.01, -0.24, 0.1), (-0.39 + i * 0.016, -0.24 + 0.01 * (i % 2), 0.25), 0.005, "flag_yellow" if i % 2 else "flag_red", n=4)
+
+
+def fest_puppets():
+    """A striped puppet booth with two puppets quarrelling, and a bench for the little ones."""
+    for k in range(6):
+        m = "flag_red" if k % 2 == 0 else "snow"
+        box(f"f{k}", -0.2 + k * 0.08, 0.0, 0, 0.08, 0.02, 0.42, m, bevel=0)
+        box(f"r{k}", 0.24, 0.04 + k * 0.06, 0, 0.02, 0.06, 0.78, m, bevel=0)
+        box(f"t{k}", -0.2 + k * 0.08, 0.0, 0.7, 0.08, 0.02, 0.1, m, bevel=0)
+    box("bk", 0.0, 0.34, 0, 0.48, 0.02, 0.78, "pen_blue", bevel=0)
+    box("in", 0.0, 0.2, 0.0, 0.46, 0.02, 0.76, "pen_purple", bevel=0)
+    box("sh", 0.0, -0.02, 0.4, 0.52, 0.1, 0.03, "gilt", bevel=0.004)
+    for e in (-1, 1):
+        box(f"pl{e}", e * 0.22, 0.0, 0.42, 0.045, 0.03, 0.3, "gilt", bevel=0)
+    T.prism = prism
+    prism("rf", 0, 0.17, 0.79, 0.54, 0.42, 0.2, "flag_red", "y")
+    ball("rb", 0, -0.04, 1.0, 0.035, "gilt", sub=2)
+    player("a", -0.08, 0.04, 0.38, "flag_green", "flag_red", k=0.75)
+    player("b", 0.09, 0.04, 0.38, "flag_yellow", "pen_blue", k=0.75)
+    rod("cl", (-0.04, 0.0, 0.5), (0.03, 0.0, 0.62), 0.01, "timber_light", n=5)
+    for i in range(2):
+        y = -0.24 - i * 0.16
+        box(f"bn{i}", -0.02, y, 0.07, 0.5, 0.07, 0.02, "timber_light", bevel=0.003)
+        for e in (-0.2, 0.2):
+            box(f"bl{i}{e}", -0.02 + e, y, 0, 0.03, 0.06, 0.07, "tim", bevel=0)
+
+
+FEST = ("bread", "fry", "harvest", "roast", "fiddlers", "minstrels", "pipes", "choir", "maypole", "races", "archery", "puppets")
+MODELS.update({f"fest_{n}": globals()[f"fest_{n}"] for n in FEST})
+
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     names = [a for a in args if a in MODELS] or list(MODELS)

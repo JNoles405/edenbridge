@@ -14,6 +14,7 @@ import { drawShip, shipAt } from "./ships";
 import { drawHorse, heroDraws, riderDraws } from "./horses";
 import { drawBuilding, drawCamp, drawGate, drawReeds, drawLamp, drawRoads, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
 import { critterDraws } from "./critters";
+import { festivalDraws } from "./festival";
 import { daylight, multiplyColor } from "./daylight";
 import { loadFx } from "./fx";
 import { drawWeather, fogAt, wetness } from "./weather";
@@ -434,6 +435,10 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
       objs.push({ depth: x + y + 0.03, draw: () => drawHorse(ctx, "horse", x, y, c.dx * way, c.dy * way, t + r.seed * 90, 260) });
     }
   }
+  // The planned festival: stalls, musicians and the crowd (festival.ts).
+  const fest = festivalDraws(ctx, f.state, f.analysis, f.terrain, f.now, t, f.villagers !== false, visible);
+  objs.push(...fest.objs);
+  lights.push(...fest.lights);
   // Pets in the streets and wild animals in the woods (critters.ts).
   if (f.villagers !== false) objs.push(...critterDraws(ctx, f.state, f.analysis, f.terrain, t, day.sun, visible));
   // Riders from the stables, and the field on race day (horses.ts).
