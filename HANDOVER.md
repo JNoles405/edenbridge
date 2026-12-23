@@ -235,7 +235,7 @@ Besides the windmill sails, `drawSpriteBuilding` draws: `sawBlade` (bench + upri
 
 - One shared world, `WORLD_SIZE` 4000, terrain from a fixed `WORLD_SEED` (never the player's): `worldHeight` (warped fractal value noise, sinking to sea at the edges) and `biomeAt` (deep/sea/sand/grass/meadow/forest/hills/mountain/snow; `octaves` lowers cost for placement checks). No wrap-around any more.
 - Places are in absolute world coordinates. `worldSpot(owner)` picks a spot in the middle 80% and moves it to land with `landNear` (rings outward; checked at the rounded point it returns), cached. `homeSpot(state, me)` uses the account id signed in, else `seed:<seed>`. Neighbours and markets go round the home, also moved onto land, markets at about trip-hours × `UNITS_PER_HOUR`.
-- The view is a canvas: an 800 px overview (5 units a pixel) built 40 rows a frame, then 64-unit detail tiles at 4 px a unit (trees, peaks, hills, waves, flowers), two built a frame, LRU of 120. Both shade slope over a fixed 6 units, so they match. Villages are drawn (castle for home, walled city for markets, 2–5 houses for players by size). Places within 34 px merge into a numbered cluster; a tap on it zooms ×2.5, and clusters win taps over a town underneath. Search by name, pinch zoom, Whole world / Home buttons.
+- The view is a canvas: an 800 px overview (5 units a pixel) built 40 rows a frame, then 64-unit detail tiles, two built a frame (their art and sharpness: see "World map art"). Both shade slope over a fixed 6 units, so they match. Places within 34 px merge into a numbered cluster; a tap on it zooms ×2.5, and clusters win taps over a town underneath. Search by name, pinch zoom, Whole world / Home buttons.
 - The server's `towns` action now returns up to 500 recent towns for the map.
 
 ### Town names
@@ -507,6 +507,12 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 - **Goods:** `game/stores.ts` works out what is low, when it runs out or fills, and what makes and uses each good. The pictures are one sheet, `src/assets/goods.png` (64 px cells, 6 per row, in the order of `RESOURCES`), rendered by `scripts/props/edenbridge_goods.py` in headless Blender. **A new good needs a model there, at the same place in the order.** `ResIcon` (goods.tsx) and the +1 popups (effects.ts) both read it.
 - **Build card pictures:** `components/thumb.tsx` draws each building with the game's own sprites, so a new building gets its picture without extra work.
 
+- **World map art** (`render/worldart.ts`, `scripts/props/edenbridge_map.py`): everything standing on the map is a baked `map_*` sprite or one of the town's own trees and rocks. Mountains, hills, flowers, the desert city, lighthouse, quay and city wall are Blender models; the towns are put together in `scripts/bake/models.json` from the same building models the player builds with. Roofs tell them apart: red home (its hall follows the Town Hall's tier), green neighbours, blue players (four sizes by residents), a look of its own for each market. Only the ground, waves, roads and shadows are drawn.
+- `sceneryIn` lays scenery out on world-wide jittered grids, so tiles agree at their edges; it looks `REACH` beyond the tile, so a bigger sprite needs a bigger `REACH`. Places under towns are kept clear (`clearings`), and the tiles are redrawn when towns change. `drawRising` fades the foot of a hill or mountain into the ground.
+- Tiles come at 4, 8 or 16 px a world unit, whichever suits the zoom, kept to 26 million pixels in all. They are drawn from the middle of the view outward, two a frame, and the overview waits for them.
+- `roomNear` (world.ts) keeps the home town, its neighbours and the markets at least 13 units apart; neighbours are now 14 to 18 units out and markets at least 20.
+- **Baking only some sprites:** open `http://localhost:4510/?only=map_`. It renders the sprites whose names start so and keeps the rest of the manifest.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -760,6 +766,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Desktop interface** (2026-12-22, owner: the top panel got more crowded with every good, and things were not intuitive): one-row top bar with chosen goods, a Stores panel, labelled side buttons in place of a menu hidden behind the town's name, a picture on every build card with its details on hover, a build bar that can be hidden, and modelled goods icons in place of coloured dots. Also fixed: the southern wine gave four hours of festival where its text says two.
 
+- **World map symbols** (2026-12-22, owner: the overworld map symbols need to be better and match the look of the other assets): the triangles, circles and little rectangles are gone. 29 new sprites; caravans are horse-drawn wagons that follow the bend of their road.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -931,6 +939,10 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - `checkPlacement` in a test needs the Town Hall level as well as land: without it every site is refused, which looks like a terrain bug.
 
 - Cycles renders a sheet modelled with doubled faces as black. Model it with single faces.
+
+- **The pack's mountains do not work as ranges.** KayKit's mountains are flat-topped pillars made for hexagon tiles; ours are faceted heightfields.
+- **A hidden Browser pane delivers no animation frames**, so the map seems stuck on "Drawing the world…" there, and a script that awaits `requestAnimationFrame` hangs. To test, replace `window.requestAnimationFrame` with a `setTimeout` before opening the map.
+- The picture-hash test in assets.test.ts can pass its 5 s limit while a build runs beside it. Alone it takes under a second.
 
 ## 8. How things are verified
 
@@ -1304,6 +1316,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Harbour: `src/game/ships.test.ts` (seasons, the same online or away, buying, loading, settlers, curiosities, river sites on three maps). In the browser: watched the ship arrive, moor and leave, made every trade, and saw the new buildings on a winter night.
 
 - Desktop interface: `src/game/stores.test.ts`. In the browser with a test town at 1440×860 and 1024×680 (also at 130% text), and on a phone at 375×812: the bar stays one row, and the panels, shortcuts and Escape order work.
+
+- World map art, production build with a test town at five spots (seeds 7, 825, 840, 43, 523): coast, hills, forest, mountains, snow, meadow; default zoom, close up, far out and whole world at 1280×860, and 375×812. Frames while the map fills: 5 to 26 ms, then about 5 ms; the first view is complete in about a second. A test checks 40 seeds for towns closer than 13 units. Not seen in a browser: other players' towns, guild halls and player caravans (they need accounts); a real phone.
 
 ## 9. Outstanding
 

@@ -2,28 +2,29 @@
 
 // The world map (src/game/world.ts): one shared continent, WORLD_SIZE units
 // across, drawn on a canvas. Far out it is a painted overview (built once, a
-// few rows a frame); closer in, detail tiles with trees, peaks and waves are
-// drawn on demand and cached. Towns are little drawn villages; when they
-// crowd together at a low zoom they merge into numbered clusters, and a search
-// box finds any town by name.
+// few rows a frame); closer in, detail tiles with the scenery on them are
+// drawn on demand, sharper the closer you look, and cached. Everything standing
+// on the ground is a baked sprite (src/render/worldart.ts). Towns that crowd
+// together at a low zoom merge into numbered clusters, and a search box finds
+// any town by name.
 
 import { drawCrest } from "@/render/crest";
+import { drawSpriteAt, loadSprites, spriteBox } from "@/render/sprites";
+import { clearingOf, drawWagon, paintScenery, sceneryReady, townScale, townSprite, type Clearing } from "@/render/worldart";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { convoyPositions, type Convoy, parseCrest, WORLD_SIZE, biomeAt, caravanPositions, worldHeight, worldWet, worldPlaces, type Biome, type GameState, type OtherTown, type Place } from "@/game";
+import { convoyPositions, type Convoy, parseCrest, WORLD_SIZE, caravanPositions, worldHeight, worldWet, worldPlaces, type Biome, type GameState, type OtherTown, type Place } from "@/game";
 
 const BASE_PX = 800; // overview image size; 5 world units a pixel
 const TILE = 64; // detail tile size in world units
-const TILE_PX = 256; // detail tile size in pixels (4 px a unit)
-const MAX_TILES = 120;
-// Each tile is drawn with a border of this many pixels on every side, and only
-// its inside is shown. Scenery that spills over an edge is then drawn by both
-// tiles alike, and smoothing at the edge samples real ground, not empty space:
-// no seams between tiles.
-const PAD = 24;
+/** Tile sharpness, in pixels a world unit: the first that covers the screen's own pixels is used. */
+const SHARP = [4, 8, 16];
+/** Tiles kept, by total pixels (4 bytes each). A screenful needs up to about 20 million. */
+const MAX_TILE_PIXELS = 26_000_000;
+// Each tile is drawn with a border of this many world units on every side, and
+// only its inside is shown, so smoothing at the edge samples real ground, not
+// empty space: no seams between tiles.
+const PAD = 2;
 const CLUSTER_PX = 34;
-/** The colour of a caravan's load on the map. */
-const RESOURCE_TINT: Partial<Record<string, string>> = { wood: "#8a5a2b", stone: "#a8a29e", planks: "#d6a25c", grain: "#e8c35a", bread: "#c98a3c", fish: "#7fb3c8", fine: "#c084fc", iron: "#6b7280", tools: "#9ca3af", wool: "#f5f5f4", cloth: "#93c5fd", hops: "#84cc16", ale: "#d97706", fruit: "#e8695a", honey: "#f2ab2e" };
-
 type RGB = [number, number, number];
 const COLOR: Record<Biome, RGB> = {
   deep: [29, 79, 110], sea: [47, 126, 166], sand: [227, 210, 155], grass: [127, 176, 74], meadow: [167, 194, 90],
@@ -101,224 +102,47 @@ function growBase(rows: number) {
 
 // --------------------------------------------------------------- detail tiles
 const tiles = new Map<string, HTMLCanvasElement>();
+let tilePixels = 0;
+/** Where towns stand, and what that was made from: when it changes, the tiles are drawn again. */
+let clearings: Clearing[] = [], cleared = "";
 /** Scratch canvas for a tile's ground before it is smoothed up to size. */
 let soft: HTMLCanvasElement | null = null;
 
-function hash(x: number, y: number) {
-  let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 2 ** 32;
-}
-
-function drawTile(tx: number, ty: number) {
+function drawTile(tx: number, ty: number, q: number) {
   const c = document.createElement("canvas");
-  const size = TILE_PX + 2 * PAD;
-  c.width = c.height = size;
+  const span = TILE + 2 * PAD, x0 = tx * TILE - PAD, y0 = ty * TILE - PAD;
+  c.width = c.height = span * q;
   const ctx = c.getContext("2d")!;
-  const k = TILE / TILE_PX, x0 = tx * TILE - PAD * k, y0 = ty * TILE - PAD * k;
-  // Ground at half resolution, smoothed up to size: plenty for a painted look.
-  // PAD is even, so neighbouring tiles sample the same points.
-  const half = size / 2;
+  // Ground at two samples a unit, smoothed up to size: plenty for a painted
+  // look, and a sharper tile costs no more than a soft one.
+  const n = span * 2;
   soft ??= document.createElement("canvas");
-  soft.width = soft.height = half;
+  soft.width = soft.height = n;
   const sg = soft.getContext("2d")!;
-  const img = sg.createImageData(half, half), d = img.data;
-  for (let py = 0, i = 0; py < half; py++)
-    for (let px = 0; px < half; px++, i += 4) {
-      const [r, g, b] = ground(x0 + (px * 2 + 1) * k, y0 + (py * 2 + 1) * k, 6);
+  const img = sg.createImageData(n, n), d = img.data;
+  for (let py = 0, i = 0; py < n; py++)
+    for (let px = 0; px < n; px++, i += 4) {
+      const [r, g, b] = ground(x0 + (px + 0.5) / 2, y0 + (py + 0.5) / 2, 6);
       d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255;
     }
   sg.putImageData(img, 0, 0);
   ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(soft, 0, 0, size, size);
-  // Scenery on one jittered grid for the whole world, back to front so nearer
-  // things overlap. Every cell that reaches into this canvas is drawn.
-  const cell = 3, span = size * k;
-  const gx0 = Math.floor(x0 / cell) - 1, gy0 = Math.floor(y0 / cell) - 1;
-  const gx1 = Math.ceil((x0 + span) / cell) + 1, gy1 = Math.ceil((y0 + span) / cell) + 1;
-  for (let gy = gy0; gy <= gy1; gy++)
-    for (let gx = gx0; gx <= gx1; gx++) {
-      const wx = (gx + hash(gx * 97, gy * 89 + 3)) * cell, wy = (gy + hash(gx * 31 + 5, gy * 37 + 7)) * cell;
-      const b = biomeAt(wx, wy, 6), rnd = hash(Math.floor(wx * 3), Math.floor(wy * 3));
-      const sx = (wx - x0) / k, sy = (wy - y0) / k;
-      if (b === "forest" || (b === "grass" && rnd < 0.12) || (b === "hills" && rnd < 0.18)) tree(ctx, sx, sy, 0.8 + rnd * 0.5, rnd);
-      else if ((b === "mountain" || b === "snow") && rnd < 0.45) peak(ctx, sx, sy, 7 + rnd * 7, b === "snow" || rnd < 0.25);
-      else if (b === "hills" && rnd < 0.5) hill(ctx, sx, sy, 6 + rnd * 4);
-      else if (b === "sea" && rnd < 0.08) wave(ctx, sx, sy);
-      else if (b === "meadow" && rnd < 0.25) flowers(ctx, sx, sy, rnd);
-    }
+  ctx.drawImage(soft, 0, 0, c.width, c.height);
+  paintScenery(ctx, x0, y0, span, q, clearings);
   return c;
 }
 
-function tree(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, rnd: number) {
-  ctx.fillStyle = "rgba(0,0,0,0.18)";
-  ctx.beginPath();
-  ctx.ellipse(x + 2 * s, y + 1, 4 * s, 1.8 * s, 0, 0, Math.PI * 2);
-  ctx.fill();
-  if (rnd < 0.5) {
-    // A pine: two stacked cones.
-    ctx.fillStyle = rnd < 0.25 ? "#2f6b3a" : "#356f34";
-    for (const [dy, w] of [[0, 4.2], [-4, 3.2]] as const) {
-      ctx.beginPath();
-      ctx.moveTo(x - w * s, y + dy * s);
-      ctx.lineTo(x + w * s, y + dy * s);
-      ctx.lineTo(x, y + (dy - 7) * s);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.fillStyle = "rgba(255,255,255,0.12)";
-    ctx.beginPath();
-    ctx.moveTo(x - 1.5 * s, y - 4 * s);
-    ctx.lineTo(x, y - 11 * s);
-    ctx.lineTo(x, y - 4 * s);
-    ctx.fill();
-  } else {
-    // A round broadleaf.
-    ctx.fillStyle = "#6b4a2e";
-    ctx.fillRect(x - 0.6 * s, y - 2.5 * s, 1.2 * s, 2.5 * s);
-    ctx.fillStyle = rnd < 0.75 ? "#4f8f3c" : "#5f9d42";
-    ctx.beginPath();
-    ctx.arc(x, y - 5 * s, 4 * s, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "rgba(255,255,230,0.18)";
-    ctx.beginPath();
-    ctx.arc(x - 1.3 * s, y - 6.3 * s, 1.8 * s, 0, Math.PI * 2);
-    ctx.fill();
-  }
+function keepTile(key: string, t: HTMLCanvasElement) {
+  tiles.set(key, t);
+  tilePixels += t.width * t.height;
 }
 
-function peak(ctx: CanvasRenderingContext2D, x: number, y: number, h: number, snow: boolean) {
-  const w = h * 0.9;
-  ctx.fillStyle = "#7d8187";
-  ctx.beginPath();
-  ctx.moveTo(x - w, y);
-  ctx.lineTo(x, y - h);
-  ctx.lineTo(x + w, y);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = "#a3a7ad";
-  ctx.beginPath();
-  ctx.moveTo(x - w, y);
-  ctx.lineTo(x, y - h);
-  ctx.lineTo(x - w * 0.1, y);
-  ctx.closePath();
-  ctx.fill();
-  if (snow) {
-    ctx.fillStyle = "#f4f6f8";
-    ctx.beginPath();
-    ctx.moveTo(x - w * 0.38, y - h * 0.6);
-    ctx.lineTo(x, y - h);
-    ctx.lineTo(x + w * 0.38, y - h * 0.6);
-    ctx.lineTo(x + w * 0.1, y - h * 0.66);
-    ctx.lineTo(x - w * 0.12, y - h * 0.56);
-    ctx.closePath();
-    ctx.fill();
-  }
-}
-
-function hill(ctx: CanvasRenderingContext2D, x: number, y: number, w: number) {
-  ctx.fillStyle = "rgba(70,90,40,0.35)";
-  ctx.beginPath();
-  ctx.ellipse(x, y, w, w * 0.55, 0, Math.PI, 0);
-  ctx.fill();
-  ctx.fillStyle = "rgba(255,255,220,0.15)";
-  ctx.beginPath();
-  ctx.ellipse(x - w * 0.25, y - w * 0.15, w * 0.45, w * 0.3, 0, Math.PI, 0);
-  ctx.fill();
-}
-
-function wave(ctx: CanvasRenderingContext2D, x: number, y: number) {
-  ctx.strokeStyle = "rgba(255,255,255,0.35)";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(x - 4, y);
-  ctx.quadraticCurveTo(x - 2, y - 2, x, y);
-  ctx.quadraticCurveTo(x + 2, y - 2, x + 4, y);
-  ctx.stroke();
-}
-
-function flowers(ctx: CanvasRenderingContext2D, x: number, y: number, rnd: number) {
-  ctx.fillStyle = rnd < 0.1 ? "#f2d24b" : rnd < 0.18 ? "#e9748a" : "#f5f2ea";
-  for (let i = 0; i < 3; i++) ctx.fillRect(x + i * 2 - 2, y + ((i * 5) % 3) - 1, 1.5, 1.5);
-}
-
-// ------------------------------------------------------------------ villages
-/** A little village drawn at (x, y), `size` pixels wide. */
-function village(ctx: CanvasRenderingContext2D, p: Place, x: number, y: number, size: number) {
-  const u = size / 24;
-  ctx.fillStyle = "rgba(0,0,0,0.25)";
-  ctx.beginPath();
-  ctx.ellipse(x, y + 2 * u, 12 * u, 4.5 * u, 0, 0, Math.PI * 2);
-  ctx.fill();
-  const house = (hx: number, hy: number, w: number, h: number, roof: string) => {
-    ctx.fillStyle = "#efe2c4";
-    ctx.fillRect(hx - w / 2, hy - h, w, h);
-    ctx.fillStyle = "#c9b58e";
-    ctx.fillRect(hx, hy - h, w / 2, h);
-    ctx.fillStyle = roof;
-    ctx.beginPath();
-    ctx.moveTo(hx - w / 2 - u, hy - h);
-    ctx.lineTo(hx, hy - h - w * 0.6);
-    ctx.lineTo(hx + w / 2 + u, hy - h);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = "#5a3a22";
-    ctx.fillRect(hx - w * 0.12, hy - h * 0.5, w * 0.24, h * 0.5);
-  };
-  const tower = (tx: number, ty: number, w: number, h: number) => {
-    ctx.fillStyle = "#b8b2a6";
-    ctx.fillRect(tx - w / 2, ty - h, w, h);
-    ctx.fillStyle = "#948d80";
-    ctx.fillRect(tx, ty - h, w / 2, h);
-    ctx.fillStyle = "#b8322a";
-    ctx.beginPath();
-    ctx.moveTo(tx - w / 2 - u * 0.6, ty - h);
-    ctx.lineTo(tx, ty - h - w * 1.1);
-    ctx.lineTo(tx + w / 2 + u * 0.6, ty - h);
-    ctx.closePath();
-    ctx.fill();
-  };
-  if (p.kind === "home") {
-    house(x - 7 * u, y + 1 * u, 7 * u, 5 * u, "#b8322a");
-    house(x + 7 * u, y + 1.5 * u, 7 * u, 5 * u, "#b8322a");
-    tower(x, y, 8 * u, 13 * u);
-    ctx.strokeStyle = "#3a2a1a";
-    ctx.lineWidth = Math.max(1, u * 0.6);
-    ctx.beginPath();
-    ctx.moveTo(x, y - 21.8 * u);
-    ctx.lineTo(x, y - 27 * u);
-    ctx.stroke();
-    ctx.fillStyle = "#f0c23a";
-    ctx.beginPath();
-    ctx.moveTo(x, y - 27 * u);
-    ctx.lineTo(x + 6 * u, y - 25.5 * u);
-    ctx.lineTo(x, y - 24 * u);
-    ctx.fill();
-  } else if (p.kind === "hall") {
-    // A guild hall: a long hall with a tall gable and the guild's banner.
-    house(x, y + 1 * u, 16 * u, 7 * u, "#6b2c91");
-    tower(x - 9 * u, y + 2 * u, 4 * u, 9 * u);
-    tower(x + 9 * u, y + 2 * u, 4 * u, 9 * u);
-    ctx.fillStyle = "#e8b923";
-    ctx.fillRect(x - 1 * u, y - 14 * u, 5 * u, 4 * u);
-  } else if (p.kind === "market") {
-    ctx.fillStyle = "#a9a294";
-    ctx.beginPath();
-    ctx.ellipse(x, y - 1 * u, 11 * u, 5 * u, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#cfc8b8";
-    ctx.beginPath();
-    ctx.ellipse(x, y - 2.2 * u, 9.5 * u, 4 * u, 0, 0, Math.PI * 2);
-    ctx.fill();
-    house(x - 3 * u, y - 1 * u, 6 * u, 6 * u, "#3f6fb0");
-    house(x + 4 * u, y - 0.5 * u, 6 * u, 5 * u, "#b8322a");
-    tower(x - 10 * u, y + 1 * u, 4 * u, 8 * u);
-    tower(x + 10 * u, y + 1 * u, 4 * u, 8 * u);
-  } else {
-    const n = p.kind === "player" ? Math.min(5, 2 + Math.floor((p.residents ?? 4) / 25)) : 3;
-    const spots: [number, number][] = [[-6, 1], [6, 2], [0, -3], [-10, -3], [10, -2]];
-    const roof = p.kind === "player" ? "#2f7d8f" : "#b8322a";
-    for (const [dx, dy] of spots.slice(0, n).sort((a, b) => a[1] - b[1])) house(x + dx * u, y + dy * u, 6.5 * u, 4.5 * u, roof);
+/** Forget the tiles used longest ago (the map is kept in order of use). */
+function trimTiles() {
+  for (const [key, t] of tiles) {
+    if (tilePixels <= MAX_TILE_PIXELS) break;
+    tiles.delete(key);
+    tilePixels -= t.width * t.height;
   }
 }
 
@@ -336,7 +160,8 @@ function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number
 }
 
 type View = { cx: number; cy: number; scale: number };
-type Drawn = { p: Place; x: number; y: number } | { cluster: Place[]; x: number; y: number };
+/** `w` and `h` are a town's picture on screen: its half width, and its height above and depth below the spot. */
+type Drawn = { p: Place; x: number; y: number; w: number; up: number; down: number } | { cluster: Place[]; x: number; y: number };
 
 export function WorldMap({ state, townhall, now, others, me, halls, convoys, onPlace, onClose }: {
   state: GameState; townhall: number; now: number;
@@ -355,15 +180,15 @@ export function WorldMap({ state, townhall, now, others, me, halls, convoys, onP
   const [query, setQuery] = useState("");
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef<{ moved: boolean; dist: number } | null>(null);
-  const live = useRef({ places, state, now, convoys });
-  useEffect(() => { live.current = { places, state, now, convoys }; }, [places, state, now, convoys]);
+  const live = useRef({ places, state, now, convoys, townhall });
+  useEffect(() => { live.current = { places, state, now, convoys, townhall }; }, [places, state, now, convoys, townhall]);
+  useEffect(loadSprites, []);
 
   // The render loop.
   useEffect(() => {
     let raf = 0;
     const frame = () => {
       raf = requestAnimationFrame(frame);
-      if (baseRows < BASE_PX && growBase(40)) setReady(true);
       const c = canvas.current;
       if (!c) return;
       const dpr = window.devicePixelRatio || 1;
@@ -385,57 +210,84 @@ export function WorldMap({ state, townhall, now, others, me, halls, convoys, onP
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
       const [bx, by] = toScreen(0, 0);
-      ctx.drawImage(base!, bx, by, WORLD_SIZE * v.scale, WORLD_SIZE * v.scale);
+      if (base) ctx.drawImage(base, bx, by, WORLD_SIZE * v.scale, WORLD_SIZE * v.scale);
+      let busy = false;
       // Detail tiles once a unit is more than a pixel or so.
-      if (v.scale > 1.3) {
+      if (v.scale > 1.3 && sceneryReady()) {
+        const { places: all, townhall: th } = live.current;
+        const sig = all.map((p) => `${p.x},${p.y},${townSprite(p, th)}`).join(";");
+        if (sig !== cleared) {
+          cleared = sig;
+          clearings = all.map((p) => clearingOf(p, th));
+          tiles.clear();
+          tilePixels = 0;
+        }
         const x0 = Math.floor((v.cx - W / 2 / v.scale) / TILE), x1 = Math.floor((v.cx + W / 2 / v.scale) / TILE);
         const y0 = Math.floor((v.cy - H / 2 / v.scale) / TILE), y1 = Math.floor((v.cy + H / 2 / v.scale) / TILE);
+        const q = SHARP.find((s) => s >= v.scale * dpr * 0.8) ?? SHARP[SHARP.length - 1];
+        // Two new tiles a frame, from the middle of the view outward.
+        const todo: [number, number][] = [];
+        for (let ty = Math.max(0, y0); ty <= y1 && ty * TILE < WORLD_SIZE; ty++)
+          for (let tx = Math.max(0, x0); tx <= x1 && tx * TILE < WORLD_SIZE; tx++) todo.push([tx, ty]);
+        const off = ([tx, ty]: [number, number]) => Math.hypot((tx + 0.5) * TILE - v.cx, (ty + 0.5) * TILE - v.cy);
+        todo.sort((a, b) => off(a) - off(b));
         let budget = 2;
-        for (let ty = y0; ty <= y1; ty++)
-          for (let tx = x0; tx <= x1; tx++) {
-            if (tx < 0 || ty < 0 || tx * TILE >= WORLD_SIZE || ty * TILE >= WORLD_SIZE) continue;
-            const key = `${tx},${ty}`;
-            let t = tiles.get(key);
-            if (!t && budget-- > 0) {
-              t = drawTile(tx, ty);
-              tiles.set(key, t);
-              if (tiles.size > MAX_TILES) tiles.delete(tiles.keys().next().value!);
-            }
-            if (t) {
-              // Snap both edges to whole pixels so neighbours meet exactly, and show only the inside.
-              const [ax, ay] = toScreen(tx * TILE, ty * TILE), [bx2, by2] = toScreen((tx + 1) * TILE, (ty + 1) * TILE);
-              const sx = Math.round(ax), sy = Math.round(ay);
-              ctx.globalAlpha = Math.min(1, (v.scale - 1.3) / 0.7);
-              ctx.drawImage(t, PAD, PAD, TILE_PX, TILE_PX, sx, sy, Math.round(bx2) - sx, Math.round(by2) - sy);
-              ctx.globalAlpha = 1;
-            }
-          }
+        for (const [tx, ty] of todo) {
+          let key = `${tx},${ty},${q}`;
+          if (!tiles.has(key) && budget-- > 0) keepTile(key, drawTile(tx, ty, q));
+          // Until its turn comes, a tile of another sharpness will do.
+          if (!tiles.has(key)) key = SHARP.map((s) => `${tx},${ty},${s}`).find((k) => tiles.has(k)) ?? key;
+          const t = tiles.get(key);
+          if (!t) continue;
+          tiles.delete(key);
+          tiles.set(key, t);
+          // Snap both edges to whole pixels so neighbours meet exactly, and show only the inside.
+          const [ax, ay] = toScreen(tx * TILE, ty * TILE), [bx2, by2] = toScreen((tx + 1) * TILE, (ty + 1) * TILE);
+          const sx = Math.round(ax), sy = Math.round(ay), tq = t.width / (TILE + 2 * PAD);
+          ctx.globalAlpha = Math.min(1, (v.scale - 1.3) / 0.7);
+          ctx.drawImage(t, PAD * tq, PAD * tq, TILE * tq, TILE * tq, sx, sy, Math.round(bx2) - sx, Math.round(by2) - sy);
+          ctx.globalAlpha = 1;
+        }
+        trimTiles();
+        busy = budget <= 0;
       }
-      const { places: ps, state: st, now: nw, convoys: cvs } = live.current;
-      // Roads to linked places.
+      // The overview waits while there are tiles to draw: they are what is being looked at.
+      if (!busy && baseRows < BASE_PX && growBase(40)) setReady(true);
+      const { places: ps, state: st, now: nw, convoys: cvs, townhall: th } = live.current;
+      // Roads to linked places: a trodden track, or faint dots where none is built yet.
       const [hx, hy] = toScreen(ps[0].x, ps[0].y);
-      ctx.setLineDash([6, 5]);
+      const bend = (x: number, y: number): [number, number] => [(hx + x) / 2 + (y - hy) * 0.12, (hy + y) / 2 - (x - hx) * 0.12];
+      const wide = Math.max(1, Math.min(2.2, v.scale / 5));
+      ctx.lineCap = "round";
       for (const p of ps) {
         if (p.kind !== "neighbour" && p.kind !== "market") continue;
         const [x, y] = toScreen(p.x, p.y);
-        ctx.strokeStyle = p.linked ? "rgba(122,84,44,0.9)" : "rgba(122,84,44,0.35)";
-        ctx.lineWidth = p.linked ? 2.5 : 1.5;
-        ctx.beginPath();
-        ctx.moveTo(hx, hy);
-        ctx.quadraticCurveTo((hx + x) / 2 + (y - hy) * 0.12, (hy + y) / 2 - (x - hx) * 0.12, x, y);
-        ctx.stroke();
+        const line = (color: string, w: number) => {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = w * wide;
+          ctx.beginPath();
+          ctx.moveTo(hx, hy);
+          ctx.quadraticCurveTo(...bend(x, y), x, y);
+          ctx.stroke();
+        };
+        if (p.linked) {
+          line("rgba(110,80,46,0.55)", 4);
+          line("#cdb07c", 2.6);
+        } else {
+          ctx.setLineDash([1, 7 * wide]);
+          line("rgba(92,64,34,0.6)", 2.2);
+          ctx.setLineDash([]);
+        }
       }
-      ctx.setLineDash([]);
+      const wagon = Math.max(0.8, Math.min(1.5, v.scale / 7));
       for (const cv of caravanPositions(st, ps, nw)) {
-        const [x, y] = toScreen(cv.x, cv.y);
-        ctx.fillStyle = "#6b4a2e";
-        ctx.fillRect(x - 5, y - 6, 10, 5);
-        ctx.fillStyle = cv.heading === "out" ? "#f2e8d2" : "#f0c23a";
-        ctx.beginPath();
-        ctx.ellipse(x, y - 6, 5, 3.5, 0, Math.PI, 0);
-        ctx.fill();
-        ctx.fillStyle = "#2c2c2c";
-        for (const dx of [-3, 3]) { ctx.beginPath(); ctx.arc(x + dx, y - 0.5, 1.6, 0, Math.PI * 2); ctx.fill(); }
+        const m = ps.find((p) => p.kind === "market" && p.id === cv.market);
+        if (!m) continue;
+        // Along the bend of the road, not straight across.
+        const [mx, my] = toScreen(m.x, m.y), [qx, qy] = bend(mx, my), f = cv.along, g = 1 - f;
+        const way = cv.heading === "out" ? 1 : -1;
+        drawWagon(ctx, g * g * hx + 2 * g * f * qx + f * f * mx, g * g * hy + 2 * g * f * qy + f * f * my,
+          (g * (qx - hx) + f * (mx - qx)) * way, (g * (qy - hy) + f * (my - qy)) * way, cv.good, cv.heading === "out", wagon);
       }
       // Player caravans on the road between towns: a faint track and a wagon with its load.
       for (const cv of convoyPositions(cvs ?? [], Date.now())) {
@@ -449,18 +301,18 @@ export function WorldMap({ state, townhall, now, others, me, halls, convoys, onP
         ctx.stroke();
         ctx.setLineDash([]);
         const [x, y] = toScreen(cv.x, cv.y);
-        ctx.fillStyle = "#6b4a2e";
-        ctx.fillRect(x - 6, y - 6, 12, 5);
-        ctx.fillStyle = RESOURCE_TINT[cv.good] ?? "#d8c8a8";
-        ctx.fillRect(x - 5, y - 10, 10, 4);
-        ctx.fillStyle = "#2c2c2c";
-        for (const dx of [-4, 4]) { ctx.beginPath(); ctx.arc(x + dx, y - 0.5, 1.8, 0, Math.PI * 2); ctx.fill(); }
+        drawWagon(ctx, x, y, bx - ax, by - ay, cv.good, true, wagon);
       }
       // Places, merged into clusters where they crowd.
       const out: Drawn[] = [];
-      const pts = ps.map((p) => { const [x, y] = toScreen(p.x, p.y); return { p, x, y }; })
-        .filter((q) => q.x > -60 && q.y > -60 && q.x < W + 60 && q.y < H + 60);
+      const ts = townScale(v.scale);
+      const pts = ps.map((p) => {
+        const [x, y] = toScreen(p.x, p.y), b = spriteBox(townSprite(p, th)) ?? { w: 80, h: 60, ax: 40, ay: 40 };
+        return { p, x, y, w: (b.w / 2) * ts, up: b.ay * ts, down: (b.h - b.ay) * ts };
+      }).filter((q) => q.x > -90 && q.y > -90 && q.x < W + 90 && q.y < H + 90);
       const used = new Set<Place>();
+      // Far out, the home town stands for its own neighbours and markets too: a number on top would hide it.
+      for (const q of pts) if ((q.p.kind === "neighbour" || q.p.kind === "market") && Math.hypot(q.x - hx, q.y - hy) < CLUSTER_PX) used.add(q.p);
       for (const q of pts) {
         if (used.has(q.p)) continue;
         used.add(q.p);
@@ -472,7 +324,6 @@ export function WorldMap({ state, townhall, now, others, me, halls, convoys, onP
         out.push({ cluster: all.map((g) => g.p), x: all.reduce((s, g) => s + g.x, 0) / all.length, y: all.reduce((s, g) => s + g.y, 0) / all.length });
       }
       out.sort((a, b) => a.y - b.y);
-      const size = Math.max(16, Math.min(40, 10 + v.scale * 4));
       for (const d of out) {
         if ("cluster" in d) {
           ctx.fillStyle = "rgba(15,23,42,0.85)";
@@ -489,21 +340,20 @@ export function WorldMap({ state, townhall, now, others, me, halls, convoys, onP
           ctx.fillText(String(d.cluster.length), d.x, d.y + 0.5);
         } else {
           ctx.globalAlpha = d.p.locked ? 0.55 : 1;
-          village(ctx, d.p, d.x, d.y, d.p.kind === "home" ? size * 1.2 : size);
+          drawSpriteAt(ctx, townSprite(d.p, th), d.x, d.y, ts);
           ctx.globalAlpha = 1;
         }
       }
       // Labels last, over every village.
       for (const d of out)
         if (!("cluster" in d) && (v.scale > 0.9 || d.p.kind === "home"))
-          label(ctx, `${d.p.name}${d.p.locked ? " 🔒" : ""}`, d.x, d.y + size * 0.45 + 8,
+          label(ctx, `${d.p.name}${d.p.locked ? " 🔒" : ""}`, d.x, d.y + d.down + 7,
             d.p.kind === "home" ? "#fde68a" : d.p.kind === "player" ? "#bae6fd" : d.p.kind === "hall" ? "#e9d5ff" : d.p.locked ? "#a8a29e" : "#fef3c7");
       // Crests last of all, at each town's upper right, so no label covers them.
       for (const d of out) {
         if ("cluster" in d) continue;
         const crest = parseCrest(d.p.crest);
-        const k = d.p.kind === "home" ? 1.2 : 1;
-        if (crest && (v.scale > 0.6 || d.p.kind === "home")) drawCrest(ctx, crest, d.x + size * 0.55 * k, d.y - size * 0.45 * k, Math.max(16, size * 0.5 * k));
+        if (crest && (v.scale > 0.6 || d.p.kind === "home")) drawCrest(ctx, crest, d.x + d.w * 0.9, d.y - d.up * 0.8, Math.max(16, d.w * 0.5));
       }
       drawn.current = out;
     };
@@ -536,10 +386,11 @@ export function WorldMap({ state, townhall, now, others, me, halls, convoys, onP
   const tap = (clientX: number, clientY: number) => {
     const r = canvas.current!.getBoundingClientRect();
     const x = clientX - r.left, y = clientY - r.top;
-    let best: Drawn | null = null, bd = 26;
+    let best: Drawn | null = null, bd = 0;
     // A cluster wins over a town under it: tapping it is how you get in.
     for (const d of drawn.current) {
-      const dist = Math.hypot(d.x - x, d.y - y) - ("cluster" in d ? 12 : 0);
+      const dist = "cluster" in d ? Math.hypot(d.x - x, d.y - y) - 38
+        : Math.hypot(d.x - x, d.y - (d.up - d.down) / 2 - y) - Math.max(26, d.w);
       if (dist < bd) { bd = dist; best = d; }
     }
     if (!best) return setPicked(null);

@@ -144,6 +144,22 @@ export function worldSpot(owner: string): [number, number] {
 /** Where this player's town is: from the account when signed in, else from the save's seed. */
 export const homeSpot = (s: GameState, me: string | null) => worldSpot(me ?? `seed:${s.seed}`);
 
+/** Towns nearer than this would be drawn over each other. */
+const TOWN_ROOM = 13;
+
+/** A spot on land about `r` from (hx, hy) towards `angle`, swung round and outward until it is clear of the places already there. */
+function roomNear(taken: Place[], hx: number, hy: number, angle: number, r: number): [number, number] {
+  let best: [number, number] = [hx, hy], most = -1;
+  for (let k = 0; k < 40; k++) {
+    const a = angle + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.26, d = r + k * 0.4;
+    const spot = landNear(hx + Math.cos(a) * d, hy + Math.sin(a) * d);
+    const room = Math.min(...taken.map((p) => Math.hypot(p.x - spot[0], p.y - spot[1])));
+    if (room >= TOWN_ROOM) return spot;
+    if (room > most) { most = room; best = spot; }
+  }
+  return best;
+}
+
 /** Every place on the map, the player's town first, in world coordinates. `me` is the account id when signed in. */
 export function worldPlaces(s: GameState, townhall: number, others: OtherTown[] = [], me: string | null = null): Place[] {
   const [hx, hy] = homeSpot(s, me);
@@ -151,16 +167,14 @@ export function worldPlaces(s: GameState, townhall: number, others: OtherTown[] 
   const spin = roll(s.seed, 0, 79) * Math.PI * 2;
   neighbourTowns(s.seed).forEach((nb, i) => {
     const a = spin + (i * Math.PI * 2) / 3 + 0.4;
-    const r = 9 + 3 * roll(s.seed, i, 83);
-    const [x, y] = landNear(hx + Math.cos(a) * r, hy + Math.sin(a) * r);
+    const [x, y] = roomNear(out, hx, hy, a, 14 + 4 * roll(s.seed, i, 83));
     out.push({ key: `nb${nb.id}`, kind: "neighbour", id: nb.id, name: nb.name, icon: "🏘️", x, y,
       note: nb.blurb, linked: !!s.bridges?.open.includes(nb.id) });
   });
   MARKETS.forEach((m, i) => {
     const a = spin + Math.PI / 3 + i * 1.7;
-    const r = (m.tripMs / 3_600_000) * UNITS_PER_HOUR;
     // Markets are ports and cities: they keep their distance, but stand on land.
-    const [x, y] = landNear(hx + Math.cos(a) * r, hy + Math.sin(a) * r);
+    const [x, y] = roomNear(out, hx, hy, a, Math.max(20, (m.tripMs / 3_600_000) * UNITS_PER_HOUR));
     out.push({ key: `mk${m.id}`, kind: "market", id: m.id, name: m.name, icon: m.icon, x, y,
       note: m.blurb, locked: townhall < m.unlockAt, linked: townhall >= m.unlockAt });
   });
@@ -179,6 +193,6 @@ export function caravanPositions(s: GameState, places: Place[], now: number) {
     const f = Math.min(1, Math.max(0, (now - c.departs) / (c.returns - c.departs)));
     const d = f < 0.5 ? f * 2 : 2 - f * 2;
     const home = places[0];
-    return [{ id: c.id, x: home.x + (m.x - home.x) * d, y: home.y + (m.y - home.y) * d, heading: f < 0.5 ? "out" : "home" as "out" | "home", good: c.good }];
+    return [{ id: c.id, market: c.market, along: d, x: home.x + (m.x - home.x) * d, y: home.y + (m.y - home.y) * d, heading: f < 0.5 ? "out" : "home" as "out" | "home", good: c.good }];
   });
 }

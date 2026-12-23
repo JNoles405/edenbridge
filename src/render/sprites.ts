@@ -115,6 +115,51 @@ export function drawSpriteAt(ctx: Ctx, key: string, px: number, py: number, scal
   return true;
 }
 
+/** As drawSpriteAt, with the sprite's foot fading out, so a mountain rises from the ground instead of standing on it. */
+export function drawRising(ctx: Ctx, key: string, px: number, py: number, scale: number) {
+  const img = images.get(key), m = metas[key];
+  if (!img || !m) return;
+  const id = key + "|rising";
+  let c = variants.get(id);
+  if (!c) {
+    c = document.createElement("canvas");
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const g = c.getContext("2d")!;
+    g.drawImage(img, 0, 0);
+    // Keep an ellipse about the middle of the foot, and everything above it.
+    const rx = m.w * 0.52, ry = m.h - m.ay;
+    g.globalCompositeOperation = "destination-in";
+    g.setTransform(rx, 0, 0, ry, m.ax, m.ay);
+    const soft = g.createRadialGradient(0, 0, 0.62, 0, 0, 1);
+    soft.addColorStop(0, "#000");
+    soft.addColorStop(1, "transparent");
+    g.fillStyle = soft;
+    const top = -m.ay / ry;
+    g.beginPath();
+    g.rect(-3, top, 6, 1 - top);
+    g.fill();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    // The upper part whole again, its flanks fading only near the ground.
+    g.globalCompositeOperation = "destination-over";
+    const upper = document.createElement("canvas");
+    upper.width = c.width;
+    upper.height = c.height;
+    const u = upper.getContext("2d")!;
+    u.drawImage(img, 0, 0);
+    u.globalCompositeOperation = "destination-in";
+    const up = u.createLinearGradient(0, m.ay - ry * 0.9, 0, m.ay);
+    up.addColorStop(0, "#000");
+    up.addColorStop(1, "transparent");
+    u.fillStyle = up;
+    u.fillRect(0, 0, c.width, c.height);
+    g.drawImage(upper, 0, 0);
+    variants.set(id, c);
+  }
+  const k = scale / spr;
+  ctx.drawImage(c, px - m.ax * k, py - m.ay * k, m.w * k, m.h * k);
+}
+
 /** Draw a sprite with its footprint centre at tile point (x, y). */
 export function drawSprite(ctx: Ctx, key: string, x: number, y: number, scale = 1, look?: SpriteLook) {
   const [px, py] = P(x, y);

@@ -1841,6 +1841,804 @@
       "k": 1,
       "origin": true,
       "rotate": 90
+    },
+    "map_peak_0": {
+      "file": "blender/map_peak_0.glb",
+      "k": 1,
+      "origin": true
+    },
+    "map_peak_1": {
+      "file": "blender/map_peak_1.glb",
+      "k": 1,
+      "origin": true
+    },
+    "map_peak_2": {
+      "file": "blender/map_peak_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "map_peak_3": {
+      "file": "blender/map_peak_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "map_peak_4": {
+      "file": "blender/map_peak_4.glb",
+      "k": 1,
+      "origin": true
+    },
+    "map_snow_0": {
+      "file": "blender/map_snow_0.glb",
+      "k": 1,
+      "origin": true
+    },
+    "map_snow_1": {
+      "file": "blender/map_snow_1.glb",
+      "k": 1,
+      "origin": true
+    },
+    "map_snow_2": {
+      "file": "blender/map_snow_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "map_hill_0": {
+      "file": "blender/map_hill_0.glb",
+      "k": 1,
+      "origin": true
+    },
+    "map_hill_1": {
+      "file": "blender/map_hill_1.glb",
+      "k": 1,
+      "origin": true
+    },
+    "map_hill_2": {
+      "file": "blender/map_hill_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "map_flowers_0": {
+      "file": "blender/map_flowers_0.glb",
+      "k": 1,
+      "origin": true
+    },
+    "map_flowers_1": {
+      "file": "blender/map_flowers_1.glb",
+      "k": 1,
+      "origin": true
+    },
+    "map_flowers_2": {
+      "file": "blender/map_flowers_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "map_home_1": {
+      "parts": [
+        {
+          "file": "blender/map_yard_small.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_church_red.gltf",
+          "k": 0.95,
+          "x": -0.1,
+          "z": -0.15
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_home_A_red.gltf",
+          "k": 0.72,
+          "x": -0.75,
+          "z": 0.45
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_home_B_red.gltf",
+          "k": 0.66,
+          "x": 0.7,
+          "z": 0.35
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/props/flag_yellow.gltf",
+          "k": 1.4,
+          "x": 0.2,
+          "z": 0.75
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/nature/tree_single_A.gltf",
+          "k": 0.5,
+          "x": -0.85,
+          "z": -0.35
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/nature/tree_single_B.gltf",
+          "k": 0.5,
+          "x": 0.75,
+          "z": -0.45
+        }
+      ]
+    },
+    "map_home_2": {
+      "parts": [
+        {
+          "file": "blender/map_yard.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        },
+        {
+          "file": "blender/townhall_2.glb",
+          "k": 0.5,
+          "origin": true,
+          "x": -0.05,
+          "z": -0.1
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_home_B_red.gltf",
+          "k": 0.66,
+          "x": -1.05,
+          "z": 0.3
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_home_A_red.gltf",
+          "k": 0.72,
+          "x": -0.45,
+          "z": 1
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_home_A_red.gltf",
+          "k": 0.72,
+          "x": 0.95,
+          "z": 0.45,
+          "rotate": 90
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_home_B_red.gltf",
+          "k": 0.66,
+          "x": 1,
+          "z": -0.5
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_windmill_red.gltf",
+          "k": 0.75,
+          "x": -0.75,
+          "z": -0.95
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/props/flag_yellow.gltf",
+          "k": 1.4,
+          "x": 0.45,
+          "z": 1.05
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/nature/tree_single_A.gltf",
+          "k": 0.5,
+          "x": 0.35,
+          "z": -1.15
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/nature/tree_single_B.gltf",
+          "k": 0.5,
+          "x": 1.2,
+          "z": 0
+        }
+      ]
+    },
+    "map_home_3": {
+      "parts": [
+        {
+          "file": "blender/map_yard.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        },
+        {
+          "file": "blender/townhall_3.glb",
+          "k": 0.5,
+          "origin": true,
+          "x": -0.05,
+          "z": -0.1
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_home_B_red.gltf",
+          "k": 0.66,
+          "x": -1.1,
+          "z": 0.3
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_home_A_red.gltf",
+          "k": 0.72,
+          "x": -0.62,
+          "z": 0.98
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_home_B_red.gltf",
+          "k": 0.66,
+          "x": 0.15,
+          "z": 1.2
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_home_A_red.gltf",
+          "k": 0.72,
+          "x": 1,
+          "z": 0.55,
+          "rotate": 90
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_home_B_red.gltf",
+          "k": 0.66,
+          "x": 1.15,
+          "z": -0.25
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_home_A_red.gltf",
+          "k": 0.72,
+          "x": 0.75,
+          "z": -1
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_windmill_red.gltf",
+          "k": 0.8,
+          "x": -0.7,
+          "z": -1
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/red/building_tower_A_red.gltf",
+          "k": 0.55,
+          "x": -1.25,
+          "z": -0.45
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/props/flag_yellow.gltf",
+          "k": 1.7,
+          "x": 0.68,
+          "z": 1.05
+        }
+      ]
+    },
+    "map_village_0": {
+      "parts": [
+        {
+          "file": "blender/map_yard_small.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/green/building_home_B_green.gltf",
+          "k": 0.66,
+          "x": -0.6,
+          "z": -0.1
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/green/building_home_A_green.gltf",
+          "k": 0.72,
+          "x": 0.15,
+          "z": -0.6
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/green/building_home_A_green.gltf",
+          "k": 0.72,
+          "x": 0.65,
+          "z": 0.15,
+          "rotate": 90
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/green/building_home_B_green.gltf",
+          "k": 0.66,
+          "x": -0.15,
+          "z": 0.7
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/green/building_well_green.gltf",
+          "k": 0.5,
+          "x": 0.05,
+          "z": 0.05
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/nature/tree_single_A.gltf",
+          "k": 0.5,
+          "x": -0.65,
+          "z": 0.55
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/nature/tree_single_B.gltf",
+          "k": 0.5,
+          "x": 0.75,
+          "z": -0.6
+        }
+      ]
+    },
+    "map_village_1": {
+      "parts": [
+        {
+          "file": "blender/map_yard_small.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/green/building_windmill_green.gltf",
+          "k": 0.85,
+          "x": -0.45,
+          "z": -0.45
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/green/building_home_B_green.gltf",
+          "k": 0.66,
+          "x": 0.5,
+          "z": -0.35
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/green/building_home_A_green.gltf",
+          "k": 0.72,
+          "x": -0.55,
+          "z": 0.5
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/green/building_home_A_green.gltf",
+          "k": 0.72,
+          "x": 0.4,
+          "z": 0.6,
+          "rotate": 90
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/nature/tree_single_B.gltf",
+          "k": 0.5,
+          "x": 0.95,
+          "z": 0.2
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/nature/tree_single_B.gltf",
+          "k": 0.4,
+          "x": -0.95,
+          "z": 0
+        }
+      ]
+    },
+    "map_village_2": {
+      "parts": [
+        {
+          "file": "blender/map_yard_small.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/green/building_watermill_green.gltf",
+          "k": 0.75,
+          "x": 0.4,
+          "z": -0.35
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/green/building_home_A_green.gltf",
+          "k": 0.72,
+          "x": -0.55,
+          "z": -0.3
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/green/building_home_B_green.gltf",
+          "k": 0.66,
+          "x": -0.4,
+          "z": 0.6
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/green/building_home_A_green.gltf",
+          "k": 0.72,
+          "x": 0.55,
+          "z": 0.55,
+          "rotate": 90
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/nature/tree_single_A.gltf",
+          "k": 0.5,
+          "x": -0.1,
+          "z": -0.85
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/nature/tree_single_A.gltf",
+          "k": 0.42,
+          "x": -0.95,
+          "z": 0.25
+        }
+      ]
+    },
+    "map_player_1": {
+      "parts": [
+        {
+          "file": "blender/map_yard_small.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_B_blue.gltf",
+          "k": 0.66,
+          "x": -0.4,
+          "z": -0.3
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_A_blue.gltf",
+          "k": 0.72,
+          "x": 0.45,
+          "z": 0,
+          "rotate": 90
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_A_blue.gltf",
+          "k": 0.72,
+          "x": -0.3,
+          "z": 0.6
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/nature/tree_single_A.gltf",
+          "k": 0.5,
+          "x": 0.35,
+          "z": -0.7
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/nature/tree_single_B.gltf",
+          "k": 0.42,
+          "x": 0.55,
+          "z": 0.65
+        }
+      ]
+    },
+    "map_player_2": {
+      "parts": [
+        {
+          "file": "blender/map_yard_small.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_church_blue.gltf",
+          "k": 0.8,
+          "x": 0,
+          "z": -0.3
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_B_blue.gltf",
+          "k": 0.66,
+          "x": -0.75,
+          "z": 0.1
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_A_blue.gltf",
+          "k": 0.72,
+          "x": 0.75,
+          "z": 0.2,
+          "rotate": 90
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_A_blue.gltf",
+          "k": 0.72,
+          "x": -0.15,
+          "z": 0.75
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/nature/tree_single_A.gltf",
+          "k": 0.5,
+          "x": -0.65,
+          "z": -0.6
+        }
+      ]
+    },
+    "map_player_3": {
+      "parts": [
+        {
+          "file": "blender/map_yard.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_church_blue.gltf",
+          "k": 1,
+          "x": 0.05,
+          "z": -0.1
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_B_blue.gltf",
+          "k": 0.66,
+          "x": -1,
+          "z": 0.2
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_A_blue.gltf",
+          "k": 0.72,
+          "x": -0.35,
+          "z": 0.95
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_B_blue.gltf",
+          "k": 0.66,
+          "x": 0.5,
+          "z": 0.95
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_A_blue.gltf",
+          "k": 0.72,
+          "x": 1.05,
+          "z": 0.2,
+          "rotate": 90
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_B_blue.gltf",
+          "k": 0.66,
+          "x": 0.95,
+          "z": -0.7
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_windmill_blue.gltf",
+          "k": 0.8,
+          "x": -0.75,
+          "z": -0.85
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/nature/tree_single_B.gltf",
+          "k": 0.5,
+          "x": 0.2,
+          "z": -1.15
+        }
+      ]
+    },
+    "map_player_4": {
+      "parts": [
+        {
+          "file": "blender/map_yard.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_castle_blue.gltf",
+          "k": 0.62,
+          "x": 0,
+          "z": -0.15
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_B_blue.gltf",
+          "k": 0.66,
+          "x": -1.1,
+          "z": 0.3
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_A_blue.gltf",
+          "k": 0.72,
+          "x": -0.55,
+          "z": 1
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_B_blue.gltf",
+          "k": 0.66,
+          "x": 0.25,
+          "z": 1.15
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_A_blue.gltf",
+          "k": 0.72,
+          "x": 1,
+          "z": 0.6,
+          "rotate": 90
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_B_blue.gltf",
+          "k": 0.66,
+          "x": 1.15,
+          "z": -0.2
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_windmill_blue.gltf",
+          "k": 0.75,
+          "x": -0.75,
+          "z": -1
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_tower_A_blue.gltf",
+          "k": 0.55,
+          "x": 1,
+          "z": -0.95
+        }
+      ]
+    },
+    "map_market_1": {
+      "parts": [
+        {
+          "file": "blender/map_yard.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_tavern_blue.gltf",
+          "k": 0.72,
+          "x": -0.75,
+          "z": -0.4
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_market_blue.gltf",
+          "k": 0.75,
+          "x": 0.05,
+          "z": 0.15
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_B_blue.gltf",
+          "k": 0.66,
+          "x": 0.15,
+          "z": -0.8
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_A_blue.gltf",
+          "k": 0.72,
+          "x": -0.75,
+          "z": 0.5
+        },
+        {
+          "file": "blender/map_lighthouse.glb",
+          "k": 1,
+          "origin": true,
+          "x": 1.15,
+          "z": -0.75
+        },
+        {
+          "file": "blender/map_quay.glb",
+          "k": 0.9,
+          "origin": true,
+          "x": 0.35,
+          "z": 1.15
+        },
+        {
+          "file": "blender/ship_moored.glb",
+          "k": 0.42,
+          "origin": true,
+          "x": 1.05,
+          "z": 0.55,
+          "rotate": -90
+        }
+      ]
+    },
+    "map_market_2": {
+      "parts": [
+        {
+          "file": "blender/map_peak_3.glb",
+          "k": 1.05,
+          "origin": true,
+          "x": -0.35,
+          "z": -0.75
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/yellow/building_mine_yellow.gltf",
+          "k": 0.8,
+          "x": -0.45,
+          "z": 0.35
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/yellow/building_blacksmith_yellow.gltf",
+          "k": 0.75,
+          "x": 0.65,
+          "z": -0.05
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/yellow/building_home_B_yellow.gltf",
+          "k": 0.66,
+          "x": 0.45,
+          "z": 0.85
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/yellow/building_home_A_yellow.gltf",
+          "k": 0.72,
+          "x": 1.15,
+          "z": 0.6,
+          "rotate": 90
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/yellow/building_tower_A_yellow.gltf",
+          "k": 0.55,
+          "x": 1.15,
+          "z": -0.65
+        }
+      ]
+    },
+    "map_market_3": {
+      "parts": [
+        {
+          "file": "blender/map_yard.glb",
+          "k": 1.05,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        },
+        {
+          "file": "blender/map_walls.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/yellow/building_castle_yellow.gltf",
+          "k": 0.62,
+          "x": -0.1,
+          "z": -0.25
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/yellow/building_church_yellow.gltf",
+          "k": 0.55,
+          "x": 0.75,
+          "z": -0.15
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/yellow/building_home_B_yellow.gltf",
+          "k": 0.66,
+          "x": -0.85,
+          "z": 0.1
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/yellow/building_home_A_yellow.gltf",
+          "k": 0.72,
+          "x": -0.3,
+          "z": 0.8
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/yellow/building_home_B_yellow.gltf",
+          "k": 0.66,
+          "x": 0.5,
+          "z": 0.65
+        }
+      ]
+    },
+    "map_market_4": {
+      "file": "blender/map_spice_city.glb",
+      "k": 1,
+      "origin": true
+    },
+    "map_hall": {
+      "parts": [
+        {
+          "file": "blender/map_yard_small.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/yellow/building_barracks_yellow.gltf",
+          "k": 0.95,
+          "x": 0,
+          "z": -0.1
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/props/flag_blue.gltf",
+          "k": 2,
+          "x": -0.75,
+          "z": 0.5
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/props/flag_yellow.gltf",
+          "k": 2,
+          "x": 0.7,
+          "z": 0.6
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/props/flag_blue.gltf",
+          "k": 2,
+          "x": 0.75,
+          "z": -0.6
+        }
+      ]
     }
   }
 }

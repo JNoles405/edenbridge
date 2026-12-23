@@ -9,6 +9,7 @@
 // sharp high-DPI output, and the game draws them at 1/SPR.
 //
 // Modes:   /            bake everything in models.json into public/sprites
+//          /?only=map_  bake just the sprites whose names start so; the rest of the manifest stays
 //          /?sheet=<dir> contact sheet of every .gltf in an asset folder
 //          /?chars       animated character atlases from characters.json
 //          /?clips=<character> preview every animation clip (4 frames each)
@@ -216,12 +217,18 @@ async function save(key, canvas) {
   return [...sum.slice(0, 4)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function bake() {
+async function bake(only = "") {
   const models = await fetch("/models.json").then((r) => r.json());
+  const wanted = Object.entries(models.sprites).filter(([key]) => key.startsWith(only));
   const manifest = { spr: SPR, sprites: {} };
+  if (only) {
+    const old = (await fetch("/sprites/manifest.json").then((r) => r.json())).sprites;
+    // Same order as models.json, so a later full bake changes nothing; what models.json dropped goes.
+    for (const key of Object.keys(models.sprites)) if (old[key] || key.startsWith(only)) manifest.sprites[key] = old[key];
+  }
   let n = 0;
-  for (const [key, m] of Object.entries(models.sprites)) {
-    status(`Baking ${key} (${++n}/${Object.keys(models.sprites).length})`);
+  for (const [key, m] of wanted) {
+    status(`Baking ${key} (${++n}/${wanted.length})`);
     // The base name decides: "house_a" covers house_a_2 and house_a_3.
     const r = await render(`/assets/${models.root}`, m, models.snowed.includes(key.replace(/_[23]$/, "")));
     const v = await save(key, r.canvas);
@@ -354,7 +361,7 @@ const params = new URLSearchParams(location.search);
 (params.has("sheet") ? sheet(params.get("sheet"))
   : params.has("chars") ? bakeCharacters(null)
   : params.has("clips") ? bakeCharacters(params.get("clips"))
-  : bake()).catch((e) => {
+  : bake(params.get("only") ?? "")).catch((e) => {
   status(`Error: ${e.message}`);
   window.bakeError = e.message;
   console.error(e);

@@ -530,6 +530,11 @@ describe("world map", () => {
     expect(a.filter((p) => p.kind === "neighbour")).toHaveLength(3);
     const markets = a.filter((p) => p.kind === "market");
     expect(markets).toHaveLength(MARKETS.length);
+    // On every map there is room to draw each town clear of the others.
+    for (let seed = 1; seed <= 40; seed++) {
+      const p = worldPlaces(newGame(seed, T0), 5);
+      for (const [i, q] of p.entries()) for (const o of p.slice(i + 1)) expect(Math.hypot(q.x - o.x, q.y - o.y), `${seed} ${q.name} ${o.name}`).toBeGreaterThanOrEqual(13);
+    }
     for (const p of markets) {
       const m = MARKETS.find((x) => x.id === p.id)!;
       // About as far as the trip (pushed onto land if the spot was at sea).

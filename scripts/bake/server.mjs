@@ -17,6 +17,7 @@ const OUT = join(ROOT, "public", "sprites");
 const MOUNTS = {
   "/three/": join(ROOT, "node_modules", "three") + "/",
   "/assets/": join(ROOT, ".assets") + "/",
+  "/sprites/": join(ROOT, "public", "sprites") + "/",
   "/": join(ROOT, "scripts", "bake") + "/",
 };
 const TYPES = {

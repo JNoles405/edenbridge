@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BUILDINGS, type BuildingType } from "@/game";
 import { loadImage, loadJson, retryWait } from "./assets";
 import { spriteKey } from "./buildings";
+import { WORLD_SPRITES } from "./worldart";
 
 const manifest = JSON.parse(readFileSync("public/sprites/manifest.json", "utf8")) as { sprites: Record<string, { v?: string; snow?: string }> };
 
@@ -49,6 +50,7 @@ describe("baked sprites", () => {
     for (const c of ["blue", "purple", "gold"]) range(`pennant_${c}_`, 6);
     for (const d of ["xp", "xn", "yp", "yn"]) wanted.add(`cart_${d}`);
     for (const l of ["logs", "stone", "sacks", "barrels", "crates"]) wanted.add(`load_${l}`);
+    for (const k of WORLD_SPRITES) wanted.add(k);
     expect(wanted).toContain("snowman");
     expect(wanted.size).toBeGreaterThan(90);
     expect([...wanted].filter((k) => !manifest.sprites[k])).toEqual([]);
