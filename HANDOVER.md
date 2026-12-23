@@ -74,7 +74,7 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
   - `buildings.ts` one function per building type; returns night light sources. Everything that is an object is a **baked sprite** (`spriteKey()` says which); until it has loaded the building shows as a bare plot. Only ground, roads and effects (smoke, flames, glows, sawdust) are drawn in code.
   - `sprites.ts` loads `public/sprites/manifest.json` and the PNGs in the background on the first frame. The manifest gives each sprite's size, the pixel where its footprint centre sits, and the model's height (used for its cast shadow). New buildings show the pack's three construction-stage models in turn.
   - Sprites are rendered by `scripts/bake/` with Three.js from an orthographic camera at 45° azimuth and **30° elevation**: that is the angle that gives the game's 2:1 tiles (64×32). At 2× resolution one tile unit is 90.5 px. Game tile x maps to three's +X, tile y to +Z; light comes from −X (the screen's upper left), matching the code-drawn shading.
-  - `effects.ts` trees and rocks: the baked KayKit sprites: conifers `tree_a0..3`/`tree_b0..3`, broadleaf `broad_0..7` (grouped into groves of about 6×6 tiles, 80% broadleaf inside a grove and 15% outside), bushes `bush_0..3` under single-tree forest tiles, rocks `rock_a0..e1`; each picked per tile from its seed, cloud shadows and bodies, birds, fireflies, particles (dust, sparkles, completion ring), floating "+N" output, walkers, the golden dot-matrix intro.
+  - `effects.ts` trees and rocks: the baked KayKit sprites: conifers `tree_a0..3`/`tree_b0..3`, broadleaf `broad_0..7` (grouped into groves of about 6×6 tiles, 80% broadleaf inside a grove and 15% outside), bushes `bush_0..3` under single-tree forest tiles, rocks `rock_a0..e1`; each picked per tile from its seed, cloud shadows and bodies, particles (dust, sparkles, completion ring), floating "+N" output, walkers, the golden dot-matrix intro.
   - `people.ts` the townsfolk and workers. Loads `characters.json` and the atlases; `drawCharacter()` picks the row from the walking direction (atlases hold facings toward tile +x and tile −y; the other two are mirrored). Workers are figures per assigned worker (max 4 per building) with a small state machine: home → out → work → back (carrying) → home. Woodcutters claim a forest tile within 4 tiles; when the job ends both trees on the tile fall (0.9 s), leave stumps, and regrow after 50 s (`treeFx()`, read by the renderer). Quarrymen hew rock tiles; farmers tend spots inside the farm (drawn just after the farm object, which would otherwise paint over them); shop hands walk a delivery loop. At night, jobs end and workers stay home. Effects are presentation only: the simulation decides output. Townsfolk (effects.ts walkers) are idle residents plus a few errand-runners, capped at 40.
   - `daylight.ts` a 24-minute day cycle (visual only): multiply tint over the frame, then additive warm light from windows, braziers and lamps.
   - `renderer.ts` layer order: sky → ground → water → roads/highlights → depth-sorted objects → particles → cloud shadows (clipped to the island) → night tint + lights → fireflies → cloud bodies → birds → popups → vignette → intro. Off-screen objects are culled. Sort key for a building is `x + y + 2·size − 1`.
@@ -225,7 +225,7 @@ Native `<select>` options get a dark background in globals.css (`color-scheme: d
 
 ### Drawn animations on sprite buildings (render/buildings.ts)
 
-Besides the windmill sails, `drawSpriteBuilding` draws: `sawBlade` (bench + upright blade at the front edge; spins and throws sawdust while active), `mineCart` (a track along the front edge and a cart that eases out full and back empty, 8 s round trip, while active), `gulls` (over an active fishery), `bunting` (two flag strings at the Town Hall when `Look.festival`, set by the renderer from `festivalUntil`), `snowman` (every third home by id, in winter). They are placed from the footprint, not from baked pins.
+Besides the windmill sails, `drawSpriteBuilding` draws: `sawBlade` (bench + upright blade at the front edge; spins and throws sawdust while active), `mineCart` (a track along the front edge and a cart that eases out full and back empty, 8 s round trip, while active), `gulls` (wings.ts; over an active fishery, harbour or shipyard), `bunting` (two flag strings at the Town Hall when `Look.festival`, set by the renderer from `festivalUntil`), `snowman` (every third home by id, in winter). They are placed from the footprint, not from baked pins.
 
 ### Villagers at night (render/effects.ts)
 
@@ -541,6 +541,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **Soldiers away from home** (`src/game/marches.ts` rules, `marchOnPlace` and `escortCaravan` in `muster.ts`): a march is `state.army.march` (one at a time: departs, meets, returns), an escort is `caravan.escort`. Both are out of `army.ready`, so they do not defend the town, but `soldiersOf` still counts them. `fight(..., away)` takes the fallen from the force that is away and heals the wounded from the moment it is home. `resolveMarches` runs just before the caravans are paid. The band in a place is `foeOf(seed, 8000 + id)`, robbers `9000 + caravan id`; both are fixed by the seed.
 
+- **What flies** (`src/render/wings.ts`): swallows, gulls, bees and fireflies are Blender models (`scripts/props/edenbridge_wings.py`, built by `bash scripts/props/wings.sh`, sprites `fly_*`). They are baked at twice their drawn size and drawn at half, so they stay sharp zoomed in. A gull has five headings (rotate -45 to 135 in 45° steps) by three wing poses, mirrored for flight to the left; `heading()` picks one from its screen velocity. The others fly side-on, so one heading (rotate 45, which is screen right) is enough. Only a firefly's glow is still drawn in code, as light.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -784,7 +786,7 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **2026-12-22 — buildings change with their level.** 48 Blender models: a second storey, dormers, a clock tower and so on at level 4; stone floors, turrets and towers at level 8. Tiered buildings grow 1.2% a level between models and fly only the gold pennant at level 10; one-model buildings keep the old pennants.
 
-- **Orchards and beehives** (2026-12-22): Fruit Orchard and Bee Garden (Town Hall 3, Food group), fruit and honey as treats, orders, caravan prices, bees drawn as an effect, four baked orchard seasons. Art for the stables, tavern and harbour is baked too but not used yet.
+- **Orchards and beehives** (2026-12-22): Fruit Orchard and Bee Garden (Town Hall 3, Food group), fruit and honey as treats, orders, caravan prices, bees (Blender sprites since 2026-12-23, wings.ts), four baked orchard seasons. Art for the stables, tavern and harbour is baked too but not used yet.
 
 - **Stables, horses and the midsummer race** (2026-12-22): Stables (Town Hall 4, Production group), horse-drawn carts, riders on the roads, horses grazing, race preparations, a replay in the panel and the field on the town's roads for 5 minutes after. New panels for places live in `components/places.tsx`; add one through `PLACES` in ui.tsx.
 
@@ -813,6 +815,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 - **An army, against computer foes only** (the owner's choice: "Army, computer foes"; no attacks on other players). Barracks (Town Hall 3) train spearmen and, with working stables, riders; the Archery Range (Town Hall 4) trains archers. Spears beat riders, riders beat archers, archers beat spears; Hold beats Charge, Charge beats Flank, Flank beats Hold. March on camps, set standing orders for raids and the siege, and watch the battle. Most of the fallen are wounded and come back; buildings are never destroyed.
 
 - **Army, second stage: lost places and caravans.** Every lost place is held by a band (about 40, 95 and 200 strong by ring). Explorers can still slip past as before; the army can clear it, before or after them, for a hoard of 10 coins a bandit, plus the place's own goods and relic if nobody has been there. Where explorers have been, the band's plan is known. On roads with robbers a caravan can go unguarded, with hired guards, or with soldiers, who go looking for robbers and find them half the time: a win pays 5 coins a robber and 1 reputation, a loss costs half the takings. The map shows the band's tents, the army's march, the escort, and the town's banner over a cleared place (`map_band`, `map_won`, both Blender models). One `Planner` (army.tsx) serves camps, places and caravans.
+
+- **Birds, gulls, bees and fireflies as Blender models** instead of lines and dots drawn in code (owner's rule: objects are assets, code draws only ground and effects).
 
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
@@ -1006,6 +1010,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - **A test town that owns all its land never has bandit camps**: they pitch only on plots outside it.
 
 - **Small map markers vanish under the name label.** Labels are drawn last, just below a place's foot, so anything meant to stand beside it must sit no lower than about 8 px (at full scale) below the foot, and inside the place's `clearingOf`, or trees cover it.
+
+- **To photograph something that passes now and then** (the swallows cross every 15-40 s), patch `drawImage` in the page to note when its sprite is drawn, then copy that patch of the canvas at once; a normal screenshot comes too late.
 
 ## 8. How things are verified
 
@@ -1399,6 +1405,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Army: 15 tests (both rings, training limits, rations, hunger, camp won and lost, casualties never exceed the force, raid and siege forecasts equal the result, strongholds). Measured with full beds: power about 57 at Town Hall 3 against a camp of ~53, 146 against ~74 at level 5, 227 against ~105 at level 8, which is why strongholds exist. In the browser, desktop and phone width: the panel, two marches, the battle to its end, the raid card. The siege battle view was not watched, only tested as rules.
 
 - Marches: 10 tests (half-way fight, homecoming, relic, already explored, beaten, one long absence equals many short looks, defence without them, robber odds, bounty, half takings, server orders). Watched in the browser: the march card and the caravan choice at 375x812, a caravan really sent, the march and the escort on the map, both new battle views. Not watched: a real phone, and a lost fight's battle view.
+
+- `wings.test.ts` (2 tests: right heading, never an unbaked one); the asset test covers the 21 `fly_*` sprites. Watched in the browser at 628x889: gulls over a shipyard, bees at the hives, a flock of seven swallows, fireflies at night. Not watched: a real phone.
 
 ## 9. Outstanding
 

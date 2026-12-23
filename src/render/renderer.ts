@@ -8,6 +8,7 @@ import { isMidwinter } from "../game/midwinter";
 import { drawFireworks, lifeDraws } from "./life";
 import { isWay, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap, type Who } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
+import { drawBirds, drawFireflies } from "./wings";
 import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
 import { cartAt, cartRoutes, drawCart } from "./carts";
 import { drawShip, shipAt } from "./ships";
@@ -25,7 +26,7 @@ import { drawWeather, fogAt, wetness } from "./weather";
 import { drawSeasonFall, drawSeasonGround, seasonGrade, setScene } from "./seasonArt";
 import { P, TH, TW, hash, poly, tileDiamond, type Ctx } from "./draw";
 import {
-  completionBurst, drawBirds, drawCloudBodies, drawCloudShadows, drawFireflies, drawIntro, drawParticles, drawPopups,
+  completionBurst, drawCloudBodies, drawCloudShadows, drawIntro, drawParticles, drawPopups,
   bush, drawWalker, stump, dustBurst, rock, spawnPopups, tree, treeShadow, updateWalkers, walkerPos, walkers,
 } from "./effects";
 import { ORIGIN_X, PAD_TOP, drawWater, groundCanvas } from "./terrainArt";

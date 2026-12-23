@@ -42,6 +42,7 @@ Play the live build at https://edenbridge-xi.vercel.app (deployed from `main`).
 - 📜 **Orders** (top bar) shows three requests for goods. Deliver them for coins and reputation; reputation raises what later orders pay. The badge counts orders you can fill now.
 - Workplaces need workers. New ones take idle residents when they finish building; use − and + (or Fill) in the building panel to move people between jobs. The 👥 counter shows how many residents are idle.
 - 🎵 **Sound and music** (Edenbridge menu): a soundtrack that changes with the seasons and the time of day, birds, crickets, wind, axes and hammers at work, crackling fires. All made in code; they start after your first tap.
+- 🐦 **Wings over the town**: swallows cross the sky, gulls wheel over the quays, bees work the hives, and fireflies glow in the woods at night. All modelled in Blender.
 - 🌙 **Night shifts** (building panel): a workshop or field can work through the night for 35% more output, but each night shift costs the town 3 mood.
 - 🏅 **Honours** (Edenbridge menu): the town earns titles as it grows (Hamlet, Village, Town, Market Town, City, Great City), each with a purse of coins, and 25 achievements, each worth a point of reputation.
 - 🏘️ **Burghers and new goods** (Town Hall 4 and 5): Townhouses home burghers, who pay far more taxes when the town supplies cloth and ale. New chains: sheep → wool → weaver → cloth; hops → brewery → ale; iron mine → smithy → tools. Upgrades to level 6 and above need tools.

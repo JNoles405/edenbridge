@@ -6,6 +6,7 @@
 import { BUILDINGS, specOf, type Building } from "@/game";
 import { P, castShadow, hash, line, poly, tileDiamond, type Ctx, type Pt } from "./draw";
 import { drawSprite, drawSpriteAt, hasSprite, spriteHeight } from "./sprites";
+import { bees, gulls } from "./wings";
 import { drawFx, hasFx } from "./fx";
 import { scene } from "./seasonArt";
 
@@ -314,23 +315,6 @@ function waterwheel(ctx: Ctx, b: Building, side: -1 | 1, t: number, on: boolean)
   }
 }
 
-/** Gulls wheeling over the fishery. */
-function gulls(ctx: Ctx, x0: number, y0: number, s: number, t: number, id: number) {
-  const [cx, cy] = P(x0 + s / 2, y0 + s / 2, 80);
-  ctx.strokeStyle = "rgba(250,250,250,0.95)";
-  ctx.lineWidth = 1.1;
-  for (let k = 0; k < 2; k++) {
-    const a = t / (2600 + k * 500) + k * 2.4 + id;
-    const x = cx + Math.cos(a) * (16 + k * 6), y = cy + Math.sin(a) * (6 + k * 2) - k * 6;
-    const flap = Math.sin(t / 140 + k * 2) * 1.6;
-    ctx.beginPath();
-    ctx.moveTo(x - 4, y - flap);
-    ctx.quadraticCurveTo(x - 2, y - 2.5, x, y);
-    ctx.quadraticCurveTo(x + 2, y - 2.5, x + 4, y - flap);
-    ctx.stroke();
-  }
-}
-
 const LANTERN_COLS = ["#ff5a4a", "#ffd34a", "#5ad1ff", "#7cff7a", "#ff8ad8"];
 
 /** A sagging string of coloured lanterns across a building's front during Midwinter; they glow after dark. */
@@ -354,18 +338,6 @@ function lanterns(ctx: Ctx, b: Building, t: number, glow: number, lights: Light[
   }
   ctx.globalAlpha = 1;
   lights.push([b.x + s / 2, y, z, 18 + s * 6]);
-}
-
-/** Bees looping between the hives and the flowers. */
-function bees(ctx: Ctx, x0: number, y0: number, s: number, t: number, id: number) {
-  for (let k = 0; k < 14; k++) {
-    const h = hash(id + k, 91), a = t / (900 + h * 700) + k * 1.7;
-    const [x, y] = P(x0 + s * (0.2 + 0.6 * h) + Math.cos(a) * 0.32, y0 + s * (0.2 + 0.6 * hash(k, id)) + Math.sin(a * 1.3) * 0.32, 10 + Math.sin(a * 2.1) * 6 + h * 8);
-    ctx.fillStyle = "rgba(255,255,255,0.7)";
-    ctx.fillRect(x - 0.4, y - 1.5, 1.6, 0.9);
-    ctx.fillStyle = k % 2 ? "#f2b52e" : "#3a2a18";
-    ctx.fillRect(x - 1, y - 0.7, 2, 1.4);
-  }
 }
 
 /** A snowman beside a home in winter (some homes, picked by id). */

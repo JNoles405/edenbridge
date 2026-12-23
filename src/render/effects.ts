@@ -130,56 +130,6 @@ export function drawCloudBodies(ctx: Ctx, zoom: number, tintAlpha: number) {
   }
 }
 
-// -------------------------------------------------------------------- birds
-
-interface Bird { x: number; y: number; vx: number; vy: number; phase: number }
-let flock: Bird[] = [];
-let nextFlock = 0;
-
-export function drawBirds(ctx: Ctx, t: number, dt: number, view: { x0: number; y0: number; x1: number; y1: number }, sun: number) {
-  if (!flock.length && t > nextFlock && sun > 0.3) {
-    const fromLeft = Math.random() < 0.5;
-    const y = view.y0 + (view.y1 - view.y0) * (0.15 + Math.random() * 0.4);
-    const x = fromLeft ? view.x0 - 40 : view.x1 + 40;
-    const vx = (fromLeft ? 1 : -1) * (60 + Math.random() * 30);
-    flock = Array.from({ length: 5 + Math.floor(Math.random() * 4) }, (_, i) => ({
-      x: x - Math.sign(vx) * (Math.abs(i - 3) * 14), y: y + i * 6 - 12, vx, vy: (Math.random() - 0.5) * 8, phase: Math.random() * 6,
-    }));
-  }
-  for (const b of flock) {
-    b.x += (b.vx * dt) / 1000;
-    b.y += (b.vy * dt) / 1000;
-    const flap = Math.sin(t / 110 + b.phase) * 3;
-    ctx.strokeStyle = "rgba(40,40,50,0.85)";
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.moveTo(b.x - 5, b.y - flap);
-    ctx.quadraticCurveTo(b.x - 2, b.y - 1, b.x, b.y);
-    ctx.quadraticCurveTo(b.x + 2, b.y - 1, b.x + 5, b.y - flap);
-    ctx.stroke();
-  }
-  if (flock.length && flock.every((b) => b.x < view.x0 - 120 || b.x > view.x1 + 120)) {
-    flock = [];
-    nextFlock = t + 15000 + Math.random() * 25000;
-  }
-}
-
-// ------------------------------------------------------------- fireflies
-
-export function drawFireflies(ctx: Ctx, terrainForest: [number, number][], t: number, lights: number) {
-  if (lights < 0.3) return;
-  for (let i = 0; i < terrainForest.length; i += 9) {
-    const [x, y] = terrainForest[i];
-    const h = hash(x, y);
-    const [cx, cy] = P(x + 0.5 + Math.sin(t / 1300 + h * 9) * 0.6, y + 0.5 + Math.cos(t / 1700 + h * 5) * 0.6, 10 + Math.sin(t / 500 + h * 20) * 6);
-    const a = (Math.sin(t / 400 + h * 30) * 0.5 + 0.5) * lights;
-    ctx.fillStyle = `rgba(230,255,140,${a})`;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 1.4, 0, Math.PI * 2);
-    ctx.fill();
-  }
-}
-
 // ---------------------------------------------------------------- particles
 
 interface Particle { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; max: number; color: string; size: number; kind: "dust" | "spark" | "ring" }

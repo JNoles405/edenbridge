@@ -3538,6 +3538,132 @@
       "file": "blender/map_won.glb",
       "k": 1,
       "origin": true
+    },
+    "fly_bird_a": {
+      "file": "blender/bird_a.glb",
+      "k": 0.64,
+      "origin": true,
+      "rotate": 45
+    },
+    "fly_gull_a_0": {
+      "file": "blender/gull_a.glb",
+      "k": 0.8,
+      "origin": true,
+      "rotate": -45
+    },
+    "fly_gull_a_1": {
+      "file": "blender/gull_a.glb",
+      "k": 0.8,
+      "origin": true,
+      "rotate": 0
+    },
+    "fly_gull_a_2": {
+      "file": "blender/gull_a.glb",
+      "k": 0.8,
+      "origin": true,
+      "rotate": 45
+    },
+    "fly_gull_a_3": {
+      "file": "blender/gull_a.glb",
+      "k": 0.8,
+      "origin": true,
+      "rotate": 90
+    },
+    "fly_gull_a_4": {
+      "file": "blender/gull_a.glb",
+      "k": 0.8,
+      "origin": true,
+      "rotate": 135
+    },
+    "fly_bird_b": {
+      "file": "blender/bird_b.glb",
+      "k": 0.64,
+      "origin": true,
+      "rotate": 45
+    },
+    "fly_gull_b_0": {
+      "file": "blender/gull_b.glb",
+      "k": 0.8,
+      "origin": true,
+      "rotate": -45
+    },
+    "fly_gull_b_1": {
+      "file": "blender/gull_b.glb",
+      "k": 0.8,
+      "origin": true,
+      "rotate": 0
+    },
+    "fly_gull_b_2": {
+      "file": "blender/gull_b.glb",
+      "k": 0.8,
+      "origin": true,
+      "rotate": 45
+    },
+    "fly_gull_b_3": {
+      "file": "blender/gull_b.glb",
+      "k": 0.8,
+      "origin": true,
+      "rotate": 90
+    },
+    "fly_gull_b_4": {
+      "file": "blender/gull_b.glb",
+      "k": 0.8,
+      "origin": true,
+      "rotate": 135
+    },
+    "fly_bird_c": {
+      "file": "blender/bird_c.glb",
+      "k": 0.64,
+      "origin": true,
+      "rotate": 45
+    },
+    "fly_gull_c_0": {
+      "file": "blender/gull_c.glb",
+      "k": 0.8,
+      "origin": true,
+      "rotate": -45
+    },
+    "fly_gull_c_1": {
+      "file": "blender/gull_c.glb",
+      "k": 0.8,
+      "origin": true,
+      "rotate": 0
+    },
+    "fly_gull_c_2": {
+      "file": "blender/gull_c.glb",
+      "k": 0.8,
+      "origin": true,
+      "rotate": 45
+    },
+    "fly_gull_c_3": {
+      "file": "blender/gull_c.glb",
+      "k": 0.8,
+      "origin": true,
+      "rotate": 90
+    },
+    "fly_gull_c_4": {
+      "file": "blender/gull_c.glb",
+      "k": 0.8,
+      "origin": true,
+      "rotate": 135
+    },
+    "fly_bee_a": {
+      "file": "blender/bee_a.glb",
+      "k": 0.24,
+      "origin": true,
+      "rotate": 45
+    },
+    "fly_bee_b": {
+      "file": "blender/bee_b.glb",
+      "k": 0.24,
+      "origin": true,
+      "rotate": 45
+    },
+    "fly_firefly": {
+      "file": "blender/firefly.glb",
+      "k": 0.2,
+      "origin": true,
+      "rotate": 45
     }
   }
 }
