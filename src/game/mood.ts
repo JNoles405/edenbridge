@@ -22,6 +22,7 @@ import {
   STRIKE_ENDS_AT, STRIKE_PAY_PER_WORKER, CONTENT_PER_FIRE, CONTENT_PER_FLOOD, SILT_MULT, CONTENT_SICK, CONTENT_COLD, CONTENT_HEAT, CONTENT_SPRING, CONTENT_VARIED, BEAUTY_CAP, HEAT_SHADE, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, levelScale, isHome, SMOKE_MOOD, TREAT_GOODS, TREAT_MOOD,
 } from "./config";
 import { seasonAt } from "./seasons";
+import { lordWorkMult } from "./warlord";
 import { festivalMood } from "./festival";
 import { COMMON_LAW_MOOD, hasTech, techOutput, TOWN_CRIERS_MOOD } from "./research";
 import { WOLF_MULT, wolvesAbout } from "./visitors";
@@ -55,7 +56,7 @@ export function outputMult(s: GameState, b: Building, t = s.time) {
   const silt = b.silt !== undefined && t < b.silt ? SILT_MULT : 1;
   const wolves = b.type === "woodcutter" && wolvesAbout(s, t) && !heroHere(s, "ranger", t) ? WOLF_MULT : 1;
   const shift = b.nightShift ? NIGHT_SHIFT_MULT : 1;
-  return workMult(contentmentOf(s)) * techOutput(s, b.type, seasonAt(s, t).index) * silt * wolves * shift * skillMult(s, b.type) * weatherMult(s, b.type, t) * modifierMult(s, b.type, t) * legacyMult(s) * folkMult(s, b.type) * disasterMult(s, b.type, t) * worldOutputMult(b.type, t) * lawWorkMult(s, !!BUILDINGS[b.type].consumes) * councilWorkMult(s) * siteMult(s, b) * mayorWorkMult(s, b.type) * marshMult(s, b) * storyOutputMult(s, b.type) * heirloomOutputMult(s, b.type) * heroMult(s, b.type, t) * relicMult(s, b.type);
+  return workMult(contentmentOf(s)) * lordWorkMult(s) * techOutput(s, b.type, seasonAt(s, t).index) * silt * wolves * shift * skillMult(s, b.type) * weatherMult(s, b.type, t) * modifierMult(s, b.type, t) * legacyMult(s) * folkMult(s, b.type) * disasterMult(s, b.type, t) * worldOutputMult(b.type, t) * lawWorkMult(s, !!BUILDINGS[b.type].consumes) * councilWorkMult(s) * siteMult(s, b) * mayorWorkMult(s, b.type) * marshMult(s, b) * storyOutputMult(s, b.type) * heirloomOutputMult(s, b.type) * heroMult(s, b.type, t) * relicMult(s, b.type);
 }
 
 /**

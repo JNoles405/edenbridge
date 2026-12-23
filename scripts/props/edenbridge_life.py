@@ -631,6 +631,79 @@ MODELS.update({f"wheel_{k}": wheel(k) for k in range(6)})
 MODELS.update({f"watermill{e}": watermill(t) for t, e in ((1, ""), (2, "_2"), (3, "_3"))})
 
 
+
+# ---------------------------------------------------------- the rival lord's army
+
+def raven_banner(p, x, y, h=1.0):
+    """A tall pole with a long black banner, a gold raven on it. Its face looks towards the viewer."""
+    rod(f"{p}p", (x, y, 0), (x, y, h), 0.02, "timber", n=6)
+    ball(f"{p}k", x, y, h + 0.02, 0.032, "gilt", sub=2)
+    rod(f"{p}y", (x - 0.02, y - 0.02, h - 0.06), (x + 0.3, y - 0.02, h - 0.06), 0.013, "timber", n=5)
+    box(f"{p}f", x + 0.15, y - 0.03, h - 0.5, 0.25, 0.012, 0.43, "raven", bevel=0)
+    sheet(f"{p}t", [(x + 0.025, y - 0.03, h - 0.5), (x + 0.275, y - 0.03, h - 0.5), (x + 0.21, y - 0.03, h - 0.62), (x + 0.15, y - 0.03, h - 0.52), (x + 0.09, y - 0.03, h - 0.62)], [(0, 1, 2, 3, 4)], "raven")
+    z = h - 0.27
+    sheet(f"{p}w", [(x + 0.15, y - 0.042, z - 0.07), (x + 0.04, y - 0.042, z + 0.09), (x + 0.12, y - 0.042, z + 0.04), (x + 0.15, y - 0.042, z + 0.1), (x + 0.18, y - 0.042, z + 0.04), (x + 0.26, y - 0.042, z + 0.09)], [(0, 5, 4, 3, 2, 1)], "gilt")
+
+
+def war_tent(p, x, y, k, m, trim):
+    """A round pavilion: a wall, a pointed roof with a trim band, a dark doorway."""
+    cyl(f"{p}w", x, y, 0, 0.36 * k, 0.3 * k, m, n=12)
+    cone(f"{p}r", x, y, 0.29 * k, 0.43 * k, 0.4 * k, m, n=12)
+    cyl(f"{p}b", x, y, 0.27 * k, 0.425 * k, 0.045 * k, trim, n=12)
+    ball(f"{p}t", x, y, 0.71 * k, 0.035 * k, "gilt", sub=2)
+    box(f"{p}d", x + 0.02, y - 0.35 * k, 0, 0.17 * k, 0.03, 0.24 * k, "dark", bevel=0)
+
+
+def siegecamp():
+    """The raven lord's camp (2x2): his pavilion, two soldiers' tents, a fire, weapons and his banner."""
+    war_tent("lt", 0.05, 0.42, 1.25, "raven_red", "raven")
+    war_tent("sa", -0.66, -0.05, 0.8, "raven_cloth", "raven_red")
+    war_tent("sb", 0.68, -0.18, 0.8, "raven_cloth", "raven_red")
+    raven_banner("rb", 0.42, 0.06, 1.35)
+    raven_banner("rc", -0.86, 0.5, 1.05)
+    for i in range(7):
+        a = i * 6.283 / 7
+        ball(f"fs{i}", -0.08 + 0.13 * math.cos(a), -0.5 + 0.13 * math.sin(a), 0.02, 0.042, "old", sz=0.8)
+    for i in range(3):
+        a = i * 2.09 + 0.4
+        rod(f"fl{i}", (-0.08 + 0.09 * math.cos(a), -0.5 + 0.09 * math.sin(a), 0.03), (-0.08, -0.5, 0.13), 0.02, "log", n=6)
+    cone("ff", -0.08, -0.5, 0.05, 0.05, 0.15, "ember", n=7)
+    # A rack of spears and shields.
+    for e in (-1, 1):
+        rod(f"rk{e}", (0.38 + e * 0.17, -0.74, 0), (0.38 + e * 0.17, -0.74, 0.3), 0.015, "timber", n=5)
+    rod("rkt", (0.18, -0.74, 0.28), (0.58, -0.74, 0.28), 0.014, "timber", n=5)
+    for i in range(4):
+        x = 0.25 + i * 0.09
+        rod(f"sp{i}", (x, -0.8, 0), (x + 0.01, -0.72, 0.5), 0.009, "timber_light", n=5)
+        cone(f"st{i}", x + 0.01, -0.72, 0.49, 0.018, 0.07, "old_c", n=5)
+    for i, x in enumerate((-0.5, -0.36)):
+        ob = cyl(f"sh{i}", x, -0.78, 0.0, 0.085, 0.03, "raven_red" if i else "raven", n=12)
+    logs("lg", -0.72, -0.62, 2, 0.4)
+
+
+def trebuchet():
+    """A trebuchet facing -Y: a timber frame on sledge beams, a long arm with a stone counterweight, and shot."""
+    for e in (-1, 1):
+        box(f"bs{e}", e * 0.2, 0, 0.0, 0.07, 0.9, 0.07, "timber", bevel=0.006)
+        rod(f"fa{e}", (e * 0.2, -0.24, 0.06), (e * 0.14, 0, 0.62), 0.03, "timber_light", n=6)
+        rod(f"fb{e}", (e * 0.2, 0.24, 0.06), (e * 0.14, 0, 0.62), 0.03, "timber_light", n=6)
+        rod(f"fc{e}", (e * 0.19, -0.13, 0.3), (e * 0.19, 0.13, 0.3), 0.02, "timber", n=5)
+    for y in (-0.36, 0.0, 0.36):
+        box(f"cb{y}", 0, y, 0.02, 0.44, 0.07, 0.06, "timber", bevel=0.006)
+    rod("ax", (-0.2, 0, 0.62), (0.2, 0, 0.62), 0.024, "old", n=8)
+    rod("am", (0, -0.2, 0.78), (0, 0.5, 0.24), 0.034, "timber_light", n=6)
+    box("cw", 0, -0.22, 0.5, 0.2, 0.17, 0.22, "old_c", bevel=0.02)
+    rod("cr", (0, -0.2, 0.78), (0, -0.22, 0.7), 0.014, "rope" if "rope" in eb.PALETTE else "timber", n=4)
+    rod("sl", (0, 0.5, 0.24), (0, 0.3, 0.1), 0.009, "wheat", n=4)
+    ball("bl", 0, 0.28, 0.12, 0.065, "old", sub=2)
+    for i, (x, y, z) in enumerate(((0.38, -0.3, 0.06), (0.38, -0.17, 0.06), (0.4, -0.23, 0.16))):
+        ball(f"sb{i}", x, y, z, 0.065, "old" if i % 2 else "old_c", sub=2)
+
+
+eb.PALETTE.update({"raven": "#2b2a35", "raven_red": "#7d2430", "raven_cloth": "#5a5563", "ember": "#ff9a3c"})
+MODELS.update({"siegecamp": siegecamp, "trebuchet": trebuchet})
+
+
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     names = [a for a in args if a in MODELS] or list(MODELS)

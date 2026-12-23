@@ -3,12 +3,14 @@
 import { CrestDesigner } from "./crest";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
-  buyFromShip, loadShip, welcomeSettlers, isWay, type Who, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
+  buyFromShip, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
 import { personAt, placeOf } from "@/render/folk";
+import { campSpot } from "@/render/siege";
+import { LordCard } from "./lord";
 import { PersonCard } from "./person";
 import { MuseumPanel, ShipyardPanel } from "./ventures";
 import { HarbourPanel, StablesPanel, TavernPanel } from "./places";
@@ -167,6 +169,11 @@ function Town() {
     }
     const name = BUILDINGS[f.build].name.toLowerCase();
     flash(spot ? (spot.road ? `The gold mark is a good spot for the ${name}: tap it to build` : `The gold mark is a good spot for the ${name}. It needs a road: pick Road and drag one out from the town`) : `Tap a green spot to place the ${name}`, true);
+  };
+  /** Bring a tile to the middle of the screen. */
+  const lookAt = (x: number, y: number) => {
+    panTo.current = centerOn(x, y);
+    if (narrow()) setLeft(null);
   };
   /** Select a building and bring it to the middle of the screen. */
   const goTo = (id: number) => {
@@ -435,6 +442,22 @@ function Town() {
     // A horn from the camps when a band sets out; fanfare or thunder for how the fight went.
     sound.play(horn ? "horn" : good ? "fanfare" : "thunder");
     flash(msg, good);
+  }, [state, flash]);
+
+  // Say what the rival lord does next, and how his siege went.
+  const seenLord = useRef<{ stage?: string; fought?: number } | null>(null);
+  useEffect(() => {
+    if (!state) return;
+    const l = state.lord, before = seenLord.current;
+    seenLord.current = { stage: l?.stage, fought: l?.last?.at };
+    if (!before || !l) return;
+    if (l.last && l.last.at !== before.fought) {
+      sound.play(l.last.held ? "fanfare" : "thunder");
+      flash(l.last.held ? `🦅 ${LORD.name}'s army is broken! +5 reputation` : `🦅 ${LORD.name} carried off ${Object.values(l.last.lost ?? {}).reduce((x, y) => x + (y ?? 0), 0).toLocaleString("en")} goods`, l.last.held);
+    } else if (l.stage !== before.stage && (l.stage === "envoy" || l.stage === "spy" || l.stage === "march")) {
+      sound.play("horn");
+      flash(l.stage === "envoy" ? `🦅 An envoy from ${LORD.hold} is at the gate` : l.stage === "spy" ? "🦅 There is a spy in town" : `🦅 ${LORD.name} has camped in sight of the town`, false);
+    }
   }, [state, flash]);
 
   // Say when a caravan comes home (not for ones already home when the page loads).
@@ -963,6 +986,21 @@ function Town() {
   const cards = ready && (
     <>
               <AdvisorCard advice={advice} onFix={showFix} />
+              <LordCard state={state} analysis={analysis} now={now}
+                onEnvoy={(give) => { if (apply(answerEnvoy(state, give, Date.now()))) flash(give ? "🦅 The envoy rides home with a full purse" : "🦅 The envoy rides home with empty hands", true); }}
+                onSearch={() => { if (apply(searchTown(state, Date.now()))) flash("🔦 The spy ran for the hills", true); }}
+                onPrep={(p) => { if (apply(prepareSiege(state, p, Date.now()))) { sound.play("place"); flash(`${SIEGE_PREPS[p].icon} ${SIEGE_PREPS[p].text}`, true); } }}
+                onMeet={() => { apply(meetLord(state, Date.now())); }}
+                onSeen={() => {
+                  // Near them, not at them: a few steps off, a different way each time.
+                  const p = state.lord?.spy === undefined ? null : placeOf({ road: state.lord.spy });
+                  if (!p) { flash("Nobody has seen them for a while. Ask again soon.", false); return; }
+                  const way = Date.now() / 300, [tx, ty] = [p[0] / 64 + p[1] / 32, p[1] / 32 - p[0] / 64];
+                  lookAt(tx + Math.cos(way) * 1.6, ty + Math.sin(way) * 1.6);
+                  flash("👀 Somewhere around here. Tap people and listen.", true);
+                }}
+                onEnd={(i) => { if (apply(endLord(state, i, Date.now()))) flash(`🦅 ${LORD_ENDINGS[i].perkText}`, true); }}
+                onLook={() => { const c = terrain && campSpot(state, analysis, terrain); if (c) lookAt(c.x + 2.5, c.y + 2.5); }} />
               <FolkCard state={state} now={now} onHelp={(id) => {
                 if (apply(helpFolk(state, id, Date.now()))) {
                   const f = FOLK[id];
@@ -1092,7 +1130,15 @@ function Town() {
   const inspector = ready && (
     <>
             {person && !selected && mode.kind === "none" && (
-              <PersonCard state={state} analysis={analysis} who={person} now={now} following={follow} onFollow={setFollow} onShow={goTo} onClose={() => setPerson(null)} />
+              <PersonCard state={state} analysis={analysis} who={person} now={now} following={follow} onFollow={setFollow}
+                onAccuse={(road) => {
+                  const r = accuse(state, road, Date.now());
+                  if (!apply(r) || !r.ok) return;
+                  const got = r.state.lord?.spied === "caught";
+                  sound.play(got ? "fanfare" : "thunder");
+                  flash(got ? `🦅 The spy is caught! +${SPY_BOUNTY} coins, +2 reputation` : `They were honest. People are upset: −${ACCUSE_MOOD} mood`, got);
+                  setPerson(null);
+                }} onShow={goTo} onClose={() => setPerson(null)} />
             )}
             {selected && mode.kind === "none" && (
               <Inspector state={state} analysis={analysis} building={selected} now={now}

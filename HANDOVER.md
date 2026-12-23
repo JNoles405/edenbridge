@@ -531,6 +531,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **Who a figure is** (`src/game/people.ts`, pure, nothing stored): the renderer's figures are named by `{at: building, i}` (workers) or `{road: n}` (walkers; `Walker.n` is the lowest free number). `personOf` deals the grown-ups of `householdOf` out to the workplaces in id order by a fixed draw, so the same figure is always the same person and nobody is two people; when the families run out the rest are lodgers. `src/render/folk.ts` does the tap test and the follow marker.
 
+- **The rival lord** (`src/game/warlord.ts`): `state.lord` walks envoy → quiet → spy → eve → march → won → done; every stage but the last two has an `until`, so the story moves on by itself, offline too. `lordPerks` is added inside `storyPerks`, `lordWorkMult` inside `outputMult`. The spy is walker number `lord.spy` (0..5); `personOf` marks them `spy` and only their talk (`spyThought`) gives them away. The camp (`src/render/siege.ts`) is only drawn: it stands on the nearest clearing and blocks nothing.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -796,6 +798,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Townspeople you can follow**: tap a figure for a card (name, age, home, job, a thought that fits what is going on) and the camera goes with them; dragging the map or the button stops it. People are asked before buildings on a tap, unless a building hides them.
 
+- **A rival lord**: Lord Varrick of Ravenhold comes once the Town Hall is level 4 with 40 residents. His envoy wants tribute; a spy slows all work by 5% until you pick them out of the crowd (or pay for a search); then his army camps in sight of the town and you ready the larders, the streets and your friends before the fight. Losing costs up to a quarter of stored goods, never coins or buildings, and he returns weaker; winning gives one of two lasting perks.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -979,6 +983,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - **`RiverView` and other notes for buildings that make nothing** must not go inside the "Produces" block of the building panel: that block only shows for buildings with output.
 
 - **React's compiler lint counts a ref read in the draw loop as frozen if it is declared below it**: `drag` and `pinch` had to move above the render-loop effect in `Game.tsx`, or every later write to them was an error.
+
+- **Rebuilding while `next start` runs breaks the open test page** ("This page couldn't load"): it serves files the build has just replaced. Stop it, build, start it again.
 
 ## 8. How things are verified
 
@@ -1364,6 +1370,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - River: `river.test.ts` (crossing joins the far bank, one missing span cuts it off; mill and barge bonuses by level, crew, reach and winter). Looked at in the browser by day and night. Not seen on screen: a merchant ship passing an open span.
 
 - Townspeople: 4 tests (everyone has a name and home, nobody twice, the same after the town grows, urgent thoughts first). Tapped and followed in the browser at 1280×860 and 375×812; not tried on a real phone.
+
+- Rival lord: 7 tests (start conditions, every chapter by itself, tribute, spy, preparations, a lost and a won siege). In the browser: the camp and trebuchets, the siege card, the spy hunt and accusation.
 
 ## 9. Outstanding
 

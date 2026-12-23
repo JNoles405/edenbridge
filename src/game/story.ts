@@ -8,6 +8,7 @@ import { BUILDINGS, type BuildingType, type ResourceBag } from "./config";
 import { chronicle } from "./chronicle";
 import { canAfford, type Result } from "./commands";
 import { GOALS, goalIndex } from "./goals";
+import { lordPerks } from "./warlord";
 import { advance, analyze, type Analysis, type GameState } from "./sim";
 
 export type Perk =
@@ -140,8 +141,8 @@ export function chooseEnding(state: GameState, pick: number, now: number): Resul
   return { ok: true, state: next };
 }
 
-/** The perks of every ending chosen so far. */
-export const storyPerks = (s: GameState): Perk[] => storyOf(s).endings.map((e, i) => CHAPTERS[i]?.endings[e]?.perk).filter((p): p is Perk => !!p);
+/** The perks of every ending chosen so far, the rival lord's (warlord.ts) included. */
+export const storyPerks = (s: GameState): Perk[] => storyOf(s).endings.map((e, i) => CHAPTERS[i]?.endings[e]?.perk).filter((p): p is Perk => !!p).concat(lordPerks(s));
 
 /** Output multiplier from a list of perks, for one building type (workplaces only). Also used by heirlooms. */
 export function perksOutputMult(perks: Perk[], type: BuildingType): number {

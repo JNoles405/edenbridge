@@ -10,6 +10,7 @@ import { festivalOn } from "./festival";
 import { contentmentOf } from "./mood";
 import { seasonAt } from "./seasons";
 import type { Analysis, Building, GameState } from "./sim";
+import { isSpy, spyThought } from "./warlord";
 import { weatherAt } from "./weather";
 
 /** A figure: number `i` at a workplace, or number `i` of the people out on the roads. */
@@ -26,6 +27,8 @@ export interface Person {
   job: string;
   /** A lodger, not one of the household. */
   lodger?: boolean;
+  /** Ravenhold's spy (warlord.ts). The card must not say so; only their talk gives them away. */
+  spy?: boolean;
 }
 
 /** What people call themselves at each workplace. */
@@ -87,6 +90,7 @@ export function personOf(s: GameState, a: Analysis, who: Who, now: number): Pers
   if ("at" in who) return null;
   // On the roads: whoever has no work, then the retired out for a walk, then lodgers.
   const rest = [...[...free.values()].sort((p, q) => hash(s.seed, p.key, 47) - hash(s.seed, q.key, 47)).map((x) => [x, false] as const), ...elders.map((x) => [x, true] as const)];
+  if (isSpy(s, who)) return { ...make(null, -1 - who.road, null), spy: true };
   const pick = rest[who.road];
   return make(pick?.[0] ?? null, -1 - who.road, null, pick?.[1]);
 }
@@ -96,6 +100,7 @@ const HALF_HOUR = 30 * 60_000;
 /** What is on their mind: something pressing if there is anything, else a passing thought that changes every half hour. */
 export function thoughtOf(s: GameState, a: Analysis, p: Person, now: number): string {
   const pick = (list: string[]) => list[Math.floor(hash(s.seed, Math.floor(now / HALF_HOUR), p.age, p.name.length, p.name.charCodeAt(0), p.home?.id ?? 0) * list.length)];
+  if (p.spy) return spyThought(s, now);
   const near: string[] = [];
   if (p.work?.fire || p.home?.fire) return "Fire! Has anyone sent for water?";
   if (p.work?.strike) return "We are not going back in until somebody listens to us.";
@@ -110,7 +115,7 @@ export function thoughtOf(s: GameState, a: Analysis, p: Person, now: number): st
   if (festivalOn(s, now)) say.push("I am off to the green as soon as I can. Can you hear the music?", "I have eaten too much and I regret nothing.");
   const wants = p.home ? homeWants(s, a, p.home, now) : "";
   if (wants && !wants.startsWith("Nothing")) say.push(`What would I like? ${wants}.`);
-  if (!p.work && p.job !== "Retired") say.push("I have two good hands and nothing to do with them.", "Is anyone hiring? I would take anything.");
+  if (!p.work && p.job !== "Retired") say.push("I have two good hands and nothing to do with them.", "Is anyone hiring? I would take anything.", "I walked to the river and back. That is my whole day so far.", "They say the workshops may want more hands soon.", "I know everybody on this road by their boots.");
   if (p.job === "Retired") say.push(`I remember when there was nothing here but the river. ${a.residents} people now!`, "My knees say rain. They are usually right.", "I have worked enough for one life. Now I watch others do it.");
   if (p.lodger && p.home) say.push(`The ${p.surname}s are good to me, but I would like a place of my own.`);
   if (p.work) {
@@ -121,6 +126,8 @@ export function thoughtOf(s: GameState, a: Analysis, p: Person, now: number): st
     if (rep && rep.barge > 1) say.push("The barge takes it all away before I can count it.");
     if (p.work.nightShift) say.push("Nights again. I have forgotten what the sun looks like.");
   }
+  if (s.lord?.stage === "spy") say.push("Somebody moved my tools in the night. It was not the cat.");
+  if (s.lord?.stage === "march") say.push("I can see their fires from my window. We will hold, will we not?");
   const sky = weatherAt(s, now).kind;
   if (sky === "rain") say.push("Good for the fields, they say. Bad for my boots.");
   if (sky === "storm") say.push("Did you hear that thunder? I am staying close to a roof.");

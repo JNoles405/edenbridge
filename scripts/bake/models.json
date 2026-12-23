@@ -3333,6 +3333,17 @@
       "k": 1,
       "origin": true
     },
+    "siegecamp": {
+      "file": "blender/siegecamp.glb",
+      "k": 1,
+      "origin": true
+    },
+    "trebuchet": {
+      "file": "blender/trebuchet.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
     "fest_puppets": {
       "file": "blender/fest_puppets.glb",
       "k": 1,

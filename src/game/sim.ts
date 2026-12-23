@@ -21,6 +21,7 @@ import { ordersDue, refreshOrders, type Fair, type OrderSlot } from "./orders";
 import { CENTER, terrainOf, terrainAt, type Island, type TerrainMap } from "./terrain";
 import { DIFFICULTY, type Difficulty } from "./difficulty";
 import { TECHS, type Research, hasTech, haulBonus, materialMult, relicPayMult, resolveResearch, smokeTechMult, storageMult, streetHarmony, studiesOf, techIncome, techTaxMult } from "./research";
+import { nextLord, resolveLord } from "./warlord";
 import { resolveFestival, type Festival, type FestivalResult } from "./festival";
 import { nextVisitTick, resolveVisitors, type Visitor } from "./visitors";
 import { chronicle, type ChronicleEntry } from "./chronicle";
@@ -113,6 +114,8 @@ export interface GameState {
   festivalUntil?: number;
   /** The planned festival under way, and how the last one went (see festival.ts). */
   festival?: Festival;
+  /** The rival lord's story (see warlord.ts). */
+  lord?: import("./warlord").RivalLord;
   lastFestival?: FestivalResult;
   /** Cottages ate both bread and fish in the last step (a varied diet lifts the mood). */
   varied?: boolean;
@@ -651,6 +654,8 @@ export function advance(state: GameState, now: number): GameState {
     nextEvent = Math.min(nextEvent, nextWilds(s, t), nextFleet(s, t));
     // A planned festival ends: its guests pay up.
     if (s.festival && (s.festivalUntil ?? 0) > t) nextEvent = Math.min(nextEvent, s.festivalUntil!);
+    // The rival lord's next move.
+    nextEvent = Math.min(nextEvent, nextLord(s, t));
     // Hired heroes move on.
     for (const h of s.heroes ?? []) if (h.until > t) nextEvent = Math.min(nextEvent, h.until);
     // A ship is due at the harbour.
@@ -715,6 +720,7 @@ export function advance(state: GameState, now: number): GameState {
       ? `Bandits came, ${fought.strength} strong, and were driven off by ${fought.defence} defenders. The town paid a bounty of ${fought.bounty} coins.`
       : `Bandits, ${fought.strength} strong, overran ${fought.defence} defenders and made off with ${Object.values(fought.lost ?? {}).reduce((x, y) => x + (y ?? 0), 0).toLocaleString("en")} goods.`);
     if (s.raid && s.raid.at === t + RAID_WARN_MS) chronicle(s, t, `Bandits were sighted on the road, ${s.raid.strength} strong.`);
+    resolveLord(s, analyze(s), t);
     // A finished workplace takes on idle residents, up to its new job count.
     if (finished.some((b) => BUILDINGS[b.type].workers)) {
       let idle = analyze(s).idle;

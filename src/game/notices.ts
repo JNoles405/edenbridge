@@ -3,6 +3,7 @@
 // expedition home, bandits sighted, fire, strikes, omens). Pure: the page
 // turns these into phone notifications (components/notify.ts).
 
+import { LORD, LORD_CHAPTERS } from "./warlord";
 import { BUILDINGS, isWay } from "./config";
 import { DISASTERS, omenAt } from "./omens";
 import { TECHS, hasTech, studiesOf } from "./research";
@@ -36,6 +37,10 @@ export function notices(prev: GameState, next: GameState): Notice[] {
   const exp = next.expedition;
   if (exp && exp.back <= next.time && exp.back > prev.time) out.push({ title: "🧭 The expedition is back", body: "Come and hear what they found.", tag: "expedition" });
   if (next.raid && !prev.raid) out.push({ title: "🗡️ Bandits sighted", body: `${next.raid.strength} bandits are on the road to ${name(next)}.`, tag: "raid" });
+  if (next.lord && next.lord.stage !== prev.lord?.stage) {
+    const l = next.lord.stage, body = l === "envoy" ? `${LORD.name} asks ${name(next)} for tribute.` : l === "spy" ? `Somebody in ${name(next)} is spying for ${LORD.hold}.` : l === "march" ? `${next.lord.strength} men are camped in sight of ${name(next)}.` : null;
+    if (body) out.push({ title: `${LORD.icon} ${LORD_CHAPTERS[l]}`, body, tag: "lord" });
+  }
   const known = new Set(campsAt(prev, prev.time).map((c) => c.id));
   const pitched = campsAt(next, next.time).filter((c) => !known.has(c.id));
   if (pitched.length && prev.time > 0) out.push({ title: "⛺ A bandit camp", body: `Bandits have pitched camp near ${name(next)}. Raids will come more often while it stands.`, tag: "camp" });

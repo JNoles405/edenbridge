@@ -16,6 +16,7 @@ import { drawBarges, drawBridges } from "./river";
 import { drawHorse, heroDraws, riderDraws } from "./horses";
 import { drawBuilding, drawCamp, drawGate, drawReeds, drawLamp, drawRoads, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
 import { critterDraws } from "./critters";
+import { siegeDraws } from "./siege";
 import { festivalDraws } from "./festival";
 import { daylight, multiplyColor } from "./daylight";
 import { loadFx } from "./fx";
@@ -449,6 +450,10 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   const fest = festivalDraws(ctx, f.state, f.analysis, f.terrain, f.now, t, f.villagers !== false, visible);
   objs.push(...fest.objs);
   lights.push(...fest.lights);
+  // The rival lord's camp (siege.ts).
+  const siege = siegeDraws(ctx, f.state, f.analysis, f.terrain, t, visible);
+  objs.push(...siege.objs);
+  lights.push(...siege.lights);
   // Pets in the streets and wild animals in the woods (critters.ts).
   if (f.villagers !== false) objs.push(...critterDraws(ctx, f.state, f.analysis, f.terrain, t, day.sun, visible));
   // Riders from the stables, and the field on race day (horses.ts).
