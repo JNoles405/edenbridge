@@ -36,6 +36,9 @@ export type BuildingType =
   | "townhall"
   | "house"
   | "road"
+  | "bridge"
+  | "watermill"
+  | "landing"
   | "woodcutter"
   | "quarry"
   | "farm"
@@ -130,6 +133,20 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   road: {
     type: "road", name: "Road", blurb: "Connects buildings to the Town Hall. Unconnected buildings stand idle.",
     size: 1, maxLevel: 1, unlockAt: 1, cost: { coins: 5 }, buildSeconds: 0, needsRoad: false,
+  },
+  bridge: {
+    type: "bridge", name: "Bridge", blurb: "Carries a road over the water, so the town can grow on the far bank. Drag from the bank across to the other side: each tile is one span. It costs more than road, but joins up with it. Barges pass under it, and it never floods.",
+    size: 1, maxLevel: 1, unlockAt: 2, cost: { coins: 60, stone: 15, planks: 10 }, buildSeconds: 0, needsRoad: false,
+  },
+  watermill: {
+    type: "watermill", name: "Watermill", blurb: "Its wheel drives the machines in every bakery, sawmill, weaver, smithy and printer within 4 tiles: 15% more from each, and more as the mill grows. It makes nothing itself. Two mills do not add up. The river must run past its front left or right side, and the wheel stands still while the river is frozen in winter.",
+    size: 2, maxLevel: 10, unlockAt: 3, cost: { coins: 260, stone: 90, planks: 60 }, buildSeconds: 90,
+    workers: 2, onWater: true, needsRoad: true,
+  },
+  landing: {
+    type: "landing", name: "Barge landing", blurb: "Build two, and barges run between them carrying raw goods: woodcutters, quarries, mines, farms, orchards and fisheries within 5 tiles of a landing turn out 10% more, and more as it grows. It adds to what horses do. No barges run in winter, when the river is frozen. Must stand on the river.",
+    size: 2, maxLevel: 5, unlockAt: 3, cost: { coins: 180, planks: 70, stone: 20 }, buildSeconds: 60,
+    workers: 2, onWater: true, needsRoad: true,
   },
   woodcutter: {
     type: "woodcutter", name: "Woodcutter", blurb: "Fells timber. +15% per forest tile within 2 tiles.",
@@ -349,15 +366,18 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
 };
 
 export const BUILD_ORDER: BuildingType[] = [
-  "road", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery", "flowerbed", "banner", "statue", "tradepost",
+  "road", "bridge", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery", "flowerbed", "banner", "statue", "tradepost",
   "townhouse", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "school", "watchtower", "wall", "drain", "gardens", "colossus", "observatory",
-  "glassworks", "jeweller", "printer", "midwinter", "manor", "orchard", "apiary", "stables", "tavern", "harbour", "shipyard", "museum", "university",
+  "glassworks", "jeweller", "printer", "midwinter", "manor", "orchard", "apiary", "stables", "tavern", "harbour", "shipyard", "museum", "university", "watermill", "landing",
 ];
+
+/** Tiles that carry traffic: roads, and the bridges that take them over water. */
+export const isWay = (type: BuildingType) => type === "road" || type === "bridge";
 
 /** The build bar's tabs. Every type in BUILD_ORDER belongs to exactly one (a test checks). */
 export const BUILD_GROUPS: { id: string; icon: string; name: string; types: BuildingType[] }[] = [
-  { id: "homes", icon: "🏠", name: "Homes & roads", types: ["road", "house", "townhouse", "manor"] },
-  { id: "production", icon: "🪓", name: "Production", types: ["woodcutter", "quarry", "sawmill", "warehouse", "tradepost", "stables", "harbour", "shipyard"] },
+  { id: "homes", icon: "🏠", name: "Homes & roads", types: ["road", "bridge", "house", "townhouse", "manor"] },
+  { id: "production", icon: "🪓", name: "Production", types: ["woodcutter", "quarry", "sawmill", "warehouse", "tradepost", "stables", "watermill", "landing", "harbour", "shipyard"] },
   { id: "food", icon: "🌾", name: "Food", types: ["farm", "bakery", "fishery", "orchard", "apiary", "tavern"] },
   { id: "crafts", icon: "🧶", name: "Crafts", types: ["sheepfarm", "weaver", "hopfarm", "brewery"] },
   { id: "iron", icon: "⚒️", name: "Iron & fine crafts", types: ["mine", "smithy", "glassworks", "jeweller", "printer"] },

@@ -13,6 +13,7 @@ import {
   ISLANDS, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, upgradeBlocker, upgradeCost, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALL_SHELTER, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
   SMOKE, SMOKE_RADIUS, smokeMult, WORLD_EVENTS, worldEventAt,
+  MILL_RADIUS, LANDING_RADIUS, MILLED, HAULED, gap,
 } from "@/game";
 
 export function fmt(n: number) {
@@ -70,7 +71,7 @@ export function BuildInfo({ state, analysis, type, peek, onClose }: {
   const needs = [
     locked && `Town Hall level ${def.unlockAt}`,
     def.needsRoad && "a road beside it",
-    def.onWater && "a spot on the riverbank",
+    type === "bridge" ? "water, starting from the bank" : def.onWater && "a spot on the riverbank",
     def.limit && `at most ${def.limit} (${built} built)`,
   ].filter(Boolean) as string[];
   return (
@@ -97,8 +98,23 @@ export function BuildInfo({ state, analysis, type, peek, onClose }: {
         {FIRE_RISK[type] && <div className="flex justify-between"><span className="text-stone-400">Fire</span><span className="text-amber-200">can burn in summer: keep a well near</span></div>}
         {needs.length > 0 && <div className="flex justify-between gap-2"><span className="text-stone-400">Needs</span><span className={`text-right ${locked ? "text-rose-300" : ""}`}>{needs.join(", ")}</span></div>}
       </div>
-      <p className="mt-3 text-xs text-stone-500">{locked ? "Locked until the Town Hall is upgraded." : peek ? "Click the card, then click the map to place it." : type === "road" ? "Drag across the map to lay road." : type === "wall" ? "Drag across the map to build a run of wall. Close the ring, and put gates on the roads that cross it." : "Tap the map to place it. Green (blue in colour-blind mode) means it fits."}</p>
+      <p className="mt-3 text-xs text-stone-500">{locked ? "Locked until the Town Hall is upgraded." : peek ? "Click the card, then click the map to place it." : type === "road" ? "Drag across the map to lay road." : type === "bridge" ? "Drag from the bank across the water." : type === "wall" ? "Drag across the map to build a run of wall. Close the ring, and put gates on the roads that cross it." : "Tap the map to place it. Green (blue in colour-blind mode) means it fits."}</p>
     </aside>
+  );
+}
+
+/** What a watermill or a landing is doing for its neighbours, in one line. */
+function RiverView({ state, analysis, building }: { state: GameState; analysis: Analysis; building: Building }) {
+  const mill = building.type === "watermill", reach = mill ? MILL_RADIUS : LANDING_RADIUS, kinds = mill ? MILLED : HAULED;
+  const near = state.buildings.filter((b) => b.level >= 1 && kinds.includes(b.type) && gap(building, b) < reach);
+  const best = Math.max(1, ...near.map((b) => { const r = analysis.reports.get(b.id); return (mill ? r?.mill : r?.barge) ?? 1; }));
+  const why = seasonAt(state, state.time).season === "winter" ? "The river is frozen until spring"
+    : !mill && state.buildings.filter((b) => b.type === "landing" && b.level >= 1).length < 2 ? "Barges need a second landing to run to"
+    : !near.length ? `Nothing it can help within ${reach} tiles` : best === 1 ? "It needs workers" : null;
+  return (
+    <div className="mt-3 rounded-xl bg-sky-500/10 p-3 text-sm text-sky-100">
+      {why ?? <>{mill ? "🎡 Drives" : "🛶 Carries for"} {near.length} {near.length === 1 ? "workplace" : "workplaces"} <span className="text-emerald-300">+{Math.round((best - 1) * 100)}%</span></>}
+    </div>
   );
 }
 
@@ -340,6 +356,12 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
           {rep.haul > 1 && (
             <div className="flex justify-between text-stone-400"><span>🐎 Hauled by horses</span><span className="tabular-nums text-emerald-300">+{Math.round((rep.haul - 1) * 100)}%</span></div>
           )}
+          {rep.mill > 1 && (
+            <div className="flex justify-between text-stone-400"><span>🎡 Driven by the watermill</span><span className="tabular-nums text-emerald-300">+{Math.round((rep.mill - 1) * 100)}%</span></div>
+          )}
+          {rep.barge > 1 && (
+            <div className="flex justify-between text-stone-400"><span>🛶 Carried off by barge</span><span className="tabular-nums text-emerald-300">+{Math.round((rep.barge - 1) * 100)}%</span></div>
+          )}
           {PLACES[building.type] && onPlace && building.level >= 1 && (
             <button onClick={() => onPlace(PLACES[building.type]!.panel)} className="mt-1 w-full rounded-xl bg-amber-300/20 py-2 text-sm font-medium text-amber-100 hover:bg-amber-300/30">{PLACES[building.type]!.label}</button>
           )}
@@ -367,6 +389,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
       {(building.type === "wall" || (building.type === "road" && building.level >= 1)) && <WallView state={state} building={building} onGate={onGate} />}
       {isHome(building.type) && building.level >= 1 && <FamilyView state={state} analysis={analysis} building={building} now={now} />}
 
+      {(building.type === "watermill" || building.type === "landing") && building.level >= 1 && <RiverView state={state} analysis={analysis} building={building} />}
       {def.heals && rep.active && (
         <div className="mt-3 rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-100">
           <div className="flex justify-between">

@@ -1,5 +1,5 @@
 import {
-  BUILDINGS, FIRE_BURN_MS, FIRE_CHANCE, FIRE_CROWD, FIRE_CROWD_CAP, FIRE_DOUSE_MS, FIRE_RISK, FIRE_SPREAD, FIRE_TICK_MS,
+  BUILDINGS, FIRE_BURN_MS, FIRE_CHANCE, FIRE_CROWD, FIRE_CROWD_CAP, FIRE_DOUSE_MS, FIRE_RISK, FIRE_SPREAD, FIRE_TICK_MS, isWay,
 } from "./config";
 import { seasonAt, seasonEpoch } from "./seasons";
 // Types only: sim imports this module, so a runtime import back would be circular.
@@ -57,7 +57,7 @@ export function wellCovers(s: GameState, b: Building) {
 
 /** Buildings near enough to crowd it or catch its fire: at most one empty tile between. */
 export const neighbours = (s: GameState, b: Building) =>
-  s.buildings.filter((o) => o !== b && o.type !== "road" && gap(o, b) <= 1);
+  s.buildings.filter((o) => o !== b && !isWay(o.type) && gap(o, b) <= 1);
 
 /** Chance per summer tick that this building catches fire on its own. */
 export function fireChance(s: GameState, b: Building) {

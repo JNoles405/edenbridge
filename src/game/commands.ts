@@ -10,7 +10,8 @@ import { buildersOf, advance, analyze, footprint, jobsAt, type GameState } from 
 import { strikePay } from "./mood";
 import { PLAIN_FESTIVAL, festivalCost, openFestival, validPlan, type FestPlan } from "./festival";
 import { terrainOf, terrainAt } from "./terrain";
-import { onBank } from "./floods";
+import { RIVER_ONLY, onBank } from "./floods";
+import { bridgeBlocker, wheelSide } from "./river";
 import { TECHS, buildTechMult, researchBlocker, studiesOf, universityStudyMult, type Study, type TechId } from "./research";
 import { currentGoal, goalMet } from "./goals";
 import { INSPECTOR_MOOD } from "./visitors";
@@ -57,11 +58,15 @@ export function checkPlacement(state: GameState, type: BuildingType, x: number, 
   for (const [tx, ty] of footprint({ type, x, y })) {
     if (tx < 0 || ty < 0 || tx >= MAP_SIZE || ty >= MAP_SIZE) return "Out of bounds";
     const t = terrainAt(terrain, tx, ty);
-    if (t !== "grass") return `Blocked by ${t}`;
+    if (type === "bridge") {
+      const why = bridgeBlocker(state, tx, ty);
+      if (why) return why;
+    } else if (t !== "grass") return t === "water" && type === "road" ? "Roads need a bridge to cross water" : `Blocked by ${t}`;
     if (!own.has(plotOf(tx, ty))) return "Outside your land: buy that plot first";
     if (a.occupancy[ty * MAP_SIZE + tx]) return "Tile occupied";
   }
-  if (def.onWater && !onBank(state, { id: 0, type, level: 1, x, y })) return type === "harbour" || type === "shipyard" ? "Must be built on the river, where ships can reach it" : "Must be built on the riverbank";
+  if (def.onWater && !onBank(state, { id: 0, type, level: 1, x, y })) return RIVER_ONLY.includes(type) ? "Must be built on the river, where ships can reach it" : "Must be built on the riverbank";
+  if (type === "watermill" && !wheelSide(terrain, x, y)) return "The river must run past its front left or right side, to turn the wheel";
   return null;
 }
 

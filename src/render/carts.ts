@@ -4,7 +4,7 @@
 // Town Hall if nothing does. The cart goes out laden and comes back empty.
 // Purely visual: it reads the state and never changes it.
 
-import { BUILDINGS, MAP_SIZE, type Analysis, type Building, type GameState, type Resource } from "@/game";
+import { isWay, BUILDINGS, MAP_SIZE, type Analysis, type Building, type GameState, type Resource } from "@/game";
 import { P, type Ctx } from "./draw";
 import { drawSpriteAt } from "./sprites";
 
@@ -55,7 +55,7 @@ export function roadPath(from: [number, number][], to: [number, number][] | null
 /** The routes the carts run, recomputed only when the buildings change. */
 export function cartRoutes(state: GameState, a: Analysis): CartRoute[] {
   if (cache?.key === state.buildings) return cache.routes;
-  const roadIds = new Set(state.buildings.filter((b) => b.type === "road" && b.level > 0).map((b) => b.id));
+  const roadIds = new Set(state.buildings.filter((b) => isWay(b.type) && b.level > 0).map((b) => b.id));
   const isRoad = (x: number, y: number) => x >= 0 && y >= 0 && x < MAP_SIZE && y < MAP_SIZE && roadIds.has(a.occupancy[y * MAP_SIZE + x]);
   const working = state.buildings.filter((b) => b.level >= 1 && a.reports.get(b.id)?.active && a.reports.get(b.id)?.connected);
   const stores = working.filter((b) => b.type === "warehouse" || b.type === "townhall");

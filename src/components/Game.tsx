@@ -3,7 +3,7 @@
 import { CrestDesigner } from "./crest";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
-  buyFromShip, loadShip, welcomeSettlers, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
+  buyFromShip, loadShip, welcomeSettlers, isWay, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result,
 } from "@/game";
@@ -103,7 +103,7 @@ const WORKSHOPS: BuildingType[] = ["sawmill", "smithy", "weaver", "brewery", "ba
 type Mode = { kind: "none" } | { kind: "build"; type: BuildingType } | { kind: "move"; id: number } | { kind: "land" } | { kind: "explore" };
 
 /** Roads and walls are painted by dragging. */
-const PAINTED = new Set<BuildingType>(["road", "wall"]);
+const PAINTED = new Set<BuildingType>(["road", "bridge", "wall"]);
 
 /** Shown instead of the town while another tab is playing it. */
 function OtherTab() {
@@ -360,7 +360,7 @@ function Town() {
       fires: state.buildings.filter((b) => b.fire).length,
       rain: { rain: 0.6, storm: 1, snow: 0, clear: 0, cloudy: 0 }[weatherAt(state, t).kind],
       woodcutters: state.buildings.filter((b) => b.type === "woodcutter" && (analysis.reports.get(b.id)?.staffed ?? 0) > 0).length,
-      sites: state.buildings.filter((b) => b.construction && b.type !== "road").length,
+      sites: state.buildings.filter((b) => b.construction && !isWay(b.type)).length,
       workshops: state.buildings.filter((b) => WORKSHOPS.includes(b.type) && (analysis.reports.get(b.id)?.staffed ?? 0) > 0).length,
       festival: (state.festivalUntil ?? 0) > t,
       phase: daylight(t).phase,
@@ -710,7 +710,7 @@ function Town() {
     const t = tileAt(e);
     setHover(t);
     drag.current = { sx: e.clientX, sy: e.clientY, cx: camera.current.x, cy: camera.current.y, moved: false, painting, last: `${t.x},${t.y}` };
-    if (painting) { if (state) setUndo({ before: state, label: mode.kind === "build" && mode.type === "wall" ? "the walls" : "the roads", at: Date.now() }); paintRoad(t.x, t.y); }
+    if (painting) { if (state) setUndo({ before: state, label: mode.kind === "build" && mode.type === "wall" ? "the walls" : mode.type === "bridge" ? "the bridge" : "the roads", at: Date.now() }); paintRoad(t.x, t.y); }
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
@@ -1092,7 +1092,7 @@ function Town() {
   const modeHint = state && (
     <>
                     {mode.kind === "build"
-                      ? mode.type === "road" ? "Drag to paint roads" : mode.type === "wall" ? "Drag to build a run of wall · gates go on roads (tap a road)" : `Placing ${BUILDINGS[mode.type].name} — tap to build`
+                      ? mode.type === "road" ? "Drag to paint roads" : mode.type === "bridge" ? "Drag from the bank across the water" : mode.type === "wall" ? "Drag to build a run of wall · gates go on roads (tap a road)" : `Placing ${BUILDINGS[mode.type].name} — tap to build`
                       : mode.kind === "land" ? "Tap a glowing plot to buy it, or your own marsh to drain it"
                       : mode.kind === "explore" ? (state.scouting ? `Scouts are out: back in ${fmtTime((state.scouting.back - now) / 1000)}` : `Tap a blue plot to scout it (${scoutCost(state).coins} coins, ${scoutCost(state).bread} bread)`)
                       : "Tap a new spot to move it"}

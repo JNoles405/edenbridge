@@ -3,6 +3,7 @@
 // the town stood at the week's start (advance() takes that snapshot on the
 // first tick of a new week), so they reward what is done this week.
 
+import { isWay } from "./config";
 import { roll } from "./fire";
 import { chronicle } from "./chronicle";
 import type { GameState } from "./sim";
@@ -39,10 +40,10 @@ export interface Weekly {
 const townhallLevel = (s: GameState) => s.buildings.find((b) => b.type === "townhall")?.level ?? 0;
 
 export function metrics(s: GameState): Record<Metric, number> {
-  const built = s.buildings.filter((b) => b.type !== "road" && b.type !== "townhall");
+  const built = s.buildings.filter((b) => !isWay(b.type) && b.type !== "townhall");
   return {
     reputation: s.reputation ?? 0,
-    levels: s.buildings.reduce((n, b) => (b.type === "road" ? n : n + b.level), 0),
+    levels: s.buildings.reduce((n, b) => (isWay(b.type) ? n : n + b.level), 0),
     buildings: built.length,
     folk: Object.values(s.folk ?? {}).reduce((n, f) => n + (f?.step ?? 0), 0),
     expeditions: s.expeditionSeq ?? 0,

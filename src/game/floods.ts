@@ -1,4 +1,4 @@
-import { BUILDINGS, FIRE_TICK_MS, FLOOD_CHANCE, FLOOD_MS, SEASON_MS } from "./config";
+import { BUILDINGS, FIRE_TICK_MS, FLOOD_CHANCE, FLOOD_MS, SEASON_MS, isWay, type BuildingType } from "./config";
 import { gap, roll } from "./fire";
 import { seasonAt, seasonEpoch } from "./seasons";
 import { terrainOf, terrainAt } from "./terrain";
@@ -17,14 +17,17 @@ export const floodSeason = (s: GameState, t: number) => seasonAt(s, t).season ==
 /** The river keeps to the west of the map; water east of this is a lake (terrain.ts). */
 export const RIVER_EAST = 23;
 
-/** Water within one tile of the footprint. Roads, levees and the harbour's and shipyard's stone quays never flood. */
+/** Buildings that work with the river itself: a lake will not do. */
+export const RIVER_ONLY: BuildingType[] = ["harbour", "shipyard", "landing", "watermill"];
+
+/** Water within one tile of the footprint. Roads, levees and what is built to stand in the river never flood. */
 export function riverside(s: GameState, b: Building) {
-  if (b.type === "road" || b.type === "harbour" || b.type === "shipyard" || BUILDINGS[b.type].holds) return false;
+  if (isWay(b.type) || b.type === "harbour" || b.type === "shipyard" || b.type === "landing" || b.type === "watermill" || BUILDINGS[b.type].holds) return false;
   return nearWater(s, b);
 }
 
 /** May this stand here as far as water goes? Ships reach a harbour only by the river. */
-export const onBank = (s: GameState, b: Building) => nearWater(s, b, b.type === "harbour" || b.type === "shipyard" ? RIVER_EAST : undefined);
+export const onBank = (s: GameState, b: Building) => nearWater(s, b, RIVER_ONLY.includes(b.type) ? RIVER_EAST : undefined);
 
 function nearWater(s: GameState, b: Building, east = Infinity) {
   const terrain = terrainOf(s);

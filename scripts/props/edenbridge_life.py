@@ -21,7 +21,7 @@ hall, window, door, stack, banner, slats, finial, barrel, logs, H = T.hall, T.wi
 
 eb.PALETTE.update({
     "brick": "#b5694c", "brick_b": "#9c563d", "brick_c": "#c57a5b", "lawn": "#86b04c", "lawn_b": "#79a244", "gravel": "#d9c9a0", "gravel_b": "#cbb98e",
-    "page": "#f7f1de", "cover": "#7a2f3a",
+    "page": "#f7f1de", "cover": "#7a2f3a", "sack": "#cdb285", "blue": "#3f6f9f",
 })
 
 
@@ -467,6 +467,169 @@ def fest_puppets():
 
 FEST = ("bread", "fry", "harvest", "roast", "fiddlers", "minstrels", "pipes", "choir", "maypole", "races", "archery", "puppets")
 MODELS.update({f"fest_{n}": globals()[f"fest_{n}"] for n in FEST})
+
+# ------------------------------------------------------------------ the river
+
+def bridge(up):
+    """One span of the bridge (1x1), its road along X: stone piers at the joints, a plank deck, timber rails. Raised, its two leaves stand open for a ship."""
+    def make():
+        for e in (-1, 1):
+            box(f"pr{e}", e * 0.46, 0, -0.3, 0.13, 0.86, 0.3, "ash", bevel=0.012)
+            box(f"pc{e}", e * 0.46, 0, -0.035, 0.17, 0.92, 0.05, "ash_light", bevel=0.01)
+            for k in (-1, 1):
+                cone(f"pn{e}{k}", e * 0.46, k * 0.45, -0.3, 0.09, 0.27, "ash_dark", n=6)
+        if not up:
+            for e in (-1, 1):
+                box(f"bm{e}", 0, e * 0.34, -0.055, 1.0, 0.07, 0.06, "tim_dark", bevel=0)
+            for k in range(9):
+                box(f"dk{k}", -0.445 + k * 0.111, 0, 0.005, 0.103, 0.84, 0.03, "plank" if k % 3 else "deck", bevel=0.004)
+            for e in (-1, 1):
+                for x in (-0.46, 0, 0.46):
+                    box(f"po{e}{x}", x, e * 0.42, 0, 0.055, 0.055, 0.2, "tim", bevel=0.006)
+                box(f"ra{e}", 0, e * 0.42, 0.17, 1.0, 0.05, 0.035, "tim", bevel=0.005)
+                box(f"rb{e}", 0, e * 0.42, 0.09, 1.0, 0.025, 0.025, "tim_dark", bevel=0)
+            return
+        c, si = math.cos(math.radians(62)), math.sin(math.radians(62))
+        for e in (-1, 1):
+            for k in range(5):
+                u = 0.05 + k * 0.1
+                ob = box(f"lf{e}{k}", e * (0.46 - u * c), 0, 0.01 + u * si, 0.09, 0.84, 0.03, "plank" if k % 3 else "deck", bevel=0.003)
+                ob.rotation_euler[1] = math.radians(62) * e
+            for y in (-0.42, 0.42):
+                rod(f"lr{e}{y}", (e * 0.46, y, 0.02), (e * (0.46 - 0.48 * c), y, 0.02 + 0.48 * si), 0.028, "tim", n=5)
+                box(f"lp{e}{y}", e * 0.46, y, 0, 0.06, 0.06, 0.42, "tim_dark", bevel=0.006)
+                rod(f"lc{e}{y}", (e * 0.46, y, 0.41), (e * (0.46 - 0.44 * c), y, 0.42 * si), 0.009, "rope", n=4)
+    return make
+
+
+WHEEL_R, WHEEL_Z = 0.44, 0.35
+
+
+def wheel(frame):
+    """The watermill's wheel, turning about X, a frame every 5 degrees (12 paddles, so 6 frames)."""
+    def make():
+        off = math.radians(5 * frame)
+        at = lambda a, r: (r * math.cos(a), WHEEL_Z + r * math.sin(a))
+        for e in (-1, 1):
+            for k in range(24):
+                (y0, z0), (y1, z1) = at(off + math.pi * k / 12, WHEEL_R), at(off + math.pi * (k + 1) / 12, WHEEL_R)
+                rod(f"rm{e}{k}", (e * 0.1, y0, z0), (e * 0.1, y1, z1), 0.026, "tim", n=5)
+            for k in range(6):
+                y, z = at(off + math.pi * k / 3, WHEEL_R)
+                rod(f"sp{e}{k}", (e * 0.1, 0, WHEEL_Z), (e * 0.1, y, z), 0.02, "tim_dark", n=5)
+        for k in range(12):
+            a = off + math.pi * k / 6
+            y, z = at(a, WHEEL_R - 0.01)
+            ob = box(f"pd{k}", 0, y, z - 0.065, 0.22, 0.022, 0.13, "plank" if k % 2 else "deck", bevel=0)
+            ob.rotation_euler[0] = a - math.pi / 2
+        rod("ax", (-0.3, 0, WHEEL_Z), (0.3, 0, WHEEL_Z), 0.045, "iron", n=8)
+    return make
+
+
+def millblock():
+    """The stone block by the river that carries the wheel's axle; drawn on whichever side the wheel hangs."""
+    box("gb", 0, 0, 0.0, 0.18, 0.32, 0.27, "ash_dark", bevel=0.015)
+    box("gc", 0, 0, 0.27, 0.22, 0.36, 0.05, "ash_light", bevel=0.01)
+    rod("gx", (-0.3, 0, WHEEL_Z), (0.3, 0, WHEEL_Z), 0.045, "iron", n=8)
+
+
+def watermill(tier):
+    """The watermill (2x2): a stone mill house with a sack hoist, and a timber mill floor over it as it grows. Its wheel is drawn by the game, on the river's side."""
+    def make():
+        box("fl", 0, 0, 0, 1.86, 1.86, 0.05, "ash", bevel=0.015)
+        for i in range(18):
+            x, y = -0.85 + (i * 0.618 % 1) * 1.7, -0.86 + (i * 0.3247 % 1) * 0.6
+            box(f"fs{i}", x, y, 0.05, 0.15, 0.1, 0.008, "ash_light" if i % 2 else "stone_light", bevel=0)
+        st = (1, 2, 3)[tier - 1]
+        z = hall("m", 0.14, 0.28, 1.3, 1.02, st, "slate", "y", "plank", stone=True, wins=(2, 2), rh=0.5, z0=0.05, front_door=True, boxes=tier > 1, lit={(0, "f", 0), (st - 1, "r", 1)})
+        # The sack hoist, out from the gable.
+        top = z + 0.24
+        box("hj", 0.14, -0.42, top, 0.06, 0.5, 0.06, "tim", bevel=0.005)
+        rod("hr", (0.14, -0.6, top), (0.14, -0.6, top - 0.34), 0.009, "rope", n=4)
+        ball("hs", 0.14, -0.6, top - 0.42, 0.085, "sack", sz=1.25)
+        for k, (x, y, r) in enumerate(((0.62, -0.62, 0.1), (0.46, -0.72, 0.09), (0.56, -0.68, 0.085))):
+            ball(f"sk{k}", x, y, 0.13 + (0.12 if k == 2 else 0), r, "sack", sz=1.2)
+        for x, y in ((-0.32, -0.42), (-0.32, -0.42)):  # a millstone against the wall
+            w = cyl("ms", x, y, 0.2, 0.16, 0.06, "stone_light", n=18)
+            w.rotation_euler[0] = math.radians(80)
+        if tier > 1:
+            T.dormer("dr", 0.72, 0.36, z + 0.05, "slate", "r", s=0.24, wall="plank")
+            stack("ck", -0.2, 0.62, z, z + 0.62, "ash")
+        if tier == 3:
+            T.finial("fn", 0.14, 0.28, z + 0.6)
+            banner("bn", -0.42, -0.24, z - 0.1, "f", "blue")
+    return make
+
+
+def landing():
+    """The barge landing (2x2): a timber wharf on piles with a swing crane, a goods shed, and cargo waiting."""
+    for x in (-0.85, 0, 0.85):
+        for y in (-0.85, 0, 0.85):
+            cyl(f"pl{x}{y}", x, y, -0.2, 0.06, 0.32, "tim_dark", n=8)
+    for k in range(13):
+        box(f"dk{k}", -0.9 + k * 0.15, 0, 0.08, 0.142, 1.9, 0.04, "plank" if k % 3 else "deck", bevel=0.004)
+    for x in (-0.85, 0.85):
+        cyl(f"bl{x}", x, -0.85, 0.12, 0.05, 0.16, "tim", n=8)
+        cyl(f"bt{x}", x, -0.85, 0.26, 0.065, 0.03, "tim_dark", n=8)
+    # The open shed at the back.
+    for x in (-0.68, 0.0, 0.68):
+        for y in (0.3, 0.82):
+            box(f"sp{x}{y}", x, y, 0.12, 0.065, 0.065, 0.56, "tim", bevel=0.006)
+    box("sb", 0, 0.83, 0.12, 1.36, 0.03, 0.5, "plank", bevel=0.004)
+    slats("sr", 0, 0.56, 0.68, 1.5, 0.7, 0.3, "blue", "x")
+    # The crane.
+    cyl("cb", 0.3, -0.38, 0.12, 0.16, 0.08, "ash_dark", n=12)
+    box("cp", 0.3, -0.38, 0.18, 0.1, 0.1, 0.95, "tim", bevel=0.008)
+    tip = (-0.34, -0.62, 1.32)
+    rod("cj", (0.5, -0.3, 0.98), tip, 0.036, "tim", n=6)
+    rod("cs", (0.3, -0.38, 0.62), (0.05, -0.47, 1.12), 0.026, "tim_dark", n=6)
+    rod("cr", tip, (tip[0], tip[1], 0.7), 0.01, "rope", n=4)
+    box("cl", tip[0], tip[1], 0.5, 0.2, 0.2, 0.19, "plank", bevel=0.01, rot=20)
+    box("cm", tip[0], tip[1], 0.58, 0.21, 0.21, 0.025, "tim", bevel=0, rot=20)
+    # Cargo.
+    for k, (x, y, z) in enumerate(((-0.5, 0.5, 0.12), (-0.24, 0.55, 0.12), (-0.4, 0.52, 0.34))):
+        box(f"bx{k}", x, y, z, 0.24, 0.24, 0.21, "plank" if k % 2 else "deck", bevel=0.012, rot=k * 9)
+        box(f"by{k}", x, y, z + 0.09, 0.25, 0.25, 0.025, "tim", bevel=0, rot=k * 9)
+    for k, (x, y) in enumerate(((0.3, 0.52), (0.5, 0.46))):
+        barrel(f"ba{k}", x, y, 0.12)
+    for k, (x, y, z) in enumerate(((0.74, -0.22, 0.2), (0.76, -0.02, 0.2), (0.74, -0.12, 0.33))):
+        ball(f"sk{k}", x, y, z, 0.095, "sack", sz=1.15)
+    rod("lp", (-0.85, 0.0, 0.1), (-0.85, 0.0, 0.72), 0.022, "tim_dark", n=6)
+    box("ll", -0.85, 0.0, 0.7, 0.09, 0.09, 0.12, "lit", bevel=0.01)
+
+
+def barge():
+    """A river barge heading +X, 1.5 tiles long: a broad flat hull with a hold, a little cabin aft and a bargee at the tiller."""
+    secs = [(-0.72, 0.17, 0.12, 0.2, 0.0), (-0.5, 0.25, 0.19, 0.16, -0.04), (0.35, 0.25, 0.19, 0.16, -0.04), (0.6, 0.17, 0.11, 0.2, -0.01), (0.74, 0.05, 0.03, 0.25, 0.05)]
+    v, f = [], []
+    for x, bd, bk, zd, zk in secs:
+        v += [(x, -bd, zd), (x, -bk, zk), (x, bk, zk), (x, bd, zd)]
+    for s in range(len(secs) - 1):
+        for k in range(3):
+            a = s * 4 + k
+            f.append((a, a + 4, a + 5, a + 1))
+    f += [(0, 1, 2, 3), tuple(reversed(range(16, 20)))]
+    eb._link(eb._mesh("hull", v, f), "hull")
+    deck, df = [], []
+    for x, bd, _, zd, _ in secs:
+        deck += [(x, -bd * 0.92, min(zd, 0.17) - 0.07), (x, bd * 0.92, min(zd, 0.17) - 0.07)]
+    for s in range(len(secs) - 1):
+        df.append((2 * s, 2 * s + 2, 2 * s + 3, 2 * s + 1))
+    sheet("deck", deck, df, "deck")
+    for s in range(len(secs) - 1):
+        for e in (-1, 1):
+            rod(f"rl{s}{e}", (secs[s][0], e * secs[s][1], secs[s][3]), (secs[s + 1][0], e * secs[s + 1][1], secs[s + 1][3]), 0.022, "hull_dark", n=5)
+    box("cb", -0.4, 0, 0.1, 0.24, 0.32, 0.17, "blue", bevel=0.01)
+    box("cr", -0.4, 0, 0.27, 0.3, 0.38, 0.03, "tim", bevel=0.008)
+    box("cw", -0.4, -0.163, 0.17, 0.08, 0.01, 0.06, "lit", bevel=0)
+    player("mn", -0.6, 0.0, 0.1, "red_a", hat="straw", k=0.8)
+    rod("tl", (-0.72, 0.0, 0.28), (-0.52, -0.06, 0.26), 0.014, "tim", n=5)
+
+
+MODELS.update({"bridge": bridge(False), "bridge_up": bridge(True), "landing": landing, "barge": barge, "millblock": millblock})
+MODELS.update({f"wheel_{k}": wheel(k) for k in range(6)})
+MODELS.update({f"watermill{e}": watermill(t) for t, e in ((1, ""), (2, "_2"), (3, "_3"))})
+
 
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []

@@ -5,7 +5,7 @@
 // at either end of it and from the chronicle lines dated in it: nothing extra
 // is stored. Pure.
 
-import { BUILDINGS } from "./config";
+import { BUILDINGS, isWay } from "./config";
 import { contentmentOf } from "./mood";
 import { seasonAt } from "./seasons";
 import type { GameState } from "./sim";
@@ -26,7 +26,7 @@ export function recordHistory(s: GameState, now: number) {
     pop: a.residents,
     coins: Math.round(s.resources.coins),
     rep: s.reputation ?? 0,
-    buildings: s.buildings.filter((b) => b.type !== "road" && b.level >= 1).length,
+    buildings: s.buildings.filter((b) => !isWay(b.type) && b.level >= 1).length,
     mood: Math.round(contentmentOf(s)),
   }].slice(-HISTORY_MAX);
 }
@@ -74,6 +74,6 @@ export function gazetteFor(s: GameState, year: number): Gazette | null {
 /** Buildings by kind at the end of the record, for the gazette's back page. */
 export const buildingTally = (s: GameState) => {
   const out = new Map<string, number>();
-  for (const b of s.buildings) if (b.type !== "road" && b.level >= 1) out.set(BUILDINGS[b.type].name, (out.get(BUILDINGS[b.type].name) ?? 0) + 1);
+  for (const b of s.buildings) if (!isWay(b.type) && b.level >= 1) out.set(BUILDINGS[b.type].name, (out.get(BUILDINGS[b.type].name) ?? 0) + 1);
   return [...out].sort((a, b) => b[1] - a[1]);
 };

@@ -9,6 +9,7 @@ export * from "./seasons";
 export * from "./fire";
 export * from "./sickness";
 export * from "./floods";
+export * from "./river";
 export * from "./research";
 export * from "./goals";
 export * from "./guide";

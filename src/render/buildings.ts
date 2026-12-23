@@ -22,6 +22,8 @@ export interface Look {
   midwinter?: boolean;
   /** Is there a wall on this tile? Walls join up with their neighbours. */
   wallAt?: (x: number, y: number) => boolean;
+  /** Which side a watermill's wheel hangs on (see wheelSide in river.ts). */
+  wheel?: -1 | 0 | 1;
 }
 
 /** Screen pixels per tile of model height, for lights and effects on a model. */
@@ -212,7 +214,7 @@ export const tierOf = (level: number) => (level >= 8 ? 3 : level >= 4 ? 2 : 1);
 
 /** Buildings with a model for each tier. */
 const TIERED = new Set<Building["type"]>(["townhall", "house", "townhouse", "manor", "woodcutter", "quarry", "farm", "sheepfarm", "bakery", "sawmill", "warehouse", "herbalist",
-  "fishery", "weaver", "brewery", "mine", "smithy", "school", "watchtower", "glassworks", "jeweller", "printer", "stables", "tavern", "harbour", "shipyard", "museum", "university"]);
+  "fishery", "weaver", "brewery", "mine", "smithy", "school", "watchtower", "glassworks", "jeweller", "printer", "stables", "tavern", "harbour", "shipyard", "museum", "university", "watermill"]);
 const tiered = (key: string, level: number) => (tierOf(level) > 1 ? `${key}_${tierOf(level)}` : key);
 
 /** Which baked sprite stands for a building. Null for those built up from several (drawBuildingBody). */
@@ -227,7 +229,8 @@ function baseKey(b: Pick<Building, "id" | "type">): string | null {
     case "townhouse": return hash(b.id, 17) > 0.5 ? "townhouse_b" : "townhouse_a";
     case "weaver": case "brewery": case "mine": case "smithy": case "school": case "watchtower": case "gardens": case "colossus": case "observatory": return b.type;
     // Made in Blender (scripts/blender/edenbridge_models.py).
-    case "manor": case "glassworks": case "jeweller": case "printer": case "stables": case "tavern": case "harbour": case "shipyard": case "museum": case "university": return b.type;
+    case "manor": case "glassworks": case "jeweller": case "printer": case "stables": case "tavern": case "harbour": case "shipyard": case "museum": case "university": case "watermill": case "landing": return b.type;
+    case "bridge": return "bridge_x";
     case "townhall": case "woodcutter": case "quarry": case "bakery":
     case "sawmill": case "warehouse": case "fountain": case "well": case "herbalist": case "levee": case "fishery": case "banner": case "tradepost": return b.type;
     default: return null;
@@ -293,6 +296,22 @@ function mineCart(ctx: Ctx, x0: number, y1: number, t: number, on: boolean, id: 
   const f = ph < 1 ? ph : 2 - ph;
   // Ore heaped in it on the way out.
   drawSpriteAt(ctx, ph < 1 ? "minecart_full" : "minecart", ...P(x0 + 0.42 + f * f * (3 - 2 * f) * 1.12, y, 0.6));
+}
+
+/** The watermill's wheel in the river on one side, and the block that carries its axle; it turns with the stream. */
+function waterwheel(ctx: Ctx, b: Building, side: -1 | 1, t: number, on: boolean) {
+  const y = b.y + 1.5, x = side < 0 ? b.x - 0.22 : b.x + 2.22, f = Math.floor(on ? t / 70 : b.id) % 6;
+  const wheel = () => drawSprite(ctx, `wheel_${f}`, x, y), block = () => drawSprite(ctx, "millblock", x - side * 0.36, y);
+  if (side < 0) { wheel(); block(); } else { block(); wheel(); }
+  if (!on) return;
+  // White water where the paddles leave the river.
+  for (let k = 0; k < 5; k++) {
+    const p = (t / 620 + k / 5) % 1, [px, py] = P(x + (hash(k, b.id) - 0.5) * 0.24, y + 0.25 + p * 0.45);
+    ctx.fillStyle = `rgba(255,255,255,${0.6 * (1 - p)})`;
+    ctx.beginPath();
+    ctx.ellipse(px, py, 2 + p * 3, 1 + p * 1.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
 
 /** Gulls wheeling over the fishery. */
@@ -384,8 +403,11 @@ function drawSpriteBuilding(ctx: Ctx, b: Building, key: string, L: Look): Light[
   // Higher levels stand a little taller and fly pennants (see levelLook).
   const look = levelLook(b);
   castShadow(ctx, x0 + inset, y0 + inset, x1 - inset, y1 - inset, spriteHeight(key) * 0.75 * look.scale, L.sun);
+  const turning = L.active && L.season !== "winter";
+  if (b.type === "watermill" && L.wheel === -1) waterwheel(ctx, b, -1, L.t, turning);
   // Snow lies on the roofs all winter, as it does on the ground.
   drawSprite(ctx, key, x0 + s / 2, y0 + s / 2, look.scale, L.season === "winter" ? "roofsnow" : undefined);
+  if (b.type === "watermill" && L.wheel === 1) waterwheel(ctx, b, 1, L.t, turning);
   if (b.type === "glassworks") furnace(ctx, x0 + (tierOf(b.level) > 1 ? 1.6 : 0.35), tierOf(b.level) > 1 ? y0 + 1.58 : y1 - 0.05, L.t, L.active, lights);
   if (b.type === "jeweller" && L.active) sparkle(ctx, x0, y0, s, L.t, b.id);
   if (b.type === "printer") paper(ctx, x0, y1, L.t, L.active, b.id);

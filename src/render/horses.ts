@@ -3,7 +3,7 @@
 // heading +x and -y; the other two headings are those, mirrored. Purely
 // visual: everything is worked out from the clock and the state.
 
-import { MAP_SIZE, RACE_SHOW_MS, raceProgress, type Analysis, type GameState, type RaceResult } from "@/game";
+import { isWay, MAP_SIZE, RACE_SHOW_MS, raceProgress, type Analysis, type GameState, type RaceResult } from "@/game";
 import { doorTiles, roadPath } from "./carts";
 import { P, hash, poly, type Ctx } from "./draw";
 import { drawCharacter, VILLAGERS } from "./people";
@@ -37,7 +37,7 @@ const cache = new Map<string, { key: GameState["buildings"]; rides: [number, num
 function rides(s: GameState, a: Analysis, type: "stables" | "tavern" = "stables") {
   const had = cache.get(type);
   if (had?.key === s.buildings) return had.rides;
-  const roadIds = new Set(s.buildings.filter((b) => b.type === "road" && b.level > 0).map((b) => b.id));
+  const roadIds = new Set(s.buildings.filter((b) => isWay(b.type) && b.level > 0).map((b) => b.id));
   const isRoad = (x: number, y: number) => x >= 0 && y >= 0 && x < MAP_SIZE && y < MAP_SIZE && roadIds.has(a.occupancy[y * MAP_SIZE + x]);
   const out: [number, number][][] = [];
   for (const b of s.buildings) {

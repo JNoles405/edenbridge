@@ -66,7 +66,7 @@ describe("construction", () => {
     expect(r.ok).toBe(false);
     const water = generateTerrain(SEED).findIndex((t) => t === "water");
     const r2 = place(s0, "road", water % MAP_SIZE, Math.floor(water / MAP_SIZE), T0);
-    expect(r2).toEqual({ ok: false, error: "Blocked by water" });
+    expect(r2).toEqual({ ok: false, error: "Roads need a bridge to cross water" });
     const poor = { ...s0, resources: { ...s0.resources, coins: 0 } };
     expect(place(poor, "house", CENTER, CENTER - 3, T0)).toEqual({ ok: false, error: "Not enough resources" });
   });

@@ -70,7 +70,13 @@
     "map_port_2",
     "map_port_3",
     "map_port_4",
-    "university"
+    "university",
+    "bridge_x",
+    "bridge_y",
+    "landing",
+    "watermill",
+    "watermill_2",
+    "watermill_3"
   ],
   "sprites": {
     "townhall": {
@@ -3329,6 +3335,97 @@
     },
     "fest_puppets": {
       "file": "blender/fest_puppets.glb",
+      "k": 1,
+      "origin": true
+    },
+    "bridge_x": {
+      "file": "blender/bridge.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "bridge_y": {
+      "file": "blender/bridge.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "bridge_up_x": {
+      "file": "blender/bridge_up.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "bridge_up_y": {
+      "file": "blender/bridge_up.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "barge_xp": {
+      "file": "blender/barge.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "barge_yn": {
+      "file": "blender/barge.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "landing": {
+      "file": "blender/landing.glb",
+      "k": 1,
+      "origin": true
+    },
+    "watermill": {
+      "file": "blender/watermill.glb",
+      "k": 1,
+      "origin": true
+    },
+    "watermill_2": {
+      "file": "blender/watermill_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "watermill_3": {
+      "file": "blender/watermill_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "wheel_0": {
+      "file": "blender/wheel_0.glb",
+      "k": 1,
+      "origin": true
+    },
+    "wheel_1": {
+      "file": "blender/wheel_1.glb",
+      "k": 1,
+      "origin": true
+    },
+    "wheel_2": {
+      "file": "blender/wheel_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "wheel_3": {
+      "file": "blender/wheel_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "wheel_4": {
+      "file": "blender/wheel_4.glb",
+      "k": 1,
+      "origin": true
+    },
+    "wheel_5": {
+      "file": "blender/wheel_5.glb",
+      "k": 1,
+      "origin": true
+    },
+    "millblock": {
+      "file": "blender/millblock.glb",
       "k": 1,
       "origin": true
     }

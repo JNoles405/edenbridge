@@ -1,6 +1,6 @@
 // Nature, ambient life and short-lived effects.
 
-import { BUILDINGS, MAP_SIZE, RESOURCES, outputMult, type Analysis, type GameState, type Resource } from "@/game";
+import { isWay, BUILDINGS, MAP_SIZE, RESOURCES, outputMult, type Analysis, type GameState, type Resource } from "@/game";
 import { P, hash, line, type Ctx } from "./draw";
 import goodsSheet from "@/assets/goods.png";
 import { loadImage } from "./assets";
@@ -252,7 +252,7 @@ const MIN_GAP = 8000;
 export function spawnPopups(state: GameState, a: Analysis, t: number) {
   for (const b of state.buildings) {
     const r = a.reports.get(b.id);
-    if (!r?.active || b.type === "road") continue;
+    if (!r?.active || isWay(b.type)) continue;
     const m = outputMult(state, b); // strikers make nothing; mood speeds or slows the rest
     const entries = (Object.entries(r.produces) as [Resource, number][]).filter(([, v]) => v * m > 0);
     if (!entries.length) continue;
@@ -318,7 +318,7 @@ const NIGHT_WATCH = 2;
 export const walkers: Walker[] = [];
 
 export function updateWalkers(state: GameState, a: Analysis, dt: number, night = false) {
-  const roadIds = new Set(state.buildings.filter((b) => b.type === "road" && b.level > 0).map((b) => b.id));
+  const roadIds = new Set(state.buildings.filter((b) => isWay(b.type) && b.level > 0).map((b) => b.id));
   const roads = state.buildings.filter((b) => roadIds.has(b.id));
   if (!roads.length) {
     walkers.length = 0;

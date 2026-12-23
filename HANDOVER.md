@@ -527,6 +527,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **Planned festivals** (`game/festival.ts`): `festivalUntil` still says whether any festival is on; `state.festival` is set only for a planned one and holds its fixed bonus and guests, so the mood target stays constant while it runs (stepMood needs that). It resolves as an event in `advance()`. A bard, ship's wine or the fair has no plan and gives `FESTIVAL_BONUS`. The stalls and crowd are drawn by `render/festival.ts` on three tiles of one open green, worked out from the buildings; nothing about them is stored.
 
+- **The working river** (`game/river.ts`, `render/river.ts`): `bridge`, `watermill` and `landing` are ordinary buildings, so nothing new is stored. Use `isWay(type)` (road or bridge), never `=== "road"`, for anything about traffic or for leaving roads out of a count. `analyze()` puts `mill` and `barge` in each report and multiplies them into output; both are 1 in winter. Only water at the front-left or front-right corner counts for a watermill (`wheelSide`), because a wheel anywhere else is hidden behind the building. Barges and bridges are drawn with the ground, barges first, so the deck covers a barge passing under. Sailing boats keep to the longest reach between bridges; a merchant ship opens the span it sails through.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -788,6 +790,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **2026-12-23 — festivals you plan**: 4 foods, 4 kinds of music and 4 games, one of each liked best in each season. The plain choice costs and gives what the old one-button festival did, except for the season's +3 a part. Twelve stall models in `edenbridge_life.py`. The server command `holdFestival` now takes the three choices.
 
+- **2026-12-23 — the river at work**: bridges you drag across the water, watermills (+15% to five kinds of workshop within 4 tiles, +1.5% a level) and barge landings (+10% to raw goods within 5 tiles, +2% a level, two landings needed). Models in `edenbridge_life.py`; the wheel is its own sprite in 6 frames so it can hang on either side.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -967,6 +971,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - **Snow pictures were skipped for names ending in `_2` or `_3`** (`map_market_2` …): the baker cut the ending before looking in `snowed`. It now looks up both names.
 - **Two tabs on one test address:** the game locks to one tab, and an old hidden test tab keeps the lock and saves over a test town. Close old localhost:3005 tabs first.
 - A test town served from a file needs fresh times for trips and boats, or they are all home at once on loading.
+
+- **`RiverView` and other notes for buildings that make nothing** must not go inside the "Produces" block of the building panel: that block only shows for buildings with output.
 
 ## 8. How things are verified
 
@@ -1348,6 +1354,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Tech tree: `research.test.ts` checks the tree's shape, that it can be walked to the end, both study slots and every new effect. Looked at in the browser at 1280×860 and 375×812.
 
 - Festivals: `festival.test.ts` (cost, bonus, the filling square, the takings, that no plan pays for itself in coins). In the browser: stalls, dancers and crowd on the green, the planner on desktop and phone, and holding one from the phone panel. The end-of-festival message was not seen on screen.
+
+- River: `river.test.ts` (crossing joins the far bank, one missing span cuts it off; mill and barge bonuses by level, crew, reach and winter). Looked at in the browser by day and night. Not seen on screen: a merchant ship passing an open span.
 
 ## 9. Outstanding
 

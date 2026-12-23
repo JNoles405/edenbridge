@@ -3,7 +3,7 @@
 // headings and mirrored for the others. Purely visual: where each one is
 // follows from the clock and the town, and nothing is stored.
 
-import { MAP_SIZE, isHome, type Analysis, type GameState, type TerrainMap } from "@/game";
+import { isWay, MAP_SIZE, isHome, type Analysis, type GameState, type TerrainMap } from "@/game";
 import { P, hash, type Ctx } from "./draw";
 import { drawHeading } from "./horses";
 
@@ -32,7 +32,7 @@ function stroll(x: number, y: number, seed: number, isRoad: (x: number, y: numbe
 
 function petWalks(s: GameState, a: Analysis): Walk[] {
   if (pets?.key === s.buildings) return pets.walks;
-  const roads = new Set(s.buildings.filter((b) => b.type === "road" && b.level > 0).map((b) => b.id));
+  const roads = new Set(s.buildings.filter((b) => isWay(b.type) && b.level > 0).map((b) => b.id));
   const isRoad = (x: number, y: number) => x >= 0 && y >= 0 && x < MAP_SIZE && y < MAP_SIZE && roads.has(a.occupancy[y * MAP_SIZE + x]);
   const homes = s.buildings.filter((b) => isHome(b.type) && b.level > 0).sort((p, q) => hash(p.id, 91) - hash(q.id, 91));
   const walks: Walk[] = [], want = Math.min(MAX_PETS, Math.ceil(homes.length / HOMES_PER_PET));

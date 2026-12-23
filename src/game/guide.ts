@@ -3,8 +3,9 @@
 // re-analyse thousands of times): touching a connected road, the terrain the
 // building likes nearby, and close to the Town Hall. Pure: reads the state only.
 
-import { BUILDINGS, MAP_SIZE, type BuildingType } from "./config";
+import { BUILDINGS, MAP_SIZE, type BuildingType, isWay } from "./config";
 import { onBank } from "./floods";
+import { wheelSide } from "./river";
 import { landOf, plotOf } from "./land";
 import { analyze, type GameState } from "./sim";
 import { terrainAt, terrainOf } from "./terrain";
@@ -14,11 +15,11 @@ export interface Suggestion { x: number; y: number; /** False when the spot has 
 export function suggestSpot(s: GameState, type: BuildingType): Suggestion | null {
   const def = BUILDINGS[type];
   const terrain = terrainOf(s), a = analyze(s, terrain), n = def.size;
-  if (a.townhallLevel < def.unlockAt || type === "road") return null;
+  if (a.townhallLevel < def.unlockAt || isWay(type)) return null;
   if (def.limit && s.buildings.filter((b) => b.type === type).length >= def.limit) return null;
   const own = new Set(landOf(s));
   const road = new Uint8Array(MAP_SIZE * MAP_SIZE);
-  for (const b of s.buildings) if (b.type === "road" && b.level > 0 && a.reports.get(b.id)?.connected !== false) road[b.y * MAP_SIZE + b.x] = 1;
+  for (const b of s.buildings) if (isWay(b.type) && b.level > 0 && a.reports.get(b.id)?.connected !== false) road[b.y * MAP_SIZE + b.x] = 1;
   const hall = s.buildings.find((b) => b.type === "townhall")!;
   let best: (Suggestion & { score: number }) | null = null;
   for (let y = 0; y + n <= MAP_SIZE; y++) for (let x = 0; x + n <= MAP_SIZE; x++) {
@@ -29,6 +30,7 @@ export function suggestSpot(s: GameState, type: BuildingType): Suggestion | null
     }
     if (!ok) continue;
     if (def.onWater && !onBank(s, { id: 0, type, level: 1, x, y })) continue;
+    if (type === "watermill" && !wheelSide(terrain, x, y)) continue;
     let touches = false;
     for (let i = 0; i < n && !touches; i++) {
       const edge = [[x + i, y - 1], [x + i, y + n], [x - 1, y + i], [x + n, y + i]];

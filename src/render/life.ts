@@ -4,7 +4,7 @@
 // stored and nothing touches the game state. None of it in winter, except the
 // fireworks.
 
-import { BUILDINGS, MAP_SIZE, type GameState, type TerrainMap } from "@/game";
+import { BUILDINGS, MAP_SIZE, RIVER_EAST, type GameState, type TerrainMap } from "@/game";
 import { P, hash, type Ctx } from "./draw";
 import { drawSpriteAt } from "./sprites";
 
@@ -32,6 +32,16 @@ export function riverLine(terrain: TerrainMap) {
   }
   rivers.set(terrain, line);
   return line;
+}
+
+/** The longest stretch of [y0, y1] with no bridge in or right beside it. */
+export function openReach(y0: number, y1: number, bridges: number[]): [number, number] {
+  let best: [number, number] = [y0, y0], from = y0;
+  for (const y of [...new Set(bridges)].sort((a, b) => a - b)) {
+    if (y - 2 - from > best[1] - best[0]) best = [from, y - 2];
+    from = Math.max(from, y + 3);
+  }
+  return y1 - from > best[1] - best[0] ? [from, y1] : best;
 }
 
 function boat(ctx: Ctx, x: number, y: number, dir: number, t: number, k: number) {
@@ -80,8 +90,10 @@ export function lifeDraws(ctx: Ctx, s: GameState, terrain: TerrainMap, t: number
   const line = riverLine(terrain);
   const rows = line.map((x, y) => (x === null ? -1 : y)).filter((y) => y >= 0);
   if (rows.length >= 10) {
-    const y0 = rows[0], y1 = rows[rows.length - 1], span = y1 - y0;
-    for (let k = 0; k < 2; k++) {
+    // Their masts will not go under a bridge: they keep to the longest reach between two.
+    const spans = s.buildings.filter((b) => b.type === "bridge" && b.x < RIVER_EAST).map((b) => b.y);
+    const [y0, y1] = openReach(rows[0], rows[rows.length - 1], spans), span = y1 - y0;
+    for (let k = 0; k < (span < 4 ? 0 : 2); k++) {
       const u = ((t / 1000) * 0.35 + k * span * 0.9 + s.seed % 17) % (2 * span);
       const y = y0 + (u < span ? u : 2 * span - u), dir = u < span ? 1 : -1;
       const a = line[Math.floor(y)], b = line[Math.min(y1, Math.floor(y) + 1)];

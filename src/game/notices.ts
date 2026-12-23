@@ -3,7 +3,7 @@
 // expedition home, bandits sighted, fire, strikes, omens). Pure: the page
 // turns these into phone notifications (components/notify.ts).
 
-import { BUILDINGS } from "./config";
+import { BUILDINGS, isWay } from "./config";
 import { DISASTERS, omenAt } from "./omens";
 import { TECHS, hasTech, studiesOf } from "./research";
 import { HEROES } from "./heroes";
@@ -27,7 +27,7 @@ export function notices(prev: GameState, next: GameState): Notice[] {
   const done: string[] = [];
   for (const b of next.buildings) {
     const p = before.get(b.id);
-    if (p?.construction && !b.construction && b.type !== "road") done.push(`${BUILDINGS[b.type].name}${b.level > 1 ? ` (level ${b.level})` : ""}`);
+    if (p?.construction && !b.construction && !isWay(b.type)) done.push(`${BUILDINGS[b.type].name}${b.level > 1 ? ` (level ${b.level})` : ""}`);
     if (b.fire && !p?.fire) out.push({ title: "🔥 Fire!", body: `The ${BUILDINGS[b.type].name.toLowerCase()} in ${name(next)} is burning.`, tag: `fire-${b.id}` });
     if (b.strike && !p?.strike) out.push({ title: "✊ Strike", body: `Workers at the ${BUILDINGS[b.type].name.toLowerCase()} have put down their tools.`, tag: `strike-${b.id}` });
   }

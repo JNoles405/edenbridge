@@ -6,11 +6,12 @@
 
 import { isMidwinter } from "../game/midwinter";
 import { drawFireworks, lifeDraws } from "./life";
-import { wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap } from "@/game";
+import { isWay, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
 import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
 import { cartAt, cartRoutes, drawCart } from "./carts";
 import { drawShip, shipAt } from "./ships";
+import { drawBarges, drawBridges } from "./river";
 import { drawHorse, heroDraws, riderDraws } from "./horses";
 import { drawBuilding, drawCamp, drawGate, drawReeds, drawLamp, drawRoads, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
 import { critterDraws } from "./critters";
@@ -90,7 +91,7 @@ function trackChanges(state: GameState, t: number) {
   for (const b of state.buildings) {
     alive.add(b.id);
     const prev = prevLevels.get(b.id);
-    if (!first && b.type !== "road") {
+    if (!first && !isWay(b.type)) {
       const s = BUILDINGS[b.type].size;
       if (prev === undefined) {
         popAt.set(b.id, t);
@@ -209,7 +210,13 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   for (const b of f.state.buildings) if (b.type === "wall" && b.id !== f.movingId) walls.add(b.y * 1000 + b.x);
   const wallAt = (x: number, y: number) => walls.has(y * 1000 + x);
   const roads = f.state.buildings.filter((b) => b.type === "road" && b.id !== f.movingId);
-  const roadAt = new Set(roads.map((b) => b.y * 1000 + b.x));
+  const spans = f.state.buildings.filter((b) => b.type === "bridge" && b.id !== f.movingId);
+  const roadAt = new Set([...roads, ...spans].map((b) => b.y * 1000 + b.x));
+  // Barges, then the bridges over them.
+  const ship = shipAt(f.state, f.terrain, f.now), frozen = season.season === "winter";
+  if (!frozen) drawBarges(ctx, f.state, f.analysis, f.terrain, t, visible);
+  const ways = new Set([...roads, ...spans].map((b) => b.y * MAP_SIZE + b.x));
+  drawBridges(ctx, spans, ways, f.terrain, ship, frozen, visible);
   drawRoads(ctx, roads.filter((b) => visible(...P(b.x + 0.5, b.y + 0.5))), (x, y) => roadAt.has(y * 1000 + x));
   // Puddles on the roads while it rains, drying in the hour after.
   const wet = f.weatherFx === false ? 0 : wetness(f.state, f.now);
@@ -357,6 +364,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
       }
       continue;
     }
+    if (b.type === "bridge") continue;
     const s = BUILDINGS[b.type].size;
     if (!visible(...P(b.x + s / 2, b.y + s / 2))) continue;
     const rep = f.analysis.reports.get(b.id);
@@ -385,7 +393,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
             ctx.globalAlpha = 1;
           }
         } else {
-          lights.push(...drawBuilding(ctx, b, { t, glow, sun: day.sun, active: !!rep?.active, season: season.season, festival: (f.state.festivalUntil ?? 0) > f.now, midwinter, wallAt }));
+          lights.push(...drawBuilding(ctx, b, { t, glow, sun: day.sun, active: !!rep?.active, season: season.season, festival: (f.state.festivalUntil ?? 0) > f.now, midwinter, wallAt, wheel: b.type === "watermill" ? wheelSide(f.terrain, b.x, b.y) : undefined }));
           // A night shift keeps the lamps lit.
           if (b.nightShift && glow > 0 && rep?.active) lights.push([b.x + s / 2, b.y + s / 2, 18, 40 + s * 8]);
         }
@@ -422,7 +430,6 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   }
   if (f.villagers !== false) objs.push(...workerDraws(ctx, t, night, visible));
   // Grazing animals, boats and ducks (life.ts).
-  const ship = shipAt(f.state, f.terrain, f.now);
   objs.push(...lifeDraws(ctx, f.state, f.terrain, t, season.season === "winter", visible, ship));
   if (ship && visible(...P(ship.x, ship.y))) objs.push({ depth: ship.x + ship.y + 0.6, draw: () => drawShip(ctx, ship, t) });
   // Carts carry goods along the roads by day (carts.ts).
@@ -457,7 +464,8 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
         ctx.globalAlpha = 0.72;
         const fake: Building = { id: -1, type: gh.type, level: 1, x: gh.x, y: gh.y };
         if (gh.type === "road") drawRoads(ctx, [fake], () => false);
-        else drawBuilding(ctx, fake, { t, glow: 0, sun: 0, active: false });
+        else if (gh.type === "bridge") drawBridges(ctx, [fake], ways, f.terrain, null, false, () => true);
+        else drawBuilding(ctx, fake, { t, glow: 0, sun: 0, active: false, wheel: gh.type === "watermill" ? wheelSide(f.terrain, gh.x, gh.y) : undefined });
         ctx.globalAlpha = 1;
       },
     });

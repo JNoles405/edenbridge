@@ -5,6 +5,7 @@
 // a challenge town carries `state.challenge`, and the game saves it under its
 // own key. Pure: time comes in as `now`.
 
+import { isWay } from "./config";
 import { roll } from "./fire";
 import { advance, analyze, newGame, type Analysis, type GameState } from "./sim";
 import { ISLANDS, type Island } from "./terrain";
@@ -16,7 +17,7 @@ export const CHALLENGE_GOALS: Record<ChallengeGoal, { icon: string; text: string
   residents: { icon: "👥", text: "Reach 60 residents", target: 60, have: (_s, a) => a.residents },
   townhall: { icon: "🏛️", text: "Raise the Town Hall to level 3", target: 3, have: (_s, a) => a.townhallLevel },
   coins: { icon: "🪙", text: "Hold 8,000 coins", target: 8000, have: (s) => Math.floor(s.resources.coins) },
-  buildings: { icon: "🏗️", text: "Put up 20 buildings (not roads)", target: 20, have: (s) => s.buildings.filter((b) => b.type !== "road" && b.type !== "townhall" && b.level >= 1).length },
+  buildings: { icon: "🏗️", text: "Put up 20 buildings (not roads)", target: 20, have: (s) => s.buildings.filter((b) => !isWay(b.type) && b.type !== "townhall" && b.level >= 1).length },
 };
 const GOAL_IDS = Object.keys(CHALLENGE_GOALS) as ChallengeGoal[];
 const ISLAND_IDS = Object.keys(ISLANDS) as Island[];

@@ -94,6 +94,8 @@ const JOBS: Partial<Record<BuildingType, { job: Job; who: string; anim: Anim; wo
   tavern: { job: "shop", who: "villager_b", anim: "tend", work: 2600, carry: "carry_sack" },
   orchard: { job: "shop", who: "farmer", anim: "tend", work: 3400, carry: "carry_sack" },
   apiary: { job: "shop", who: "villager_b", anim: "tend", work: 3400, carry: "carry_sack" },
+  watermill: { job: "shop", who: "villager_d", anim: "tend", work: 3000, carry: "carry_sack" },
+  landing: { job: "shop", who: "villager_c", anim: "tend", work: 2400, carry: "carry_sack" },
   warehouse: { job: "shop", who: "villager_a", anim: "tend", work: 3000, carry: "carry_sack" },
 };
 
