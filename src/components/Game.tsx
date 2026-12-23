@@ -5,12 +5,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import {
   buyFromShip, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
-  type BuildingType, type GameState, type ResourceBag, type Result,
+  type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
 import { personAt, placeOf } from "@/render/folk";
 import { campSpot } from "@/render/siege";
 import { LordCard } from "./lord";
+import { ArmyPanel, BattleView } from "./army";
 import { PersonCard } from "./person";
 import { MuseumPanel, ShipyardPanel } from "./ventures";
 import { HarbourPanel, StablesPanel, TavernPanel } from "./places";
@@ -216,6 +217,8 @@ function Town() {
   };
   const [now, setNow] = useState(0); // set on mount: Date.now() during prerender is an error in Next 16
   const [menuOpen, setMenuOpen] = useState(false);
+  /** A battle being shown, and whether its outcome is news. */
+  const [battle, setBattle] = useState<{ b: Battle; fresh: boolean } | null>(null);
   // The info card shown while placing a building; ✕ hides it until another building is picked.
   const [infoHidden, setInfoHidden] = useState(false);
   const [cloud, setCloud] = useState<CloudStatus | null>(null);
@@ -943,6 +946,7 @@ function Town() {
 
   // The menu: a list on the desktop, a grid in groups on a phone. Choosing anything closes it.
   const pickMenu = (i: MenuItem) => { setMenuOpen(false); if (phone) setLeft(null); i.run(); };
+  const hasArmy = !!state && (soldiersOf(state) > 0 || bedsOf(state) > 0);
   const menuItems: MenuItem[] = [
     { group: "game", tone: "sky", icon: "⚙️", label: `Settings${audio && !audio.music && !audio.sound ? " (muted)" : ""}`, hint: "Sound, text size, save files", run: () => setSettingsOpen(true) },
     { group: "game", tone: "sky", icon: state?.challenge ? "🏠" : "🏁", label: state?.challenge ? "Back to my town" : "Weekly challenge town", hint: "A fresh town and a race against the clock", short: state?.challenge ? "Go home" : "Challenge", run: () => { if (state?.challenge) leaveChallenge(); else enterChallenge(); } },
@@ -953,6 +957,7 @@ function Town() {
     { group: "town", tone: "amber", icon: "⚖️", label: "Laws", hint: "Rules that help in one way and cost in another", run: () => toggleLeft("laws") },
     { group: "town", tone: "amber", icon: "🏛️", label: "Council", hint: "Seats, factions and the yearly vote", rail: true, run: () => toggleLeft("council") },
     { group: "game", tone: "amber", icon: "📷", label: "Photo mode", hint: "Hide everything and take a picture", short: "Photo", run: () => { setPhoto(true); setSelectedId(null); setMode({ kind: "none" }); } },
+    ...(hasArmy ? [{ group: "world", tone: "amber", icon: "⚔️", label: "Army", hint: "Soldiers, standing orders and marches", rail: true, run: () => toggleLeft("army") } as MenuItem] : []),
     { group: "world", tone: "amber", icon: "🌉", label: "Trade", hint: "Neighbour towns, bridges and caravans", rail: true, run: () => toggleLeft("bridges") },
     ...(CLOUD && cloud?.signedIn ? [{ group: "world", tone: "amber", icon: "🏘️", label: "Neighbours", hint: "Other players' towns, guilds and the market", run: () => toggleLeft("neighbours") } as MenuItem] : []),
     { group: "world", tone: "amber", icon: "🧭", label: "World map", hint: "Every town on the continent", rail: true, short: "Map", run: () => setWorldOpen(true) },
@@ -978,6 +983,7 @@ function Town() {
     { id: "research", icon: "📚", label: "Research", tip: studiesOf(state).length ? `Studying ${studiesOf(state).map((x) => `${TECHS[x.id].name}, ${fmtTime((x.endsAt - now) / 1000)} left`).join("; ")}${scholarsFree(state, analysis.townhallLevel) ? ". The university is free for another" : ""}` : "Nothing is being studied: pick something. (T)", badge: scholarsFree(state, analysis.townhallLevel) ? 1 : 0, tone: "bg-sky-500", on: left === "research", run: () => toggleLeft("research") },
     { id: "trade", icon: "🌉", label: "Trade", tip: "Neighbour towns, bridges and caravans", on: left === "bridges", run: () => toggleLeft("bridges") },
     { id: "council", icon: "🏛️", label: "Council", tip: "Seats, factions and the yearly vote", on: left === "council", run: () => toggleLeft("council") },
+    ...(hasArmy ? [{ id: "army", icon: "⚔️", label: "Army", tip: "Soldiers, standing orders and marches", on: left === "army", run: () => toggleLeft("army") }] : []),
     { id: "map", icon: "🧭", label: "Map", tip: "Every town on the continent (M)", on: worldOpen, run: () => { setMenuOpen(false); setWorldOpen(true); } },
     { id: "menu", icon: "☰", label: "Menu", tip: "Laws, honours, land, photos, settings and more", on: menuOpen, run: () => { setLeft(null); setMenuOpen((v) => !v); } },
   ];
@@ -990,7 +996,7 @@ function Town() {
                 onEnvoy={(give) => { if (apply(answerEnvoy(state, give, Date.now()))) flash(give ? "🦅 The envoy rides home with a full purse" : "🦅 The envoy rides home with empty hands", true); }}
                 onSearch={() => { if (apply(searchTown(state, Date.now()))) flash("🔦 The spy ran for the hills", true); }}
                 onPrep={(p) => { if (apply(prepareSiege(state, p, Date.now()))) { sound.play("place"); flash(`${SIEGE_PREPS[p].icon} ${SIEGE_PREPS[p].text}`, true); } }}
-                onMeet={() => { apply(meetLord(state, Date.now())); }}
+                onMeet={() => { const r = meetLord(state, Date.now()); if (apply(r) && r.ok && r.state.lastBattle) setBattle({ b: r.state.lastBattle, fresh: false }); }}
                 onSeen={() => {
                   // Near them, not at them: a few steps off, a different way each time.
                   const p = state.lord?.spy === undefined ? null : placeOf({ road: state.lord.spy });
@@ -1021,7 +1027,7 @@ function Town() {
               <VisitorCard state={state} storage={analysis.storage} now={now}
                 onAccept={() => { const v = state.visitor; if (v && apply(acceptVisitor(state, Date.now()))) flash(`${VISITOR_META[v.kind].icon} ${v.kind === "wolves" ? "The hunters drive the wolves away." : v.kind === "inspector" ? "The inspector is impressed! A purse and +2 reputation." : v.kind === "bard" ? "The bard strikes up: an hour of festival!" : v.kind === "pilgrims" ? "The pilgrims bless the town: +2 reputation." : "A good bargain."}`, true); }}
                 onDismiss={() => apply(dismissVisitor(state, Date.now()))} />
-              <CampsCard state={state} now={now}
+              <CampsCard state={state} now={now} onPlan={hasArmy ? () => toggleLeft("army") : undefined}
                 onAttack={(id) => { const r = attackCamp(state, id, Date.now()); if (apply(r) && r.ok) { const l = r.state.lastCamp; if (l?.won) { sound.play("fanfare"); flash(`⛺ The camp is burned! +${l.coins} coins, +2 reputation`, true); } else flash("⛺ The militia was beaten back"); } }} />
               <RaidCard state={state} analysis={analysis} now={now}
                 onMilitia={() => { if (apply(callMilitia(state, Date.now()))) flash("🛡️ The militia takes up arms", true); }} />
@@ -1098,6 +1104,12 @@ function Town() {
             {left === "shipyard" && <ShipyardPanel key={seaPort} state={state} analysis={analysis} now={now} port={seaPort} onClose={() => setLeft(null)}
               onBuild={() => { if (apply(buildBoat(state, Date.now()))) flash("⛵ The shipwrights lay the keel. She will be ready in an hour", true); }}
               onSail={(b, p, good, n, pilot) => { if (apply(sendBoat(state, b, p, good, n, pilot, Date.now()))) { sound.play("coin"); flash(`⛵ Fair winds! She sails for ${portById(p)?.name}`, true); } }} />}
+            {left === "army" && <ArmyPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
+              onTrain={(t, n) => { if (apply(trainTroops(state, t, n, Date.now()))) { sound.play("place"); flash(`${TROOP_META[t].icon} ${n === 1 ? `A ${TROOP_META[t].one.toLowerCase()}` : `${n} ${TROOP_META[t].name.toLowerCase()}`} in training`, true); } }}
+              onDismiss={(t) => apply(dismissTroops(state, t, 1, Date.now()))}
+              onTactic={(t) => apply(setTactic(state, t, Date.now()))}
+              onMarch={(id, send, tactic, militia) => { const r = marchOnCamp(state, id, send, tactic, militia, Date.now()); if (apply(r) && r.ok) { sound.play("horn"); setBattle({ b: r.state.lastBattle!, fresh: true }); } }}
+              onWatch={(b) => setBattle({ b, fresh: false })} />}
             {left === "museum" && <MuseumPanel state={state} onClose={() => setLeft(null)} />}
             {left === "tavern" && <TavernPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
               onHire={(id, days) => { if (apply(hireHero(state, id, days, Date.now()))) { sound.play("coin"); flash(`🍺 ${HEROES[id].name} joins the town for ${days === 1 ? "a day" : `${days} days`}`, true); } }} />}
@@ -1252,6 +1264,8 @@ function Town() {
           )}
         </div>
       )}
+
+      {battle && <BattleView key={battle.b.at} battle={battle.b} onOver={battle.fresh ? (won) => sound.play(won ? "fanfare" : "thunder") : undefined} onClose={() => setBattle(null)} />}
 
       {!phone && state && analysis && rates && !photo && (
         <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3">

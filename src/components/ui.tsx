@@ -171,11 +171,13 @@ export function BuildMenu({ state, analysis, active, onPick, onPeek, onHide }: {
 }
 
 /** Buildings with a panel of their own (places.tsx). */
-export type PlacePanel = "research" | "stables" | "tavern" | "harbour" | "shipyard" | "museum";
+export type PlacePanel = "research" | "stables" | "tavern" | "harbour" | "shipyard" | "museum" | "army";
 const PLACES: Partial<Record<BuildingType, { panel: PlacePanel; label: string }>> = {
   stables: { panel: "stables", label: "🏇 Horses and the race" },
   harbour: { panel: "harbour", label: "⛵ Ships and settlers" },
   shipyard: { panel: "shipyard", label: "⛵ Boats and voyages" },
+  barracks: { panel: "army", label: "⚔️ The army" },
+  range: { panel: "army", label: "⚔️ The army" },
   museum: { panel: "museum", label: "🏺 The collection" },
   university: { panel: "research", label: "📚 Studies" },
   tavern: { panel: "tavern", label: "🍺 Heroes for hire" },

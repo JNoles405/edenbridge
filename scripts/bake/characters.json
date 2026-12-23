@@ -10,7 +10,12 @@
     "general": "kaykit-adventurers/KayKit_Adventurers_2.0_FREE/Animations/gltf/Rig_Medium/Rig_Medium_General.glb",
     "movement": "kaykit-adventurers/KayKit_Adventurers_2.0_FREE/Animations/gltf/Rig_Medium/Rig_Medium_MovementBasic.glb",
     "axe": "kaykit-adventurers/KayKit_Adventurers_2.0_FREE/Assets/gltf/axe_1handed.gltf",
-    "axe2": "kaykit-adventurers/KayKit_Adventurers_2.0_FREE/Assets/gltf/axe_2handed.gltf"
+    "axe2": "kaykit-adventurers/KayKit_Adventurers_2.0_FREE/Assets/gltf/axe_2handed.gltf",
+    "spear": "blender/spear.glb",
+    "bow": "kaykit-adventurers/KayKit_Adventurers_2.0_FREE/Assets/gltf/bow_withString.gltf",
+    "crossbow": "kaykit-adventurers/KayKit_Adventurers_2.0_FREE/Assets/gltf/crossbow_1handed.gltf",
+    "shield": "kaykit-adventurers/KayKit_Adventurers_2.0_FREE/Assets/gltf/shield_badge_color.gltf",
+    "shield_foe": "kaykit-adventurers/KayKit_Adventurers_2.0_FREE/Assets/gltf/shield_round_barbarian.gltf"
   },
   "animations": [
     "general",
@@ -104,6 +109,188 @@
     },
     "hero_rogue": {
       "model": "rogue_hooded"
+    },
+    "soldier_spear": {
+      "model": "knight",
+      "tool": "spear",
+      "off": "shield",
+      "cell": [
+        104,
+        96
+      ],
+      "anchor": [
+        52,
+        72
+      ],
+      "anims": {
+        "walk": {
+          "clip": "Walking_A",
+          "frames": 8,
+          "fps": 10
+        },
+        "idle": {
+          "clip": "Idle_A",
+          "frames": 4,
+          "fps": 4
+        },
+        "chop": {
+          "clip": "Throw",
+          "frames": 8,
+          "fps": 9
+        },
+        "run": {
+          "clip": "Running_A",
+          "frames": 8,
+          "fps": 13
+        },
+        "fall": {
+          "clip": "Death_A",
+          "frames": 8,
+          "fps": 9,
+          "once": true
+        },
+        "cheer": {
+          "clip": "Jump_Full_Short",
+          "frames": 8,
+          "fps": 9
+        }
+      }
+    },
+    "soldier_bow": {
+      "model": "ranger",
+      "off": "bow",
+      "cell": [
+        104,
+        96
+      ],
+      "anchor": [
+        52,
+        72
+      ],
+      "anims": {
+        "walk": {
+          "clip": "Walking_A",
+          "frames": 8,
+          "fps": 10
+        },
+        "idle": {
+          "clip": "Idle_A",
+          "frames": 4,
+          "fps": 4
+        },
+        "chop": {
+          "clip": "Throw",
+          "frames": 8,
+          "fps": 9
+        },
+        "run": {
+          "clip": "Running_A",
+          "frames": 8,
+          "fps": 13
+        },
+        "fall": {
+          "clip": "Death_A",
+          "frames": 8,
+          "fps": 9,
+          "once": true
+        },
+        "cheer": {
+          "clip": "Jump_Full_Short",
+          "frames": 8,
+          "fps": 9
+        }
+      }
+    },
+    "foe_spear": {
+      "model": "barbarian",
+      "tool": "spear",
+      "off": "shield_foe",
+      "cell": [
+        104,
+        96
+      ],
+      "anchor": [
+        52,
+        72
+      ],
+      "anims": {
+        "walk": {
+          "clip": "Walking_A",
+          "frames": 8,
+          "fps": 10
+        },
+        "idle": {
+          "clip": "Idle_A",
+          "frames": 4,
+          "fps": 4
+        },
+        "chop": {
+          "clip": "Throw",
+          "frames": 8,
+          "fps": 9
+        },
+        "run": {
+          "clip": "Running_A",
+          "frames": 8,
+          "fps": 13
+        },
+        "fall": {
+          "clip": "Death_A",
+          "frames": 8,
+          "fps": 9,
+          "once": true
+        },
+        "cheer": {
+          "clip": "Jump_Full_Short",
+          "frames": 8,
+          "fps": 9
+        }
+      }
+    },
+    "foe_bow": {
+      "model": "rogue_hooded",
+      "tool": "crossbow",
+      "cell": [
+        104,
+        96
+      ],
+      "anchor": [
+        52,
+        72
+      ],
+      "anims": {
+        "walk": {
+          "clip": "Walking_A",
+          "frames": 8,
+          "fps": 10
+        },
+        "idle": {
+          "clip": "Idle_A",
+          "frames": 4,
+          "fps": 4
+        },
+        "chop": {
+          "clip": "Throw",
+          "frames": 8,
+          "fps": 9
+        },
+        "run": {
+          "clip": "Running_A",
+          "frames": 8,
+          "fps": 13
+        },
+        "fall": {
+          "clip": "Death_A",
+          "frames": 8,
+          "fps": 9,
+          "once": true
+        },
+        "cheer": {
+          "clip": "Jump_Full_Short",
+          "frames": 8,
+          "fps": 9
+        }
+      }
     }
   }
 }

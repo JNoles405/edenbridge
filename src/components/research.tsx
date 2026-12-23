@@ -6,7 +6,7 @@ import {
   ACHIEVEMENTS, MARKETS, maxCaravans, caravanBlocker, caravanLoad, tripTime, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, STEWARD, type GoalShow, type Advice, type AdviceFix, FOLK, folkBlocker, folkStep, folkWaiting, type FolkId, EXPEDITIONS, EXPEDITION_TOWNHALL, FRAGMENTS_FOR_RUIN, expeditionBlocker, type ExpeditionKind, goalMet, hasTech, researchBlocker, seasonAdvice,
   RESOURCES, DILEMMA_META, FINE_VALUE, PATHS, PATH_TOWNHALL, type TownPath, questsOf, friendshipOf, MAX_FRIENDSHIP, FRIEND_ROUTE_BONUS, canChoose, type Option, type Resource, type Analysis, type GameState, type TechId,
   weeklyChallenges, weeklyReward, weekEndsAt, type Metric, LAWS, LAW_IDS, lawBlocker, lawsOf, nextLawAt, type LawId,
-  campsAt, attackForce, CAMP_RAID, gazetteYears, gazetteFor, buildingTally, SEASON_META, SEASONS, type Sample,
+  armyDefence, raidFoe, campsAt, attackForce, CAMP_RAID, gazetteYears, gazetteFor, buildingTally, SEASON_META, SEASONS, type Sample,
   isAlly, rivalOf, rivalScore, allyCost, peaceCost, allyDefence, ALLY_AT, ALLY_DEFENCE, CONTEST_MS,
   SEATS, SEAT_IDS, COUNCIL_TOWNHALL, RANKS, rankOf, skillOf, servedHours, hoursToNextRank, COUNCIL_WAGE, eligible, councillorName, councillorIcon, councilWage, type Seat, type Councillor,
   wallDefence, isNight, nightLots, dealsTonight, catchChance, nightEdge, smuggleBlocker, SMUGGLER_TOWNHALL, CAUGHT_REPUTATION, factionFavour, frontRunner, FACTIONS, FACTION_IDS, backBlocker, backingCost, BACKING_FAVOUR, seasonAt, type Faction,
@@ -127,7 +127,7 @@ export function RaidCard({ state, analysis, now, onMilitia }: {
 }) {
   const r = state.raid;
   if (!r || r.at <= now) return null;
-  const towers = towerDefence(state), def = defenceOf(state), size = militiaSize(analysis), cost = militiaCost(analysis), walls = wallDefence(state);
+  const towers = towerDefence(state), def = defenceOf(state), size = militiaSize(analysis), cost = militiaCost(analysis), walls = wallDefence(state), army = armyDefence(state, raidFoe(state));
   const safe = def >= r.strength;
   return (
     <aside className={`pointer-events-auto w-full rounded-xl border bg-slate-950/85 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72 ${safe ? "border-emerald-400/50" : "border-rose-400/60"}`}>
@@ -143,7 +143,7 @@ export function RaidCard({ state, analysis, now, onMilitia }: {
         <span className={safe ? "text-emerald-200" : "text-amber-200"}>{def} defence</span>
       </div>
       <p className="mt-1 text-[11px] text-stone-400">
-        Watchtowers {towers}{walls ? ` · walls ${walls}` : ""}{r.militia ? ` · militia ${r.militia}` : ""}. {safe ? "Enough to drive them off, for a bounty." : "Not enough: they will steal a share of your stored goods (never coins)."}
+        Watchtowers {towers}{walls ? ` · walls ${walls}` : ""}{r.militia ? ` · militia ${r.militia}` : ""}{army ? ` · army ${army}` : ""}. {safe ? "Enough to drive them off, for a bounty." : "Not enough: they will steal a share of your stored goods (never coins)."}
       </p>
       {!r.militia && size > 0 && (
         <div className="mt-2 flex items-center justify-between gap-2 text-xs">
@@ -157,7 +157,7 @@ export function RaidCard({ state, analysis, now, onMilitia }: {
 }
 
 /** Bandit camps standing near the town, each with an Attack button (see game/camps.ts). */
-export function CampsCard({ state, now, onAttack }: { state: GameState; now: number; onAttack: (id: number) => void }) {
+export function CampsCard({ state, now, onAttack, onPlan }: { state: GameState; now: number; onAttack: (id: number) => void; /** Opens the army panel, once the town has soldiers. */ onPlan?: () => void }) {
   const camps = campsAt(state, now);
   const [open, setOpen] = useState(false);
   if (!camps.length) return null;
@@ -174,7 +174,7 @@ export function CampsCard({ state, now, onAttack }: { state: GameState; now: num
             const win = force >= c.strength;
             return (
               <div key={c.id} className="flex items-center justify-between gap-2 text-xs">
-                <span className="text-stone-300">{c.strength} bandits · leaves in {fmtTime((c.until - now) / 1000)}</span>
+                <span className="text-stone-300">{c.den ? "🏴 Stronghold, " : ""}{c.strength} bandits · leaves in {fmtTime((c.until - now) / 1000)}</span>
                 <button onClick={() => onAttack(c.id)} disabled={state.resources.bread < bread} title={`Your force: ${force}. Costs ${bread} bread.`}
                   className={`shrink-0 rounded-lg px-2.5 py-1 font-semibold disabled:opacity-40 ${win ? "bg-emerald-400 text-slate-950 hover:bg-emerald-300" : "bg-white/10 text-stone-200 hover:bg-white/20"}`}>
                   {win ? "Attack" : "Attack (too strong)"}
@@ -182,7 +182,8 @@ export function CampsCard({ state, now, onAttack }: { state: GameState; now: num
               </div>
             );
           })}
-          <p className="text-[11px] text-stone-400">Your force is {force} (watchtowers, armouries, the marshal and the militia), for {bread} bread. Win for loot and reputation; lose and the bread is gone.</p>
+          {onPlan && <button onClick={onPlan} className="w-full rounded-lg bg-amber-300/20 px-2.5 py-1.5 text-xs font-semibold text-amber-100 hover:bg-amber-300/30">⚔️ Plan an attack with the army</button>}
+          <p className="text-[11px] text-stone-400">{onPlan ? "Without the army, your" : "Your"} force is {force} (watchtowers, armouries, the marshal and the militia), for {bread} bread. Win for loot and reputation; lose and the bread is gone.</p>
         </div>
       )}
     </aside>

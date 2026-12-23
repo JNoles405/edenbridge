@@ -272,7 +272,7 @@ export function PeoplePanel({ state, analysis, now, onSelect, onClose }: { state
     <aside className={PANEL}>
       <Head title="People and work" onClose={onClose} note={classCounts(state, analysis).filter((c) => c.n > 0).map((c) => `${c.n} ${c.name.toLowerCase()}`).join(" · ") || "Nobody lives here yet"} />
       <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-        {[[[...analysis.reports.values()].reduce((n, r) => n + r.staffed, 0), "at work"], [analysis.idle, "idle"], [analysis.sick, "ill"]].map(([n, l]) => (
+        {[[[...analysis.reports.values()].reduce((n, r) => n + r.staffed, 0), "at work"], [analysis.idle, "idle"], [analysis.sick, "ill"], ...(analysis.soldiers ? [[analysis.soldiers, "soldiers"] as [number, string]] : [])].map(([n, l]) => (
           <div key={l} className="rounded-xl bg-white/5 py-2"><div className="text-lg font-semibold tabular-nums">{n}</div><div className="text-[11px] text-stone-400">{l}</div></div>
         ))}
       </div>

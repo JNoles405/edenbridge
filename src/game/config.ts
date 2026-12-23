@@ -67,6 +67,8 @@ export type BuildingType =
   | "smithy"
   | "school"
   | "watchtower"
+  | "barracks"
+  | "range"
   | "gardens"
   | "colossus"
   | "observatory"
@@ -328,6 +330,16 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     size: 2, maxLevel: 10, unlockAt: 3, cost: { coins: 300, stone: 150, planks: 60 }, buildSeconds: 90,
     workers: 2, needsRoad: true,
   },
+  barracks: {
+    type: "barracks", name: "Barracks", blurb: "Trains people without work as spearmen, and as riders once the town has working stables and tools. Beds for 6 soldiers, more as it grows. Soldiers hold no job and eat bread, but they march on bandit camps and defend the town. It needs somebody at work in it to train anyone.",
+    size: 3, maxLevel: 10, unlockAt: 3, cost: { coins: 450, wood: 150, stone: 150, planks: 60 }, buildSeconds: 120,
+    workers: 2, needsRoad: true, limit: 2,
+  },
+  range: {
+    type: "range", name: "Archery Range", blurb: "Trains people without work as archers, who beat spearmen but not riders. Beds for 4 soldiers, more as it grows. It needs somebody at work in it to train anyone.",
+    size: 2, maxLevel: 10, unlockAt: 4, cost: { coins: 350, wood: 200, planks: 60 }, buildSeconds: 90,
+    workers: 1, needsRoad: true, limit: 2,
+  },
   watchtower: {
     type: "watchtower", name: "Watchtower", blurb: "Guards keep watch for bandits. A fully staffed tower adds 20 defence (more at higher levels). Bandits who meet enough defence are driven off for a bounty; otherwise they steal a share of your stored goods.",
     size: 1, maxLevel: 10, unlockAt: 3, cost: { coins: 250, stone: 120, planks: 40 }, buildSeconds: 60,
@@ -367,7 +379,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
 
 export const BUILD_ORDER: BuildingType[] = [
   "road", "bridge", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery", "flowerbed", "banner", "statue", "tradepost",
-  "townhouse", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "school", "watchtower", "wall", "drain", "gardens", "colossus", "observatory",
+  "townhouse", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "school", "watchtower", "barracks", "range", "wall", "drain", "gardens", "colossus", "observatory",
   "glassworks", "jeweller", "printer", "midwinter", "manor", "orchard", "apiary", "stables", "tavern", "harbour", "shipyard", "museum", "university", "watermill", "landing",
 ];
 
@@ -381,7 +393,8 @@ export const BUILD_GROUPS: { id: string; icon: string; name: string; types: Buil
   { id: "food", icon: "🌾", name: "Food", types: ["farm", "bakery", "fishery", "orchard", "apiary", "tavern"] },
   { id: "crafts", icon: "🧶", name: "Crafts", types: ["sheepfarm", "weaver", "hopfarm", "brewery"] },
   { id: "iron", icon: "⚒️", name: "Iron & fine crafts", types: ["mine", "smithy", "glassworks", "jeweller", "printer"] },
-  { id: "safety", icon: "🛡️", name: "Safety, care & school", types: ["well", "drain", "herbalist", "levee", "watchtower", "wall", "school", "university", "museum"] },
+  { id: "safety", icon: "🏥", name: "Care & school", types: ["well", "drain", "herbalist", "levee", "school", "university", "museum"] },
+  { id: "army", icon: "🛡️", name: "Defence", types: ["watchtower", "wall", "barracks", "range"] },
   { id: "decor", icon: "🌷", name: "Decor", types: ["flowerbed", "garden", "banner", "fountain", "statue", "midwinter"] },
   { id: "wonders", icon: "🏛️", name: "Wonders", types: ["gardens", "colossus", "observatory"] },
 ];

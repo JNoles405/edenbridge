@@ -15,6 +15,7 @@ import { resolveHeroes, type Hired } from "./heroes";
 import { bargeMult, millMult, type RiverWorks } from "./river";
 import { HAULED, haulMult, nextRace, resolveRace, stableLevel, type RaceResult, type Racing } from "./stables";
 import { fireSeason, gap, nextFireTick, resolveFires, type Fire } from "./fire";
+import { feedArmy, nextArmy, rationsOf, resolveArmy, soldiersOf } from "./army";
 import { resolveSickness, sicknessSeason } from "./sickness";
 import { floodSeason, resolveFloods, type Flood } from "./floods";
 import { ordersDue, refreshOrders, type Fair, type OrderSlot } from "./orders";
@@ -114,6 +115,9 @@ export interface GameState {
   festivalUntil?: number;
   /** The planned festival under way, and how the last one went (see festival.ts). */
   festival?: Festival;
+  /** Soldiers and their standing orders, and the last battle fought (see army.ts). */
+  army?: import("./army").Army;
+  lastBattle?: import("./army").Battle;
   /** The rival lord's story (see warlord.ts). */
   lord?: import("./warlord").RivalLord;
   lastFestival?: FestivalResult;
@@ -319,6 +323,8 @@ export interface Analysis {
   idle: number;
   /** Residents too ill to work (counted in residents, never staffed). */
   sick: number;
+  /** Residents under arms (counted in residents, never staffed). */
+  soldiers: number;
   /** Share of active jobs filled, 0..1 (HUD summary). */
   workforce: number;
   storage: number;
@@ -439,7 +445,9 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
   const staffedById = new Map<number, number>();
   // The sick stay home: the last workplaces in building order go short.
   const sick = Math.min(residents, state.sick ?? 0);
-  let present = residents - sick, staffedTotal = 0;
+  // Nor do soldiers work.
+  const soldiers = Math.min(residents, soldiersOf(state));
+  let present = Math.max(0, residents - sick - soldiers), staffedTotal = 0;
   for (const { b, active } of pre) {
     if (!BUILDINGS[b.type].workers) continue;
     const n = active ? Math.min(b.workers ?? 0, jobsAt(b.type, b.level), present) : 0;
@@ -448,7 +456,7 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
     staffedById.set(b.id, n);
   }
   const workforce = workersNeeded === 0 ? 1 : staffedTotal / workersNeeded;
-  const idle = Math.max(0, residents - assigned);
+  const idle = Math.max(0, residents - assigned - soldiers);
   let storage = BASE_STORAGE;
 
   const activeIds = new Set(pre.filter((o) => o.active).map((o) => o.b.id));
@@ -508,7 +516,7 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
 
   storage = Math.round(storage * storageMult(state));
   return {
-    occupancy, reports, residents, workersNeeded, assigned, idle, sick, workforce, storage, townhallLevel, buildersBusy, horses,
+    occupancy, reports, residents, workersNeeded, assigned, idle, sick, soldiers, workforce, storage, townhallLevel, buildersBusy, horses,
   };
 }
 
@@ -567,6 +575,7 @@ function step(state: GameState, a: Analysis, res: Record<Resource, number>, t: n
   ateFish += Math.min(res.fish - ateFish, breadNeed - ateBread - ateFish);
   res.bread -= ateBread;
   res.fish -= ateFish;
+  feedArmy(state, res, h);
   const fed = breadNeed > 0 ? (ateBread + ateFish) / breadNeed : 1;
   if (breadNeed > 0) state.varied = ateBread > 0 && ateFish > 0;
   const factor = fed + (1 - fed) * UNFED_HOUSE_FACTOR;
@@ -656,6 +665,8 @@ export function advance(state: GameState, now: number): GameState {
     if (s.festival && (s.festivalUntil ?? 0) > t) nextEvent = Math.min(nextEvent, s.festivalUntil!);
     // The rival lord's next move.
     nextEvent = Math.min(nextEvent, nextLord(s, t));
+    // Soldiers finish training, and the wounded get up.
+    nextEvent = Math.min(nextEvent, nextArmy(s, t));
     // Hired heroes move on.
     for (const h of s.heroes ?? []) if (h.until > t) nextEvent = Math.min(nextEvent, h.until);
     // A ship is due at the harbour.
@@ -715,6 +726,7 @@ export function advance(state: GameState, now: number): GameState {
     resolveVisitors(s, analyze(s), t);
     const choice = resolveDilemmas(s, analyze(s), t);
     if (choice) chronicle(s, t, `${choice} (No answer was given in time.)`);
+    resolveArmy(s, t);
     const fought = resolveRaids(s, analyze(s), t);
     if (fought) chronicle(s, t, fought.held
       ? `Bandits came, ${fought.strength} strong, and were driven off by ${fought.defence} defenders. The town paid a bounty of ${fought.bounty} coins.`
@@ -802,6 +814,7 @@ export function netRates(state: GameState, a: Analysis = analyze(state)) {
   const fishShare = hasFish ? (hasBread ? 0.5 : 1) : 0;
   net.bread -= food * (1 - fishShare);
   net.fish -= food * fishShare;
+  net.bread -= rationsOf(state);
   net.wood -= firewoodNeed(state, a, season);
   return net;
 }

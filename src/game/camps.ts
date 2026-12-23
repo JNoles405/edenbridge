@@ -2,17 +2,15 @@
 // a plot past the town's land. It stands CAMP_LIFE_MS unless the town clears
 // it, and every camp standing makes bandit raids more likely. Camps are worked
 // out from the seed and the clock (like weather), so they need no event split;
-// only the cleared ones are stored. Attacking pits the town's defence plus its
-// militia against the camp, at once and with a known outcome. Pure.
+// only the cleared ones are stored. Marching on one is in muster.ts. Pure.
 
-import { chronicle } from "./chronicle";
-import type { Result } from "./commands";
+import type { ResourceBag } from "./config";
 import { roll } from "./fire";
 import { PLOTS, START_HI, START_LO, landOf, plotXY } from "./land";
 import { MILITIA_BREAD, militiaSize, towerDefence } from "./raids";
 import { seasonEpoch } from "./seasons";
-import type { GameState } from "./sim";
-import { advance, analyze } from "./sim";
+import type { Analysis, GameState } from "./sim";
+import { analyze } from "./sim";
 
 export const CAMP_TICK_MS = 12 * 3_600_000;
 export const CAMP_LIFE_MS = 3 * 24 * 3_600_000;
@@ -21,7 +19,13 @@ export const CAMP_FROM_LEVEL = 3;
 /** How much each standing camp adds to the chance of a raid (×). */
 export const CAMP_RAID = 0.5;
 
-export interface Camp { id: number; plot: number; strength: number; since: number; until: number }
+/** From this Town Hall some camps are strongholds: far stronger, with a hoard worth an army's trouble. */
+export const DEN_FROM_LEVEL = 5;
+export const DEN_CHANCE = 0.3, DEN_STRENGTH = 2.2;
+
+export interface Camp { id: number; plot: number; strength: number; since: number; until: number; den?: boolean }
+/** What a camp holds, for whoever burns it. */
+export const campLoot = (c: Camp): ResourceBag => (c.den ? { coins: 9 * c.strength, iron: Math.round(c.strength / 4), tools: Math.round(c.strength / 12) } : { coins: 6 * c.strength });
 
 const OUTER: number[] = [];
 for (let p = 0; p < PLOTS * PLOTS; p++) {
@@ -42,46 +46,16 @@ export function campsAt(s: GameState, t: number): Camp[] {
     if (t >= until) continue;
     const plot = OUTER[Math.floor(roll(s.seed, k, 96) * OUTER.length)];
     if (own.has(plot)) continue;
-    const strength = Math.round((20 + 10 * thOf(s)) * (0.8 + 0.5 * roll(s.seed, k, 97)));
-    out.push({ id: k, plot, strength, since, until });
+    const den = thOf(s) >= DEN_FROM_LEVEL && roll(s.seed, k, 98) < DEN_CHANCE;
+    const strength = Math.round((20 + 10 * thOf(s)) * (0.8 + 0.5 * roll(s.seed, k, 97)) * (den ? DEN_STRENGTH : 1));
+    out.push({ id: k, plot, strength, since, until, ...(den ? { den } : {}) });
   }
   return out;
 }
 
 export const campRaidMult = (s: GameState, t: number) => 1 + CAMP_RAID * Math.min(3, campsAt(s, t).length);
 
-/** The force the town can send: its standing defence plus the militia. */
-export function attackForce(s: GameState) {
-  const a = analyze(s);
+/** The watch and the militia, when they march, and the bread that costs. */
+export function attackForce(s: GameState, a: Analysis = analyze(s)) {
   return { force: towerDefence(s) + militiaSize(a), bread: militiaSize(a) * MILITIA_BREAD };
-}
-
-export function attackBlocker(s: GameState, id: number, now: number): string | null {
-  if (!campsAt(s, now).some((c) => c.id === id)) return "No camp there now";
-  const { bread } = attackForce(s);
-  if (s.resources.bread < bread) return `The militia needs ${bread} bread`;
-  return null;
-}
-
-/** Attack a camp: win if the force is at least its strength. Either way the militia's bread is spent. */
-export function attackCamp(state: GameState, id: number, now: number): Result {
-  const s = advance(state, now);
-  const why = attackBlocker(s, id, now);
-  if (why) return { ok: false, error: why };
-  const camp = campsAt(s, now).find((c) => c.id === id)!;
-  const { force, bread } = attackForce(s);
-  const next = structuredClone(s);
-  next.resources.bread -= bread;
-  if (force >= camp.strength) {
-    const coins = 6 * camp.strength;
-    next.resources.coins += coins;
-    next.reputation = (next.reputation ?? 0) + 2;
-    next.campsCleared = [...(next.campsCleared ?? []), id].slice(-20);
-    next.lastCamp = { id, won: true, coins };
-    chronicle(next, now, `The militia burned a bandit camp of ${camp.strength} and brought back ${coins} coins.`);
-  } else {
-    next.lastCamp = { id, won: false, coins: 0 };
-    chronicle(next, now, `The militia (${force}) was beaten back from a bandit camp of ${camp.strength}.`);
-  }
-  return { ok: true, state: next };
 }

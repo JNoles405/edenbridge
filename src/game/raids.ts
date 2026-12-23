@@ -6,6 +6,7 @@
 // point of reputation. Not held: they carry off a share of the stored goods
 // (never coins, never buildings). Pure: rolls come from the seed and the slot.
 
+import { armyDefence, defend, lordFoe, raidFoe, type Foe } from "./army";
 import { HERO_DEFENCE, heroHere } from "./heroes";
 import { relicDefence } from "./relics";
 import { guardDefence, towerMult } from "./research";
@@ -75,10 +76,14 @@ export function towerDefence(s: GameState) {
   return Math.round(d);
 }
 
-export const militiaSize = (a: Pick<Analysis, "residents">) => Math.floor(a.residents / MILITIA_PER);
-export const militiaCost = (a: Pick<Analysis, "residents">): ResourceBag => ({ bread: militiaSize(a) * MILITIA_BREAD });
+/** Soldiers are no militia: they fight as an army already. */
+export const militiaSize = (a: Pick<Analysis, "residents"> & { soldiers?: number }) => Math.floor((a.residents - (a.soldiers ?? 0)) / MILITIA_PER);
+export const militiaCost = (a: Pick<Analysis, "residents"> & { soldiers?: number }): ResourceBag => ({ bread: militiaSize(a) * MILITIA_BREAD });
 
-export const defenceOf = (s: GameState) => towerDefence(s) + (s.raid?.militia ?? 0) + wallDefence(s) + storyDefence(s) + heirloomDefence(s) + (heroHere(s, "knight") ? HERO_DEFENCE : 0) + relicDefence(s) + guardDefence(s);
+/** Everything that defends the town but its army. */
+export const guardOf = (s: GameState) => towerDefence(s) + (s.raid?.militia ?? 0) + wallDefence(s) + storyDefence(s) + heirloomDefence(s) + (heroHere(s, "knight") ? HERO_DEFENCE : 0) + relicDefence(s) + guardDefence(s);
+/** All of it, against the foe on the road (or the lord at the gates). */
+export const defenceOf = (s: GameState, foe: Foe | null = raidFoe(s) ?? lordFoe(s)) => guardOf(s) + armyDefence(s, foe);
 
 /** The band that comes on this tick, if any. */
 export function raidFor(s: GameState, a: Analysis, t: number): Raid | null {
@@ -95,7 +100,7 @@ export function raidFor(s: GameState, a: Analysis, t: number): Raid | null {
 export function resolveRaids(s: GameState, a: Analysis, t: number): RaidResult | null {
   let result: RaidResult | null = null;
   if (s.raid && t >= s.raid.at) {
-    const r = s.raid, defence = defenceOf(s);
+    const r = s.raid, defence = defend(s, t, raidFoe(s)!, "raid", guardOf(s)).power;
     delete s.raid;
     if (defence >= r.strength) {
       const bounty = r.strength * 4;

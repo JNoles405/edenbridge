@@ -82,6 +82,162 @@
   "hero_rogue": {
    "w": 384,
    "h": 480
+  },
+  "soldier_spear": {
+   "w": 832,
+   "h": 1152,
+   "cell": [
+    104,
+    96
+   ],
+   "anchor": [
+    52,
+    72
+   ],
+   "anims": {
+    "walk": {
+     "frames": 8,
+     "fps": 10
+    },
+    "idle": {
+     "frames": 4,
+     "fps": 4
+    },
+    "chop": {
+     "frames": 8,
+     "fps": 9
+    },
+    "run": {
+     "frames": 8,
+     "fps": 13
+    },
+    "fall": {
+     "frames": 8,
+     "fps": 9,
+     "once": true
+    },
+    "cheer": {
+     "frames": 8,
+     "fps": 9
+    }
+   }
+  },
+  "soldier_bow": {
+   "w": 832,
+   "h": 1152,
+   "cell": [
+    104,
+    96
+   ],
+   "anchor": [
+    52,
+    72
+   ],
+   "anims": {
+    "walk": {
+     "frames": 8,
+     "fps": 10
+    },
+    "idle": {
+     "frames": 4,
+     "fps": 4
+    },
+    "chop": {
+     "frames": 8,
+     "fps": 9
+    },
+    "run": {
+     "frames": 8,
+     "fps": 13
+    },
+    "fall": {
+     "frames": 8,
+     "fps": 9,
+     "once": true
+    },
+    "cheer": {
+     "frames": 8,
+     "fps": 9
+    }
+   }
+  },
+  "foe_spear": {
+   "w": 832,
+   "h": 1152,
+   "cell": [
+    104,
+    96
+   ],
+   "anchor": [
+    52,
+    72
+   ],
+   "anims": {
+    "walk": {
+     "frames": 8,
+     "fps": 10
+    },
+    "idle": {
+     "frames": 4,
+     "fps": 4
+    },
+    "chop": {
+     "frames": 8,
+     "fps": 9
+    },
+    "run": {
+     "frames": 8,
+     "fps": 13
+    },
+    "fall": {
+     "frames": 8,
+     "fps": 9,
+     "once": true
+    },
+    "cheer": {
+     "frames": 8,
+     "fps": 9
+    }
+   }
+  },
+  "foe_bow": {
+   "w": 832,
+   "h": 1152,
+   "cell": [
+    104,
+    96
+   ],
+   "anchor": [
+    52,
+    72
+   ],
+   "anims": {
+    "walk": {
+     "frames": 8,
+     "fps": 10
+    },
+    "idle": {
+     "frames": 4,
+     "fps": 4
+    },
+    "chop": {
+     "frames": 8,
+     "fps": 9
+    },
+    "run": {
+     "frames": 8,
+     "fps": 13
+    },
+    "fall": {
+     "frames": 8,
+     "fps": 9,
+     "once": true
+    },
+    "cheer": {
+     "frames": 8,
+     "fps": 9
+    }
+   }
   }
  }
 }

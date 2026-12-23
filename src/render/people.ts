@@ -17,19 +17,21 @@ import { chipBurst } from "./effects";
 
 // ------------------------------------------------------------------ atlases
 
-export type Anim = "walk" | "idle" | "chop" | "tend";
+/** The last three only soldiers have. */
+export type Anim = "walk" | "idle" | "chop" | "tend" | "run" | "fall" | "cheer";
+type Anims = Partial<Record<Anim, { frames: number; fps: number; once?: boolean }>>;
 
 interface CharManifest {
   spr: number;
   cell: [number, number];
   anchor: [number, number];
-  anims: Record<Anim, { frames: number; fps: number }>;
+  anims: Anims;
   facings: string[];
-  characters: Record<string, { w: number; h: number }>;
+  /** Soldiers have cells and animations of their own: a spear needs room. */
+  characters: Record<string, { w: number; h: number; cell?: [number, number]; anchor?: [number, number]; anims?: Anims }>;
 }
 
 let manifest: CharManifest | null = null;
-let animRow: Record<string, number> = {};
 const atlases = new Map<string, HTMLImageElement>();
 let started = false;
 
@@ -38,7 +40,6 @@ export function loadCharacters() {
   started = true;
   loadJson<CharManifest>("/sprites/characters.json", (m) => {
     manifest = m;
-    animRow = Object.fromEntries(Object.keys(m.anims).map((k, i) => [k, i]));
     for (const key of Object.keys(m.characters)) loadImage(`/sprites/char_${key}.png`, (img) => atlases.set(key, img));
   });
 }
@@ -54,12 +55,13 @@ export function drawCharacter(ctx: Ctx, who: string, anim: Anim, dx: number, dy:
   const img = atlases.get(who);
   const m = manifest;
   if (!img || !m) return false;
-  const a = m.anims[anim];
-  const frame = Math.floor((t / 1000) * a.fps) % a.frames;
+  const own = m.characters[who], anims = own?.anims ?? m.anims, a = anims[anim];
+  if (!a) return false;
+  const at = Math.floor((t / 1000) * a.fps), frame = a.once ? Math.min(a.frames - 1, Math.max(0, at)) : at % a.frames;
   const sx = dx - dy, sy = dx + dy; // direction on screen
-  const row = animRow[anim] * 2 + (sy >= 0 ? 0 : 1);
+  const row = Object.keys(anims).indexOf(anim) * 2 + (sy >= 0 ? 0 : 1);
   const k = 1 / m.spr;
-  const [cw, ch] = m.cell;
+  const [cw, ch] = own?.cell ?? m.cell, [ax, ay] = own?.anchor ?? m.anchor;
   ctx.fillStyle = "rgba(0,0,0,0.22)";
   ctx.beginPath();
   ctx.ellipse(px, py, 4, 1.9, 0, 0, Math.PI * 2);
@@ -67,7 +69,7 @@ export function drawCharacter(ctx: Ctx, who: string, anim: Anim, dx: number, dy:
   ctx.save();
   ctx.translate(px, py);
   if (sx < 0) ctx.scale(-1, 1);
-  ctx.drawImage(img, frame * cw, row * ch, cw, ch, -m.anchor[0] * k, -m.anchor[1] * k, cw * k, ch * k);
+  ctx.drawImage(img, frame * cw, row * ch, cw, ch, -ax * k, -ay * k, cw * k, ch * k);
   ctx.restore();
   return true;
 }

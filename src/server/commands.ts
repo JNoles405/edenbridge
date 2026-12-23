@@ -5,11 +5,12 @@
 
 import {
   BUILDINGS, TECHS, acceptVisitor, assignWorkers, buildBridge, cancelResearch, claimGoal, declineOrder, deliverFair,
+  TACTICS, TROOPS, dismissTroops, marchOnCamp, setTactic, trainTroops, type Tactic, type Troop,
   answerEnvoy, accuse, searchTown, prepareSiege, meetLord, endLord, SIEGE_PREPS, type SiegePrep, FEST, FEST_PARTS, type FestFood, type FestGame, type FestMusic, demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, prepareRace, explorePlace, growOutpost, OUTPOSTS, type OutpostKind, buildBoat, sendBoat, buyFromShip, loadShip, welcomeSettlers, hireHero, HEROES, type HeroId, PREPS, type Prep, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, foundDaughterTown, helpFolk, FOLK, type FolkId, startExpedition, returnExpedition, EXPEDITIONS, type ExpeditionKind, CHALLENGES, claimWeekly, type Metric, LAWS, passLaw, type LawId, specialise, SEATS, SKILLS, appoint, type Seat, type Councillor, scout, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, type TownPath, settleStrike, startResearch, upgrade,
   type BuildingType, type GameState, type Result, type TechId,
 } from "../game";
 
-type Arg = "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path" | "name" | "folk" | "expedition" | "weekly" | "law" | "spec" | "seat" | "councillor" | "prep" | "hero" | "outpost" | "fest" | "siege";
+type Arg = "troop" | "tactic" | "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path" | "name" | "folk" | "expedition" | "weekly" | "law" | "spec" | "seat" | "councillor" | "prep" | "hero" | "outpost" | "fest" | "siege";
 interface Spec {
   args: Arg[];
   run: (s: GameState, a: never[], now: number) => Result;
@@ -17,6 +18,8 @@ interface Spec {
 
 const isInt = (v: unknown) => Number.isInteger(v) && Math.abs(v as number) < 1e6;
 const check: Record<Arg, (v: unknown) => boolean> = {
+  troop: (v) => TROOPS.includes(v as Troop),
+  tactic: (v) => TACTICS.includes(v as Tactic),
   int: isInt,
   building: (v) => typeof v === "string" && Object.hasOwn(BUILDINGS, v),
   tech: (v) => typeof v === "string" && Object.hasOwn(TECHS, v),
@@ -73,6 +76,10 @@ export const COMMANDS: Record<string, Spec> = {
   claimWeekly: spec<[Metric]>(["weekly"], (s, [m], n) => claimWeekly(s, m, n)),
   passLaw: spec<[LawId]>(["law"], (s, [l], n) => passLaw(s, l, n)),
   scout: spec<[number]>(["int"], (s, [p], n) => scout(s, p, n)),
+  trainTroops: spec<[Troop, number]>(["troop", "int"], (s, [t, k], n) => trainTroops(s, t, k, n)),
+  dismissTroops: spec<[Troop, number]>(["troop", "int"], (s, [t, k], n) => dismissTroops(s, t, k, n)),
+  setTactic: spec<[Tactic]>(["tactic"], (s, [t], n) => setTactic(s, t, n)),
+  marchOnCamp: spec<[number, number, number, number, Tactic, boolean]>(["int", "int", "int", "int", "tactic", "bool"], (s, [id, spear, bow, horse, t, m], n) => marchOnCamp(s, id, { spear, bow, horse }, t, m, n)),
   attackCamp: spec<[number]>(["int"], (s, [id], n) => attackCamp(s, id, n)),
   signAlliance: spec<[number]>(["int"], (s, [id], n) => signAlliance(s, id, n)),
   declareRivalry: spec<[number]>(["int"], (s, [id], n) => declareRivalry(s, id, n)),

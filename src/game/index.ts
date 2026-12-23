@@ -36,6 +36,8 @@ export * from "./specs";
 export * from "./council";
 export * from "./explore";
 export * from "./camps";
+export * from "./army";
+export * from "./muster";
 export * from "./diplomacy";
 export * from "./history";
 export * from "./caravans";

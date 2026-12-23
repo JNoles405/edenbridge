@@ -15,7 +15,8 @@ import { DIFFICULTY } from "./difficulty";
 import { roll } from "./fire";
 import { contentmentOf } from "./mood";
 import type { Who } from "./people";
-import { defenceOf } from "./raids";
+import { armyDefence, defend, lordFoe } from "./army";
+import { guardOf } from "./raids";
 import { advance, analyze, type Analysis, type GameState } from "./sim";
 import type { Ending, Perk } from "./story";
 import { wallTakeMult } from "./walls";
@@ -90,13 +91,14 @@ export function lordStrength(s: GameState, a: Pick<Analysis, "residents" | "town
   return Math.max(10, Math.round(base * (l?.paid ? 0.85 : 1) * spied * 0.8 ** (l?.lost ?? 0)));
 }
 export const prepValue = (l: RivalLord) => Math.round((l.strength ?? 0) * PREP_SHARE);
-/** Everything that stands against him. */
-export const siegeDefence = (s: GameState) => defenceOf(s) + (s.lord ? prepValue(s.lord) * (s.lord.preps?.length ?? 0) : 0);
+/** Everything that stands against him but the army, and then with it. */
+const siegeGuard = (s: GameState) => guardOf(s) + (s.lord ? prepValue(s.lord) * (s.lord.preps?.length ?? 0) : 0);
+export const siegeDefence = (s: GameState) => siegeGuard(s) + armyDefence(s, lordFoe(s));
 
 export const nextLord = (s: GameState, t: number) => (s.lord && s.lord.until > t ? s.lord.until : Infinity);
 
-function fight(s: GameState, t: number) {
-  const l = s.lord!, strength = l.strength ?? 0, defence = siegeDefence(s), held = defence >= strength;
+function siege(s: GameState, t: number) {
+  const l = s.lord!, strength = l.strength ?? 0, { power: defence, won: held } = defend(s, t, lordFoe(s) ?? { strength: 0, force: { spear: 0, bow: 0, horse: 0 }, tactic: "hold" }, "siege", siegeGuard(s));
   l.last = { at: t, strength, defence, held };
   delete l.preps;
   delete l.strength;
@@ -152,7 +154,7 @@ export function resolveLord(s: GameState, a: Analysis, t: number) {
     l.strength = lordStrength(s, a);
     l.preps = [];
     chronicle(s, t, `${LORD.name} pitched camp in sight of the town, ${l.strength} strong.`);
-  } else fight(s, t);
+  } else siege(s, t);
 }
 
 // --------------------------------------------------------------- the player
@@ -225,7 +227,7 @@ export function prepareSiege(state: GameState, prep: SiegePrep, now: number): Re
 export function meetLord(state: GameState, now: number): Result {
   const g = at(state, now, "march", "No army is at the gates");
   if ("error" in g) return { ok: false, error: g.error };
-  fight(g.s, now);
+  siege(g.s, now);
   return { ok: true, state: g.s };
 }
 

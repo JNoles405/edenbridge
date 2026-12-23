@@ -270,11 +270,13 @@ async function character(root, spec, def) {
     }
     if (spec.hide?.some((h) => o.name.includes(h))) o.visible = false;
   });
-  if (spec.tool) {
-    const tool = (await loadGltf(`${root}/${def.files[spec.tool]}`)).scene.clone(true);
+  // "tool" goes in the right hand, "off" in the left.
+  for (const [name, hand] of [[spec.tool, "handslotr"], [spec.off, "handslotl"]]) {
+    if (!name) continue;
+    const tool = (await loadGltf(`${root}/${def.files[name]}`)).scene.clone(true);
     tool.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.metalness = 0; o.material.roughness = 1; } });
     // GLTFLoader strips dots from node names: "handslot.r" becomes "handslotr".
-    model.getObjectByName("handslotr").add(tool);
+    model.getObjectByName(hand).add(tool);
   }
   const holder = new THREE.Group();
   holder.add(model);
@@ -302,7 +304,8 @@ function cellOf(holder, cell, anchor) {
 
 const FACINGS = { se: Math.PI / 2, ne: Math.PI };
 
-async function bakeCharacters(preview) {
+/** `only`: bake just these characters (a prefix), keeping the rest of the manifest. A character may have its own cell, anchor and animations. */
+async function bakeCharacters(preview, only = "") {
   const def = await fetch("/characters.json").then((r) => r.json());
   const root = `/assets/${def.root}`;
   const all = await clips(root, def);
@@ -323,16 +326,17 @@ async function bakeCharacters(preview) {
     status(`Clips for ${preview}: ${all.length}`);
     return;
   }
-  const manifest = { spr: SPR, cell: def.cell, anchor: def.anchor, anims: def.anims, facings: Object.keys(FACINGS), characters: {} };
-  const anims = Object.entries(def.anims);
+  const manifest = { spr: SPR, cell: def.cell, anchor: def.anchor, anims: def.anims, facings: Object.keys(FACINGS), characters: only ? (await fetch("/sprites/characters.json").then((r) => r.json())).characters : {} };
   for (const [key, spec] of Object.entries(def.characters)) {
+    if (!only.split(",").some((o) => key.startsWith(o))) continue;
+    const anims = Object.entries(spec.anims ?? def.anims), cell = spec.cell ?? def.cell, anchor = spec.anchor ?? def.anchor;
     status(`Baking character ${key}`);
     const { holder, model } = await character(root, spec, def);
     const mixer = new THREE.AnimationMixer(model);
     const cols = Math.max(...anims.map(([, a]) => a.frames));
     const atlas = document.createElement("canvas");
-    atlas.width = cols * def.cell[0];
-    atlas.height = anims.length * 2 * def.cell[1];
+    atlas.width = cols * cell[0];
+    atlas.height = anims.length * 2 * cell[1];
     const actx = atlas.getContext("2d");
     anims.forEach(([, a], ai) => {
       const c = clip(a.clip);
@@ -340,16 +344,17 @@ async function bakeCharacters(preview) {
       mixer.clipAction(c).play();
       Object.values(FACINGS).forEach((rot, fi) => {
         for (let i = 0; i < a.frames; i++) {
-          mixer.setTime((c.duration * i) / a.frames);
+          // A fall ends on the ground, and stays there.
+          mixer.setTime(a.once ? (c.duration * i * 0.999) / (a.frames - 1) : (c.duration * i) / a.frames);
           model.rotation.y = rot;
-          actx.drawImage(cellOf(holder, def.cell, def.anchor), i * def.cell[0], (ai * 2 + fi) * def.cell[1]);
+          actx.drawImage(cellOf(holder, cell, anchor), i * cell[0], (ai * 2 + fi) * cell[1]);
         }
       });
     });
     const blob = await new Promise((ok) => atlas.toBlob(ok, "image/png"));
     const res = await fetch(`/save/char_${key}.png`, { method: "POST", body: blob });
     if (!res.ok) throw new Error(`save ${key}: ${res.status}`);
-    manifest.characters[key] = { w: atlas.width, h: atlas.height };
+    manifest.characters[key] = { w: atlas.width, h: atlas.height, ...(spec.cell ? { cell, anchor, anims: Object.fromEntries(anims.map(([k, a]) => [k, { frames: a.frames, fps: a.fps, ...(a.once ? { once: true } : {}) }])) } : {}) };
     show({ canvas: atlas }, key);
   }
   await fetch("/save/characters.json", { method: "POST", body: JSON.stringify(manifest, null, 1) });
@@ -359,7 +364,7 @@ async function bakeCharacters(preview) {
 
 const params = new URLSearchParams(location.search);
 (params.has("sheet") ? sheet(params.get("sheet"))
-  : params.has("chars") ? bakeCharacters(null)
+  : params.has("chars") ? bakeCharacters(null, params.get("chars"))
   : params.has("clips") ? bakeCharacters(params.get("clips"))
   : bake(params.get("only") ?? "")).catch((e) => {
   status(`Error: ${e.message}`);

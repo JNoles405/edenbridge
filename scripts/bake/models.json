@@ -76,7 +76,13 @@
     "landing",
     "watermill",
     "watermill_2",
-    "watermill_3"
+    "watermill_3",
+    "barracks",
+    "barracks_2",
+    "barracks_3",
+    "range",
+    "range_2",
+    "range_3"
   ],
   "sprites": {
     "townhall": {
@@ -3439,6 +3445,89 @@
       "file": "blender/millblock.glb",
       "k": 1,
       "origin": true
+    },
+    "barracks": {
+      "file": "blender/barracks.glb",
+      "k": 1,
+      "origin": true
+    },
+    "barracks_2": {
+      "file": "blender/barracks_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "barracks_3": {
+      "file": "blender/barracks_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "range": {
+      "file": "blender/range.glb",
+      "k": 1,
+      "origin": true
+    },
+    "range_2": {
+      "file": "blender/range_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "range_3": {
+      "file": "blender/range_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lancer_a_xp": {
+      "file": "blender/lancer_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "lancer_a_yn": {
+      "file": "blender/lancer_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "lancer_b_xp": {
+      "file": "blender/lancer_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "lancer_b_yn": {
+      "file": "blender/lancer_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "raider_a_xp": {
+      "file": "blender/raider_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "raider_a_yn": {
+      "file": "blender/raider_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "raider_b_xp": {
+      "file": "blender/raider_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "raider_b_yn": {
+      "file": "blender/raider_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "arrow": {
+      "file": "kaykit-adventurers/KayKit_Adventurers_2.0_FREE/Assets/gltf/arrow_bow.gltf",
+      "k": 0.35,
+      "rotate": 0
     }
   }
 }

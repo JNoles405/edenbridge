@@ -81,6 +81,8 @@ export function riderDraws(ctx: Ctx, s: GameState, a: Analysis, now: number, t: 
     return out;
   }
   if (!night && a.horses > 0) all.slice(0, 3).forEach((path, i) => put(`rider_${["green", "blue", "red"][i]}`, along(path, (t / 1000) * 1.5 + i * 7, 0.2), 190));
+  // The town's own riders on patrol.
+  if (!night) for (let i = 0; i < Math.min(3, Math.ceil((s.army?.ready.horse ?? 0) / 2)); i++) put("lancer", along(all[0], (t / 1000) * 1.2 + 14 + i * 0.95, -0.15), 210);
   return out;
 }
 

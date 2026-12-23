@@ -536,6 +536,9 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 - **`costScale` has a knee** (`COST_KNEE` 5): ×1.75 a level up to 5, ×1.5 after. Output still grows by a flat 60% of level 1 per level.
 - **`npm run balance`** plays six towns for 10 days, one process each, in about a minute (`BALANCE_DAYS` for longer). The bot also fills orders it can spare and studies; the table says what the next Town Hall waited for.
 
+- **The army** (`src/game/army.ts` rules, `src/game/muster.ts` commands): `state.army` holds `ready`, `training`, `wounded`, a standing `tactic`, `fed` and `wins`. Soldiers are residents: `Analysis.soldiers` are neither idle nor staffed. No luck anywhere: `armyPower` against a `Foe` is exact, so the panel's forecast is what happens. A foe's strength is its number of bandits; one soldier is worth about five. `guardOf` is the town's defence without the army, `defenceOf`/`siegeDefence` add it. Camps, raids and the siege all go through `fight`, which stores the report in `state.lastBattle`. `src/render/battle.ts` only plays that report; it decides nothing. `src/render/drill.ts` shows soldiers in their yards. From Town Hall 5, 30% of camps are strongholds (`den`): 2.2 times as strong, better loot.
+- **Soldiers' sprites** have their own cell (104×96), anchor and animations (`run`, `fall`, `cheer`), stored per character in `characters.json`. `?chars=soldier_,foe_` bakes only those and keeps the rest. Models: `scripts/props/army.sh`; the spear is ours, bodies, bows and shields are KayKit's.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -805,6 +808,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Balance pass.** Measured first, then changed: upper-level costs (hall 10 wanted 46,181 stone against a store of 6,300; now 17,805), hall stone 300 → 250, warehouses 800 → 1,000, order premium 1.4–1.9 → 1.2–1.6, reputation bonus 2% up to +100% → 1% up to +50%, and more out of the smithy (10 → 14 tools), glassworks (15 → 19), jeweller (2 → 3) and printing house (8 → 11).
 
+- **An army, against computer foes only** (the owner's choice: "Army, computer foes"; no attacks on other players). Barracks (Town Hall 3) train spearmen and, with working stables, riders; the Archery Range (Town Hall 4) trains archers. Spears beat riders, riders beat archers, archers beat spears; Hold beats Charge, Charge beats Flank, Flank beats Hold. March on camps, set standing orders for raids and the siege, and watch the battle. Most of the fallen are wounded and come back; buildings are never destroyed. **Not built yet:** clearing lost places on the world map and escorting caravans.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -992,6 +997,9 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - **Rebuilding while `next start` runs breaks the open test page** ("This page couldn't load"): it serves files the build has just replaced. Stop it, build, start it again.
 
 - **One bot town proves nothing.** Runs swing by a level or two on the same rules, because one missed build changes everything after it. A quarry boost (45 → 56) looked right and made the six towns worse in total (hall levels 35 → 32), so it was taken out: the bot stops adding quarries once a day's gathering would cover the hall. Compare the sum over all six.
+
+- **Opening http://localhost:4510/ with no query starts a full rebake at once**, and `preview_start` opens exactly that page. Go straight to `?only=` or `?chars=`, and check `git status public` afterwards.
+- **A test town that owns all its land never has bandit camps**: they pitch only on plots outside it.
 
 ## 8. How things are verified
 
@@ -1382,6 +1390,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - Balance, day 10, six towns: Town Hall levels summed 31 before and 35 after; no hour without food in any. A swing of a level or two in one town is noise, so read the 31 to 35 as a small gain, not a precise one. The bot buys no wonders, festivals or heroes, so its pile of coins (40,000 to 130,000) overstates a player's.
 
+- Army: 15 tests (both rings, training limits, rations, hunger, camp won and lost, casualties never exceed the force, raid and siege forecasts equal the result, strongholds). Measured with full beds: power about 57 at Town Hall 3 against a camp of ~53, 146 against ~74 at level 5, 227 against ~105 at level 8, which is why strongholds exist. In the browser, desktop and phone width: the panel, two marches, the battle to its end, the raid card. The siege battle view was not watched, only tested as rules.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -1442,6 +1452,8 @@ The current notifications come from the open page. For "your building finished" 
 - **Balance of the 2026-12-22 round is untested in real play:** fruit and honey, haulage bonus, race odds (about 55% with a new stables and no preparation), hero wages and skills, ship prices (1.6 times value) and orders (2.2 times value), settlers. The stables panel was only seen at desktop width, the harbour panel only at phone and tablet width.
 
 - Balance is measured with a simple bot only up to Town Hall 7; levels 8 to 10 and the late trades are checked by arithmetic, not by play.
+
+- Army, second stage: soldiers to clear lost places on the world map, and to escort caravans.
 
 ## 10. Code conventions
 
