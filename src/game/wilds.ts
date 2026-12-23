@@ -65,6 +65,7 @@ export function surveyBlocker(s: GameState, a: Analysis, p: LostPlace | undefine
   if (isFound(s, p.id)) return "Already explored";
   if (a.townhallLevel < RINGS[p.ring].unlockAt) return `Too far until Town Hall level ${RINGS[p.ring].unlockAt}`;
   if (s.survey) return "Your explorers are already out";
+  if (s.army?.march?.place === p.id) return "Your soldiers are on their way there";
   return null;
 }
 
@@ -110,7 +111,7 @@ export function nextWilds(s: GameState, t: number) {
   return at;
 }
 
-const gain = (s: GameState, bag: ResourceBag, cap: number) => {
+export const gain = (s: GameState, bag: ResourceBag, cap: number) => {
   for (const [r, v] of Object.entries(bag) as [Resource, number][])
     s.resources[r] = r === "coins" ? s.resources[r] + v : Math.max(s.resources[r], Math.min(cap, s.resources[r] + v));
 };

@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  HUNGRY, RATION, RESOURCE_META, TACTICS, TACTIC_META, TROOPS, TROOP_META, VETERAN, VETERAN_CAP, armyPower, attackForce, bedsOf, campFoe, campLoot, campsAt, crewedLevel, fallenShare, lordFoe, marchBlocker, noForce, raidFoe, readyForce,
+  HUNGRY, RATION, RESOURCE_META, TACTICS, TACTIC_META, TROOPS, TROOP_META, VETERAN, VETERAN_CAP, armyPower, attackForce, bedsOf, campFoe, campLoot, campsAt, crewedLevel, fallenShare, lordFoe, lostPlace, marchBlocker, marketById, noForce, raidFoe, readyForce,
   scouted, sizeOf, soldiersOf, trainBlocker, trainCost, trainSeconds, type Analysis, type Battle, type Foe, type Force, type GameState, type Resource, type Tactic, type Troop,
 } from "@/game";
 import { BATTLE_MS, castOf, drawBattle } from "@/render/battle";
@@ -21,11 +21,11 @@ function TroopPic({ t }: { t: Troop }) {
 const small = "h-8 min-w-8 rounded-lg bg-white/10 px-2 text-sm font-semibold text-stone-100 hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-35";
 
 /** Who they brought, and what they mean to do if anybody is watching. */
-export function FoeLine({ foe, known }: { foe: Foe; known: boolean }) {
+export function FoeLine({ foe, known, hint = "staff a watchtower to see it" }: { foe: Foe; known: boolean; hint?: string }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-stone-300">
       {TROOPS.map((t) => <span key={t} title={TROOP_META[t].name}>{TROOP_META[t].icon} {foe.force[t]}</span>)}
-      <span className={known ? "text-amber-200" : "text-stone-400"}>{known ? `They mean to ${TACTIC_META[foe.tactic].name.toLowerCase()}` : "Plan unknown: staff a watchtower to see it"}</span>
+      <span className={known ? "text-amber-200" : "text-stone-400"}>{known ? `They mean to ${TACTIC_META[foe.tactic].name.toLowerCase()}` : `Plan unknown: ${hint}`}</span>
     </div>
   );
 }
@@ -45,6 +45,47 @@ function TacticPicker({ value, onPick }: { value: Tactic; onPick: (t: Tactic) =>
   );
 }
 
+/**
+ * Who goes, how they fight, and what will come of it. Used for camps, lost
+ * places and caravans. `foe` is who they meet; `most` its greatest strength
+ * where that is not known (robbers).
+ */
+export function Planner({ state, foe, known, most, support = 0, go, stop, children, onGo }: {
+  state: GameState; foe: Foe; known: boolean; most?: number; support?: number; go: string; stop: (send: Force) => string | null; children?: React.ReactNode; onGo: (send: Force, tactic: Tactic) => void;
+}) {
+  // Who stays at home, so new soldiers march without being asked.
+  const [stay, setStay] = useState<Force>(noForce());
+  const [plan, setPlan] = useState<Tactic | null>(null);
+  const ready = readyForce(state), send = Object.fromEntries(TROOPS.map((t) => [t, Math.max(0, ready[t] - stay[t])])) as Force, tactic = plan ?? state.army?.tactic ?? "hold";
+  const strength = most ?? foe.strength, powers = (known ? [foe.tactic] : TACTICS).map((x) => armyPower(state, send, tactic, { ...foe, tactic: x }) + support);
+  const low = Math.min(...powers), high = Math.max(...powers), why = stop(send), sure = low >= strength, maybe = !sure && high >= strength, falls = Math.round(sizeOf(send) * fallenShare(low, strength));
+  return (
+    <div className="space-y-2">
+      {sizeOf(ready) > 0 && (
+        <div className="grid grid-cols-3 gap-1.5">
+          {TROOPS.map((t) => (
+            <div key={t} className="rounded-lg bg-white/5 p-1.5 text-center text-xs text-stone-300">
+              {TROOP_META[t].name}
+              <div className="mt-0.5 flex items-center justify-between">
+                <button className={small} aria-label={`Send fewer ${TROOP_META[t].name.toLowerCase()}`} disabled={send[t] < 1} onClick={() => setStay({ ...stay, [t]: ready[t] - send[t] + 1 })}>−</button>
+                <b className="tabular-nums text-stone-100">{send[t]}</b>
+                <button className={small} aria-label={`Send more ${TROOP_META[t].name.toLowerCase()}`} disabled={send[t] >= ready[t]} onClick={() => setStay({ ...stay, [t]: ready[t] - send[t] - 1 })}>+</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      <TacticPicker value={tactic} onPick={setPlan} />
+      {children}
+      <div className={ROW}>
+        <span className={sure ? "text-emerald-200" : maybe ? "text-amber-200" : "text-rose-200"}>{sure ? "You will win" : maybe ? "Could go either way" : "They are too strong"}</span>
+        <span className="tabular-nums">{low === high ? low : `${low} to ${high}`} against {most ? `up to ${most}` : strength}</span>
+      </div>
+      <button disabled={!!why} onClick={() => onGo(send, tactic)} className={`${GO} w-full`}>{why ?? `${go}${falls ? ` · about ${falls} may fall` : ""}`}</button>
+    </div>
+  );
+}
+
 export function ArmyPanel({ state, analysis, now, onTrain, onDismiss, onTactic, onMarch, onWatch, onClose }: {
   state: GameState; analysis: Analysis; now: number; onClose: () => void;
   onTrain: (t: Troop, n: number) => void; onDismiss: (t: Troop) => void; onTactic: (t: Tactic) => void;
@@ -53,15 +94,10 @@ export function ArmyPanel({ state, analysis, now, onTrain, onDismiss, onTactic, 
   const ready = readyForce(state), all = soldiersOf(state), beds = bedsOf(state), hurt = state.army?.wounded ?? [], last = state.lastBattle, wins = state.army?.wins ?? 0;
   const camps = campsAt(state, now), known = scouted(state);
   const [pick, setPick] = useState<number | null>(null);
-  // Who stays at home, so new soldiers march without being asked.
-  const [stay, setStay] = useState<Force>(noForce());
-  const [plan, setPlan] = useState<Tactic | null>(null);
   const [militia, setMilitia] = useState(false);
-  const camp = camps.find((c) => c.id === pick) ?? camps[0], tactic = plan ?? state.army?.tactic ?? "hold";
-  const send = Object.fromEntries(TROOPS.map((t) => [t, Math.max(0, ready[t] - stay[t])])) as Force, help = attackForce(state, analysis);
-  const foe = camp && campFoe(state, camp), powers = foe ? (known ? [foe.tactic] : TACTICS).map((x) => armyPower(state, send, tactic, { ...foe, tactic: x }) + (militia ? help.force : 0)) : [];
-  const low = Math.min(...powers), high = Math.max(...powers), why = camp ? marchBlocker(state, analysis, camp.id, send, militia, now) : null;
-  const sure = camp && low >= camp.strength, maybe = camp && !sure && high >= camp.strength, falls = camp ? Math.round(sizeOf(send) * fallenShare(low, camp.strength)) : 0;
+  const camp = camps.find((c) => c.id === pick) ?? camps[0];
+  const help = attackForce(state, analysis);
+  const foe = camp && campFoe(state, camp), march = state.army?.march, riding = (state.caravans ?? []).filter((c) => c.escort);
   const threat = raidFoe(state) ?? (state.lord?.stage === "march" ? lordFoe(state) : null);
   return (
     <aside className={PANEL}>
@@ -99,6 +135,10 @@ export function ArmyPanel({ state, analysis, now, onTrain, onDismiss, onTactic, 
       </ul>
       {hurt.length > 0 && <div className={`${ROW} mt-1.5`}><span>🩹 Wounded</span><span className="text-xs text-stone-300">{hurt.reduce((n, x) => n + sizeOf(x.force), 0)}, up again in {fmtTime((Math.min(...hurt.map((x) => x.back)) - now) / 1000)}</span></div>}
 
+      {march && <div className={`${ROW} mt-1.5`}><span>🚩 {sizeOf(march.force)} {march.won === undefined ? "marching on" : "coming home from"} {lostPlace(march.place)?.name.replace(/^The /, "the ")}</span><span className="shrink-0 text-xs tabular-nums text-stone-300">home in {fmtTime((march.returns - now) / 1000)}</span></div>}
+      {riding.map((c) => <div key={c.id} className={`${ROW} mt-1.5`}><span>🐪 {sizeOf(c.escort!.force)} with the caravan to {marketById(c.market)?.name}</span><span className="shrink-0 text-xs tabular-nums text-stone-300">home in {fmtTime((c.returns - now) / 1000)}</span></div>)}
+      <p className="mt-2 text-[11px] text-stone-400">Soldiers can also clear lost places on the world map, and ride with caravans to distant markets.</p>
+
       <h3 className="mt-4 font-display text-xl text-amber-100">March on a camp</h3>
       {!camp || !foe ? <p className="mt-1 text-sm text-stone-400">No bandits are camped near the town.</p> : (
         <div className="mt-2 space-y-2">
@@ -112,27 +152,9 @@ export function ArmyPanel({ state, analysis, now, onTrain, onDismiss, onTactic, 
             <FoeLine foe={foe} known={known} />
             <div className="mt-1 flex items-center gap-1 text-xs text-stone-300">Holds <Cost cost={campLoot(camp)} have={{ ...state.resources, ...campLoot(camp) } as GameState["resources"]} size={15} /></div>
           </div>
-          {sizeOf(ready) > 0 && (
-            <div className="grid grid-cols-3 gap-1.5">
-              {TROOPS.map((t) => (
-                <div key={t} className="rounded-lg bg-white/5 p-1.5 text-center text-xs text-stone-300">
-                  {TROOP_META[t].name}
-                  <div className="mt-0.5 flex items-center justify-between">
-                    <button className={small} aria-label={`Send fewer ${TROOP_META[t].name.toLowerCase()}`} disabled={send[t] < 1} onClick={() => setStay({ ...stay, [t]: ready[t] - send[t] + 1 })}>−</button>
-                    <b className="tabular-nums text-stone-100">{send[t]}</b>
-                    <button className={small} aria-label={`Send more ${TROOP_META[t].name.toLowerCase()}`} disabled={send[t] >= ready[t]} onClick={() => setStay({ ...stay, [t]: ready[t] - send[t] - 1 })}>+</button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-          <TacticPicker value={tactic} onPick={setPlan} />
-          <label className="flex items-center gap-2 text-xs text-stone-300"><input type="checkbox" checked={militia} onChange={(e) => setMilitia(e.target.checked)} className="size-4 accent-amber-300" /> Take the watch and the militia too: +{help.force} for {help.bread} bread</label>
-          <div className={ROW}>
-            <span className={sure ? "text-emerald-200" : maybe ? "text-amber-200" : "text-rose-200"}>{sure ? "You will win" : maybe ? "Could go either way" : "They are too strong"}</span>
-            <span className="tabular-nums">{low === high ? low : `${low} to ${high}`} against {camp.strength}</span>
-          </div>
-          <button disabled={!!why} onClick={() => onMarch(camp.id, send, tactic, militia)} className={`${GO} w-full`}>{why ?? `March${falls ? ` · about ${falls} may fall` : ""}`}</button>
+          <Planner key={camp.id} state={state} foe={foe} known={known} support={militia ? help.force : 0} go="March" stop={(send) => marchBlocker(state, analysis, camp.id, send, militia, now)} onGo={(send, tactic) => onMarch(camp.id, send, tactic, militia)}>
+            <label className="flex items-center gap-2 text-xs text-stone-300"><input type="checkbox" checked={militia} onChange={(e) => setMilitia(e.target.checked)} className="size-4 accent-amber-300" /> Take the watch and the militia too: +{help.force} for {help.bread} bread</label>
+          </Planner>
         </div>
       )}
 
@@ -145,7 +167,7 @@ export function ArmyPanel({ state, analysis, now, onTrain, onDismiss, onTactic, 
   );
 }
 
-const TITLE = { camp: "The battle at the camp", raid: "Bandits at the gates", siege: "The siege" };
+const titleOf = (b: Battle) => ({ camp: "The battle at the camp", raid: "Bandits at the gates", siege: "The siege", place: `The fight for ${lostPlace(b.where ?? 0)?.name.replace(/^The /, "the ") ?? "the ruins"}`, road: `Robbers on the ${marketById(b.where ?? 0)?.name ?? "market"} road` })[b.foe];
 
 /** A battle played from its report, over everything else. */
 export function BattleView({ battle, onOver, onClose }: { battle: Battle; onOver?: (won: boolean) => void; onClose: () => void }) {
@@ -184,10 +206,10 @@ export function BattleView({ battle, onOver, onClose }: { battle: Battle; onOver
   const men = (f: Force) => TROOPS.filter((t) => f[t]).map((t) => `${TROOP_META[t].icon} ${f[t]}`).join("  ");
   const loot = Object.entries(b.loot ?? {}).filter(([, v]) => v).map(([r, v]) => `${fmt(v as number)} ${RESOURCE_META[r as Resource].label.toLowerCase()}`).join(", ");
   return (
-    <div role="dialog" aria-modal="true" aria-label={TITLE[b.foe]} className="absolute inset-0 z-40 flex items-center justify-center bg-slate-950/70 p-3 backdrop-blur-sm" onClick={onClose}>
+    <div role="dialog" aria-modal="true" aria-label={titleOf(b)} className="absolute inset-0 z-40 flex items-center justify-center bg-slate-950/70 p-3 backdrop-blur-sm" onClick={onClose}>
       <div className="w-full max-w-2xl overflow-hidden rounded-2xl border border-white/10 bg-slate-950/95 text-stone-200 shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-2">
-          <h2 className="font-display text-xl text-amber-100">{TITLE[b.foe]}</h2>
+          <h2 className="font-display text-xl text-amber-100">{titleOf(b)}</h2>
           <button onClick={onClose} aria-label="Close" className="h-9 w-9 rounded-lg text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
         </div>
         <canvas ref={ref} aria-label="The battle" className="block h-64 w-full sm:h-80" />
@@ -200,7 +222,7 @@ export function BattleView({ battle, onOver, onClose }: { battle: Battle; onOver
             <>
               <p className={`text-sm font-semibold ${b.won ? "text-emerald-200" : "text-rose-200"}`}>{b.won ? "Victory" : "Beaten back"}: {b.power} against {b.strength}</p>
               <p className="text-xs text-stone-300">
-                {sizeOf(b.ours) ? `${sizeOf(b.hurt)} wounded, ${sizeOf(b.dead)} lost for good.` : ""}{loot ? ` Brought home ${loot}.` : ""}
+                {sizeOf(b.ours) ? `${sizeOf(b.hurt)} wounded, ${sizeOf(b.dead)} lost for good.` : ""}{loot ? ` ${b.foe === "place" || b.foe === "road" ? "On its way home: " : "Brought home "}${loot}.` : ""}
               </p>
               <div className="mt-2 flex justify-end gap-2">
                 <button className={GO} onClick={() => { setOver(false); setRun((n) => n + 1); }}>Again</button>

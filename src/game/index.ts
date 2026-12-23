@@ -38,6 +38,7 @@ export * from "./explore";
 export * from "./camps";
 export * from "./army";
 export * from "./muster";
+export * from "./marches";
 export * from "./diplomacy";
 export * from "./history";
 export * from "./caravans";

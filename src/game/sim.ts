@@ -15,6 +15,7 @@ import { resolveHeroes, type Hired } from "./heroes";
 import { bargeMult, millMult, type RiverWorks } from "./river";
 import { HAULED, haulMult, nextRace, resolveRace, stableLevel, type RaceResult, type Racing } from "./stables";
 import { fireSeason, gap, nextFireTick, resolveFires, type Fire } from "./fire";
+import { nextMarch, resolveMarches, type MarchResult } from "./marches";
 import { feedArmy, nextArmy, rationsOf, resolveArmy, soldiersOf } from "./army";
 import { resolveSickness, sicknessSeason } from "./sickness";
 import { floodSeason, resolveFloods, type Flood } from "./floods";
@@ -220,6 +221,9 @@ export interface GameState {
   found?: number[];
   survey?: Survey;
   lastSurvey?: SurveyResult;
+  /** Lost places whose bands the army drove out, and its last march (marches.ts). */
+  cleared?: number[];
+  lastMarch?: MarchResult;
   /** Camps out in the country that send goods home (wilds.ts). */
   outposts?: Outpost[];
   /** The town's own boats, voyages so far, and the last one home (fleet.ts). */
@@ -666,7 +670,7 @@ export function advance(state: GameState, now: number): GameState {
     // The rival lord's next move.
     nextEvent = Math.min(nextEvent, nextLord(s, t));
     // Soldiers finish training, and the wounded get up.
-    nextEvent = Math.min(nextEvent, nextArmy(s, t));
+    nextEvent = Math.min(nextEvent, nextArmy(s, t), nextMarch(s, t));
     // Hired heroes move on.
     for (const h of s.heroes ?? []) if (h.until > t) nextEvent = Math.min(nextEvent, h.until);
     // A ship is due at the harbour.
@@ -695,6 +699,7 @@ export function advance(state: GameState, now: number): GameState {
       }
     }
     for (const id of resolveResearch(s, t)) chronicle(s, t, `The scholars completed ${TECHS[id].name}.`);
+    if (s.army) resolveMarches(s, analyze(s), t);
     for (const c of resolveCaravans(s, t)) {
       const m = MARKETS.find((x) => x.id === c.market);
       chronicle(s, t, c.robbed

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import {
   buyFromShip, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
-  type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
+  type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
 import { personAt, placeOf } from "@/render/folk";
@@ -259,6 +259,7 @@ function Town() {
   const seenHonours = useRef<{ title: number; got: number } | null>(null);
   const seenRaid = useRef<{ at?: number; fought?: number } | null>(null);
   const seenCaravan = useRef<number | null | undefined>(undefined);
+  const seenFight = useRef<number | null | undefined>(undefined);
   const seenRace = useRef<number | null | undefined>(undefined);
   const seenFestival = useRef<number | null | undefined>(undefined);
   const seenShip = useRef<number | null | undefined>(undefined);
@@ -279,6 +280,7 @@ function Town() {
       seenHonours.current = null;
       seenRaid.current = null;
       seenCaravan.current = undefined;
+      seenFight.current = undefined;
       seenRace.current = undefined;
       seenShip.current = undefined;
       seenGazette.current = undefined;
@@ -461,6 +463,17 @@ function Town() {
       sound.play("horn");
       flash(l.stage === "envoy" ? `🦅 An envoy from ${LORD.hold} is at the gate` : l.stage === "spy" ? "🦅 There is a spy in town" : `🦅 ${LORD.name} has camped in sight of the town`, false);
     }
+  }, [state, flash]);
+
+  // Say how soldiers far from home fared. The army panel can play the battle.
+  useEffect(() => {
+    if (!state) return;
+    const b = state.lastBattle, at = b?.at ?? null, before = seenFight.current;
+    seenFight.current = at;
+    if (before === undefined || at === before || !b || (b.foe !== "place" && b.foe !== "road")) return;
+    const where = b.foe === "place" ? lostPlace(b.where ?? 0)?.name.replace(/^The /, "the ") : `the ${MARKETS.find((m) => m.id === b.where)?.name} road`;
+    sound.play(b.won ? "fanfare" : "thunder");
+    flash(b.won ? `⚔️ Your soldiers won at ${where}` : `⚔️ Your soldiers were beaten at ${where}`, b.won);
   }, [state, flash]);
 
   // Say when a caravan comes home (not for ones already home when the page loads).
@@ -1087,7 +1100,7 @@ function Town() {
                   else if (kind === "peace") flash(`🕊️ Peace with ${t}`, true);
                   else { const c = r.state.lastContest; if (c?.won) { sound.play("fanfare"); flash(`🏆 You beat ${t}, ${c.ours} to ${c.theirs}: +${c.coins} coins, +3 reputation`, true); } else if (c) flash(`${t} won the day, ${c.theirs} to ${c.ours}`); }
                 }}
-                onSend={(m, g, n, gd) => { if (apply(sendCaravan(state, m, g, n, gd, Date.now()))) flash(`🐪 The caravan sets off for ${MARKETS.find((x) => x.id === m)?.name}`, true); }}
+                onSend={(m, g, n, gd, e) => { if (apply(e ? escortCaravan(state, m, g, n, e.force, e.tactic, Date.now()) : sendCaravan(state, m, g, n, gd, Date.now()))) flash(`🐪 The caravan sets off for ${MARKETS.find((x) => x.id === m)?.name}`, true); }}
                 onBuild={(id) => { if (apply(buildBridge(state, id, Date.now()))) flash("🌉 The bridge is built: goods start moving within the hour", true); }}
                 onRoute={(id, v) => apply(setRoute(state, id, v, Date.now()))} />
             )}
@@ -1320,6 +1333,7 @@ function Town() {
         const props = {
           state, analysis, townhall: analysis.townhallLevel, now, weatherFx: prefs.weatherFx,
           onExplore: (id: number) => { if (apply(explorePlace(state, id, Date.now()))) sound.play("coin"); },
+          onMarch: (id: number, send: Force, tactic: Tactic) => { if (apply(marchOnPlace(state, id, send, tactic, Date.now()))) { sound.play("horn"); flash("⚔️ The army marches", true); } },
           onOutpost: (kind: OutpostKind) => { if (apply(growOutpost(state, kind, Date.now()))) sound.play("fanfare"); },
           onClose: () => setWorldOpen(false),
           onPlace: (p: Place) => {

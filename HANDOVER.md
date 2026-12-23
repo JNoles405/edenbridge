@@ -539,6 +539,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 - **The army** (`src/game/army.ts` rules, `src/game/muster.ts` commands): `state.army` holds `ready`, `training`, `wounded`, a standing `tactic`, `fed` and `wins`. Soldiers are residents: `Analysis.soldiers` are neither idle nor staffed. No luck anywhere: `armyPower` against a `Foe` is exact, so the panel's forecast is what happens. A foe's strength is its number of bandits; one soldier is worth about five. `guardOf` is the town's defence without the army, `defenceOf`/`siegeDefence` add it. Camps, raids and the siege all go through `fight`, which stores the report in `state.lastBattle`. `src/render/battle.ts` only plays that report; it decides nothing. `src/render/drill.ts` shows soldiers in their yards. From Town Hall 5, 30% of camps are strongholds (`den`): 2.2 times as strong, better loot.
 - **Soldiers' sprites** have their own cell (104×96), anchor and animations (`run`, `fall`, `cheer`), stored per character in `characters.json`. `?chars=soldier_,foe_` bakes only those and keeps the rest. Models: `scripts/props/army.sh`; the spear is ours, bodies, bows and shields are KayKit's.
 
+- **Soldiers away from home** (`src/game/marches.ts` rules, `marchOnPlace` and `escortCaravan` in `muster.ts`): a march is `state.army.march` (one at a time: departs, meets, returns), an escort is `caravan.escort`. Both are out of `army.ready`, so they do not defend the town, but `soldiersOf` still counts them. `fight(..., away)` takes the fallen from the force that is away and heals the wounded from the moment it is home. `resolveMarches` runs just before the caravans are paid. The band in a place is `foeOf(seed, 8000 + id)`, robbers `9000 + caravan id`; both are fixed by the seed.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -808,7 +810,9 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Balance pass.** Measured first, then changed: upper-level costs (hall 10 wanted 46,181 stone against a store of 6,300; now 17,805), hall stone 300 → 250, warehouses 800 → 1,000, order premium 1.4–1.9 → 1.2–1.6, reputation bonus 2% up to +100% → 1% up to +50%, and more out of the smithy (10 → 14 tools), glassworks (15 → 19), jeweller (2 → 3) and printing house (8 → 11).
 
-- **An army, against computer foes only** (the owner's choice: "Army, computer foes"; no attacks on other players). Barracks (Town Hall 3) train spearmen and, with working stables, riders; the Archery Range (Town Hall 4) trains archers. Spears beat riders, riders beat archers, archers beat spears; Hold beats Charge, Charge beats Flank, Flank beats Hold. March on camps, set standing orders for raids and the siege, and watch the battle. Most of the fallen are wounded and come back; buildings are never destroyed. **Not built yet:** clearing lost places on the world map and escorting caravans.
+- **An army, against computer foes only** (the owner's choice: "Army, computer foes"; no attacks on other players). Barracks (Town Hall 3) train spearmen and, with working stables, riders; the Archery Range (Town Hall 4) trains archers. Spears beat riders, riders beat archers, archers beat spears; Hold beats Charge, Charge beats Flank, Flank beats Hold. March on camps, set standing orders for raids and the siege, and watch the battle. Most of the fallen are wounded and come back; buildings are never destroyed.
+
+- **Army, second stage: lost places and caravans.** Every lost place is held by a band (about 40, 95 and 200 strong by ring). Explorers can still slip past as before; the army can clear it, before or after them, for a hoard of 10 coins a bandit, plus the place's own goods and relic if nobody has been there. Where explorers have been, the band's plan is known. On roads with robbers a caravan can go unguarded, with hired guards, or with soldiers, who go looking for robbers and find them half the time: a win pays 5 coins a robber and 1 reputation, a loss costs half the takings. The map shows the band's tents, the army's march, the escort, and the town's banner over a cleared place (`map_band`, `map_won`, both Blender models). One `Planner` (army.tsx) serves camps, places and caravans.
 
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
@@ -1000,6 +1004,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 
 - **Opening http://localhost:4510/ with no query starts a full rebake at once**, and `preview_start` opens exactly that page. Go straight to `?only=` or `?chars=`, and check `git status public` afterwards.
 - **A test town that owns all its land never has bandit camps**: they pitch only on plots outside it.
+
+- **Small map markers vanish under the name label.** Labels are drawn last, just below a place's foot, so anything meant to stand beside it must sit no lower than about 8 px (at full scale) below the foot, and inside the place's `clearingOf`, or trees cover it.
 
 ## 8. How things are verified
 
@@ -1392,6 +1398,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - Army: 15 tests (both rings, training limits, rations, hunger, camp won and lost, casualties never exceed the force, raid and siege forecasts equal the result, strongholds). Measured with full beds: power about 57 at Town Hall 3 against a camp of ~53, 146 against ~74 at level 5, 227 against ~105 at level 8, which is why strongholds exist. In the browser, desktop and phone width: the panel, two marches, the battle to its end, the raid card. The siege battle view was not watched, only tested as rules.
 
+- Marches: 11 tests (half-way fight, homecoming, relic, already explored, beaten, one long absence equals many short looks, defence without them, robber odds, bounty, half takings, server orders). Watched in the browser: the march card and the caravan choice at 375x812, a caravan really sent, the march and the escort on the map, both new battle views. Not watched: a real phone, and a lost fight's battle view.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -1453,7 +1461,6 @@ The current notifications come from the open page. For "your building finished" 
 
 - Balance is measured with a simple bot only up to Town Hall 7; levels 8 to 10 and the late trades are checked by arithmetic, not by play.
 
-- Army, second stage: soldiers to clear lost places on the world map, and to escort caravans.
 
 ## 10. Code conventions
 

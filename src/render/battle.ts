@@ -4,7 +4,7 @@
 // stand for several soldiers each. Soldiers and riders are baked models
 // (scripts/bake/characters.json, scripts/props/edenbridge_army.py).
 
-import { TROOPS, sizeOf, type Battle, type Force, type Troop } from "@/game";
+import { TROOPS, lostPlace, sizeOf, type Battle, type Force, type Troop } from "@/game";
 import { P, hash, type Ctx } from "./draw";
 import { drawHorse } from "./horses";
 import { drawCharacter, VILLAGERS } from "./people";
@@ -62,7 +62,9 @@ export function drawBattle(ctx: Ctx, w: number, h: number, b: Battle, cast: Fig[
   const back = -deep * 0.62;
   for (let i = 0; i < 9; i++) thing(`tree_${i % 2 ? "b" : "a"}${i % 4}`, (i / 4 - 1) * half + (hash(i, 11) - 0.5) * 0.6, back - 0.4 - hash(i, 13) * 0.7);
   if (b.foe === "siege") { thing("siegecamp", half * 0.78, back + 0.5); thing("trebuchet", half * 0.42, back + 0.35); } else if (b.foe === "camp") thing("camp", half * 0.76, back + 0.5);
-  if (b.foe !== "camp") { thing("house_a", -half * 0.86, back + 0.55); thing("watchtower", -half * 0.56, back + 0.45); }
+  else if (b.foe === "place") { thing(`map_lost_${lostPlace(b.where ?? 0)?.kind ?? "ruin"}`, half * 0.5, back + 0.45); thing("map_band", half * 0.92, back + 0.7); }
+  else if (b.foe === "road") { thing("cart_xn", -half * 0.42, back + 0.45); thing("load_crates", -half * 0.42, back + 0.35); }
+  if (b.foe === "raid" || b.foe === "siege") { thing("house_a", -half * 0.86, back + 0.55); thing("watchtower", -half * 0.56, back + 0.45); }
 
   const over = u > 0.8;
   for (const f of cast) {

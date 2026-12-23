@@ -7,8 +7,10 @@ import {
 } from "./army";
 import { attackForce, campLoot, campsAt, type Camp } from "./camps";
 import { chronicle } from "./chronicle";
-import { canAfford, pay, type Result } from "./commands";
+import { canAfford, pay, sendCaravan, type Result } from "./commands";
 import type { Resource, ResourceBag } from "./config";
+import { ROBBERS, placeBlocker } from "./marches";
+import { lostPlace, surveyTime } from "./wilds";
 import { advance, analyze, type Analysis, type GameState } from "./sim";
 
 export const trainCost = (t: Troop, n: number) => Object.fromEntries(Object.entries(TROOP_META[t].cost).map(([r, v]) => [r, (v as number) * n])) as ResourceBag;
@@ -81,6 +83,40 @@ export function marchOnCamp(state: GameState, id: number, send: Force, tactic: T
     chronicle(s, now, `${who} burned a bandit ${camp.den ? "stronghold" : "camp"} of ${camp.strength} and brought back ${b.loot.coins} coins.`);
   } else chronicle(s, now, `${who} (${b.power}) was beaten back from a bandit camp of ${camp.strength}.`);
   s.lastCamp = { id, won: b.won, coins: b.loot?.coins ?? 0 };
+  return { ok: true, state: s };
+}
+
+const refuse = (error: string): Result => ({ ok: false, error });
+/** Why these soldiers cannot leave, or null. */
+export function sendBlocker(s: GameState, send: Force): string | null {
+  if (!TROOPS.every((t) => whole(send[t], readyForce(s)[t]))) return "Not that many soldiers are ready";
+  return sizeOf(send) ? null : "Nobody is marching";
+}
+
+/** March on the band in a lost place. They fight when they get there, and are home when the journey ends. */
+export function marchOnPlace(state: GameState, id: number, send: Force, tactic: Tactic, now: number): Result {
+  if (!TACTICS.includes(tactic)) return refuse("No such tactic");
+  const s = structuredClone(advance(state, now)), a = analyze(s), p = lostPlace(id), why = placeBlocker(s, a, p) ?? sendBlocker(s, send);
+  if (why || !p) return refuse(why ?? "There is no such place");
+  const trip = surveyTime(p, a.horses, s), army = s.army!;
+  army.ready = addForce(army.ready, send, -1);
+  army.march = { place: id, force: addForce(send, noForce()), tactic, departs: now, meets: now + Math.round(trip / 2), returns: now + trip };
+  chronicle(s, now, `${sizeOf(send)} soldiers marched for ${p.name.replace(/^The /, "the ")}.`);
+  return { ok: true, state: s };
+}
+
+/** Send a caravan with soldiers in place of hired guards. */
+export function escortCaravan(state: GameState, market: number, good: Resource, amount: number, send: Force, tactic: Tactic, now: number): Result {
+  if (!TACTICS.includes(tactic)) return refuse("No such tactic");
+  const why = sendBlocker(advance(state, now), send);
+  if (why) return refuse(why);
+  if (!ROBBERS[market]) return refuse("That road is safe: it needs no soldiers");
+  const r = sendCaravan(state, market, good, amount, false, now);
+  if (!r.ok) return r;
+  const s = structuredClone(r.state), c = s.caravans![s.caravans!.length - 1];
+  s.army!.ready = addForce(s.army!.ready, send, -1);
+  // On the way home, when the takings are aboard.
+  c.escort = { force: addForce(send, noForce()), tactic, meets: now + Math.round((c.returns - now) * 0.75) };
   return { ok: true, state: s };
 }
 

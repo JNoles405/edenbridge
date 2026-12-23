@@ -157,7 +157,39 @@ def spear():
     cyl("b", 0, 0, 1.44, 0.075, 0.1, "army_trim", n=8)
 
 
-MODELS = {"spear": spear}
+def map_band():
+    """For the world map: bandits' tents beside a lost place, a fire, stakes, and their dark flag."""
+    for i, (x, y, r, h) in enumerate(((-0.2, 0.16, 0.24, 0.42), (0.22, 0.24, 0.2, 0.36))):
+        cone(f"t{i}", x, y, 0, r, h, "foe_dark" if i else "hide_b", n=7)
+        cone(f"tc{i}", x, y, h * 0.72, r * 0.3, h * 0.34, "hide_a", n=7)
+        box(f"td{i}", x + 0.02, y - r * 0.78, 0.01, 0.1, 0.05, 0.16, "black", bevel=0.01).rotation_euler[0] = math.radians(-24)
+        for k in range(3):
+            rod(f"tp{i}{k}", (x, y, h * 0.92), (x + 0.05 * math.cos(k * 2.1), y + 0.05 * math.sin(k * 2.1), h * 1.16), 0.01, "timber", n=5)
+    for k in range(6):
+        a = math.radians(195 + k * 30)
+        x, y = 0.46 * math.cos(a), 0.4 * math.sin(a) + 0.02
+        cone(f"st{k}", x, y, 0, 0.032, 0.22, "log", n=5)
+    for k in range(3):
+        a = k * 2.1
+        rod(f"fw{k}", (0.09 * math.cos(a), -0.14 + 0.09 * math.sin(a), 0.01), (0, -0.14, 0.09), 0.016, "log", n=5)
+    cone("ff", 0, -0.14, 0.03, 0.05, 0.14, "lit", n=6)
+    rod("fl", (0.02, 0.36, 0), (0.02, 0.36, 0.86), 0.02, "tim", n=6)
+    sheet("flf", [(0.03, 0.36, 0.84), (0.34, 0.36, 0.78), (0.24, 0.36, 0.68), (0.34, 0.36, 0.58), (0.03, 0.36, 0.56)], [(0, 1, 2, 3, 4)], "foe_dark")
+
+
+def map_won():
+    """For the world map: the town's red banner, where a band was driven out."""
+    for k in range(5):
+        a = k * 1.256
+        ball(f"r{k}", 0.09 * math.cos(a), 0.09 * math.sin(a), 0.02, 0.06, "ash" if k % 2 else "ash_light", sub=1)
+    rod("p", (0, 0, 0), (0, 0, 0.98), 0.024, "tim", n=6)
+    ball("pb", 0, 0, 1.0, 0.04, "gilt", sub=2)
+    rod("pc", (-0.02, 0, 0.9), (0.34, 0, 0.9), 0.014, "tim", n=5)
+    sheet("f", [(0.03, -0.005, 0.89), (0.33, -0.005, 0.89), (0.33, -0.005, 0.5), (0.18, -0.005, 0.4), (0.03, -0.005, 0.5)], [(0, 1, 2, 3, 4)], "crimson")
+    box("fs", 0.18, -0.016, 0.62, 0.24, 0.01, 0.06, "army_trim", bevel=0)
+
+
+MODELS = {"spear": spear, "map_band": map_band, "map_won": map_won}
 for t in (1, 2, 3):
     e = "" if t == 1 else f"_{t}"
     MODELS.update({f"barracks{e}": barracks(t), f"range{e}": archery(t)})

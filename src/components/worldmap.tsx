@@ -10,11 +10,11 @@
 
 import { drawCrest } from "@/render/crest";
 import { drawSpriteAt, loadSprites, spriteBox } from "@/render/sprites";
-import { clearingOf, drawWagon, paintScenery, sceneryReady, sizeOf, townScale, townSprite, type Clearing } from "@/render/worldart";
+import { clearingOf, drawColumn, drawWagon, paintScenery, sceneryReady, sizeOf, townScale, townSprite, type Clearing } from "@/render/worldart";
 import { LAND, drawClouds, drawFacing, drawFall, drawMist, drawNight, drawSail, drawShips, mapSeason, sailScale, type Pane } from "@/render/worldsky";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  LOST_PLACES, OUTPOST_MS, WORLD_SIZE, alongRoute, caravanPositions, convoyPositions, parseCrest, portPlaces, seaRoute, seasonAt, weatherAt, wildPlaces, worldHeight, worldPlaces, worldWet,
+  isCleared, type Force, type Tactic, LOST_PLACES, OUTPOST_MS, WORLD_SIZE, alongRoute, caravanPositions, convoyPositions, parseCrest, portPlaces, seaRoute, seasonAt, weatherAt, wildPlaces, worldHeight, worldPlaces, worldWet,
   type Analysis, type Convoy, type GameState, type OtherTown, type OutpostKind, type Place, type Season,
 } from "@/game";
 import { VentureCard } from "./ventures";
@@ -176,11 +176,11 @@ type View = { cx: number; cy: number; scale: number };
 /** `w` and `h` are a town's picture on screen: its half width, and its height above and depth below the spot. */
 type Drawn = { p: Place; x: number; y: number; w: number; up: number; down: number } | { cluster: Place[]; x: number; y: number };
 
-export function WorldMap({ state, analysis, townhall, now, others, me, halls, convoys, weatherFx = true, onPlace, onExplore, onOutpost, onClose }: {
+export function WorldMap({ state, analysis, townhall, now, others, me, halls, convoys, weatherFx = true, onPlace, onExplore, onMarch, onOutpost, onClose }: {
   state: GameState; analysis: Analysis; townhall: number; now: number;
   /** Clouds, rain and snow (a setting). */
   weatherFx?: boolean;
-  onExplore: (id: number) => void; onOutpost: (kind: OutpostKind) => void;
+  onExplore: (id: number) => void; onMarch: (id: number, send: Force, tactic: Tactic) => void; onOutpost: (kind: OutpostKind) => void;
   others: OtherTown[]; me: string | null;
   /** Guild halls and player caravans (convoys.ts): only with accounts. */
   halls?: Place[]; convoys?: Pick<Convoy, "id" | "sender" | "recipient" | "sentAt" | "arriveAt" | "good">[];
@@ -317,6 +317,8 @@ export function WorldMap({ state, analysis, townhall, now, others, me, halls, co
         const way = cv.heading === "out" ? 1 : -1;
         drawWagon(ctx, g * g * hx + 2 * g * f * qx + f * f * mx, g * g * hy + 2 * g * f * qy + f * f * my,
           (g * (qx - hx) + f * (mx - qx)) * way, (g * (qy - hy) + f * (my - qy)) * way, cv.good, cv.heading === "out", wagon);
+        const escort = st.caravans?.find((c) => c.id === cv.id)?.escort;
+        if (escort) drawColumn(ctx, g * g * hx + 2 * g * f * qx + f * f * mx, g * g * hy + 2 * g * f * qy + f * f * my, (g * (qx - hx) + f * (mx - qx)) * way, (g * (qy - hy) + f * (my - qy)) * way, escort.force, wagon * 0.9, t, 20);
       }
       // A point on the bend to a place, `f` of the way there, and which way it runs.
       const onBend = (p: Place, f: number) => {
@@ -344,6 +346,20 @@ export function WorldMap({ state, analysis, townhall, now, others, me, halls, co
         ctx.stroke();
         ctx.setLineDash([]);
         drawFacing(ctx, `rider_green_${Math.floor(t / 220) % 2 ? "a" : "b"}`, w.x, w.y, w.dx * way, w.dy * way, wagon * 0.95);
+      }
+      // The army on its way to a lost place, or home from it.
+      const march = st.army?.march, held = march && ps.find((p) => p.kind === "lost" && p.id === march.place);
+      if (march && held) {
+        const u = Math.max(0, Math.min(1, (nw - march.departs) / (march.returns - march.departs))), back = u > 0.5, w = onBend(held, back ? 2 - 2 * u : 2 * u), way = back ? -1 : 1, [gx, gy] = toScreen(held.x, held.y);
+        ctx.setLineDash([6, 6]);
+        ctx.strokeStyle = "rgba(214,74,58,0.85)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(hx, hy);
+        ctx.quadraticCurveTo(...bend(gx, gy), gx, gy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        drawColumn(ctx, w.x, w.y, w.dx * way, w.dy * way, march.force, wagon * 0.95, t);
       }
       // The town's own boats, on their way round the land.
       for (const b of st.fleet ?? []) {
@@ -416,6 +432,11 @@ export function WorldMap({ state, analysis, townhall, now, others, me, halls, co
           const wild = d.p.kind === "lost" || d.p.kind === "outpost";
           ctx.globalAlpha = (d.p.locked && d.p.kind !== "lost" ? 0.55 : 1) * (wild ? near : 1);
           drawSpriteAt(ctx, townSprite(d.p, th), d.x, d.y, ts * sizeOf(d.p), winter ? "roofsnow" : undefined);
+          // Who holds it: the band's tents, or our banner once they are gone.
+          if (d.p.kind === "lost" && !d.p.locked && (!d.p.hidden || isCleared(st, Number(d.p.id)))) {
+            const won = isCleared(st, Number(d.p.id));
+            drawSpriteAt(ctx, won ? "map_won" : "map_band", d.x + 62 * ts, d.y + 8 * ts, ts * (won ? 1.1 : 1.2));
+          }
           ctx.globalAlpha = 1;
           if (d.p.kind === "lost" && d.p.hidden && near > 0.5) drawMist(ctx, d.x, d.y - d.up * 0.3, d.w * 1.5, t, Number(d.p.id));
         }
@@ -546,7 +567,7 @@ export function WorldMap({ state, analysis, townhall, now, others, me, halls, co
           onPointerCancel={(e) => { pointers.current.delete(e.pointerId); gesture.current = null; }} />
         {!ready && <div className="pointer-events-none absolute left-3 top-3 rounded-lg bg-slate-950/80 px-2 py-1 text-xs text-stone-300">Drawing the world…</div>}
         {picked && (
-          <div className="absolute inset-x-3 bottom-3 rounded-xl border border-white/10 bg-slate-950/90 p-3 text-sm text-stone-200 sm:left-auto sm:w-80">
+          <div className="absolute inset-x-3 bottom-3 max-h-[calc(100%-1.5rem)] overflow-y-auto rounded-xl border border-white/10 bg-slate-950/90 p-3 text-sm text-stone-200 sm:left-auto sm:w-80">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="text-amber-100">{picked.icon} {picked.name}</div>
@@ -555,7 +576,7 @@ export function WorldMap({ state, analysis, townhall, now, others, me, halls, co
               </div>
               <button onClick={() => setPicked(null)} className="text-stone-400 hover:text-stone-100" aria-label="Close">✕</button>
             </div>
-            {wild && <VentureCard place={picked} state={state} analysis={analysis} now={now} onExplore={onExplore} onOutpost={onOutpost} onPort={() => onPlace(picked)} />}
+            {wild && <VentureCard key={picked.key} place={picked} state={state} analysis={analysis} now={now} onExplore={onExplore} onMarch={onMarch} onOutpost={onOutpost} onPort={() => onPlace(picked)} />}
             {!wild && picked.kind !== "home" && !picked.locked && (
               <button onClick={() => onPlace(picked)} className="mt-2 w-full rounded-lg bg-amber-400 py-1.5 font-semibold text-slate-950 hover:bg-amber-300">
                 {picked.kind === "player" ? "Visit" : picked.kind === "market" ? "Send a caravan" : "Trade"}

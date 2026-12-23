@@ -7,6 +7,7 @@
 // far markets). Pure: rolls come from the seed and the caravan's number.
 
 import { ORDER_VALUE, RESOURCES, type Resource } from "./config";
+import { addForce } from "./army";
 import { roll } from "./fire";
 import { reputationMult } from "./orders";
 import { hasTech, payMult, termsMult } from "./research";
@@ -61,6 +62,9 @@ export interface Caravan {
   departs: number;
   returns: number;
   guarded: boolean;
+  /** Soldiers riding along (marches.ts), and whether they were beaten. */
+  escort?: import("./marches").Escort;
+  robbed?: boolean;
 }
 
 export interface CaravanResult {
@@ -99,7 +103,7 @@ export function nextPriceChange(s: GameState, t: number) {
 export const guardCost = (coins: number) => Math.ceil(coins * GUARD_SHARE);
 
 /** Whether robbers meet this caravan on the road (decided when it leaves). */
-export const robbedOnRoad = (s: GameState, c: Caravan) => !c.guarded && roll(s.seed, c.id, 59) < (marketById(c.market)?.risk ?? 0);
+export const robbedOnRoad = (s: GameState, c: Caravan) => !c.guarded && (c.escort ? !!c.robbed : roll(s.seed, c.id, 59) < (marketById(c.market)?.risk ?? 0));
 
 /** Why a caravan cannot leave now, or null. */
 export function caravanBlocker(s: GameState, a: Analysis, m: Market | undefined, good: Resource, amount: number): string | null {
@@ -124,6 +128,7 @@ export function resolveCaravans(s: GameState, t: number): CaravanResult[] {
     const robbed = robbedOnRoad(s, c);
     const coins = robbed ? Math.floor(c.coins / 2) : c.coins;
     const reputation = robbed ? 0 : (m?.reputation ?? 0);
+    if (c.escort && s.army) s.army.ready = addForce(s.army.ready, c.escort.force);
     s.resources.coins += coins;
     s.reputation = (s.reputation ?? 0) + reputation;
     s.caravansDone = (s.caravansDone ?? 0) + 1;

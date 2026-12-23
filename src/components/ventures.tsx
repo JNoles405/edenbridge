@@ -7,8 +7,10 @@ import { useState } from "react";
 import {
   OUTPOST_MAX, PORTS, RELICS, RELIC_COINS, RELIC_SETS, RESOURCE_META, RINGS, SET_ORDER, berths, boatBlocker, boatCost, canAfford, hasRelic, holdOf, relicPayMult, voyageTime, lostPlace, lostReward, museumOpen,
   outpostBlocker, outpostCost, outpostLoad, outpostOf, pilotFee, portById, portTrade, relicsOf, setWhole, surveyBlocker, surveyTime, voyageBlocker, yardLevel,
+  isCleared, isFound, placeBlocker, placeFoe, placeLoot, sendBlocker, sizeOf, soldiersOf, type Force, type LostPlace, type Tactic,
   type Analysis, type GameState, type OutpostKind, type Place, type Resource, type ResourceBag,
 } from "@/game";
+import { FoeLine, Planner } from "./army";
 import { ResIcon } from "./goods";
 import { GO, PanelHead, ROW } from "./places";
 import { Cost, PANEL, fmt, fmtTime } from "./ui";
@@ -26,14 +28,42 @@ const Line = ({ label, children }: { label: string; children: React.ReactNode })
   <div className="mt-1.5 flex items-start gap-2 text-xs"><span className="w-14 shrink-0 text-stone-400">{label}</span><span className="min-w-0 text-stone-100">{children}</span></div>
 );
 
-/** The part of the map's card that is about a lost place, an outpost or a port. */
-export function VentureCard({ place, state, analysis, now, onExplore, onOutpost, onPort }: {
-  place: Place; state: GameState; analysis: Analysis; now: number; onExplore: (id: number) => void; onOutpost: (kind: OutpostKind) => void; onPort: () => void;
+/** Who holds a lost place, and the army's march on it. */
+function BandLine({ state, analysis, now, place: p, open, onOpen, onMarch }: {
+  state: GameState; analysis: Analysis; now: number; place: LostPlace; open: boolean; onOpen: (open: boolean) => void; onMarch: (id: number, send: Force, tactic: Tactic) => void;
 }) {
+  const foe = placeFoe(state, p), march = state.army?.march, known = isFound(state, p.id), why = placeBlocker(state, analysis, p);
+  if (march?.place === p.id) return <p className="mt-2 rounded-lg bg-white/5 p-2 text-xs">🚩 {sizeOf(march.force)} soldiers {march.won === undefined ? "are on the way" : march.won ? "won, and are bringing the hoard home" : "were beaten, and are coming home"}. Back in <b className="tabular-nums text-amber-100">{fmtTime((march.returns - now) / 1000)}</b>.</p>;
+  if (isCleared(state, p.id)) return <Line label="Cleared">🚩 The army drove the bandits out</Line>;
+  if (!open) return (
+    <div className="mt-2 flex items-center justify-between gap-2 border-t border-white/10 pt-2 text-xs">
+      <span>🏴 Held by {foe.strength} bandits</span>
+      {soldiersOf(state) > 0 ? <button disabled={!!why} title={why ?? undefined} onClick={() => onOpen(true)} className="rounded-lg bg-white/10 px-3 py-1.5 font-semibold text-stone-100 hover:bg-white/20 disabled:opacity-40">⚔️ March</button> : <span className="text-stone-400">Soldiers could clear it</span>}
+    </div>
+  );
+  const loot = placeLoot(state, p);
+  return (
+    <div className="mt-2 space-y-2">
+      <div className="flex items-center justify-between text-xs"><b>🏴 {foe.strength} bandits</b><button onClick={() => onOpen(false)} className="text-stone-300 underline">Back</button></div>
+      <FoeLine foe={foe} known={known} hint="send explorers first to learn it" />
+      <Line label="Journey">{fmtTime(surveyTime(p, analysis.horses, state) / 1000)}, there and back</Line>
+      <Line label="Brings"><Goods bag={loot.goods} />{!known && <span className="mt-0.5 block text-stone-300">and a piece for the museum</span>}</Line>
+      <Planner state={state} foe={foe} known={known} go="March" stop={(send) => why ?? sendBlocker(state, send)} onGo={(send, tactic) => { onMarch(p.id, send, tactic); onOpen(false); }} />
+    </div>
+  );
+}
+
+/** The part of the map's card that is about a lost place, an outpost or a port. */
+export function VentureCard({ place, state, analysis, now, onExplore, onMarch, onOutpost, onPort }: {
+  place: Place; state: GameState; analysis: Analysis; now: number; onExplore: (id: number) => void; onMarch: (id: number, send: Force, tactic: Tactic) => void; onOutpost: (kind: OutpostKind) => void; onPort: () => void;
+}) {
+  const [planning, setPlanning] = useState(false);
   if (place.kind === "lost") {
     const p = lostPlace(Number(place.id));
     if (!p) return null;
-    if (!place.hidden) return <Line label="Found">🏺 {RELICS[p.relic].name}, for the museum</Line>;
+    const band = <BandLine state={state} analysis={analysis} now={now} place={p} open={planning} onOpen={setPlanning} onMarch={onMarch} />;
+    if (planning) return band;
+    if (!place.hidden) return <><Line label="Found">🏺 {RELICS[p.relic].name}, for the museum</Line>{band}</>;
     if (state.survey?.place === p.id) return <p className="mt-2 rounded-lg bg-white/5 p-2 text-xs">🧭 Your explorers are on their way. Back in <b className="tabular-nums text-amber-100">{fmtTime((state.survey.returns - now) / 1000)}</b>.</p>;
     const { goods, reputation } = lostReward(p), { cost } = RINGS[p.ring], why = surveyBlocker(state, analysis, p);
     return (
@@ -42,6 +72,7 @@ export function VentureCard({ place, state, analysis, now, onExplore, onOutpost,
         <Line label="Takes"><Cost cost={cost} have={state.resources} size={18} /></Line>
         <Line label="Brings"><Goods bag={goods} /><span className="mt-0.5 block text-stone-300">+{reputation} reputation, and a piece for the museum</span></Line>
         <button disabled={!!why || !canAfford(state.resources, cost)} onClick={() => onExplore(p.id)} className={DO}>{why ?? (canAfford(state.resources, cost) ? "Send explorers" : "Not enough supplies")}</button>
+        {band}
       </>
     );
   }

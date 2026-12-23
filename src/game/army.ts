@@ -53,11 +53,15 @@ export interface Army {
   /** Share of its bread the army got in the last step. */
   fed?: number;
   wins?: number;
+  /** On the way to a lost place, or home from it (marches.ts). */
+  march?: import("./marches").March;
 }
 export interface Foe { strength: number; force: Force; tactic: Tactic }
 export interface Battle {
   at: number;
-  foe: "camp" | "raid" | "siege";
+  foe: "camp" | "raid" | "siege" | "place" | "road";
+  /** Which lost place, or the market whose road it was. */
+  where?: number;
   ours: Force;
   /** Everyone else on our side: towers, walls, militia. */
   support: number;
@@ -77,9 +81,10 @@ export const sizeOf = (f: Force) => f.spear + f.bow + f.horse;
 export const addForce = (a: Force, b: Force, k = 1): Force => ({ spear: a.spear + k * b.spear, bow: a.bow + k * b.bow, horse: a.horse + k * b.horse });
 export const readyForce = (s: GameState): Force => s.army?.ready ?? noForce();
 
-/** Everybody under arms: ready, wounded or in training. None of them holds a job. */
+/** Everybody under arms: ready, away, wounded or in training. None of them holds a job. */
 export const soldiersOf = (s: GameState) =>
-  s.army ? sizeOf(s.army.ready) + (s.army.training ?? []).reduce((n, x) => n + x.n, 0) + (s.army.wounded ?? []).reduce((n, x) => n + sizeOf(x.force), 0) : 0;
+  s.army ? sizeOf(s.army.ready) + (s.army.training ?? []).reduce((n, x) => n + x.n, 0) + (s.army.wounded ?? []).reduce((n, x) => n + sizeOf(x.force), 0)
+    + (s.army.march ? sizeOf(s.army.march.force) : 0) + (s.caravans ?? []).reduce((n, c) => n + (c.escort ? sizeOf(c.escort.force) : 0), 0) : 0;
 
 const works = (b: Building) => b.level >= 1 && !b.fire && !b.flood && !b.strike;
 export const bedsOf = (s: GameState) => s.buildings.reduce((n, b) => n + (b.level >= 1 ? Math.round((BEDS[b.type] ?? 0) * levelScale(b.level)) : 0), 0);
@@ -129,8 +134,9 @@ export function armyDefence(s: GameState, foe: Foe | null) {
 /** The share of our soldiers who fall: few when we are far stronger, half when we are beaten. */
 export const fallenShare = (power: number, strength: number) => (power >= strength ? 0.05 + 0.25 * (strength / Math.max(1, power)) ** 2 : 0.5);
 
-/** Fight: work out who falls, send the wounded to bed and write the report. Mutates `s`; the caller pays loot and losses. */
-export function fight(s: GameState, t: number, foe: Foe, kind: Battle["foe"], ours: Force, support: number, tactic: Tactic): Battle {
+/** Fight: work out who falls, send the wounded to bed and write the report. Mutates `s`; the caller pays loot and losses.
+ *  Soldiers fighting far off are not in `ready`: `away` is where they are counted, and when the wounded reach home. */
+export function fight(s: GameState, t: number, foe: Foe, kind: Battle["foe"], ours: Force, support: number, tactic: Tactic, away?: { force: Force; home: number }): Battle {
   const power = support + armyPower(s, ours, tactic, foe), won = power >= foe.strength;
   const share = fallenShare(power, foe.strength), hurt = noForce(), dead = noForce(), slot = Math.floor(t / 60_000) % 1_000_003;
   TROOPS.forEach((k, i) => {
@@ -139,8 +145,9 @@ export function fight(s: GameState, t: number, foe: Foe, kind: Battle["foe"], ou
     hurt[k] = fell - dead[k];
   });
   if (s.army && sizeOf(ours)) {
-    s.army.ready = addForce(s.army.ready, addForce(hurt, dead), -1);
-    if (sizeOf(hurt)) s.army.wounded = [...(s.army.wounded ?? []), { force: hurt, back: t + (crewedLevel(s, "herbalist") ? HEAL_TENDED_MS : HEAL_MS) }];
+    if (away) Object.assign(away.force, addForce(away.force, addForce(hurt, dead), -1));
+    else s.army.ready = addForce(s.army.ready, addForce(hurt, dead), -1);
+    if (sizeOf(hurt)) s.army.wounded = [...(s.army.wounded ?? []), { force: hurt, back: (away?.home ?? t) + (crewedLevel(s, "herbalist") ? HEAL_TENDED_MS : HEAL_MS) }];
     if (won) s.army.wins = (s.army.wins ?? 0) + 1;
   }
   return (s.lastBattle = { at: t, foe: kind, ours: { ...ours }, support, theirs: foe.force, strength: foe.strength, power, tactic, theirTactic: foe.tactic, won, hurt, dead });

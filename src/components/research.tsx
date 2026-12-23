@@ -6,12 +6,13 @@ import {
   ACHIEVEMENTS, MARKETS, maxCaravans, caravanBlocker, caravanLoad, tripTime, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, STEWARD, type GoalShow, type Advice, type AdviceFix, FOLK, folkBlocker, folkStep, folkWaiting, type FolkId, EXPEDITIONS, EXPEDITION_TOWNHALL, FRAGMENTS_FOR_RUIN, expeditionBlocker, type ExpeditionKind, goalMet, hasTech, researchBlocker, seasonAdvice,
   RESOURCES, DILEMMA_META, FINE_VALUE, PATHS, PATH_TOWNHALL, type TownPath, questsOf, friendshipOf, MAX_FRIENDSHIP, FRIEND_ROUTE_BONUS, canChoose, type Option, type Resource, type Analysis, type GameState, type TechId,
   weeklyChallenges, weeklyReward, weekEndsAt, type Metric, LAWS, LAW_IDS, lawBlocker, lawsOf, nextLawAt, type LawId,
-  armyDefence, raidFoe, campsAt, attackForce, CAMP_RAID, gazetteYears, gazetteFor, buildingTally, SEASON_META, SEASONS, type Sample,
+  BOUNTY, mostRobbers, readyForce, sendBlocker, sizeOf, type Force, type Tactic, armyDefence, raidFoe, campsAt, attackForce, CAMP_RAID, gazetteYears, gazetteFor, buildingTally, SEASON_META, SEASONS, type Sample,
   isAlly, rivalOf, rivalScore, allyCost, peaceCost, allyDefence, ALLY_AT, ALLY_DEFENCE, CONTEST_MS,
   SEATS, SEAT_IDS, COUNCIL_TOWNHALL, RANKS, rankOf, skillOf, servedHours, hoursToNextRank, COUNCIL_WAGE, eligible, councillorName, councillorIcon, councilWage, type Seat, type Councillor,
   wallDefence, isNight, nightLots, dealsTonight, catchChance, nightEdge, smuggleBlocker, SMUGGLER_TOWNHALL, CAUGHT_REPUTATION, factionFavour, frontRunner, FACTIONS, FACTION_IDS, backBlocker, backingCost, BACKING_FAVOUR, seasonAt, type Faction,
   isMidwinter, midwinterGift, feastOrder, midwinterDaysLeft, FEAST_REPUTATION, openChapter, storyOf, stageBlocker, CHALLENGE_GOALS, challengeProgress, challengeTime, challengeCurrent,
 } from "@/game";
+import { Planner } from "./army";
 import { ResIcon } from "./goods";
 import { Cost, PANEL, fmt, fmtTime } from "./ui";
 
@@ -492,7 +493,7 @@ export function BridgesPanel({ state, analysis, now, onBuild, onRoute, onSend, o
   state: GameState; analysis: Analysis; now: number; onQuest: (townId: number) => void; onSellFine: () => void;
   onDiplo: (kind: "ally" | "rival" | "contest" | "peace", townId: number) => void;
   onBuild: (id: number) => void; onRoute: (id: number, volume: number) => void;
-  onSend: (market: number, good: Resource, amount: number, guarded: boolean) => void; onClose: () => void;
+  onSend: (market: number, good: Resource, amount: number, guarded: boolean, escort?: { force: Force; tactic: Tactic }) => void; onClose: () => void;
 }) {
   const hasPost = state.buildings.some((b) => b.type === "tradepost" && b.level >= 1);
   const running = tradeOpen(state, analysis);
@@ -683,11 +684,11 @@ export function HonoursPanel({ state, analysis, now, onClose, onClaimWeekly }: {
 /** Distant markets: send a caravan of one good at today's price, and see the ones on the road. */
 function CaravanMarkets({ state, analysis, now, onSend }: {
   state: GameState; analysis: Analysis; now: number;
-  onSend: (market: number, good: Resource, amount: number, guarded: boolean) => void;
+  onSend: (market: number, good: Resource, amount: number, guarded: boolean, escort?: { force: Force; tactic: Tactic }) => void;
 }) {
   const [pick, setPick] = useState<Record<number, Resource>>({});
   const [amount, setAmount] = useState<Record<number, number>>({});
-  const [guard, setGuard] = useState<Record<number, boolean>>({});
+  const [guard, setGuard] = useState<Record<number, "none" | "guards" | "army">>({});
   const load = caravanLoad(analysis);
   const out = state.caravans ?? [];
   return (
@@ -702,7 +703,7 @@ function CaravanMarkets({ state, analysis, now, onSend }: {
             const m = MARKETS.find((x) => x.id === c.market)!;
             return (
               <li key={c.id} className="flex items-center justify-between gap-2 rounded-lg bg-amber-300/10 px-2 py-1 text-xs">
-                <span className="flex items-center gap-1">{m.icon} {m.name}: {c.amount} <ResIcon r={c.good} />{c.guarded ? " 🛡️" : ""}</span>
+                <span className="flex items-center gap-1">{m.icon} {m.name}: {c.amount} <ResIcon r={c.good} />{c.escort ? " ⚔️" : c.guarded ? " 🛡️" : ""}</span>
                 <span className="tabular-nums text-amber-100">{fmt(c.coins)} 🪙 in {fmtTime(Math.max(0, c.returns - now) / 1000)}</span>
               </li>
             );
@@ -716,7 +717,7 @@ function CaravanMarkets({ state, analysis, now, onSend }: {
           const want = Math.min(amount[m.id] ?? load, load);
           const n = Math.max(0, Math.min(want, Math.floor(state.resources[good])));
           const coins = Math.round(marketPrice(state, m, good, now) * n);
-          const guarded = guard[m.id] ?? false;
+          const soldiers = sizeOf(readyForce(state)) > 0, how = guard[m.id] === "army" && !soldiers ? "none" : guard[m.id] ?? "none", guarded = how === "guards";
           const why = caravanBlocker(state, analysis, m, good, n) ?? (guarded && state.resources.coins < guardCost(coins) ? "Not enough coins for guards" : null);
           return (
             <li key={m.id} className={`rounded-xl bg-white/5 p-3 ring-1 ring-white/10 ${locked ? "opacity-50" : ""}`}>
@@ -742,16 +743,24 @@ function CaravanMarkets({ state, analysis, now, onSend }: {
                     <span className="w-24 text-right tabular-nums text-stone-200">{n.toLocaleString("en")} <ResIcon r={good} /></span>
                   </div>
                   {m.risk > 0 && (
-                    <label className="mt-1 flex items-center gap-2 text-xs text-stone-300">
-                      <input type="checkbox" checked={guarded} onChange={(e) => setGuard({ ...guard, [m.id]: e.target.checked })} className="accent-amber-300" />
-                      Hire guards ({fmt(guardCost(coins))} 🪙): no robbers
-                    </label>
+                    <div className="mt-2 space-y-1.5">
+                      <div className={`grid gap-1.5 ${soldiers ? "grid-cols-3" : "grid-cols-2"}`}>
+                        {(["none", "guards", ...(soldiers ? ["army"] as const : [])] as const).map((g) => (
+                          <button key={g} onClick={() => setGuard({ ...guard, [m.id]: g })} aria-pressed={how === g} className={`rounded-lg px-1.5 py-1.5 text-xs font-medium ${how === g ? "bg-amber-300 text-slate-950" : "bg-white/10 text-stone-200 hover:bg-white/20"}`}>
+                            {g === "none" ? "No guard" : g === "guards" ? "🛡️ Hire" : "⚔️ Soldiers"}
+                          </button>
+                        ))}
+                      </div>
+                      <p className="text-[11px] text-stone-400">{how === "none" ? `Robbers take half, ${Math.round(m.risk * 100)}% of the time.` : how === "guards" ? `${fmt(guardCost(coins))} coins, and no robbers.` : `They go looking for robbers and find them half the time. A win pays ${BOUNTY} coins a robber; a loss costs half the takings.`}</p>
+                      {how === "army" && <Planner state={state} foe={{ strength: mostRobbers(m.id), force: { spear: 1, bow: 1, horse: 1 }, tactic: "hold" }} known={false} most={mostRobbers(m.id)} go={`🐪 Send for ${fmt(coins)} coins`}
+                        stop={(send) => why ?? (n < 1 ? "Nothing to load" : sendBlocker(state, send))} onGo={(force, tactic) => onSend(m.id, good, n, false, { force, tactic })} />}
+                    </div>
                   )}
-                  <button disabled={!!why || n < 1} onClick={() => onSend(m.id, good, n, guarded)} title={why ?? undefined}
+                  {how !== "army" && <button disabled={!!why || n < 1} onClick={() => onSend(m.id, good, n, guarded)} title={why ?? undefined}
                     className="mt-2 w-full rounded-xl bg-amber-300/20 py-2 text-sm font-medium text-amber-100 hover:bg-amber-300/30 disabled:opacity-40">
                     🐪 Send for {fmt(coins)} coins
-                  </button>
-                  {why && n >= 1 && <p className="mt-1 text-[11px] text-rose-200">{why}</p>}
+                  </button>}
+                  {how !== "army" && why && n >= 1 && <p className="mt-1 text-[11px] text-rose-200">{why}</p>}
                 </>
               )}
             </li>

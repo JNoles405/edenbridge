@@ -3,10 +3,11 @@
 // from the same building models the player builds with (scripts/bake/models.json
 // and scripts/props/edenbridge_map.py). Only waves, roads and shadows are drawn.
 
-import { LOST_PLACES, biomeAt, worldHeight, type Place, type Resource, type Season } from "@/game";
+import { LOST_PLACES, TROOPS, type Force, biomeAt, worldHeight, type Place, type Resource, type Season } from "@/game";
 import { spriteKey } from "./buildings";
 import { LOADS } from "./carts";
 import { drawHeading } from "./horses";
+import { drawCharacter } from "./people";
 import { drawRising, drawSpriteAt, hasSprite, spriteBox, type SpriteLook } from "./sprites";
 
 type Ctx = CanvasRenderingContext2D;
@@ -19,7 +20,7 @@ const SCENERY = [...PINES, ...BROAD, ...FLOWERS, ...ROCKS, ...HIGH, ...LOW, ...S
 /** Every sprite the map can ask for (assets.test.ts checks they exist). */
 export const WORLD_SPRITES = [
   ...SCENERY, ...[1, 2, 3].map((k) => `map_home_${k}`), ...keys("map_village_", 3), ...[1, 2, 3, 4].flatMap((k) => [`map_player_${k}`, `map_market_${k}`, `map_port_${k}`]), "map_hall",
-  ...["ruin", "tower", "shrine", "stones", "mine", "cave"].map((k) => `map_lost_${k}`), ...["site", "lumber", "mining", "fishing"].map((k) => `map_camp_${k}`), "ship_xp", "ship_yn", "rider_green_a_xp", "rider_green_a_yn",
+  ...["ruin", "tower", "shrine", "stones", "mine", "cave"].map((k) => `map_lost_${k}`), ...["site", "lumber", "mining", "fishing"].map((k) => `map_camp_${k}`), "map_band", "map_won", "lancer_a_xp", "lancer_a_yn", "lancer_b_xp", "lancer_b_yn", "ship_xp", "ship_yn", "rider_green_a_xp", "rider_green_a_yn",
 ];
 
 let ready = false;
@@ -158,7 +159,22 @@ export const sizeOf = (p: Pick<Place, "kind">) => (p.kind === "lost" || p.kind =
 
 export function clearingOf(p: Place, townhall: number): Clearing {
   const box = spriteBox(townSprite(p, townhall));
-  return { x: p.x, y: p.y, r: ((box?.w ?? 100) / 2) * TOWN_UNITS * sizeOf(p) + 0.6 };
+  return { x: p.x, y: p.y, r: ((box?.w ?? 100) / 2) * TOWN_UNITS * sizeOf(p) * (p.kind === "lost" ? 1.4 : 1) + 0.6 }; // a lost place shares its clearing with the band's tents
+}
+
+/** Soldiers on the road, a figure for each kind that came, facing the way they go on screen. `side` shifts them off the middle of it. */
+export function drawColumn(ctx: Ctx, x: number, y: number, dx: number, dy: number, force: Force, s: number, t: number, side = 0) {
+  const wx = dx >= 0 ? 1 : -1, wy = dy >= 0 ? 1 : -1, hx = wx === wy ? wx : 0, hy = wx === wy ? 0 : wy;
+  const ranks = TROOPS.filter((k) => force[k] > 0).reverse().flatMap((k) => (force[k] > 5 ? [k, k] : [k]));
+  const at = ranks.map((k, i) => ({ k, i, x: x + (wx * (((ranks.length - 1) / 2 - i) * 15) - wx * side) * s, y: y + (wy * (((ranks.length - 1) / 2 - i) * 7.5) + wy * side * 0.5) * s }));
+  for (const r of at.sort((a, b) => a.y - b.y)) {
+    ctx.save();
+    ctx.translate(r.x, r.y);
+    ctx.scale(s, s);
+    if (r.k === "horse") { shadow(ctx, 0, 1, 10); drawHeading(ctx, `lancer_${Math.floor(t / 220 + r.i) % 2 ? "a" : "b"}`, hx, hy, 0, 0); }
+    else drawCharacter(ctx, `soldier_${r.k}`, "walk", hx, hy, t + r.i * 170, 0, 0);
+    ctx.restore();
+  }
 }
 
 /** A horse-drawn wagon and its load, facing the way it goes on screen. */

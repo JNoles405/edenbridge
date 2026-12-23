@@ -3528,6 +3528,16 @@
       "file": "kaykit-adventurers/KayKit_Adventurers_2.0_FREE/Assets/gltf/arrow_bow.gltf",
       "k": 0.35,
       "rotate": 0
+    },
+    "map_band": {
+      "file": "blender/map_band.glb",
+      "k": 1,
+      "origin": true
+    },
+    "map_won": {
+      "file": "blender/map_won.glb",
+      "k": 1,
+      "origin": true
     }
   }
 }
