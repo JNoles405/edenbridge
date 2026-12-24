@@ -93,7 +93,7 @@ const LIST: Tech[] = [
   T("town", "masonry", "Masonry", "🧱", 4, ["granaries"], { coins: 1000, stone: 300, planks: 80 }, "Builders finish everything 20% sooner."),
   T("town", "medicine", "Medicine", "⚕️", 5, ["herb_lore"], { coins: 1500, honey: 40, glass: 15 }, "Half as many people fall ill."),
   T("town", "crossbows", "Crossbows", "🏹", 5, ["masonry"], { coins: 1600, planks: 160, tools: 15 }, "Watchtowers give 40% more defence."),
-  T("town", "paved_streets", "Paved Streets", "🛣️", 6, ["masonry"], { coins: 2600, stone: 600, tools: 25 }, "Clean streets: every home has 10 more harmony."),
+  T("town", "paved_streets", "Street Sweepers", "🧹", 6, ["masonry"], { coins: 2600, stone: 600, tools: 25 }, "Clean streets: every home has 10 more harmony."),
   T("town", "archaeology", "Archaeology", "🏺", 7, ["paved_streets"], { coins: 3500, books: 25, tools: 40 }, "Explorers are back a third sooner, and visitors pay twice as much for each piece in the museum."),
   T("town", "builders_guild", "Builders' Guild", "👷", 7, ["masonry"], { coins: 5000, stone: 500, planks: 300, tools: 70 }, "A third crew of builders."),
   T("town", "town_guard", "Town Guard", "💂", 8, ["crossbows"], { coins: 6500, tools: 100, cloth: 60 }, "Drilled guards on the walls day and night: +60 defence.", "common_law"),

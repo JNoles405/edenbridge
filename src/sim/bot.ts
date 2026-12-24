@@ -6,7 +6,7 @@
 
 import {
   BUILDINGS, CENTER, MAP_SIZE, PLOTS, buyLand, buyablePlots, RESOURCES, advance, analyze, assignWorkers, checkPlacement, claimGoal, currentGoal,
-  MERCHANT_GOODS, buyMaterials, merchantBlocker, merchantLot, TECHS, fulfilOrder, openStudies, scholarsFree, startResearch, jobsAt, netRates, upgradeCost, place, settleStrike, upgrade, upgradeBlocker,
+  pave, MERCHANT_GOODS, buyMaterials, merchantBlocker, merchantLot, TECHS, fulfilOrder, openStudies, scholarsFree, startResearch, jobsAt, netRates, upgradeCost, place, settleStrike, upgrade, upgradeBlocker,
   type Analysis, type BuildingType, type GameState, type Resource,
 } from "@/game";
 
@@ -148,6 +148,8 @@ function chores(s: GameState, now: number): GameState {
     if (s.resources[g] >= need || need > a.storage || merchantBlocker(s, a, g, now) || s.resources.coins - merchantLot(s, a.townhallLevel, g, now).coins < (keep.coins ?? 0)) break;
     s = ok(buyMaterials(s, g, now), s);
   }
+  // Pave the town once the next Town Hall is well in hand.
+  if (s.resources.coins > 2 * (keep.coins ?? 0) && s.resources.stone > 1.5 * (keep.stone ?? 0)) s = ok(pave(s, 0, now), s);
   const th = analyze(s).townhallLevel, hall = upgradeCost("townhall", th + 1);
   if (scholarsFree(s, th)) {
     const open = openStudies(s, th).sort((p, q) => (TECHS[p].cost.coins ?? 0) - (TECHS[q].cost.coins ?? 0));

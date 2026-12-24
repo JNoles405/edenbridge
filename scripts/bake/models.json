@@ -876,6 +876,11 @@
       "k": 1,
       "origin": true
     },
+    "streetlamp": {
+      "file": "blender/streetlamp.glb",
+      "k": 1,
+      "origin": true
+    },
     "lamp": {
       "file": "blender/lamp.glb",
       "k": 1,

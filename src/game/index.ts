@@ -18,6 +18,7 @@ export * from "./people";
 export * from "./warlord";
 export * from "./factions";
 export * from "./walls";
+export * from "./streets";
 export * from "./livestock";
 export * from "./watch";
 export * from "./theatre";

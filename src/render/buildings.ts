@@ -4,7 +4,7 @@
 // arrived its building shows as a bare plot: there is no drawn stand-in.
 
 import { BUILDINGS, specOf, type Building } from "@/game";
-import { P, castShadow, hash, line, poly, tileDiamond, type Ctx, type Pt } from "./draw";
+import { P, TH, TW, castShadow, hash, line, poly, tileDiamond, type Ctx, type Pt } from "./draw";
 import { drawHeading } from "./horses";
 import { drawSprite, drawSpriteAt, hasSprite, spriteHeight } from "./sprites";
 import { bees, gulls } from "./wings";
@@ -133,6 +133,66 @@ export function drawRoads(ctx: Ctx, tiles: { x: number; y: number }[], road: (x:
   ctx.fill(pale);
 }
 
+/** One repeat of a paving (2×2 tiles, PAVE_SCALE pixels a pixel): stones laid in tile space, wrapped at its edges. */
+const PAVE_SCALE = 4;
+const paving: Record<number, HTMLCanvasElement | null> = {};
+function pavingTile(grade: number): HTMLCanvasElement | null {
+  if (paving[grade] !== undefined) return paving[grade];
+  if (typeof document === "undefined") return null;
+  const N = 2, W = N * TW, H = N * TH, c = document.createElement("canvas");
+  c.width = W * PAVE_SCALE; c.height = H * PAVE_SCALE;
+  const g = c.getContext("2d");
+  if (!g) return (paving[grade] = null);
+  g.scale(PAVE_SCALE, PAVE_SCALE);
+  g.fillStyle = grade === 2 ? "#857d70" : "#a39b8b";
+  g.fillRect(0, 0, W, H);
+  // Cobbles: 5 small round setts a tile, every other row half a stone along. Flags: broad slabs in a running bond.
+  const rows = grade === 2 ? 5 : 3, cols = grade === 2 ? 5 : 2, gap = grade === 2 ? 0.022 : 0.014;
+  const stones = grade === 2 ? ["#b3aa99", "#a69d8d", "#beb5a4", "#9c9485", "#aca596"] : ["#d6cebd", "#cbc3b1", "#ded7c7", "#c4bca9"];
+  const lay = (ox: number, oy: number) => {
+    for (let j = 0; j < rows * N; j++) for (let i = 0; i < cols * N; i++) {
+      const h = hash(i * 7 + grade, j * 11), x0 = (i + (j % 2) * 0.5) / cols + gap, y0 = j / rows + gap, w = 1 / cols - 2 * gap, d = 1 / rows - 2 * gap, r = grade === 2 ? 0.065 : 0.03;
+      const at = (x: number, y: number): Pt => { const [px, py] = P(x0 + x, y0 + y); return [px + ox, py + oy]; };
+      const shape = (rise: number) => {
+        g.beginPath();
+        const q = [[0, 0], [w, 0], [w, d], [0, d]], to = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+        q.forEach(([x, y], k) => {
+          const [ux, uy] = to[(k + 3) % 4], [vx, vy] = to[k], a = at(x - ux * r, y - uy * r), m = at(x, y), b = at(x + vx * r, y + vy * r);
+          if (k) g.lineTo(a[0], a[1] - rise); else g.moveTo(a[0], a[1] - rise);
+          g.quadraticCurveTo(m[0], m[1] - rise, b[0], b[1] - rise);
+        });
+        g.closePath();
+        g.fill();
+      };
+      g.fillStyle = "rgba(60,52,44,0.35)"; shape(-0.35);
+      g.fillStyle = stones[Math.floor(h * stones.length)]; shape(0.15);
+    }
+  };
+  // The repeat is a rectangle, the tiles are diamonds: lay the block at every offset that touches it.
+  for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const [px, py] = P(a * N, b * N), [zx, zy] = P(0, 0); lay(px - zx, py - zy); }
+  return (paving[grade] = c);
+}
+
+/** Cobbles or flagstones over the packed earth, with a kerb along the edge. */
+export function drawPaving(ctx: Ctx, tiles: { x: number; y: number }[], grade: number, road: (x: number, y: number) => boolean) {
+  const tile = tiles.length ? pavingTile(grade) : null;
+  if (!tile) return;
+  const path = new Path2D(), fill = ctx.createPattern(tile, "repeat");
+  if (!fill) return;
+  for (const { x, y } of tiles) roadPath(path, x, y, road);
+  // The same stones wherever the camera is: the pattern hangs on the town's own origin.
+  fill.setTransform(new DOMMatrix([1 / PAVE_SCALE, 0, 0, 1 / PAVE_SCALE, ...P(0, 0)]));
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "rgba(70,62,52,0.5)";
+  ctx.lineWidth = 5;
+  ctx.stroke(path);
+  ctx.strokeStyle = grade === 2 ? "#c9c1b0" : "#ece6d8";
+  ctx.lineWidth = 3.2;
+  ctx.stroke(path);
+  ctx.fillStyle = fill;
+  ctx.fill(path);
+}
+
 /** Lamp posts stand on some road tiles. Deterministic per tile. */
 export const hasLamp = (x: number, y: number) => hash(x * 3 + 1, y * 5 + 2) > 0.82;
 
@@ -143,6 +203,14 @@ function lampPost(ctx: Ctx, x: number, y: number, glow: number) {
 }
 
 export const drawLamp = (ctx: Ctx, x: number, y: number, glow: number) => lampPost(ctx, x + 0.2, y + 0.2, glow);
+
+/** The two-lantern lamp of a paved street. */
+export function drawStreetLamp(ctx: Ctx, x: number, y: number, glow: number) {
+  if (!hasSprite("streetlamp")) return drawLamp(ctx, x, y, glow);
+  footShade(ctx, x + 0.2, y + 0.2, 5);
+  drawSprite(ctx, "streetlamp", x + 0.2, y + 0.2);
+  if (glow > 0.05) for (const e of [-1, 1]) halo(ctx, P(x + 0.2 + e * 0.165, y + 0.2, 0.51 * Z), 9, glow);
+}
 
 /**
  * A building's frontage grows with its level: lantern posts either side of the

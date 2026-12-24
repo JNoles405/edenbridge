@@ -6,7 +6,7 @@
 
 import { isMidwinter } from "../game/midwinter";
 import { drawFireworks, lifeDraws } from "./life";
-import { festivalOn, isWay, stockOf, watchReach, ballistaSpots, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap, type Who } from "@/game";
+import { pavedOf, festivalOn, isWay, stockOf, watchReach, ballistaSpots, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap, type Who } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
 import { drawBirds, drawFireflies } from "./wings";
 import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
@@ -15,7 +15,7 @@ import { drawShip, shipAt } from "./ships";
 import { drawFollowed } from "./folk";
 import { drawBarges, drawBridges } from "./river";
 import { drawHorse, heroDraws, riderDraws } from "./horses";
-import { drawBuilding, drawCamp, drawGate, drawReeds, drawLamp, drawRoads, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
+import { drawBuilding, drawCamp, drawGate, drawReeds, drawLamp, drawRoads, drawPaving, drawStreetLamp, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
 import { critterDraws } from "./critters";
 import { herdDraws, penCount } from "./herd";
 import { HELD_MS, patrolDraws } from "./patrol";
@@ -234,6 +234,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   const ways = new Set([...roads, ...spans].map((b) => b.y * MAP_SIZE + b.x));
   drawBridges(ctx, spans, ways, f.terrain, ship, frozen, visible);
   drawRoads(ctx, roads.filter((b) => visible(...P(b.x + 0.5, b.y + 0.5))), (x, y) => roadAt.has(y * 1000 + x));
+  for (const grade of [2, 3]) drawPaving(ctx, roads.filter((b) => pavedOf(b) === grade && visible(...P(b.x + 0.5, b.y + 0.5))), grade, (x, y) => roadAt.has(y * 1000 + x));
   // Puddles on the roads while it rains, drying in the hour after.
   const wet = f.weatherFx === false ? 0 : wetness(f.state, f.now);
   if (wet > 0.02) {
@@ -376,9 +377,11 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     if (b.id === f.movingId) continue;
     if (b.type === "road") {
       if (b.gate && visible(...P(b.x + 0.5, b.y + 0.5))) objs.push({ depth: b.x + b.y + 1, draw: () => drawGate(ctx, b, wallAt) });
+      // Paved streets have the better lamps.
+      const fine = pavedOf(b) > 1;
       if (!b.gate && hasLamp(b.x, b.y) && visible(...P(b.x, b.y))) {
-        objs.push({ depth: b.x + b.y + 0.5, draw: () => drawLamp(ctx, b.x, b.y, glow) });
-        if (glow > 0) lights.push([b.x + 0.2, b.y + 0.2, 20, 44]);
+        objs.push({ depth: b.x + b.y + 0.5, draw: () => (fine ? drawStreetLamp : drawLamp)(ctx, b.x, b.y, glow) });
+        if (glow > 0) lights.push([b.x + 0.2, b.y + 0.2, fine ? 24 : 20, fine ? 58 : 44]);
       }
       continue;
     }

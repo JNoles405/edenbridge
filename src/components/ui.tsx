@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { FestivalCard } from "./festival";
 import { ResIcon } from "./goods";
 import { EnginesView } from "./engines";
+import { StreetView } from "./streets";
 import { HerdView } from "./herds";
 import { TheatreView } from "./theatre";
 import { WatchView } from "./watch";
@@ -187,7 +188,8 @@ const PLACES: Partial<Record<BuildingType, { panel: PlacePanel; label: string }>
   tavern: { panel: "tavern", label: "🍺 Heroes for hire" },
 };
 
-export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock, onPlay, onEngine, onStrengthen }: {
+export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock, onPlay, onEngine, onStrengthen, onPave }: {
+  onPave: (id: number) => void;
   onEngine: (k: Engine) => void;
   onStrengthen: () => void;
   onPlay: (id: PlayId) => void;
@@ -366,6 +368,9 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
           {rep.haul > 1 && (
             <div className="flex justify-between text-stone-400"><span>🐎 Hauled by horses</span><span className="tabular-nums text-emerald-300">+{Math.round((rep.haul - 1) * 100)}%</span></div>
           )}
+          {rep.paving > 1 && (
+            <div className="flex justify-between text-stone-400"><span>🛣️ Paved way to the Town Hall</span><span className="tabular-nums text-emerald-300">+{((rep.paving - 1) * 100).toFixed(rep.paving < 1.1 ? 1 : 0)}%</span></div>
+          )}
           {rep.mill > 1 && (
             <div className="flex justify-between text-stone-400"><span>🎡 Driven by the watermill</span><span className="tabular-nums text-emerald-300">+{Math.round((rep.mill - 1) * 100)}%</span></div>
           )}
@@ -396,6 +401,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
           })()}
         </div>
       )}
+      {building.type === "road" && building.level >= 1 && <StreetView state={state} analysis={analysis} building={building} onPave={onPave} />}
       {(building.type === "wall" || (building.type === "road" && building.level >= 1)) && <WallView state={state} building={building} onGate={onGate} onStrengthen={onStrengthen} />}
       {building.type === "siege" && building.level >= 1 && <EnginesView state={state} now={now} onMake={onEngine} />}
       {building.type === "theatre" && building.level >= 1 && <TheatreView state={state} analysis={analysis} now={now} onPlay={onPlay} />}

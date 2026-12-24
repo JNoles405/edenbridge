@@ -22,6 +22,7 @@ import { floodSeason, resolveFloods, type Flood } from "./floods";
 import { ordersDue, refreshOrders, type Fair, type OrderSlot } from "./orders";
 import { CENTER, terrainOf, terrainAt, type Island, type TerrainMap } from "./terrain";
 import { DIFFICULTY, type Difficulty } from "./difficulty";
+import { PAVE_HAUL, PAVING, doorstep, pavedOf } from "./streets";
 import { TECHS, type Research, hasTech, haulBonus, materialMult, relicPayMult, resolveResearch, smokeTechMult, storageMult, streetHarmony, studiesOf, techIncome, techTaxMult } from "./research";
 import { nextLord, resolveLord } from "./warlord";
 import { feedHerds, hayNeed, keepHerds, resolveStock } from "./livestock";
@@ -80,6 +81,8 @@ export interface Building {
   strike?: { since: number };
   /** Roads with a gate: how strong the gate is, 1 (or absent) to 3. */
   gateLevel?: number;
+  /** Roads only: the surface, 2 cobbles or 3 flagstones; packed earth without it (streets.ts). */
+  paved?: number;
   /** Roads only: a gate in the town wall (walls.ts). */
   gate?: boolean;
   /** Set while it burns: it produces nothing (see fire.ts). */
@@ -316,6 +319,8 @@ export interface BuildingReport {
   bloom: number;
   /** Horses hauling raw goods (1 = no stables, or not a hauled good). */
   haul: number;
+  /** What a paved way to the Town Hall adds to its output (streets.ts); 1 on packed earth. */
+  paving: number;
   /** Driven by a watermill (1 = none). See river.ts. */
   mill: number;
   /** Goods carried off by barge (1 = none). */
@@ -391,6 +396,8 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
 
   // Road network reachable from the town hall (flood fill over finished roads).
   const connectedRoad = new Uint8Array(n * n);
+  // Nearest first, so each tile also learns its way back to the Town Hall and how well it is paved.
+  const ways = { steps: new Int16Array(n * n).fill(-1), paving: new Int16Array(n * n) };
   if (th) {
     const queue: number[] = [];
     const s = BUILDINGS.townhall.size;
@@ -400,11 +407,13 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
         const ob = byId.get(occupancy[y * n + x]);
         if (ob && isWay(ob.type) && ob.level > 0 && !connectedRoad[y * n + x]) {
           connectedRoad[y * n + x] = 1;
+          ways.steps[y * n + x] = 0;
+          ways.paving[y * n + x] = pavedOf(ob) - 1;
           queue.push(y * n + x);
         }
       }
-    while (queue.length) {
-      const i = queue.pop()!;
+    for (let head = 0; head < queue.length; head++) {
+      const i = queue[head];
       const x = i % n, y = (i / n) | 0;
       for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
         if (nx < 0 || ny < 0 || nx >= n || ny >= n) continue;
@@ -413,6 +422,8 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
         const ob = byId.get(occupancy[j]);
         if (ob && isWay(ob.type) && ob.level > 0) {
           connectedRoad[j] = 1;
+          ways.steps[j] = ways.steps[i] + 1;
+          ways.paving[j] = ways.paving[i] + pavedOf(ob) - 1;
           queue.push(j);
         }
       }
@@ -491,6 +502,7 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
   const river: RiverWorks[] = seasonAt(state, state.time).season === "winter" ? [] : pre
     .filter(({ b, active }) => active && (b.type === "watermill" || b.type === "landing") && !b.strike && !b.fire && !b.flood)
     .map(({ b }) => ({ b, crew: (staffedById.get(b.id) ?? 0) / jobsAt(b.type, b.level) }));
+  const pavedAt = (i: number) => pavedOf(byId.get(occupancy[i]) ?? {});
   const reports = new Map<number, BuildingReport>();
   for (const { b, connected, active } of pre) {
     const def = BUILDINGS[b.type];
@@ -502,9 +514,10 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
         for (let x = b.x - 2; x < b.x + s + 2; x++) if (terrainAt(terrain, x, y) === def.likes) count++;
       terrainMult = 1 + Math.min(ADJACENCY_CAP, count * ADJACENCY_BONUS);
     }
+    const step = doorstep(ways, pavedAt, b.x, b.y, def.size), paving = def.workers ? 1 + PAVE_HAUL * step.way : 1;
     let harmony = 0;
     for (const [x, y] of footprint(b)) harmony = Math.max(harmony, harmonyField[y * n + x]);
-    if (isHome(b.type)) harmony += streetHarmony(state);
+    if (isHome(b.type)) harmony += streetHarmony(state) + (PAVING[step.door + 1]?.harmony ?? 0);
     let smoke = 0;
     if (isHome(b.type) && b.type !== "townhall") for (const [x, y] of footprint(b)) smoke = Math.max(smoke, smokeField[y * n + x]);
     const jobs = def.workers ? jobsAt(b.type, b.level) : 0;
@@ -526,7 +539,7 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
     if (b.type === "apiary") bloom = 1 + BLOOM_BONUS * Math.min(BLOOM_CAP, pre.filter((o) => o.active && BLOOM_TYPES.includes(o.b.type) && gap(o.b, b) <= BLOOM_RADIUS).length);
     if (b.type === "orchard" && pre.some((o) => o.active && o.b.type === "apiary" && gap(o.b, b) <= BLOOM_RADIUS)) bloom = 1 + POLLINATION;
     for (const [g, v] of Object.entries(TREATS[b.type] ?? {}) as [Treat, number][]) treats[g] = v * ls;
-    const out = ls * work * terrainMult * district * bloom * haul * mill * barge * (isHome(b.type) ? harmonyMult(harmony) * smokeMult(smoke) : 1);
+    const out = ls * work * terrainMult * district * bloom * haul * paving * mill * barge * (isHome(b.type) ? harmonyMult(harmony) * smokeMult(smoke) : 1);
       const pace = paceOf(b);
       const spec = specOf(b);
       for (const [r, v] of Object.entries(def.produces ?? {}) as [Resource, number][]) produces[r] = v * out * (pace?.out ?? 1) * (spec?.out ?? 1);
@@ -537,7 +550,7 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
       if (fine) produces.fine = Object.entries(produces).reduce((n, [r, v]) => n + (r === "coins" ? 0 : v ?? 0), 0) * fine;
       for (const [r, v] of Object.entries(spec?.extra ?? {}) as [Resource, number][]) produces[r] = (produces[r] ?? 0) + v * out;
     }
-    reports.set(b.id, { id: b.id, active, connected, district, terrainMult, harmony, smoke, jobs, staffed, produces, consumes, bloom, haul, mill, barge, treats });
+    reports.set(b.id, { id: b.id, active, connected, district, terrainMult, harmony, smoke, jobs, staffed, produces, consumes, bloom, haul, paving, mill, barge, treats });
   }
 
   storage = Math.round(storage * storageMult(state));
