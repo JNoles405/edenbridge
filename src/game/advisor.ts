@@ -18,7 +18,7 @@ import { seasonAt } from "./seasons";
 import { PREP_ORDER, nextRace, prepsFor } from "./stables";
 import type { Analysis, GameState, netRates } from "./sim";
 
-export type AdviceFix = GoalShow | { id: number };
+export type AdviceFix = GoalShow;
 
 export interface Advice {
   /** 3 urgent, 2 soon, 1 worth knowing. */

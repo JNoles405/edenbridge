@@ -8,7 +8,7 @@ import {
   VALE_TAXES, answerVale, taxVale, guardVale, recallVale, type ValeTax, HUNT_PLANS, setHunt, type HuntPlan, answerAsk, pave, MERCHANT_GOODS, buyMaterials, type MerchantGood, COLONY_TRADES, foundColony, growColony, supplyColony, retrainColony, type ColonyTrade, ENGINES, makeEngine, strengthenWalls, toggleGate, STOCK, tradeStock, PLAYS, putOn, type Engine, type Stock, type PlayId,
   TACTICS, TROOPS, dismissTroops, escortCaravan, marchOnCamp, marchOnPlace, setTactic, trainTroops, type Tactic, type Troop,
   answerEnvoy, accuse, searchTown, prepareSiege, meetLord, endLord, SIEGE_PREPS, type SiegePrep, FEST, FEST_PARTS, type FestFood, type FestGame, type FestMusic, demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, prepareRace, explorePlace, growOutpost, OUTPOSTS, type OutpostKind, buildBoat, sendBoat, buyFromShip, loadShip, welcomeSettlers, hireHero, HEROES, type HeroId, PREPS, type Prep, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, foundDaughterTown, helpFolk, FOLK, type FolkId, startExpedition, returnExpedition, EXPEDITIONS, type ExpeditionKind, CHALLENGES, claimWeekly, type Metric, LAWS, passLaw, type LawId, specialise, SEATS, SKILLS, appoint, type Seat, type Councillor, scout, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, type TownPath, settleStrike, startResearch, upgrade,
-  loadCrate, upgradeWithKeystone,
+  loadCrate, upgradeWithKeystone, claimJob, swapJob, completeStage, chooseEnding,
   type BuildingType, type GameState, type Result, type TechId,
 } from "../game";
 
@@ -76,6 +76,10 @@ export const COMMANDS: Record<string, Spec> = {
   startResearch: spec<[TechId]>(["tech"], (s, [id], n) => startResearch(s, id, n)),
   cancelResearch: spec<[TechId]>(["tech"], (s, [id], n) => cancelResearch(s, n, id)),
   claimGoal: spec<[]>([], (s, _, n) => claimGoal(s, n)),
+  claimJob: spec<[number]>(["int"], (s, [i], n) => claimJob(s, i, n)),
+  swapJob: spec<[number]>(["int"], (s, [i], n) => swapJob(s, i, n)),
+  completeStage: spec<[]>([], (s, _, n) => completeStage(s, n)),
+  chooseEnding: spec<[number]>(["int"], (s, [i], n) => chooseEnding(s, i, n)),
   acceptVisitor: spec<[]>([], (s, _, n) => acceptVisitor(s, n)),
   dismissVisitor: spec<[]>([], (s, _, n) => dismissVisitor(s, n)),
   buildBridge: spec<[number]>(["int"], (s, [id], n) => buildBridge(s, id, n)),

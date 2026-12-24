@@ -5,7 +5,7 @@
 // it reports are what a new player could expect. Pure: no clock, no DOM.
 
 import {
-  BUILDINGS, CENTER, MAP_SIZE, PLOTS, buyLand, buyablePlots, RESOURCES, advance, analyze, assignWorkers, checkPlacement, claimGoal, currentGoal,
+  BUILDINGS, CENTER, MAP_SIZE, PLOTS, buyLand, buyablePlots, RESOURCES, advance, analyze, assignWorkers, checkPlacement, claimGoal, claimJob, currentGoal,
   pave, MERCHANT_GOODS, buyMaterials, merchantBlocker, merchantLot, TECHS, fulfilOrder, openStudies, scholarsFree, startResearch, jobsAt, netRates, upgradeCost, place, settleStrike, upgrade, upgradeBlocker,
   COLONY_TOP, TROOP_META, answerAsk, answerVale, armyPower, askOptions, bedsOf, colonyBlocker, COLONY_TIERS, foundColony, gameShare, growColony, guardVale, planOf, readyForce, recallVale, setHunt, sizeOf, soldiersOf, supplyColony, supplyOf, trainBlocker, trainTroops, valeMilitia, valeOptions, valeThreat,
   loadCrate, packetIn, upgradeWithKeystone,
@@ -172,7 +172,7 @@ export function hallWait(s: GameState): string {
 }
 
 /** Which of the later features to leave alone, to measure what they do, and a book of what they cost and brought. */
-export interface BotOptions { skip?: ("lodge" | "chapel" | "colony" | "guard" | "packet")[]; plan?: HuntPlan; book?: Record<string, number> }
+export interface BotOptions { skip?: ("lodge" | "chapel" | "colony" | "guard" | "packet" | "jobs")[]; plan?: HuntPlan; book?: Record<string, number> }
 
 /** The woods, the families and the settlement: once an hour, like everything else. */
 function abroad(s: GameState, now: number, o: BotOptions): GameState {
@@ -232,6 +232,7 @@ export function botHour(s0: GameState, now: number, o: BotOptions = {}): GameSta
   const extras = EXTRAS.filter((t) => !(t === "chapel" && o.skip?.includes("chapel")));
   let s = advance(s0, now);
   for (let i = 0; i < 3 && currentGoal(s); i++) { const r = claimGoal(s, now); if (!r.ok) break; s = r.state; }
+  if (!o.skip?.includes("jobs")) for (const i of [0, 1, 2]) { const r = claimJob(s, i, now); if (r.ok) { s = r.state; if (o.book) o.book.jobs = (o.book.jobs ?? 0) + 1; } }
   for (const b of s.buildings) if (b.strike) s = ok(settleStrike(s, b.id, now), s);
   s = abroad(chores(staff(s, now), now), now, o);
   for (let k = 0; k < 2; k++) {

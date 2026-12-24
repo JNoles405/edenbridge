@@ -10,7 +10,7 @@ import {
   isAlly, rivalOf, rivalScore, allyCost, peaceCost, allyDefence, ALLY_AT, ALLY_DEFENCE, CONTEST_MS,
   SEATS, SEAT_IDS, COUNCIL_TOWNHALL, RANKS, rankOf, skillOf, servedHours, hoursToNextRank, COUNCIL_WAGE, eligible, councillorName, councillorIcon, councilWage, type Seat, type Councillor,
   wallDefence, ballistaDefence, isNight, nightLots, dealsTonight, catchChance, nightEdge, smuggleBlocker, SMUGGLER_TOWNHALL, CAUGHT_REPUTATION, factionFavour, frontRunner, FACTIONS, FACTION_IDS, backBlocker, backingCost, BACKING_FAVOUR, seasonAt, type Faction,
-  MERCHANT_GOODS, merchantBlocker, merchantLot, type MerchantGood, isMidwinter, midwinterGift, feastOrder, midwinterDaysLeft, FEAST_REPUTATION, openChapter, storyOf, stageBlocker, CHALLENGE_GOALS, challengeProgress, challengeTime, challengeCurrent,
+  MERCHANT_GOODS, merchantBlocker, merchantLot, type MerchantGood, isMidwinter, midwinterGift, feastOrder, midwinterDaysLeft, FEAST_REPUTATION, openChapter, storyOf, stageBlocker, shortOf, makerOf, CHALLENGE_GOALS, challengeProgress, challengeTime, challengeCurrent,
 } from "@/game";
 import { Planner } from "./army";
 import { ResIcon } from "./goods";
@@ -503,7 +503,7 @@ export function BridgesPanel({ state, analysis, now, onBuild, onRoute, onSend, o
       <div className="flex items-start justify-between">
         <div>
           <h2 className="font-display text-2xl text-amber-100">Trade</h2>
-          <p className="text-xs text-stone-400">Build a bridge, then send loads every hour and get paid in kind, 15% over the odds</p>
+          <p className="text-xs text-stone-400">Pay for a bridge to a town below, then send loads every hour and get paid in kind, 15% over the odds</p>
         </div>
         <button onClick={onClose} className="rounded-lg px-2 text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
       </div>
@@ -824,7 +824,7 @@ export function AdvisorCard({ advice, onFix }: { advice: Advice[]; onFix: (f: Ad
 }
 
 /** A villager with something to ask (townsfolk.ts). */
-export function FolkCard({ state, now, onHelp }: { state: GameState; now: number; onHelp: (id: FolkId) => void }) {
+export function FolkCard({ state, now, onHelp, onShow }: { state: GameState; now: number; onHelp: (id: FolkId) => void; onShow: (show: GoalShow) => void }) {
   const id = folkWaiting(state, now)[0];
   if (!id) return null;
   const f = FOLK[id], step = folkStep(state, id)!, why = folkBlocker(state, id, now);
@@ -835,6 +835,7 @@ export function FolkCard({ state, now, onHelp }: { state: GameState; now: number
       <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-300">
         {step.wants && <span className="flex items-center gap-1">Wants <Cost cost={step.wants} have={state.resources} /></span>}
         {step.needs && <span>Needs: {step.needs[0]}</span>}
+        {step.needs && !step.needs[1](state) && <button onClick={() => onShow(step.needs![2])} className="rounded-lg bg-sky-400/20 px-2 py-0.5 text-sky-100 hover:bg-sky-400/30">👉 Show me</button>}
         <span className="flex items-center gap-1 text-stone-400">Gives <Cost cost={step.reward} have={PLENTY} /></span>
       </div>
       <div className="mt-1.5 flex items-center justify-between gap-2">
@@ -1107,13 +1108,15 @@ export function MidwinterCard({ state, now, onGift, onFeast }: { state: GameStat
 }
 
 /** The town's story: the open chapter, its stage, and the two endings to choose from (story.ts). */
-export function StoryCard({ state, analysis, onStage, onEnding }: { state: GameState; analysis: Analysis; onStage: () => void; onEnding: (pick: number) => void }) {
+export function StoryCard({ state, analysis, onStage, onEnding, onShow }: { state: GameState; analysis: Analysis; onStage: () => void; onEnding: (pick: number) => void; onShow: (show: GoalShow) => void }) {
   const [open, setOpen] = useState(true);
   const c = openChapter(state, analysis);
   if (!c) return null;
   const st = storyOf(state), stage = c.stages[st.stage];
   const why = stage ? stageBlocker(state, analysis) : null;
-  const prog = stage?.progress?.(state, analysis);
+  const steps = stage?.steps?.(state, analysis), next = steps?.find((x) => !x.done);
+  const short = stage?.wants ? shortOf(state, stage.wants)[0] : undefined, maker = short && makerOf(state, analysis, short[0]);
+  const go = "shrink-0 rounded-lg bg-sky-400/20 px-2 py-0.5 text-[11px] text-sky-100 hover:bg-sky-400/30";
   return (
     <aside className="pointer-events-auto w-full rounded-xl border border-violet-300/40 bg-slate-950/85 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
       <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between text-left">
@@ -1129,15 +1132,31 @@ export function StoryCard({ state, analysis, onStage, onEnding }: { state: GameS
               <div className="rounded-lg bg-white/5 p-2">
                 <div className="font-semibold text-stone-100">{stage.task}</div>
                 {stage.wants && <div className="mt-1 flex flex-wrap items-center gap-1"><Cost cost={stage.wants} have={state.resources} /></div>}
-                {prog && (
-                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
-                    <div className="h-full rounded-full bg-violet-400" style={{ width: `${Math.round((prog[0] / prog[1]) * 100)}%` }} />
+                {steps && (
+                  <ol className="mt-1.5 space-y-1.5">
+                    {steps.map((x, i) => (
+                      <li key={i} className="flex gap-1.5">
+                        <span className={x.done ? "text-emerald-300" : "text-stone-400"}>{x.done ? "✓" : `${i + 1}.`}</span>
+                        <div className="min-w-0 flex-1">
+                          <span className={x.done ? "text-stone-500 line-through" : x === next ? "text-stone-100" : "text-stone-400"}>{x.text}</span>
+                          {x === next && (x.cost || x.show) && (
+                            <div className="mt-1 flex items-center justify-between gap-2">
+                              {x.cost ? <Cost cost={x.cost} have={state.resources} /> : <span />}
+                              {x.show && <button onClick={() => onShow(x.show!)} className={go}>👉 {x.label ?? "Show me"}</button>}
+                            </div>
+                          )}
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                {(stage.wants || !why) && (
+                  <div className="mt-1.5 flex items-center justify-between gap-2">
+                    <span className={why ? "text-stone-400" : "text-emerald-300"}>{why ?? (stage.wants ? "Ready to send" : "All done!")}</span>
+                    {why && maker ? <button onClick={() => onShow(maker.show)} className={go}>👉 {maker.label}</button>
+                      : <button onClick={onStage} disabled={!!why} className="shrink-0 rounded-lg bg-violet-400 px-2.5 py-0.5 font-semibold text-slate-950 hover:bg-violet-300 disabled:bg-white/10 disabled:text-stone-500">{stage.wants ? "Send" : "Next part"}</button>}
                   </div>
                 )}
-                <div className="mt-1.5 flex items-center justify-between gap-2">
-                  <span className="text-stone-500">{why ?? "Ready"}</span>
-                  <button onClick={onStage} disabled={!!why} className="shrink-0 rounded-lg bg-violet-400 px-2.5 py-0.5 font-semibold text-slate-950 hover:bg-violet-300 disabled:bg-white/10 disabled:text-stone-500">{stage.wants ? "Send" : "Go on"}</button>
-                </div>
               </div>
             </>
           ) : (

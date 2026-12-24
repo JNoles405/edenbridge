@@ -4,10 +4,12 @@
 // chapter runs at a time, in order; the next opens when its Town Hall level
 // is reached. Pure.
 
-import { BUILDINGS, type BuildingType, type ResourceBag } from "./config";
+import { BUILDINGS, RESOURCE_META, type BuildingType, type Resource, type ResourceBag } from "./config";
 import { chronicle } from "./chronicle";
 import { canAfford, type Result } from "./commands";
-import { GOALS, goalIndex } from "./goals";
+import { neighbourTowns } from "./bridges";
+import { GOALS, goalIndex, type GoalShow } from "./goals";
+import { defenceOf } from "./raids";
 import { lordPerks } from "./warlord";
 import { advance, analyze, type Analysis, type GameState } from "./sim";
 
@@ -22,10 +24,12 @@ export interface StoryStage {
   /** What to do, short. */
   task: string;
   wants?: ResourceBag;
-  needs?: (s: GameState, a: Analysis) => boolean;
-  /** For a `needs` stage: [have, want] for a progress bar. */
-  progress?: (s: GameState, a: Analysis) => [number, number];
+  /** What must be true in the town, one plain step at a time. All must be done. */
+  steps?: (s: GameState, a: Analysis) => StoryStep[];
 }
+
+/** One line of a stage's checklist, with the button that takes the player there. */
+export interface StoryStep { text: string; done: boolean; show?: GoalShow; label?: string; cost?: ResourceBag }
 
 export interface Ending { label: string; text: string; perk: Perk; perkText: string }
 
@@ -40,10 +44,16 @@ export interface Chapter {
 }
 
 const count = (s: GameState, t: BuildingType) => s.buildings.filter((b) => b.type === t && b.level >= 1).length;
-const built = (t: BuildingType, n = 1) => ({
-  needs: (s: GameState) => count(s, t) >= n,
-  progress: (s: GameState): [number, number] => [Math.min(n, count(s, t)), n],
-});
+const nameOf = (t: BuildingType) => (t === "tradepost" ? BUILDINGS[t].name : BUILDINGS[t].name.toLowerCase());
+/** "Build a herbalist", or how far the building of it has come. */
+function buildStep(s: GameState, a: Analysis, t: BuildingType, n = 1): StoryStep {
+  const have = count(s, t), nm = nameOf(t), up = s.buildings.find((b) => b.type === t && b.level < 1);
+  const text = n > 1 ? `Build ${n} ${nm}s (you have ${Math.min(n, have)})` : `Build a ${nm}`;
+  if (have >= n) return { text, done: true };
+  if (up) return { text: `${text}: going up now`, done: false, show: { id: up.id }, label: "Look" };
+  if (a.townhallLevel < BUILDINGS[t].unlockAt) return { text: `${text} (opens at Town Hall ${BUILDINGS[t].unlockAt})`, done: false, show: { select: "townhall" }, label: "Town Hall" };
+  return { text, done: false, show: { build: t }, label: "Build it", cost: BUILDINGS[t].cost };
+}
 
 export const CHAPTERS: Chapter[] = [
   {
@@ -52,7 +62,10 @@ export const CHAPTERS: Chapter[] = [
     stages: [
       { text: "The old piers still stand in the shallows. The masons need stone for the arches and planks for the centring.", task: "Send stone and planks to the masons", wants: { stone: 300, planks: 150 } },
       { text: "The work is long and the river is cold. The masons will not lift another block on an empty stomach.", task: "Feed the masons", wants: { bread: 200 } },
-      { text: "The arches are closed. Now the road beyond must reach a neighbour, or the bridge goes nowhere.", task: "Build a bridge to a neighbouring town", needs: (s) => (s.bridges?.open.length ?? 0) >= 1, progress: (s) => [Math.min(1, s.bridges?.open.length ?? 0), 1] },
+      { text: "The arches are closed. Now the road beyond must reach a neighbour, or the bridge goes nowhere.", task: "Open trade with a neighbouring town", steps: (s, a) => {
+        const open = (s.bridges?.open.length ?? 0) >= 1, nb = neighbourTowns(s.seed)[0], post = buildStep(s, a, "tradepost");
+        return [{ ...post, done: post.done || open }, { text: `In the Trade panel, press “Build the bridge” under ${nb.name}, or under another town`, done: open, show: { panel: "bridges" }, label: "Open Trade", cost: nb.cost }];
+      } },
     ],
     endings: [
       { label: "Hold a market on the bridge", text: "Stalls line the parapets, and bakers and sawyers sell their wares to every traveller.", perk: { kind: "output", types: ["bakery", "sawmill"], mult: 1.1 }, perkText: "Bakeries and sawmills make 10% more" },
@@ -63,8 +76,8 @@ export const CHAPTERS: Chapter[] = [
     id: "fever", title: "The Fever Year", icon: "🤒", townhall: 4,
     intro: "A sweating sickness has come up the river from the south. Towns downstream have closed their gates. Edenbridge must be ready before it arrives.",
     stages: [
-      { text: "Old remedies first: someone must know the herbs, and have a place to nurse the sick.", task: "Have a working herbalist", ...built("herbalist") },
-      { text: "The herbalist says the fever follows foul water. Clean wells and covered drains will keep it out.", task: "Have two wells and a drain", needs: (s) => count(s, "well") >= 2 && count(s, "drain") >= 1, progress: (s) => [Math.min(2, count(s, "well")) + Math.min(1, count(s, "drain")), 3] },
+      { text: "Old remedies first: someone must know the herbs, and have a place to nurse the sick.", task: "Have a herbalist in the town", steps: (s, a) => [buildStep(s, a, "herbalist")] },
+      { text: "The herbalist says the fever follows foul water. Clean wells and covered drains will keep it out.", task: "Have two wells and a drain", steps: (s, a) => [buildStep(s, a, "well", 2), buildStep(s, a, "drain")] },
       { text: "The fever reached the valley, but found the town ready. Now the sick need feeding while they mend.", task: "Send food to the sick", wants: { bread: 300, fish: 100 } },
     ],
     endings: [
@@ -76,9 +89,15 @@ export const CHAPTERS: Chapter[] = [
     id: "crown", title: "The Iron Crown", icon: "👑", townhall: 5,
     intro: "A rider brings word: the old king's iron crown was lost to bandits in the hills. Whoever returns it will have the crown's favour.",
     stages: [
-      { text: "First the town must show it can stand against the bandits who hold the hill roads.", task: "Drive off a band of bandits", needs: (s) => (s.raidsHeld ?? 0) >= 1, progress: (s) => [Math.min(1, s.raidsHeld ?? 0), 1] },
+      { text: "First the town must show it can stand against the bandits who hold the hill roads.", task: "Drive off a band of bandits", steps: (s, a) => {
+        const held = (s.raidsHeld ?? 0) >= 1, tower = buildStep(s, a, "watchtower"), d = Math.round(defenceOf(s));
+        return [{ ...tower, done: tower.done || held }, {
+          text: s.raid ? `${s.raid.strength} bandits are on their way, and your defence is ${d}. Call the militia if that is too little` : `Hold off the next raid. Bandits come by themselves, most days. Your defence is ${d}: staffed watchtowers and soldiers raise it`,
+          done: held, ...(count(s, "watchtower") ? { show: { select: "watchtower" as const }, label: "Watchtower" } : {}),
+        }];
+      } },
       { text: "The crown is found, cracked and black. The smiths will need good iron and the finest tools to mend it.", task: "Send iron and tools to the smiths", wants: { iron: 100, tools: 50 } },
-      { text: "A crown must be returned by a town worthy of it.", task: "Raise the Town Hall to level 6", needs: (_s, a) => a.townhallLevel >= 6, progress: (_s, a) => [Math.min(6, a.townhallLevel), 6] },
+      { text: "A crown must be returned by a town worthy of it.", task: "Raise the Town Hall to level 6", steps: (_s, a) => [{ text: `Raise the Town Hall to level 6 (it is ${a.townhallLevel})`, done: a.townhallLevel >= 6, show: { select: "townhall" }, label: "Town Hall" }] },
     ],
     endings: [
       { label: "Ask for a standing guard", text: "The crown sends a company of guards to keep the town.", perk: { kind: "defence", perLevel: 20 }, perkText: "+20 defence per Town Hall level" },
@@ -112,9 +131,20 @@ export function stageBlocker(s: GameState, a: Analysis = analyze(s)): string | n
   if (!c) return "No chapter is open";
   const st = storyOf(s), stage = c.stages[st.stage];
   if (!stage) return "Choose how the chapter ends";
-  if (stage.wants && !canAfford(s.resources, stage.wants)) return "Not enough goods yet";
-  if (stage.needs && !stage.needs(s, a)) return "Not done yet";
-  return null;
+  if (stage.wants && !canAfford(s.resources, stage.wants)) return `You need ${shortOf(s, stage.wants).map(([r, n]) => `${n.toLocaleString("en")} more ${RESOURCE_META[r].label.toLowerCase()}`).join(" and ")}`;
+  const left = stage.steps?.(s, a).filter((x) => !x.done).length ?? 0;
+  return left ? `${left} ${left === 1 ? "step" : "steps"} left` : null;
+}
+
+/** The goods still missing from a list, and how many of each. */
+export const shortOf = (s: GameState, wants: ResourceBag) =>
+  (Object.entries(wants) as [Resource, number][]).filter(([r, n]) => s.resources[r] < n).map(([r, n]): [Resource, number] => [r, Math.ceil(n - s.resources[r])]);
+
+/** Where a good comes from: the town's own maker of it, or one to build. */
+export function makerOf(s: GameState, a: Analysis, good: Resource): { show: GoalShow; label: string } | null {
+  const makes = (Object.keys(BUILDINGS) as BuildingType[]).filter((t) => t !== "townhall" && (BUILDINGS[t].produces?.[good] ?? 0) > 0);
+  const own = makes.find((t) => count(s, t)), next = makes.find((t) => BUILDINGS[t].unlockAt <= a.townhallLevel);
+  return own ? { show: { select: own }, label: `See the ${nameOf(own)}` } : next ? { show: { build: next }, label: `Build a ${nameOf(next)}` } : null;
 }
 
 export function completeStage(state: GameState, now: number): Result {

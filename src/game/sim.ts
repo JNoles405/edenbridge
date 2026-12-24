@@ -58,6 +58,7 @@ import { paceOf, type Pace } from "./pace";
 import { fineShare } from "./fine";
 import type { TownPath } from "./paths";
 import { resolveQuests, type QuestSlot } from "./quests";
+import { resolveJobs, type Jobs } from "./jobs";
 import { nextDilemmaTick, resolveDilemmas, type Dilemma, type Modifier } from "./dilemmas";
 import { nextWeatherChange } from "./weather";
 import { nextOmenChange } from "./omens";
@@ -208,6 +209,8 @@ export interface GameState {
   visitor?: Visitor;
   /** Index of the guided goal the town is working on (see goals.ts); past the end when all are done. */
   goal?: number;
+  /** The steward's three open jobs, which follow the guided goals (see jobs.ts). */
+  jobs?: Jobs;
   /** The tech tree: finished studies and the one under way (see research.ts). */
   research?: Research;
   /** Bandits on their way, and how the last raid went (see raids.ts). */
@@ -833,6 +836,7 @@ export function advance(state: GameState, now: number): GameState {
   resolveCouncilXp(s, state.time, now);
   resolveChallenge(s, now);
   resolveElection(s, state.time, now);
+  resolveJobs(s);
   return s;
 }
 

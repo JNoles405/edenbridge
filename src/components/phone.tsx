@@ -6,7 +6,7 @@
 
 import { useSyncExternalStore, type ReactNode } from "react";
 import {
-  BASIC_RESOURCES, BUILDINGS, buildersOf, studiesOf, RESOURCES, RESOURCE_META, SEASON_META, TECHS, WEATHER_META, contentmentOf, crestOf, currentGoal, goalMet, nextClaim, seasonAt, titleOf, upgradeCost, weatherAt,
+  BASIC_RESOURCES, BUILDINGS, buildersOf, studiesOf, RESOURCES, RESOURCE_META, SEASON_META, TECHS, WEATHER_META, contentmentOf, crestOf, currentGoal, goalMet, jobsReady, nextClaim, seasonAt, titleOf, upgradeCost, weatherAt,
   type Analysis, type BuildingType, type GameState, type Resource,
 } from "@/game";
 import { CrestBadge } from "./crest";
@@ -53,7 +53,7 @@ export function PhoneStrip({ state, analysis, rates, onOpen }: { state: GameStat
 /** How many notices want an answer: advice, someone at the gate, a choice, a raid, a gift or a reward to collect. */
 export const noticeCount = (state: GameState, analysis: Analysis, advice: number, now: number) =>
   advice + (state.visitor ? 1 : 0) + (state.dilemma ? 1 : 0) + (state.weds?.ask ? 1 : 0) + (state.vale?.ask || state.vale?.band ? 1 : 0) + (state.raid ? 1 : 0) + (state.lord && ["envoy", "spy", "march", "won"].includes(state.lord.stage) ? 1 : 0)
-  + (nextClaim(state, now).available ? 1 : 0) + (currentGoal(state) && goalMet(state, analysis) ? 1 : 0);
+  + (nextClaim(state, now).available ? 1 : 0) + (currentGoal(state) && goalMet(state, analysis) ? 1 : 0) + jobsReady(state, analysis);
 
 export function PhoneTabs({ state, analysis, advice, open, onTab, now }: {
   state: GameState; analysis: Analysis; advice: number; open: PhoneTab | null; onTab: (t: PhoneTab) => void; now: number;

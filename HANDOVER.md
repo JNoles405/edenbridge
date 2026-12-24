@@ -577,6 +577,9 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **The river barge** (`src/game/packet.ts`, called `packet` in code because `barge` already means the working barges): it loads at the first working landing from the start of spring, summer and autumn, leaves 95 minutes in, full or not, and is home at 118. Three crates of goods the town makes bring stone, planks or tools at 1.35 times their worth; what the stores cannot hold is sold for coins. Every third full barge earns a keystone (3 at most), which takes 30% off the materials of one upgrade (`upgrade(..., keystone)`). It adds nothing to the top bar. Drawn by `packetAt`/`drawPacket` in `src/render/river.ts`; panel in `src/components/packet.tsx`, opened from the landing.
 
+- **The steward’s jobs** (`src/game/jobs.ts`, card in `src/components/jobs.tsx`): three open jobs at all times, one small, one building, one bigger, from the end of the guided goals or Town Hall 4. `resolveJobs` fills empty slots at the end of `advance()`; each job counts from where the town stood when given; `claimJob` and `swapJob` pick the next at once. When nothing of a sort is left it falls back to goods in store, then the orders board, so it cannot run dry. Coins 40/60/120 × Town Hall level by slot; every tenth job gives a keystone. Not in weekly challenge towns.
+- **Story stages have `steps`** (`story.ts`), a checklist where each open line can carry a button (`show`: a `GoalShow`) and a cost. There is no `needs`/`progress` any more. Goods stages name what is missing (`shortOf`) and link to its maker (`makerOf`). `FolkStep.needs` takes a `GoalShow` as its third item.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -885,6 +888,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **The river barge**, the idea taken from Township: a timetable, three crates, building materials home, and keystones. Five Blender models (`packet_0..3`, `packet_home` in `scripts/props/edenbridge_life.py`).
 
+- **Clear quests and endless jobs.** The owner could not tell what “Build a bridge to a neighbouring town” wanted. It now says: build a Trading Post, then press “Build the bridge” in the Trade panel. The other story steps and the townsfolk’s requests got the same treatment. The steward’s jobs fill the gap after the 13 guided goals and three story chapters. Standing rule from the owner: there should always be something for the player to do.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1113,6 +1118,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 
 - **A building's place button must sit outside the inspector's workplace block.** `PLACES` buttons were drawn only for buildings that produce something, so the landing had none. The button now stands on its own, and works for any building in `PLACES`.
 - **One balance run cannot show a small effect.** With the barge the six towns' Town Hall levels sum to 43, without it 42, and with a more careful bot 40; single towns moved by a level either way. Treat a difference of 2 or 3 in the sum as chance.
+
+- **“Bridge” means two things.** The build menu’s Bridge carries a road over water; the story and the achievement want a trade bridge from the Trade panel. Any text that asks for one must say which. More widely: a task must name the panel or button that completes it, and carry a button that goes there.
 
 ## 8. How things are verified
 
@@ -1543,6 +1550,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - The barge: 6 tests in `packet.test.ts`; seen in the browser loading, moored, coming home with a keystone, and lying in the ice in winter. Balance (6 towns, 10 days): with it Town Hall sum 43, people 416, net coins/h 2928; without it 42, 425, 3155.
 
+- Quests and jobs: 5 tests in `jobs.test.ts` (sixty swaps at Town Hall 2, 5 and 10; a town with no land), more in `story.test.ts`; the bridge step played to the end of its chapter in the browser at phone size. Balance with jobs: Town Hall sum 41, people 420, coins 3115; without: 43, 416, 2928 (chance). The bot does not chase jobs (3 to 9 done in ten days), so pay for an eager player is untested.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -1608,6 +1617,7 @@ The current notifications come from the open page. For "your building finished" 
 
 - The settlement is a card and a picture on the map: it cannot be visited or built in tile by tile, and bandits leave it alone. Balance of its loads against the outposts has not been play-tested.
 
+- The steward’s job pay is untuned for a player who chases jobs all day; the balance bot does not.
 
 ## 10. Code conventions
 

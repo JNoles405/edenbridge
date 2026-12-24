@@ -87,3 +87,4 @@ export * from "./townsfolk";
 export * from "./inside";
 export * from "./expeditions";
 export * from "./stores";
+export * from "./jobs";

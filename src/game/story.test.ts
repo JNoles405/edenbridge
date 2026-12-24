@@ -30,7 +30,16 @@ describe("story chapters", () => {
     const r2 = completeStage(r1.state, T0);
     if (!r2.ok) throw new Error(r2.error);
     s = r2.state;
-    expect(stageBlocker(s)).toBe("Not done yet");
+    expect(stageBlocker(s)).toBe("2 steps left");
+    const steps = CHAPTERS[0].stages[2].steps!;
+    // The first step is the Trading Post, the second the Trade panel; a road bridge from the build menu does not count.
+    expect(steps(s, analyze(s)).map((x) => x.show)).toEqual([{ build: "tradepost" }, { panel: "bridges" }]);
+    const road = { ...s, buildings: [...s.buildings, { id: 900, type: "bridge" as const, level: 1, x: 0, y: 0 }] };
+    expect(stageBlocker(road)).toBe("2 steps left");
+    expect(stageBlocker({ ...s, buildings: [...s.buildings, { id: 901, type: "tradepost" as const, level: 1, x: 0, y: 0 }] })).toBe("1 step left");
+    expect(stageBlocker({ ...s, bridges: { open: [2], volume: {} } })).toBeNull();
+    expect(stageBlocker({ ...s, story: { chapter: 0, stage: 1, endings: [] }, resources: { ...s.resources, bread: 80 } })).toBe("You need 120 more bread");
+    expect(CHAPTERS.every((c) => c.stages.every((g) => g.wants || g.steps!(s, analyze(s)).every((x) => x.text && (x.done || x.show || s.raid !== undefined || x.text.includes("raid")))))).toBe(true);
     expect(completeStage(s, T0).ok).toBe(false);
     expect(completeStage({ ...s, resources: { ...s.resources, bread: 0 } }, T0).ok).toBe(false);
   });

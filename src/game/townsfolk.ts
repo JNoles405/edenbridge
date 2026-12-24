@@ -5,6 +5,7 @@
 
 import { type BuildingType, type Resource, type ResourceBag } from "./config";
 import { chronicle } from "./chronicle";
+import type { GoalShow } from "./goals";
 import { advance, analyze, type GameState } from "./sim";
 import { canAfford, type Result } from "./commands";
 import { contentmentOf } from "./mood";
@@ -20,7 +21,7 @@ export interface FolkStep {
   /** Goods handed over, if any. */
   wants?: ResourceBag;
   /** A condition the town must meet, if any: [label, test]. */
-  needs?: [string, (s: GameState) => boolean];
+  needs?: [string, (s: GameState) => boolean, GoalShow];
   reward: ResourceBag;
 }
 
@@ -42,7 +43,7 @@ export const FOLK: Record<FolkId, Folk> = {
     steps: [
       { says: "My mill wheel is rotten through. A few planks would see it turning again.", wants: { planks: 30 }, reward: { coins: 200 } },
       { says: "Winter comes for us all. Help me fill the grain loft, and I'll grind for the whole town.", wants: { grain: 200 }, reward: { coins: 300, bread: 40 } },
-      { says: "My sons need honest work. A second farm would keep them out of the tavern.", needs: ["Two farms", have("farm", 2)], reward: { coins: 400 } },
+      { says: "My sons need honest work. A second farm would keep them out of the tavern.", needs: ["Two farms", have("farm", 2), { build: "farm" }], reward: { coins: 400 } },
     ],
     perk: { text: "Bram's know-how: farms grow 10% more", building: "farm", mult: 1.1 },
   },
@@ -51,7 +52,7 @@ export const FOLK: Record<FolkId, Folk> = {
     steps: [
       { says: "There are hungry children by the river. Could the town spare some bread?", wants: { bread: 60 }, reward: { coins: 150 } },
       { says: "The chapel roof leaks on the faithful. Stone would mend it.", wants: { stone: 150 }, reward: { coins: 250 } },
-      { says: "A town is more than walls. Let me see the people happy.", needs: ["Mood 60", (s) => contentmentOf(s) >= 60], reward: { coins: 400 } },
+      { says: "A town is more than walls. Let me see the people happy.", needs: ["Mood 60", (s) => contentmentOf(s) >= 60, { panel: "mood" }], reward: { coins: 400 } },
     ],
     perk: { text: "Ada's blessing: +5 mood, for good", mood: 5 },
   },
@@ -60,7 +61,7 @@ export const FOLK: Record<FolkId, Folk> = {
     steps: [
       { says: "Bandits on the road again. Timber for a palisade, and quick.", wants: { planks: 80 }, reward: { coins: 300 } },
       { says: "A wall needs stone, lad. A lot of it.", wants: { stone: 300 }, reward: { coins: 400 } },
-      { says: "Give me a tower with a view, and I'll sleep easy.", needs: ["A watchtower", have("watchtower")], reward: { coins: 500 } },
+      { says: "Give me a tower with a view, and I'll sleep easy.", needs: ["A watchtower", have("watchtower"), { build: "watchtower" }], reward: { coins: 500 } },
     ],
     perk: { text: "Rook's drills: woodcutters cut 10% more", building: "woodcutter", mult: 1.1 },
   },
@@ -68,7 +69,7 @@ export const FOLK: Record<FolkId, Folk> = {
     name: "Mira", role: "the weaver", icon: "🧶", townhall: 4,
     steps: [
       { says: "I've a loom and nothing to put on it. Wool, if you have it?", wants: { wool: 50 }, reward: { coins: 300 } },
-      { says: "My apprentice needs a proper workshop.", needs: ["A weaver at level 2", have("weaver", 1, 2)], reward: { coins: 400 } },
+      { says: "My apprentice needs a proper workshop.", needs: ["A weaver at level 2", have("weaver", 1, 2), { select: "weaver" }], reward: { coins: 400 } },
       { says: "The duke's daughter is to wed. Cloth fit for a bride!", wants: { cloth: 30 }, reward: { coins: 800 } },
     ],
     perk: { text: "Mira's patterns: weavers make 15% more cloth", building: "weaver", mult: 1.15 },
@@ -77,7 +78,7 @@ export const FOLK: Record<FolkId, Folk> = {
     name: "Tobin", role: "the smith", icon: "⚒️", townhall: 5,
     steps: [
       { says: "No iron, no smith. Bring me ore and I'll show you good work.", wants: { iron: 40 }, reward: { coins: 400 } },
-      { says: "My forge is too small for real work.", needs: ["A smithy at level 2", have("smithy", 1, 2)], reward: { coins: 500 } },
+      { says: "My forge is too small for real work.", needs: ["A smithy at level 2", have("smithy", 1, 2), { select: "smithy" }], reward: { coins: 500 } },
       { says: "Tools for every farmhand in the valley. That's my dream.", wants: { tools: 40 }, reward: { coins: 1200 } },
     ],
     perk: { text: "Tobin's craft: mines dig 15% more iron", building: "mine", mult: 1.15 },
