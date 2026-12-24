@@ -7,6 +7,7 @@ import type { GoalShow } from "./goals";
 import { contentmentOf } from "./mood";
 import { DISASTERS, omenAt, preparedness } from "./omens";
 import { WORLD_EVENTS, worldEventAt } from "./worldevents";
+import { gameShare, planOf } from "./hunting";
 import { colonyEats, colonyFed } from "./colony";
 import { PLAYS, theatreOf, troupeAt } from "./theatre";
 import { THEFT_TALK_MS, watchedHomes } from "./watch";
@@ -51,6 +52,14 @@ export function advise(s: GameState, a: Analysis, rates: ReturnType<typeof netRa
     else out.push(p.ready
       ? { level: 1, icon: d.icon, text: `${d.name}, but the town was ready: little harm done.` }
       : { level: 3, icon: d.icon, text: `${d.struck} ${d.prepare} (${p.have} of ${p.need}.)`, fix: { build: d.fix }, fixLabel: label });
+  }
+
+  // Wolves after the herds, and woods hunted thin.
+  if (s.woods) {
+    const lodge = s.buildings.find((b) => b.type === "lodge" && b.level >= 1), plan = planOf(s);
+    if (s.woods.pack >= 2 && !(lodge && plan === "wolves")) out.push({ level: 3, icon: "🐺", text: `${s.woods.pack} wolves are after the herds.`, fix: lodge ? { id: lodge.id } : { build: "lodge" }, fixLabel: lodge ? "Send the hunters" : "Build a hunting lodge" });
+    else if (s.woods.pack === 0 && lodge && plan === "wolves") out.push({ level: 1, icon: "🐺", text: "The wolves are gone. The hunters can go back to the game.", fix: { id: lodge.id }, fixLabel: "Look" });
+    else if (lodge && plan !== "spare" && gameShare(s) < 0.35) out.push({ level: 2, icon: "🦌", text: "The woods are nearly empty of game. Spare them for a while.", fix: { id: lodge.id }, fixLabel: "Look" });
   }
 
   // Thieves, where nobody keeps watch.

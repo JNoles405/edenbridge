@@ -10,6 +10,7 @@ import { HerdView } from "./herds";
 import { TheatreView } from "./theatre";
 import { WatchView } from "./watch";
 import { ChapelView } from "./weddings";
+import { HuntView } from "./hunting";
 import { BuildingThumb } from "./thumb";
 import {
   nameProblem, NAME_MAX, LEGACY_CAP, LEGACY_COINS, LEGACY_OUTPUT, HEIRLOOMS, heirloomChoices, heirloomsOf, type HeirloomId,
@@ -20,7 +21,7 @@ import {
   ISLANDS, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, upgradeBlocker, upgradeCost, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, interiorOf, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
   SMOKE, SMOKE_RADIUS, smokeMult, WORLD_EVENTS, worldEventAt,
-  stockOf, type Stock, type PlayId, type Engine, GRADES, gradeOf, strengthenPlan, strengthenBlocker, shelterOf, MILL_RADIUS, LANDING_RADIUS, MILLED, HAULED, gap,
+  stockOf, type Stock, type PlayId, type Engine, GRADES, gradeOf, strengthenPlan, strengthenBlocker, shelterOf, MILL_RADIUS, LANDING_RADIUS, MILLED, HAULED, gap, type HuntPlan
 } from "@/game";
 
 export function fmt(n: number) {
@@ -190,8 +191,9 @@ const PLACES: Partial<Record<BuildingType, { panel: PlacePanel; label: string }>
   tavern: { panel: "tavern", label: "🍺 Heroes for hire" },
 };
 
-export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock, onPlay, onEngine, onStrengthen, onPave, onInside }: {
+export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock, onPlay, onEngine, onStrengthen, onPave, onHunt, onInside }: {
   onInside?: () => void;
+  onHunt?: (p: HuntPlan) => void;
   onPave: (id: number) => void;
   onEngine: (k: Engine) => void;
   onStrengthen: () => void;
@@ -412,6 +414,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
       {(building.type === "aqueduct" || building.type === "fountain" || building.type === "bathhouse") && building.level >= 1 && <WaterView state={state} building={building} />}
       {building.type === "siege" && building.level >= 1 && <EnginesView state={state} now={now} onMake={onEngine} />}
       {building.type === "theatre" && building.level >= 1 && <TheatreView state={state} analysis={analysis} now={now} onPlay={onPlay} />}
+      {building.type === "lodge" && building.level >= 1 && <HuntView state={state} now={now} onHunt={onHunt} />}
       {building.type === "chapel" && building.level >= 1 && <ChapelView state={state} building={building} now={now} />}
       {building.type === "watchhouse" && building.level >= 1 && <WatchView state={state} building={building} now={now} />}
       {stockOf(building.type) && building.level >= 1 && <HerdView state={state} kind={stockOf(building.type)!} now={now} onTrade={(n) => onStock(stockOf(building.type)!, n)} />}

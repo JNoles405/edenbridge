@@ -3,7 +3,7 @@
 // headings and mirrored for the others. Purely visual: where each one is
 // follows from the clock and the town, and nothing is stored.
 
-import { isWay, MAP_SIZE, isHome, type Analysis, type GameState, type TerrainMap } from "@/game";
+import { gameRoom, isWay, MAP_SIZE, isHome, type Analysis, type GameState, type TerrainMap } from "@/game";
 import { P, hash, type Ctx } from "./draw";
 import { drawHeading } from "./horses";
 
@@ -112,16 +112,18 @@ export function critterDraws(ctx: Ctx, s: GameState, a: Analysis, terrain: Terra
     out.push({ depth: x + y + 0.03, draw: () => animal(ctx, `${kind}_${pose}`, x, y, dx, dy, cat ? 5 : 6.5) });
   }
   wildTrails(s, a, terrain).forEach((w, k) => {
-    // Every third trail is a fox's; by full day only one fox is about.
-    const fox = k % 3 === 2;
+    // Every third trail is a fox's; by full day only one fox is about. Wolves take the foxes' trails while a pack is here.
+    const wild = s.woods, wolves = Math.floor(wild?.pack ?? 0), low = k % 3 === 2, wolf = low && wolves > 0, fox = low && !wolf, boar = k % 3 === 1 && !!wild;
     if (fox && k > 2 && sun > 0.5) return;
-    const herd = fox ? 1 : 2;
+    // As many deer and boar as the woods are full of (hunting.ts).
+    const g = boar ? "boar" : "deer", full = wild ? wild[g] / Math.max(1, gameRoom(s, g)) : 0.6;
+    const herd = wolf ? Math.min(3, k > 2 ? wolves - 3 : wolves) : fox ? 1 : Math.min(3, Math.ceil(full * 3 - 0.05));
     for (let n = 0; n < herd; n++) {
-      const o = outing(w.len, fox ? 0.8 : 0.32, fox ? 5 : 16, t / 1000 + k * 37 + n * 5), off = (n - (herd - 1) / 2) * 0.42;
+      const o = outing(w.len, fox ? 0.8 : wolf ? 0.6 : 0.32, fox ? 5 : wolf ? 9 : 16, t / 1000 + k * 37 + n * 5), off = (n - (herd - 1) / 2) * 0.42;
       const x = w.x + w.dx * o.at + w.dy * off, y = w.y + w.dy * o.at + w.dx * off, dx = w.dx * o.way, dy = w.dy * o.way;
       if (!visible(...P(x, y))) continue;
-      const pose = o.resting && !fox ? "s" : o.resting ? "a" : Math.floor(t / (fox ? 170 : 330) + n) % 2 ? "a" : "b";
-      out.push({ depth: x + y, draw: () => animal(ctx, `${fox ? "fox" : n ? "deer" : "stag"}_${pose}`, x, y, dx, dy, fox ? 7 : 9) });
+      const pose = o.resting && !fox ? "s" : o.resting ? "a" : Math.floor(t / (fox ? 170 : wolf ? 210 : 330) + n) % 2 ? "a" : "b";
+      out.push({ depth: x + y, draw: () => animal(ctx, `${fox ? "fox" : wolf ? "wolf" : boar ? "boar" : n ? "deer" : "stag"}_${pose}`, x, y, dx, dy, fox ? 7 : 9) });
     }
   });
   return out;

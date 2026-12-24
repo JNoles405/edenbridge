@@ -569,6 +569,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **Weddings and named households** (`src/game/weddings.ts`, `components/weddings.tsx`, `render/wedding.ts`): one `s.weds` record holds the couples followed, at most one open invitation (`ask`), the wedding being held (`day`) and family trades kept (`heirs`). Every turn of the story is an `Ask` with options from `askOptions`; **the last option is always free and is what happens when nobody answers**, so a town left alone for days never pays. All randomness is a hash of the seed and the running number `n`, so a long absence and many short visits give the same families. A chapel follows 2 to 5 young families by level.
 
+- **The woods and the hunting lodge** (`src/game/hunting.ts`, `components/hunting.tsx`): `s.woods` holds deer, boar and the wolf pack as numbers, moved on every two hours by `resolveWoods`, aligned to the season clock so a long absence and short visits agree. Room for game comes from `forestLeft` (forest tiles with nothing built on them), cached by the `buildings` array. The lodge makes fish (smoked meat) and coins, so **no new good reached the top bar**. This pack is separate from the older wolves in `visitors.ts`, which are a passing visit in autumn and winter.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -869,6 +871,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 - **Weddings (2026-12-24):** a chapel (three Blender models, limit one, Town Hall 3) brings invitations: weddings to give a feast or a gift for, babies to name, favours, and an eldest child choosing a trade at 10 years. Keeping the family trade makes that trade 3% better for good (up to 4 times). Weddings show in the churchyard under a flowered arch, and inside the chapel, which can be looked into. The families are listed in the chapel's panel; invitations arrive among the notices.
 - The "Look inside" button moved out of the output block of the building panel, so buildings that make nothing (the chapel, the school) show it too.
 
+- **Hunting lodge and wild animals (2026-12-24):** deer and boar breed in the woods and are hunted under one of four orders (spare, fair share, all they can, hunt the wolves). A kind hunted to under three is gone until a few wander in. With under 75% of the forest standing, or the woods hunted empty, wolves gather and take sheep and cows until the hunters are sent after them. The animals seen on the map follow the numbers. New Blender models: the lodge in three sizes, a boar and a wolf.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1087,6 +1091,9 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - The building panel's first block only appears for buildings that produce something. A button meant for every building must sit outside it ("Look inside" was missing on the chapel because of this).
 - `newGame(seed, now)` takes the seed first. Swapped, it runs, but the town's clock starts at 7 ms and `advance` plays through half a century.
 - A stray `cat` with no input at the start of a script waits for ever in this shell; give Blender `</dev/null` too.
+
+- Bags that shrink in step with the herd can never empty the woods: the numbers settle at a level instead. The square root in `huntMult` is what makes over-hunting possible.
+- A forest threshold must be measured on real towns: a 221-building town still had 81% of its forest, so the first guess (wolves under 45%) would never have happened.
 
 ## 8. How things are verified
 
@@ -1506,6 +1513,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Rooms: all six opened in the browser (tavern, school, smithy, bakery by day; a home by night), at 628×889 and 1400×860; tapping a person and the name chips. `inside.test.ts`.
 
 - Weddings: 8 tests (`weddings.test.ts`), among them one that plays until an eldest child takes the family trade, and one that compares one long absence with hourly visits. In the browser at 628x889: the invitation card, giving the feast, the churchyard scene, the chapel's panel and its inside.
+
+- Hunting: 9 tests. Measured on two test towns over 10 days, before the bag was raised from 0.45 to 0.6 an animal a hunter: 7 hunters on a fair share left the woods 83% full; 14 taking all they can emptied them in 6 days and brought a pack of 6. In the browser at 628x889: the lodge, its panel, the orders, three wolves and three boar walking.
 
 ## 9. Outstanding
 

@@ -58,6 +58,7 @@ export type BuildingType =
   | "aqueduct"
   | "bathhouse"
   | "chapel"
+  | "lodge"
   | "banner"
   | "statue"
   | "tradepost"
@@ -400,6 +401,11 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     size: 1, maxLevel: 1, unlockAt: 5, cost: { coins: 15, stone: 14 }, buildSeconds: 0,
     needsRoad: false,
   },
+  lodge: {
+    type: "lodge", name: "Hunting Lodge", blurb: "Hunters bring in deer and boar from the valley's woods: smoked meat, stored with the fish, and hides sold for coins. You say how much they take. Hunt too hard and the game is gone; fell too much forest and wolves come for the sheep.",
+    size: 2, maxLevel: 10, unlockAt: 2, cost: { coins: 160, wood: 90, planks: 20 }, buildSeconds: 45,
+    produces: { fish: 26, coins: 14 }, workers: 3, needsRoad: true,
+  },
   chapel: {
     type: "chapel", name: "Chapel", blurb: "Where the town marries. You follow a few families from here: invitations to weddings, children to name, favours to grant, and trades handed down, which make a trade better for good. A bigger chapel follows more families.",
     size: 2, maxLevel: 10, unlockAt: 3, cost: { coins: 450, stone: 180, planks: 60 }, buildSeconds: 90,
@@ -424,7 +430,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
 
 export const BUILD_ORDER: BuildingType[] = [
   "road", "bridge", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery", "flowerbed", "banner", "statue", "tradepost",
-  "townhouse", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "school", "watchtower", "watchhouse", "chapel", "theatre", "barracks", "range", "siege", "wall", "drain", "aqueduct", "bathhouse", "gardens", "colossus", "observatory",
+  "townhouse", "lodge", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "school", "watchtower", "watchhouse", "chapel", "theatre", "barracks", "range", "siege", "wall", "drain", "aqueduct", "bathhouse", "gardens", "colossus", "observatory",
   "glassworks", "jeweller", "printer", "midwinter", "manor", "orchard", "apiary", "stables", "tavern", "harbour", "shipyard", "museum", "university", "watermill", "landing", "dairy",
 ];
 
@@ -435,7 +441,7 @@ export const isWay = (type: BuildingType) => type === "road" || type === "bridge
 export const BUILD_GROUPS: { id: string; icon: string; name: string; types: BuildingType[] }[] = [
   { id: "homes", icon: "🏠", name: "Homes & roads", types: ["road", "bridge", "house", "townhouse", "manor"] },
   { id: "production", icon: "🪓", name: "Production", types: ["woodcutter", "quarry", "sawmill", "warehouse", "tradepost", "stables", "watermill", "landing", "harbour", "shipyard"] },
-  { id: "food", icon: "🌾", name: "Food", types: ["farm", "bakery", "fishery", "dairy", "orchard", "apiary", "tavern"] },
+  { id: "food", icon: "🌾", name: "Food", types: ["farm", "bakery", "fishery", "lodge", "dairy", "orchard", "apiary", "tavern"] },
   { id: "crafts", icon: "🧶", name: "Crafts", types: ["sheepfarm", "weaver", "hopfarm", "brewery"] },
   { id: "iron", icon: "⚒️", name: "Iron & fine crafts", types: ["mine", "smithy", "glassworks", "jeweller", "printer"] },
   { id: "safety", icon: "🏥", name: "Care & school", types: ["well", "drain", "aqueduct", "bathhouse", "herbalist", "levee", "chapel", "school", "university", "museum", "theatre"] },
