@@ -221,6 +221,7 @@ def beast(kind, pose):
             "dog_hound": dict(l=0.125, w=0.058, z=0.16, leg=0.018, coat="hound", dark="hound_b", low="bib"),
             "dog_collie": dict(l=0.13, w=0.062, z=0.16, leg=0.018, coat="collie", dark="collie", low="bib"),
             "fox": dict(l=0.13, w=0.05, z=0.14, leg=0.014, coat="fox", dark="fox_b", low="bib"),
+            "wolf": dict(l=0.165, w=0.066, z=0.2, leg=0.018, coat="wolf", dark="wolf_b", low="wolf_c"),
             "deer": dict(l=0.17, w=0.07, z=0.29, leg=0.017, coat="deer", dark="deer_b", low="belly_pale"),
             "stag": dict(l=0.19, w=0.08, z=0.32, leg=0.019, coat="deer", dark="deer_b", low="belly_pale"),
         }[kind]
@@ -256,11 +257,11 @@ def beast(kind, pose):
         else:
             nx, nz = sx + 0.045, sz + 0.05
         rod("neck", (sx - w * 0.2, 0, sz + w * 0.3), (nx, 0, nz), w * (0.55 if hoofed else 0.72), coat, n=8)
-        hr = {"cat": 0.046, "dog": 0.056, "fox": 0.05, "deer": 0.047, "stag": 0.05}[species]
+        hr = {"cat": 0.046, "dog": 0.056, "fox": 0.05, "deer": 0.047, "stag": 0.05, "wolf": 0.06}[species]
         ball("head", nx + 0.01, 0, nz + 0.01, hr, coat, sub=2)
-        sn = {"cat": 0.045, "dog": 0.095, "fox": 0.105, "deer": 0.11, "stag": 0.115}[species]
+        sn = {"cat": 0.045, "dog": 0.095, "fox": 0.105, "deer": 0.11, "stag": 0.115, "wolf": 0.12}[species]
         drop = 0.06 if graze else 0.018
-        rod("snout", (nx + 0.02, 0, nz), (nx + sn, 0, nz - drop), hr * 0.5, low if species in ("fox", "cat") or kind == "dog_collie" else coat, n=8)
+        rod("snout", (nx + 0.02, 0, nz), (nx + sn, 0, nz - drop), hr * 0.5, low if species in ("fox", "cat", "wolf") or kind == "dog_collie" else coat, n=8)
         ball("nose", nx + sn + 0.006, 0, nz - drop + 0.006, 0.013 if species != "cat" else 0.009, "nose" if species != "cat" else "flower_pink")
         for e in (-1, 1):
             ball(f"eye{e}", nx + hr * 0.72, e * hr * 0.62, nz + hr * 0.45, 0.009, "nose")
@@ -299,6 +300,13 @@ def beast(kind, pose):
             up = 0.1 if pose != "b" else 0.075
             rod("t", (rx, 0, rz), (rx - 0.09, 0.02 if pose == "a" else -0.02, rz + up), 0.017, coat, n=6)
             ball("te", rx - 0.09, 0.02 if pose == "a" else -0.02, rz + up, 0.018, low)
+        elif species == "wolf":
+            q = [(rx, 0, rz), (rx - 0.07, 0, rz - 0.05), (rx - 0.13, 0, rz - 0.1), (rx - 0.17, 0, rz - 0.13)]
+            for i, r in enumerate((0.028, 0.036, 0.026)):
+                rod(f"t{i}", q[i], q[i + 1], r, coat if i < 2 else dark, n=8)
+                ball(f"tj{i}", *q[i + 1], r * 0.98, coat if i < 1 else dark, sub=2)
+            mane = ball("mane", sx - 0.01, 0, sz + 0.045, w * 1.02, dark, sub=2)
+            mane.scale = (1.25, 0.8, 0.85)
         elif species == "fox":
             q = [(rx, 0, rz - 0.01), (rx - 0.08, 0, rz - 0.035), (rx - 0.165, 0, rz - 0.03), (rx - 0.23, 0, rz - 0.01)]
             for i, r in enumerate((0.032, 0.042, 0.03)):
@@ -325,7 +333,7 @@ def beast(kind, pose):
             kn = (fx + d * 0.45 + (0.012 if i < 2 else -0.018), y, z * 0.48)
             ft = (fx + d, y, 0.014 + (0.016 if d > 0 else 0))
             rod(f"lu{i}", (fx, y, z - w * 0.3), kn, leg * 1.45, coat, n=6)
-            rod(f"ll{i}", kn, ft, leg, dark if species in ("fox", "deer", "stag") else coat, n=6)
+            rod(f"ll{i}", kn, ft, leg, dark if species in ("fox", "deer", "stag") else low if species == "wolf" else coat, n=6)
             ball(f"ft{i}", ft[0] + 0.004, y, ft[2], leg * 1.2, "hoof" if hoofed else dark if species == "fox" else low)
     return make
 
@@ -635,7 +643,121 @@ def camp_fish():
     barrel("k", 0.6, -0.1, 0, 0.07, 0.17)
 
 
+
+eb.PALETTE.update({"wolf": "#7d828c", "wolf_b": "#565b66", "wolf_c": "#b9bcc2", "boar": "#6a4a35", "boar_b": "#4b3427", "boar_c": "#8a6549", "tusk": "#f3e9d2"})
+
+
+def boar(pose):
+    """A wild boar heading +X: a deep front, a ridge of bristles, a long snout and tusks. s is rooting, nose down."""
+    def make():
+        root = pose == "s"
+        z = 0.155
+        a = ball("body", -0.015, 0, z, 0.088, "boar", sub=3)
+        a.scale = (1.75, 0.92, 1.0)
+        ball("chest", 0.085, 0, z + 0.012, 0.094, "boar", sub=3).scale = (1.05, 0.9, 1.05)
+        ball("rump", -0.12, 0, z - 0.005, 0.074, "boar", sub=2)
+        for i in range(8):
+            x = 0.14 - i * 0.036
+            cone(f"br{i}", x, 0, z + 0.075 - abs(i - 2) * 0.005, 0.02, 0.05, "boar_b", n=5)
+        hx, hz = 0.185, (0.105 if root else 0.15)
+        h = ball("head", hx, 0, hz, 0.062, "boar", sub=3)
+        h.scale = (1.2, 0.85, 1.0)
+        tx, tz = hx + 0.115, hz - (0.075 if root else 0.028)
+        rod("snout", (hx + 0.03, 0, hz - 0.005), (tx, 0, tz), 0.031, "boar_c", n=9)
+        rod("disc", (tx, 0, tz), (tx + 0.012, 0, tz - (0.008 if root else 0.002)), 0.035, "nose", n=9)
+        for e in (-1, 1):
+            rod(f"tk{e}", (hx + 0.075, e * 0.028, tz + 0.0), (hx + 0.1, e * 0.045, tz + 0.045), 0.0085, "tusk", n=5)
+            cone(f"ear{e}", hx - 0.02, e * 0.04, hz + 0.04, 0.022, 0.052, "boar_b", n=5)
+            ball(f"eye{e}", hx + 0.045, e * 0.04, hz + 0.024, 0.009, "nose")
+        rod("tl", (-0.185, 0, z + 0.02), (-0.215, 0.01, z - 0.04), 0.008, "boar_b", n=5)
+        s = {"a": 1, "b": -1, "s": 0}[pose]
+        for i in range(4):
+            fx, y = (0.09 if i < 2 else -0.115), 0.052 * (1 if i % 2 else -1)
+            d = s * 0.04 * (1 if i in (0, 3) else -1)
+            rod(f"lu{i}", (fx, y, z - 0.05), (fx + d * 0.4, y, 0.06), 0.024, "boar", n=7)
+            rod(f"ll{i}", (fx + d * 0.4, y, 0.06), (fx + d, y, 0.014 + (0.012 if d > 0 else 0)), 0.015, "boar_b", n=6)
+            ball(f"ft{i}", fx + d, y, 0.013 + (0.012 if d > 0 else 0), 0.018, "hoof")
+    return make
+
+
+def antlers(p, x, y, z, k=1.0, out=0.0):
+    """A pair of antlers on a wooden shield, facing the front."""
+    box(f"{p}sh", x, y - out, z - 0.09 * k, 0.13 * k, 0.025, 0.15 * k, "timber_light", bevel=0.01)
+    ball(f"{p}sk", x, y - out - 0.025, z, 0.03 * k, "tusk", sub=2)
+    for e in (-1, 1):
+        q = [(x + e * 0.015 * k, z + 0.01), (x + e * 0.1 * k, z + 0.06 * k), (x + e * 0.14 * k, z + 0.17 * k)]
+        yy = y - out - 0.03
+        for i in range(2):
+            rod(f"{p}a{e}{i}", (q[i][0], yy, q[i][1]), (q[i + 1][0], yy, q[i + 1][1]), 0.013 * k, "antler", n=5)
+        for i, (u, w) in enumerate(((0.05, 0.13), (0.09, 0.16), (0.2, 0.13))):
+            b = q[1] if i != 2 else q[1]
+            rod(f"{p}t{e}{i}", (b[0] - e * 0.02 * k * i, yy, b[1]), (x + e * u * k, yy, z + w * k), 0.009 * k, "antler", n=5)
+
+
+def lodge(tier):
+    """2x2: a log cabin with a drying rack; then a taller lodge with a smokehouse; then a great lodge with a lookout and a kennel."""
+    def make():
+        box("gd", 0, 0, 0, 1.86, 1.86, 0.025, "ground" if "ground" in eb.PALETTE else "lawn", bevel=0.01)
+        sx, sy = ((1.0, 0.86), (1.14, 0.92), (1.24, 0.98))[tier - 1]
+        x, y, h = -0.26 + 0.03 * tier, 0.36, 0.42 + 0.09 * tier
+        box("pl", x, y, 0.02, sx + 0.1, sy + 0.1, 0.09, "ash", bevel=0.02)
+        n = round(h / 0.085)
+        for i in range(n):  # laid logs, crossing at the corners
+            z, m = 0.155 + i * 0.085, "log" if i % 2 else "tim"
+            for e in (-1, 1):
+                rod(f"lx{i}{e}", (x - sx / 2 - 0.07, y + e * sy / 2, z), (x + sx / 2 + 0.07, y + e * sy / 2, z), 0.047, m, n=8)
+                rod(f"ly{i}{e}", (x + e * sx / 2, y - sy / 2 - 0.07, z + 0.02), (x + e * sx / 2, y + sy / 2 + 0.07, z + 0.02), 0.047, m, n=8)
+        top = 0.11 + n * 0.085
+        box("in", x, y, 0.11, sx - 0.04, sy - 0.04, top - 0.11, "tim_dark", bevel=0)
+        rh = 0.46 + 0.05 * tier
+        for e in (-1, 1):
+            pass
+        eb.prism("gb", x, y, top, sx - 0.02, sy - 0.02, rh, "plank", along="y")
+        T.slats("rf", x, y, top, sx, sy, rh, "green", "y", over=0.13)
+        T.door("dr", x - 0.18, y - sy / 2 - 0.045, z=0.1, h=0.34, w=0.22)
+        T.window("wf", x + 0.26, y - sy / 2 - 0.045, 0.3, "f", w=0.17, h=0.17, lit=True)
+        for k in range(1 + (tier > 1)):
+            T.window(f"wr{k}", x + sx / 2 + 0.045, y - 0.2 + k * 0.42, 0.3, "r", w=0.15, h=0.17, lit=k == 1)
+        antlers("an", x, y - sy / 2, top + rh * 0.3, 1.0 + 0.12 * tier, out=0.02)
+        T.stack("ch", x + sx / 2 - 0.2, y + 0.24, top + 0.05, top + rh + 0.2)
+        # A rack of drying hides in front.
+        for e in (-1, 1):
+            rod(f"rk{e}", (-0.42 + e * 0.34, -0.62, 0), (-0.42 + e * 0.34, -0.62, 0.46), 0.022, "tim", n=6)
+        rod("rb", (-0.8, -0.62, 0.45), (-0.04, -0.62, 0.45), 0.016, "tim", n=6)
+        for i, m in enumerate(("deer", "boar_c", "wolf")):
+            hx = -0.65 + i * 0.23
+            v = [(hx - 0.08, 0.42), (hx + 0.08, 0.42), (hx + 0.095, 0.3), (hx + 0.06, 0.2), (hx + 0.085, 0.12), (hx, 0.16), (hx - 0.085, 0.12), (hx - 0.06, 0.2), (hx - 0.095, 0.3)]
+            L.sheet(f"hd{i}", [(a, -0.635, b) for a, b in v], [tuple(range(9))], m)
+        # A chopping block, bows against the wall and a pile of logs.
+        T.logs("lg", 0.68, 0.66, 2 + (tier > 1), 0.4)
+        for i in range(2):
+            pts = [(0.0, 0.02), (0.05, 0.12), (0.06, 0.22), (0.05, 0.32), (0.0, 0.42)]
+            bx = x + 0.42 + i * 0.09
+            for q in range(4):
+                rod(f"bw{i}{q}", (bx + pts[q][0], y - sy / 2 - 0.09, 0.08 + pts[q][1]), (bx + pts[q + 1][0], y - sy / 2 - 0.09, 0.08 + pts[q + 1][1]), 0.01, "timber_light", n=5)
+            rod(f"bs{i}", (bx, y - sy / 2 - 0.09, 0.1), (bx, y - sy / 2 - 0.09, 0.5), 0.003, "bib", n=4)
+        if tier == 1:
+            cyl("bk", 0.5, -0.5, 0, 0.12, 0.17, "log", n=10)
+            cyl("bt", 0.5, -0.5, 0.17, 0.11, 0.01, "log_end", n=10)
+            rod("ax", (0.5, -0.5, 0.19), (0.63, -0.56, 0.42), 0.013, "tim", n=5)
+        if tier == 2 or tier == 3:
+            # The smokehouse.
+            px, py = 0.62, -0.42
+            box("sb", px, py, 0.02, 0.5, 0.5, 0.42, "ash", bevel=0.015)
+            for i in range(4):
+                box(f"sp{i}", px - 0.2 + i * 0.133, py - 0.255, 0.04, 0.115, 0.02, 0.38, "plank" if i % 2 else "timber_light", bevel=0)
+            T.slats("sr", px, py, 0.44, 0.5, 0.5, 0.26, "brown", "y", over=0.06)
+            T.stack("sc", px, py + 0.1, 0.6, 0.92, w=0.12)
+        if tier == 3:
+            T.tower("lt", -0.72, -0.12, 0.34, 1.5, "green", "grey", rh=0.46, floors=4)
+    return make
+
+
 MODELS = {}
+for t in (1, 2, 3):
+    MODELS["lodge" + ("" if t == 1 else f"_{t}")] = lodge(t)
+for p in "abs":
+    MODELS[f"wolf_{p}"], MODELS[f"boar_{p}"] = beast("wolf", p), boar(p)
 for t in (1, 2, 3):
     e = "" if t == 1 else f"_{t}"
     MODELS.update({f"shipyard{e}": shipyard(t), f"museum{e}": museum(t)})

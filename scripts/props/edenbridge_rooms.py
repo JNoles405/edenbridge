@@ -522,13 +522,73 @@ def townhall_front():
     candle("c2", 0.88, 0.04, 0.275)
 
 
-ROOMS = {"tavern": (tavern, tavern_front), "smithy": (smithy, smithy_front), "bakery": (bakery, bakery_front), "home": (home, home_front), "school": (school, school_front), "townhall": (townhall, townhall_front)}
+def chapel():
+    shell("chalkstone", "stone")
+    # Three tall windows of coloured glass over the altar, two along the side.
+    def glass(p, u, side, z, w, h, k):
+        f = (lambda a, o, b: (u + a, S - o, b)) if side == "r" else (lambda a, o, b: (-S + o, u - a, b))
+        q = w / 2
+        shape = [(-q, 0), (q, 0), (q, h * 0.68), (q * 0.55, h * 0.88), (0, h), (-q * 0.55, h * 0.88), (-q, h * 0.68)]
+        sheet(f"{p}f", [f(a * 1.25, 0.05, z - 0.03 + b * 1.08) for a, b in shape], [tuple(range(7))], "quoin")
+        sheet(f"{p}b", [f(a, 0.056, z + b) for a, b in shape], [tuple(range(7))], "coal")
+        for i in range(4):
+            for j in range(2):
+                a0, a1, b0, b1 = (j - 1) * q * 0.92 + 0.008, j * q * 0.92 - 0.0 + (0.0 if j == 0 else 0.0), z + h * (0.02 + 0.165 * i), z + h * (0.165 + 0.165 * i)
+                a1 = a0 + q * 0.84
+                sheet(f"{p}g{i}{j}", [f(a0, 0.062, b0), f(a1, 0.062, b0), f(a1, 0.062, b1), f(a0, 0.062, b1)], [(0, 1, 2, 3)], C.GLASS[(i + 2 * j + k) % 4])
+        sheet(f"{p}t", [f(-q * 0.8, 0.062, z + h * 0.7), f(q * 0.8, 0.062, z + h * 0.7), f(0, 0.062, z + h * 0.95)], [(0, 1, 2)], C.GLASS[(k + 1) % 4])
+    for i, (u, h) in enumerate(((-0.42, 0.52), (0.0, 0.66), (0.42, 0.52))):
+        glass(f"wa{i}", u, "r", 0.32, 0.24, h, i)
+    for i, u in enumerate((0.45, -0.55)):
+        glass(f"wb{i}", u, "l", 0.3, 0.22, 0.52, i + 1)
+    # The altar on its step.
+    box("s0", 0, S - 0.36, 0, 1.5, 0.7, 0.05, "marble_b", bevel=0.008)
+    box("al", 0, S - 0.24, 0.05, 0.62, 0.24, 0.2, "marble_c", bevel=0.01)
+    box("ac", 0, S - 0.24, 0.25, 0.68, 0.28, 0.02, "linen", bevel=0)
+    box("ar", 0, S - 0.385, 0.1, 0.22, 0.01, 0.16, "rug_r", bevel=0)
+    C.cross("cx", 0, S - 0.2, 0.27, 1.1)
+    for e in (-0.24, 0.24):
+        candle(f"cn{e}", e, S - 0.24, 0.27)
+    for e in (-1, 1):
+        cyl(f"vs{e}", e * 0.62, S - 0.24, 0.05, 0.05, 0.12, "gl_b", n=12, r2=0.07)
+        for i in range(7):
+            a = i * 0.9
+            ball(f"fl{e}{i}", e * 0.62 + 0.06 * math.cos(a), S - 0.24 + 0.06 * math.sin(a), 0.2 + 0.03 * (i % 3), 0.035, ("flower_white", "flower_pink", "leaf_a" if "leaf_a" in eb.PALETTE else "gl_g")[i % 3])
+    box("ca", 0, -0.42, 0.003, 0.36, 1.72, 0.01, "rug_r", bevel=0)
+    for e in (-1, 1):
+        box(f"ce{e}", e * 0.155, -0.42, 0.013, 0.025, 1.72, 0.003, "rug_g", bevel=0)
+    # The font, by the left wall.
+    cyl("fa", -1.0, 0.72, 0, 0.11, 0.04, "ash_light", n=8)
+    cyl("fb", -1.0, 0.72, 0.04, 0.05, 0.14, "ash_light", n=8)
+    cyl("fc", -1.0, 0.72, 0.18, 0.08, 0.08, "ash_light", n=8, r2=0.14)
+    cyl("fd", -1.0, 0.72, 0.255, 0.115, 0.008, "bathwater", n=8)
+
+
+def pews(r):
+    for e in (-1, 1):
+        x, y = e * 0.68, -0.12 - r * 0.6
+        box(f"ps{r}{e}", x, y, 0.1, 0.78, 0.14, 0.025, "fl_c", bevel=0.004)
+        box(f"pb{r}{e}", x, y - 0.07, 0.1, 0.78, 0.022, 0.17, "beam_b", bevel=0.004)
+        for a in (-0.38, 0.38):
+            box(f"pe{r}{e}{a}", x + a, y - 0.01, 0, 0.03, 0.18, 0.22, "beam_b", bevel=0.004)
+
+
+def chapel_front():
+    pews(0)
+
+
+def chapel_front2():
+    pews(1)
+
+
+ROOMS = {"tavern": (tavern, tavern_front), "smithy": (smithy, smithy_front), "bakery": (bakery, bakery_front), "home": (home, home_front), "school": (school, school_front), "townhall": (townhall, townhall_front), "chapel": (chapel, chapel_front)}
 MODELS = {}
 for _k, (_a, _b) in ROOMS.items():
     MODELS[f"room_{_k}"] = _a
     MODELS[f"room_{_k}_front"] = _b
 MODELS["room_bakery_front2"] = bakery_front2
 MODELS["room_school_front2"] = school_front2
+MODELS["room_chapel_front2"] = chapel_front2
 
 
 if __name__ == "__main__":

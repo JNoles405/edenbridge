@@ -52,7 +52,7 @@ export function PhoneStrip({ state, analysis, rates, onOpen }: { state: GameStat
 
 /** How many notices want an answer: advice, someone at the gate, a choice, a raid, a gift or a reward to collect. */
 export const noticeCount = (state: GameState, analysis: Analysis, advice: number, now: number) =>
-  advice + (state.visitor ? 1 : 0) + (state.dilemma ? 1 : 0) + (state.raid ? 1 : 0) + (state.lord && ["envoy", "spy", "march", "won"].includes(state.lord.stage) ? 1 : 0)
+  advice + (state.visitor ? 1 : 0) + (state.dilemma ? 1 : 0) + (state.weds?.ask ? 1 : 0) + (state.raid ? 1 : 0) + (state.lord && ["envoy", "spy", "march", "won"].includes(state.lord.stage) ? 1 : 0)
   + (nextClaim(state, now).available ? 1 : 0) + (currentGoal(state) && goalMet(state, analysis) ? 1 : 0);
 
 export function PhoneTabs({ state, analysis, advice, open, onTab, now }: {

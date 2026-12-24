@@ -240,6 +240,156 @@ def bathhouse(tier):
     return make
 
 
+eb.PALETTE.update({"chalkstone": "#d9d0bb", "chalkstone_b": "#c7bda6", "quoin": "#ebe4d2", "glass_r": "#d8574f", "glass_b": "#4f86d8", "glass_g": "#e9b84a", "glass_v": "#58a878", "bell": "#c9973a"})
+GLASS = ("glass_r", "glass_g", "glass_b", "glass_v")
+
+
+def arched(p, x, y, z, face, w, h, k=0):
+    """A pointed window of coloured glass in a stone frame."""
+    def pane(n, out, ww, hh, zz, m):
+        q = ww / 2
+        shape = [(-q, 0), (q, 0), (q, hh * 0.62), (q * 0.55, hh * 0.86), (0, hh), (-q * 0.55, hh * 0.86), (-q, hh * 0.62)]
+        v = [((x + a, y - out, zz + b) if face == "f" else (x + out, y + a, zz + b)) for a, b in shape]
+        sheet(f"{p}{n}", v, [tuple(range(7))], m)
+    pane("fr", 0.012, w + 0.05, h + 0.045, z - 0.02, "quoin")
+    pane("bk", 0.018, w, h, z, "coal")
+    for i in range(3):
+        for j in range(2):
+            a, b = (j - 0.5) * w * 0.44, z + h * (0.04 + 0.2 * i)
+            c = [(-w * 0.19, 0), (w * 0.19, 0), (w * 0.19, h * 0.165), (-w * 0.19, h * 0.165)]
+            v = [((x + a + o, y - 0.024, b + u) if face == "f" else (x + 0.024, y + a + o, b + u)) for o, u in c]
+            sheet(f"{p}g{i}{j}", v, [(0, 1, 2, 3)], GLASS[(i + j * 2 + k) % 4])
+    v = [((x + o, y - 0.024, z + h * u) if face == "f" else (x + 0.024, y + o, z + h * u)) for o, u in ((-w * 0.4, 0.66), (w * 0.4, 0.66), (0, 0.95))]
+    sheet(f"{p}gt", v, [(0, 1, 2)], GLASS[(k + 1) % 4])
+
+
+def nave(p, x, y, sx, sy, h, rh, wins, col="slate"):
+    box(f"{p}pl", x, y, 0.04, sx + 0.08, sy + 0.08, 0.1, "chalkstone_b", bevel=0.012)
+    box(f"{p}wl", x, y, 0.14, sx, sy, h, "chalkstone", bevel=0)
+    prism(f"{p}gb", x, y, 0.14 + h, sx, sy, rh, "chalkstone", along="y")
+    T.slats(f"{p}rf", x, y, 0.14 + h, sx, sy, rh, col, "y", over=0.07)
+    for i in range(wins + 1):
+        yy = y - sy / 2 + 0.05 + i * (sy - 0.1) / wins
+        box(f"{p}bt{i}", x + sx / 2 + 0.03, yy, 0.04, 0.09, 0.09, 0.1 + h * 0.86, "quoin", bevel=0.01)
+        if i < wins:
+            arched(f"{p}wn{i}", x + sx / 2, yy + (sy - 0.1) / wins / 2, 0.14 + h * 0.24, "r", 0.15, h * 0.62, i)
+    for e in (-1, 1):
+        box(f"{p}qn{e}", x + e * (sx / 2 - 0.02), y - sy / 2 - 0.006, 0.14, 0.09, 0.03, h, "quoin", bevel=0)
+    # Sparse blocks showing in the wall.
+    for i in range(6):
+        box(f"{p}bk{i}", x - sx * 0.36 + (i * 0.618 % 1) * sx * 0.72, y - sy / 2 - 0.004, 0.2 + (i * 0.382 % 1) * h * 0.8, 0.1, 0.012, 0.05, "chalkstone_b", bevel=0)
+    return 0.14 + h
+
+
+def cross(p, x, y, z, k=1.0):
+    box(f"{p}a", x, y, z, 0.022 * k, 0.022 * k, 0.17 * k, "gilt", bevel=0)
+    box(f"{p}b", x, y, z + 0.09 * k, 0.1 * k, 0.022 * k, 0.022 * k, "gilt", bevel=0)
+
+
+def bell(p, x, y, z, k=1.0):
+    cyl(f"{p}a", x, y, z, 0.07 * k, 0.03 * k, "bell", n=12, r2=0.058 * k)
+    cyl(f"{p}b", x, y, z + 0.03 * k, 0.056 * k, 0.07 * k, "bell", n=12, r2=0.03 * k)
+    ball(f"{p}c", x, y, z - 0.005, 0.018 * k, "iron")
+
+
+def portal(p, x, y, w=0.24, h=0.4):
+    """Double doors under a pointed arch, on two steps."""
+    for i in range(2):
+        box(f"{p}s{i}", x, y - 0.11 + i * 0.05, 0.04 + i * 0.05, w + 0.24 - i * 0.08, 0.22 - i * 0.08, 0.05, "quoin", bevel=0.006)
+    def pointed(n, out, ww, hh, m):
+        q = ww / 2
+        v = [(x + a, y - out, 0.14 + b) for a, b in ((-q, 0), (q, 0), (q, hh * 0.62), (q * 0.6, hh * 0.86), (0, hh), (-q * 0.6, hh * 0.86), (-q, hh * 0.62))]
+        sheet(f"{p}{n}", v, [tuple(range(7))], m)
+    pointed("f", 0.014, w + 0.1, h + 0.08, "quoin")
+    pointed("d", 0.022, w, h, "tim_dark")
+    box(f"{p}m", x, y - 0.026, 0.14, 0.014, 0.01, h * 0.95, "coal", bevel=0)
+    for e in (-1, 1):
+        for k in range(2):
+            box(f"{p}h{e}{k}", x + e * w * 0.27, y - 0.028, 0.2 + k * 0.13, w * 0.4, 0.01, 0.018, "iron", bevel=0)
+
+
+def wedding_arch():
+    """An arch of flowers and white cloth, for the couple to stand under."""
+    n, w, h = 12, 0.21, 0.42
+    pts = [(-w, 0.0), (-w, h * 0.5), (-w, h)] + [(-w * math.cos(math.pi * i / n), h + 0.2 * math.sin(math.pi * i / n)) for i in range(1, n)] + [(w, h), (w, h * 0.5), (w, 0.0)]
+    for e in (-0.05, 0.05):
+        for i in range(len(pts) - 1):
+            rod(f"r{e}{i}", (pts[i][0], e, pts[i][1]), (pts[i + 1][0], e, pts[i + 1][1]), 0.012, "white", n=6)
+    cols = ("hedge", "flower_pink", "flower_white", "hedge", "flower_yellow", "flower_pink")
+    for i, (x, z) in enumerate(pts):
+        for q in range(3):
+            a = i * 1.7 + q * 2.1
+            ball(f"b{i}{q}", x + 0.03 * math.cos(a), -0.03 + 0.05 * math.sin(a), z + 0.05 + 0.02 * math.sin(a * 2), 0.03 + 0.008 * (q % 2), cols[(i + q * 2) % 6])
+    for e in (-1, 1):
+        cyl(f"p{e}", e * w, 0, 0, 0.07, 0.09, "terra", n=10, r2=0.085)
+
+
+def chapel(tier):
+    """2x2: a small stone chapel with a bell in its gable; then a tower and spire; then a taller church with a side chapel."""
+    def make():
+        box("gd", 0, 0, 0, 1.92, 1.92, 0.03, "grass_dark" if "grass_dark" in eb.PALETTE else "lawn", bevel=0.01)
+        box("pt", 0.2 if tier > 1 else 0.05, -0.82, 0.03, 0.34, 0.28, 0.012, "gravel", bevel=0)
+        sx, sy, h, rh = ((0.86, 1.3, 0.56, 0.56), (0.86, 1.36, 0.66, 0.62), (0.94, 1.5, 0.82, 0.7))[tier - 1]
+        x = 0.05 if tier == 1 else 0.24
+        y = 0.12
+        top = nave("n", x, y, sx, sy, h, rh, (3, 3, 4)[tier - 1])
+        f = y - sy / 2
+        portal("po", x, f, h=0.36 + 0.03 * tier, w=0.22 + 0.02 * tier)
+        # A round window over the door.
+        r = 0.1 + 0.02 * tier
+        for n, q, o, m in (("a", r + 0.035, 0.02, "quoin"), ("b", r, 0.03, "coal")):
+            c = cyl(f"rw{n}", 0, 0, 0, q, 0.02, m, n=20)
+            c.rotation_euler[0] = math.radians(90)
+            c.location = (x, f - o + 0.02, top + rh * 0.16)
+        for i in range(8):
+            a, b = i * math.pi / 4 + 0.06, (i + 1) * math.pi / 4 - 0.06
+            z = top + rh * 0.16
+            sheet(f"rg{i}", [(x + 0.03 * math.cos((a + b) / 2), f - 0.036, z + 0.03 * math.sin((a + b) / 2)), (x + r * 0.9 * math.cos(a), f - 0.036, z + r * 0.9 * math.sin(a)), (x + r * 0.9 * math.cos(b), f - 0.036, z + r * 0.9 * math.sin(b))], [(0, 1, 2)], GLASS[i % 4])
+        if tier == 1:
+            z = top + rh
+            for e in (-1, 1):
+                box(f"bc{e}", x + e * 0.11, f + 0.1, z - 0.1, 0.06, 0.12, 0.34, "quoin", bevel=0.006)
+            box("bt", x, f + 0.1, z + 0.22, 0.3, 0.14, 0.04, "quoin", bevel=0.006)
+            prism("bp", x, f + 0.1, z + 0.26, 0.3, 0.14, 0.12, "slate_b", along="y")
+            bell("bl", x, f + 0.1, z + 0.08)
+            cross("cr", x, f + 0.1, z + 0.36)
+        else:
+            tx, ty, s = -0.5, -0.36, 0.46 if tier == 2 else 0.52
+            th = 1.35 if tier == 2 else 1.75
+            box("tf", tx, ty, 0.03, s + 0.1, s + 0.1, 0.14, "chalkstone_b", bevel=0.012)
+            box("tb", tx, ty, 0.17, s, s, th - 0.45, "chalkstone", bevel=0)
+            for a, b in ((-1, -1), (1, -1), (1, 1)):
+                box(f"tq{a}{b}", tx + a * s / 2, ty + b * s / 2, 0.1, 0.08, 0.08, th + 0.08, "quoin", bevel=0.008)
+            for k in range(1, tier + 1):
+                box(f"ts{k}", tx, ty, 0.17 + k * (th - 0.45) / tier - 0.03, s + 0.06, s + 0.06, 0.05, "quoin", bevel=0.006)
+                zz = 0.17 + (k - 0.75) * (th - 0.45) / tier
+                arched(f"tw{k}", tx, ty - s / 2, zz, "f", 0.13, 0.26, k)
+                arched(f"tv{k}", tx + s / 2, ty, zz, "r", 0.13, 0.26, k + 1)
+            # The open belfry, with its bells.
+            zb = 0.17 + th - 0.45
+            for a in (-1, 1):
+                for b in (-1, 1):
+                    box(f"tp{a}{b}", tx + a * (s / 2 - 0.04), ty + b * (s / 2 - 0.04), zb, 0.08, 0.08, 0.36, "quoin", bevel=0)
+            bell("bl", tx, ty, zb + 0.1, 1.5)
+            box("te", tx, ty, zb + 0.35, s + 0.08, s + 0.08, 0.06, "quoin", bevel=0.008)
+            T.spire("sp", tx, ty, zb + 0.41, s, 0.75 if tier == 2 else 1.05, "slate", 4, False)
+            cross("cr", tx, ty, zb + 0.41 + (0.75 if tier == 2 else 1.05), 1.2)
+            cross("cg", x, f + 0.03, top + rh + 0.03)
+        if tier == 3:
+            # A side chapel to the back left.
+            box("sc", -0.52, 0.5, 0.14, 0.62, 0.7, 0.5, "chalkstone", bevel=0)
+            prism("sg", -0.52, 0.5, 0.64, 0.62, 0.7, 0.36, "chalkstone", along="y")
+            T.slats("sr", -0.52, 0.5, 0.64, 0.62, 0.7, 0.36, "slate", "y", over=0.05)
+        # A few stones and flowers in the churchyard.
+        for i, (gx, gy) in enumerate(((0.76, -0.76), (0.88, -0.6), (-0.86, -0.82)) if tier > 1 else ((-0.72, -0.62), (-0.78, -0.24), (-0.62, 0.2), (0.8, -0.74))):
+            box(f"gs{i}", gx, gy, 0.03, 0.09, 0.035, 0.11, "stone_light", bevel=0.01, rot=6 * (i - 1))
+            cyl(f"gt{i}", gx, gy, 0, 0.0451, 0.034, "stone_light", n=12).rotation_euler[0] = math.radians(90)
+            bpy.data.objects[f"gt{i}"].location = (gx, gy + 0.017, 0.14) if f"gt{i}" in bpy.data.objects else (gx, gy, 0.1)
+            for q in range(3):
+                ball(f"gf{i}{q}", gx - 0.05 + q * 0.05, gy - 0.06, 0.05, 0.02, ("flower_pink", "flower_yellow", "flower_white")[(q + i) % 3])
+    return make
+
+
 MODELS = {"streetlamp": streetlamp, "aqueduct_head": head}
 for _w in (False, True):
     _s = "_wet" if _w else ""
@@ -247,8 +397,10 @@ for _w in (False, True):
     for _a in "xy":
         MODELS[f"aqueduct_{_a}{_s}"] = arches(_a, 1.0, _w)
         MODELS[f"aqueduct_{_a}2{_s}"] = arches(_a, 2.0, _w)
+MODELS["wedding_arch"] = wedding_arch
 for _t in (1, 2, 3):
     MODELS["bathhouse" + ("" if _t == 1 else f"_{_t}")] = bathhouse(_t)
+    MODELS["chapel" + ("" if _t == 1 else f"_{_t}")] = chapel(_t)
 
 
 if __name__ == "__main__":

@@ -24,6 +24,7 @@ import { CENTER, terrainOf, terrainAt, type Island, type TerrainMap } from "./te
 import { DIFFICULTY, type Difficulty } from "./difficulty";
 import { PAVE_HAUL, PAVING, doorstep, pavedOf } from "./streets";
 import { waterworks } from "./waterworks";
+import { nextWeds, resolveWeds, type Weds } from "./weddings";
 import { TECHS, type Research, hasTech, haulBonus, materialMult, relicPayMult, resolveResearch, smokeTechMult, storageMult, streetHarmony, studiesOf, techIncome, techTaxMult } from "./research";
 import { nextLord, resolveLord } from "./warlord";
 import { feedHerds, hayNeed, keepHerds, resolveStock } from "./livestock";
@@ -214,6 +215,8 @@ export interface GameState {
   thievesCaught?: number;
   /** The second settlement (colony.ts). */
   colony?: Colony;
+  /** Weddings and the families followed (weddings.ts). */
+  weds?: Weds;
   /** Catapults and ballistas (engines.ts). */
   engines?: Engines;
   /** The play that is on, and those seen before (theatre.ts). */
@@ -698,7 +701,7 @@ export function advance(state: GameState, now: number): GameState {
     if (s.dilemma && s.dilemma.until > t) nextEvent = Math.min(nextEvent, s.dilemma.until);
     for (const m of s.modifiers ?? []) if (m.until > t) nextEvent = Math.min(nextEvent, m.until);
     // Bandits may be sighted on a raid tick, and fight when they arrive.
-    nextEvent = Math.min(nextEvent, nextRaidTick(s, t), nextTheftTick(s, t), nextCurtain(s, t), nextEngine(s, t), nextColony(s, t));
+    nextEvent = Math.min(nextEvent, nextRaidTick(s, t), nextTheftTick(s, t), nextCurtain(s, t), nextEngine(s, t), nextColony(s, t), nextWeds(s, t));
     if (s.raid && s.raid.at > t) nextEvent = Math.min(nextEvent, s.raid.at);
     // The weather changes output, and a storm may strike as it begins.
     nextEvent = Math.min(nextEvent, nextWeatherChange(s, t));
@@ -781,6 +784,7 @@ export function advance(state: GameState, now: number): GameState {
     if (s.raid && s.raid.at === t + RAID_WARN_MS) chronicle(s, t, `Bandits were sighted on the road, ${s.raid.strength} strong.`);
     resolveEngines(s, t);
     if (s.colony && s.colony.next <= t) resolveColony(s, analyze(s), t);
+    resolveWeds(s, analyze(s).townhallLevel, t);
     const played = resolveShow(s, t);
     if (played) chronicle(s, t, `The curtain fell on “${PLAYS[played.play].name}”: ${played.coins} coins at the door.`);
     const theft = resolveThefts(s, t), robbed = theft && s.buildings.find((b) => b.id === theft.id);

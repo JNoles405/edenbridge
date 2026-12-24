@@ -58,6 +58,13 @@ const ROOMS: Record<RoomId, Room> = {
     ],
     lights: [{ x: 0.42, y: 0.62, z: 0.4, r: 170 }],
   },
+  chapel: {
+    spots: [
+      [0, 0.48, 0, -1, "tend", 0, "work"], [-0.16, 0.12, 1, 0, "idle", 0, "head"], [0.16, 0.12, -1, 0, "idle", 0, "head"],
+      [-0.68, -0.13, 0, 1, "idle", 0, "guest"], [0.72, -0.13, 0, 1, "cheer", 0, "guest"], [0.5, -0.73, 0, 1, "idle", 1, "guest"], [-0.55, -0.73, 0, 1, "cheer", 1, "guest"],
+    ],
+    lights: [{ x: -0.24, y: 0.96, z: 0.4, r: 120 }, { x: 0.24, y: 0.96, z: 0.4, r: 120 }, { x: 0, y: 0.9, z: 0.5, r: 200 }],
+  },
   townhall: {
     spots: [
       [0, 0.62, 0, -1, "idle", 0, "head"], [0.46, -0.2, 1, 0, "tend", 0, "work"], [-0.95, -0.1, 1, 0, "idle", 0, "work"], [-0.95, -0.6, 1, 0, "cheer", 0, "work"],
@@ -66,7 +73,7 @@ const ROOMS: Record<RoomId, Room> = {
     lights: [{ x: -0.62, y: -0.55, z: 0.36, r: 110 }, { x: -0.62, y: -0.15, z: 0.36, r: 110 }, { x: 0.88, y: 0.04, z: 0.36, r: 110 }],
   },
 };
-const LAYERS: Partial<Record<RoomId, 2>> = { bakery: 2, school: 2 };
+const LAYERS: Partial<Record<RoomId, 2>> = { bakery: 2, school: 2, chapel: 2 };
 
 const FIGURES = ["in_a", "in_b", "in_c", "in_d", "in_e", "in_f"];
 export interface Placed { who: Occupant; spot: Spot; figure: string }

@@ -98,6 +98,12 @@
     "bathhouse",
     "bathhouse_2",
     "bathhouse_3",
+    "chapel",
+    "chapel_2",
+    "chapel_3",
+    "lodge",
+    "lodge_2",
+    "lodge_3",
     "map_colony_1",
     "map_colony_2",
     "map_colony_3"
@@ -947,6 +953,128 @@
     "bathhouse_3": {
       "file": "blender/bathhouse_3.glb",
       "k": 1,
+      "origin": true
+    },
+    "pet_wolf_a_xp": {
+      "file": "blender/wolf_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_wolf_a_yn": {
+      "file": "blender/wolf_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_wolf_b_xp": {
+      "file": "blender/wolf_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_wolf_b_yn": {
+      "file": "blender/wolf_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_wolf_s_xp": {
+      "file": "blender/wolf_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_wolf_s_yn": {
+      "file": "blender/wolf_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_boar_a_xp": {
+      "file": "blender/boar_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_boar_a_yn": {
+      "file": "blender/boar_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_boar_b_xp": {
+      "file": "blender/boar_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_boar_b_yn": {
+      "file": "blender/boar_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_boar_s_xp": {
+      "file": "blender/boar_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_boar_s_yn": {
+      "file": "blender/boar_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "lodge": {
+      "file": "blender/lodge.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lodge_2": {
+      "file": "blender/lodge_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lodge_3": {
+      "file": "blender/lodge_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "wedding_arch": {
+      "file": "blender/wedding_arch.glb",
+      "k": 1.2,
+      "origin": true
+    },
+    "chapel": {
+      "file": "blender/chapel.glb",
+      "k": 1,
+      "origin": true
+    },
+    "chapel_2": {
+      "file": "blender/chapel_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "chapel_3": {
+      "file": "blender/chapel_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "room_chapel": {
+      "file": "blender/room_chapel.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_chapel_front": {
+      "file": "blender/room_chapel_front.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_chapel_front2": {
+      "file": "blender/room_chapel_front2.glb",
+      "k": 2.85,
       "origin": true
     },
     "room_tavern": {

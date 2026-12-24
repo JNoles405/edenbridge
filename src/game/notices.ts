@@ -11,6 +11,7 @@ import { HEROES } from "./heroes";
 import { campsAt } from "./camps";
 import { lostPlace } from "./wilds";
 import { portById } from "./fleet";
+import { askText } from "./weddings";
 import type { GameState } from "./sim";
 
 export interface Notice {
@@ -36,6 +37,7 @@ export function notices(prev: GameState, next: GameState): Notice[] {
   for (const study of studiesOf(prev)) if (hasTech(next, study.id)) out.push({ title: "📚 Study complete", body: `${TECHS[study.id].name} is done. Time to pick the next one.`, tag: "research" });
   const exp = next.expedition;
   if (exp && exp.back <= next.time && exp.back > prev.time) out.push({ title: "🧭 The expedition is back", body: "Come and hear what they found.", tag: "expedition" });
+  if (next.weds?.ask && next.weds.ask.at !== prev.weds?.ask?.at) { const a = askText(next.weds.ask); out.push({ title: `${a.icon} ${a.title}`, body: a.text, tag: "family" }); }
   if (next.raid && !prev.raid) out.push({ title: "🗡️ Bandits sighted", body: `${next.raid.strength} bandits are on the road to ${name(next)}.`, tag: "raid" });
   if (next.lord && next.lord.stage !== prev.lord?.stage) {
     const l = next.lord.stage, body = l === "envoy" ? `${LORD.name} asks ${name(next)} for tribute.` : l === "spy" ? `Somebody in ${name(next)} is spying for ${LORD.hold}.` : l === "march" ? `${next.lord.strength} men are camped in sight of ${name(next)}.` : null;

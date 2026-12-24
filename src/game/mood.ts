@@ -27,6 +27,7 @@ import { watchMoods } from "./watch";
 import { PLAYS, showOn } from "./theatre";
 import { lordWorkMult } from "./warlord";
 import { festivalMood } from "./festival";
+import { familyMult, weddingMood } from "./weddings";
 import { COMMON_LAW_MOOD, hasTech, techOutput, TOWN_CRIERS_MOOD } from "./research";
 import { WOLF_MULT, wolvesAbout } from "./visitors";
 import { chronicle } from "./chronicle";
@@ -61,7 +62,7 @@ export function outputMult(s: GameState, b: Building, t = s.time) {
   const silt = b.silt !== undefined && t < b.silt ? SILT_MULT : 1;
   const wolves = b.type === "woodcutter" && wolvesAbout(s, t) && !heroHere(s, "ranger", t) ? WOLF_MULT : 1;
   const shift = b.nightShift ? NIGHT_SHIFT_MULT : 1;
-  return workMult(contentmentOf(s)) * lordWorkMult(s) * stockMult(s, b.type) * techOutput(s, b.type, seasonAt(s, t).index) * silt * wolves * shift * skillMult(s, b.type) * weatherMult(s, b.type, t) * modifierMult(s, b.type, t) * legacyMult(s) * folkMult(s, b.type) * disasterMult(s, b.type, t) * worldOutputMult(b.type, t) * lawWorkMult(s, !!BUILDINGS[b.type].consumes) * councilWorkMult(s) * siteMult(s, b) * mayorWorkMult(s, b.type) * marshMult(s, b) * storyOutputMult(s, b.type) * heirloomOutputMult(s, b.type) * heroMult(s, b.type, t) * relicMult(s, b.type);
+  return workMult(contentmentOf(s)) * lordWorkMult(s) * stockMult(s, b.type) * techOutput(s, b.type, seasonAt(s, t).index) * silt * wolves * shift * skillMult(s, b.type) * weatherMult(s, b.type, t) * modifierMult(s, b.type, t) * legacyMult(s) * folkMult(s, b.type) * familyMult(s, b.type) * disasterMult(s, b.type, t) * worldOutputMult(b.type, t) * lawWorkMult(s, !!BUILDINGS[b.type].consumes) * councilWorkMult(s) * siteMult(s, b) * mayorWorkMult(s, b.type) * marshMult(s, b) * storyOutputMult(s, b.type) * heirloomOutputMult(s, b.type) * heroMult(s, b.type, t) * relicMult(s, b.type);
 }
 
 /**
@@ -82,6 +83,7 @@ export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, w
   if (specMood(s)) out.push({ label: "Inns", value: specMood(s) });
   if (tavernMood(s, a)) out.push({ label: "Good company at the tavern", value: tavernMood(s, a) });
   if (relicMood(s)) out.push({ label: "Saints in the museum", value: relicMood(s) });
+  if (weddingMood(s, t)) out.push({ label: "A wedding today", value: weddingMood(s, t) });
   if (springMood(s)) out.push({ label: "Hot springs", value: springMood(s) });
   if (storyMood(s)) out.push({ label: "The town's story", value: storyMood(s) });
   if (heirloomMood(s)) out.push({ label: "Family heirlooms", value: heirloomMood(s) });

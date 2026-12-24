@@ -9,7 +9,7 @@ import { hash, homeWants, householdOf, memberRole } from "./families";
 import { personOf, thoughtOf } from "./people";
 import type { Analysis, Building, GameState } from "./sim";
 
-export type RoomId = "tavern" | "smithy" | "bakery" | "home" | "school" | "townhall";
+export type RoomId = "tavern" | "smithy" | "bakery" | "home" | "school" | "townhall" | "chapel";
 export type RoomPart = "work" | "guest" | "child" | "elder" | "head";
 
 export interface Occupant {
@@ -23,11 +23,11 @@ export interface Occupant {
   look: number;
 }
 
-const ROOMS: Partial<Record<BuildingType, RoomId>> = { tavern: "tavern", smithy: "smithy", bakery: "bakery", school: "school", townhall: "townhall" };
+const ROOMS: Partial<Record<BuildingType, RoomId>> = { tavern: "tavern", smithy: "smithy", bakery: "bakery", school: "school", townhall: "townhall", chapel: "chapel" };
 /** The room behind this building's door, if it can be looked into: it must be finished. */
 export const interiorOf = (b: Building): RoomId | null => (b.level < 1 ? null : isHome(b.type) ? "home" : ROOMS[b.type] ?? null);
 
-const GUESTS: Partial<Record<RoomId, number>> = { tavern: 5, bakery: 2, townhall: 2 };
+const GUESTS: Partial<Record<RoomId, number>> = { tavern: 5, bakery: 2, townhall: 2, chapel: 4 };
 const PUPILS = 6;
 
 const lookOf = (s: GameState, name: string) => hash(s.seed, 53, ...[...name].map((c) => c.charCodeAt(0)));
@@ -53,6 +53,8 @@ export function insideOf(s: GameState, a: Analysis, b: Building, now: number): O
     });
     return out;
   }
+  const day = room === "chapel" && s.weds?.day && s.weds.day.until > now ? s.weds.day : null;
+  if (day) for (const n of [day.a, day.b]) add(`${n} ${day.surname}`, "Newly wed", n === day.a ? "Is my collar straight? Never mind. Too late now." : "I have never seen so many flowers in one place.", "head");
   if (room === "townhall") {
     const sat = SEAT_IDS.map((seat) => [seat, s.council?.[seat]] as const).filter((x): x is [typeof x[0], Councillor] => !!x[1]);
     if (!sat.some(([, c]) => c === "hale")) add(councillorName("hale"), "Keeps the hall", sat.length ? "The council is at its table. Come in, come in." : "Three empty chairs. A council would do this town good.", sat.some(([seat]) => seat === "steward") ? "work" : "head");

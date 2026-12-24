@@ -20,6 +20,7 @@ import { critterDraws } from "./critters";
 import { herdDraws, penCount } from "./herd";
 import { HELD_MS, patrolDraws } from "./patrol";
 import { stageDraws } from "./stage";
+import { weddingDraws } from "./wedding";
 import { campSpot, siegeDraws } from "./siege";
 import { drillDraws } from "./drill";
 import { festivalDraws, festivalSpots } from "./festival";
@@ -485,7 +486,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   // Soldiers drilling in their yards (drill.ts).
   if (f.villagers !== false) objs.push(...drillDraws(ctx, f.state, t, night, visible));
   // A play at the theatre (stage.ts).
-  if (f.villagers !== false) objs.push(...stageDraws(ctx, f.state, f.now, t, night, visible, lights));
+  if (f.villagers !== false) objs.push(...stageDraws(ctx, f.state, f.now, t, night, visible, lights), ...weddingDraws(ctx, f.state, f.now, t, night, visible, lights));
   // The night watch on its rounds, and thieves (patrol.ts).
   if (f.villagers !== false) objs.push(...patrolDraws(ctx, f.state, f.analysis, f.now, t, night, visible, lights));
   // Pets in the streets and wild animals in the woods (critters.ts).

@@ -9,6 +9,7 @@ import { WaterView } from "./water";
 import { HerdView } from "./herds";
 import { TheatreView } from "./theatre";
 import { WatchView } from "./watch";
+import { ChapelView } from "./weddings";
 import { BuildingThumb } from "./thumb";
 import {
   nameProblem, NAME_MAX, LEGACY_CAP, LEGACY_COINS, LEGACY_OUTPUT, HEIRLOOMS, heirloomChoices, heirloomsOf, type HeirloomId,
@@ -379,9 +380,6 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
           {rep.barge > 1 && (
             <div className="flex justify-between text-stone-400"><span>🛶 Carried off by barge</span><span className="tabular-nums text-emerald-300">+{Math.round((rep.barge - 1) * 100)}%</span></div>
           )}
-          {onInside && interiorOf(building) && (
-            <button onClick={onInside} className="mt-1 w-full rounded-xl bg-white/10 py-2 text-sm font-medium hover:bg-white/15">🚪 Look inside</button>
-          )}
           {PLACES[building.type] && onPlace && building.level >= 1 && (
             <button onClick={() => onPlace(PLACES[building.type]!.panel)} className="mt-1 w-full rounded-xl bg-amber-300/20 py-2 text-sm font-medium text-amber-100 hover:bg-amber-300/30">{PLACES[building.type]!.label}</button>
           )}
@@ -406,11 +404,15 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
           })()}
         </div>
       )}
+      {onInside && interiorOf(building) && (
+        <button onClick={onInside} className="mt-2 w-full rounded-xl bg-white/10 py-2 text-sm font-medium hover:bg-white/15">🚪 Look inside</button>
+      )}
       {building.type === "road" && building.level >= 1 && <StreetView state={state} analysis={analysis} building={building} onPave={onPave} />}
       {(building.type === "wall" || (building.type === "road" && building.level >= 1)) && <WallView state={state} building={building} onGate={onGate} onStrengthen={onStrengthen} />}
       {(building.type === "aqueduct" || building.type === "fountain" || building.type === "bathhouse") && building.level >= 1 && <WaterView state={state} building={building} />}
       {building.type === "siege" && building.level >= 1 && <EnginesView state={state} now={now} onMake={onEngine} />}
       {building.type === "theatre" && building.level >= 1 && <TheatreView state={state} analysis={analysis} now={now} onPlay={onPlay} />}
+      {building.type === "chapel" && building.level >= 1 && <ChapelView state={state} building={building} now={now} />}
       {building.type === "watchhouse" && building.level >= 1 && <WatchView state={state} building={building} now={now} />}
       {stockOf(building.type) && building.level >= 1 && <HerdView state={state} kind={stockOf(building.type)!} now={now} onTrade={(n) => onStock(stockOf(building.type)!, n)} />}
       {isHome(building.type) && building.level >= 1 && <FamilyView state={state} analysis={analysis} building={building} now={now} />}
