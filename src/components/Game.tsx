@@ -3,7 +3,7 @@
 import { CrestDesigner } from "./crest";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
-  buyFromShip, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
+  buyFromShip, loadCrate, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
 } from "@/game";
@@ -16,6 +16,7 @@ import { ArmyPanel, BattleView } from "./army";
 import { InsideView } from "./inside";
 import { PersonCard } from "./person";
 import { MuseumPanel, ShipyardPanel } from "./ventures";
+import { PacketPanel } from "./packet";
 import { HarbourPanel, StablesPanel, TavernPanel } from "./places";
 import { type PlacePanel, AwayModal, BuildInfo, BuildMenu, DaughterTownDialog, Inspector, MoodPanel, NewCityDialog, OrdersBoard, fmt, fmtTime, ordersReady } from "./ui";
 import { sound, type AudioSettings } from "@/audio/sound";
@@ -272,6 +273,7 @@ function Town() {
   const seenRace = useRef<number | null | undefined>(undefined);
   const seenFestival = useRef<number | null | undefined>(undefined);
   const seenShip = useRef<number | null | undefined>(undefined);
+  const seenPacket = useRef<string | undefined>(undefined);
   const seenGazette = useRef<number | undefined>(undefined);
   const seenBolt = useRef<number | null | undefined>(undefined);
   const seenFires = useRef<Set<string> | null>(null);
@@ -292,6 +294,7 @@ function Town() {
       seenFight.current = undefined;
       seenRace.current = undefined;
       seenShip.current = undefined;
+      seenPacket.current = undefined;
       seenGazette.current = undefined;
       seenBolt.current = undefined;
       seenFires.current = null;
@@ -534,6 +537,16 @@ function Town() {
     const r = state.lastRace;
     sound.play(r.place === 1 ? "fanfare" : "horn");
     flash(r.place === 1 ? `🏆 ${horseName(state)} wins the midsummer race: +${r.coins.toLocaleString("en")} coins!` : `🏇 ${r.runners[0].name} wins the midsummer race. ${horseName(state)} comes in number ${r.place}`, r.place <= 2);
+  }, [state, flash]);
+
+  // The packet barge comes home.
+  useEffect(() => {
+    if (!state) return;
+    const p = state.packet, key = p ? `${p.slot}${p.home ? " home" : ""}` : "", before = seenPacket.current;
+    seenPacket.current = key;
+    if (before === undefined || key === before || !p?.home || !p.crates.some((c) => c.full)) return;
+    sound.play(p.home.keystone ? "fanfare" : "horn");
+    flash(p.home.keystone ? "🛶 The barge is home with building materials and a keystone" : "🛶 The barge is home with building materials", true);
   }, [state, flash]);
 
   // A ship comes in (not one that was already here on load).
@@ -1152,6 +1165,8 @@ function Town() {
             {left === "chronicle" && <ChroniclePanel state={state} onClose={() => setLeft(null)} />}
             {left === "honours" && <HonoursPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
               onClaimWeekly={(m) => { if (apply(claimWeekly(state, m, Date.now()))) { sound.play("fanfare"); flash("Weekly challenge met!", true); } }} />}
+            {left === "packet" && <PacketPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
+              onLoad={(i) => { if (apply(loadCrate(state, i, Date.now()))) sound.play("place"); }} />}
             {left === "harbour" && <HarbourPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
               onBuy={(i) => { if (apply(buyFromShip(state, i, Date.now()))) sound.play("coin"); }}
               onLoad={(i) => { if (apply(loadShip(state, i, Date.now()))) sound.play("coin"); }}
@@ -1212,7 +1227,7 @@ function Town() {
                 onHunt={(p) => { if (apply(setHunt(state, p, Date.now()))) flash(`${HUNT_PLANS[p].icon} ${HUNT_PLANS[p].text}`, true); }}
                 onPlace={(p) => { toggleLeft(p); if (narrow()) setSelectedId(null); }}
                 onTrade={() => { toggleLeft("bridges"); if (narrow()) setSelectedId(null); }}
-                onUpgrade={() => apply(upgrade(state, selected.id, Date.now()))}
+                onUpgrade={(stone) => apply(upgrade(state, selected.id, Date.now(), stone))}
                 onAssign={(n) => apply(assignWorkers(state, selected.id, n, Date.now()))}
                 onCourse={(t) => { if (apply(startCourse(state, t, Date.now()))) flash(`🎓 A course in ${TRADES[t].name.toLowerCase()} has begun`, true); }}
                 onCancelCourse={() => { if (apply(cancelCourse(state, Date.now()))) flash("The course was stopped", true); }}

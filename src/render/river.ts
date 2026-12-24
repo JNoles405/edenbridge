@@ -4,7 +4,7 @@
 // are Blender models (scripts/props/edenbridge_life.py). Nothing is stored:
 // where a barge is follows from the landings and the clock.
 
-import { BUILDINGS, LANDING_RADIUS, HAULED, MAP_SIZE, gap, spanAlongX, terrainAt, type Analysis, type Building, type GameState, type Resource, type TerrainMap } from "@/game";
+import { BUILDINGS, LANDING_RADIUS, packetLanding, HAULED, MAP_SIZE, gap, spanAlongX, terrainAt, type Analysis, type Building, type GameState, type Resource, type TerrainMap } from "@/game";
 import { LOADS } from "./carts";
 import { P, type Ctx } from "./draw";
 import { drawHeading } from "./horses";
@@ -69,10 +69,57 @@ export function bargeAt(r: Pick<Run, "from" | "to" | "side" | "back" | "seed">, 
   return { x: mid + lane * (1 - a) * (1 - b) + 0.75 * (r.side * a + r.back * b), y, down, moving: k > 0 && k < 1 };
 }
 
-export function drawBarges(ctx: Ctx, s: GameState, a: Analysis, terrain: TerrainMap, t: number, visible: (x: number, y: number) => boolean) {
+/** Time the packet barge takes to sail out of sight, or in. */
+const PACKET_SAIL = 40_000;
+export interface PacketView { x: number; y: number; way: 1 | -1; moored: boolean; alpha: number; sprite: string; /** The bank its landing is on. */ side: number }
+
+/** The packet barge (game/packet.ts), or null while it is away: tied up at its landing, off down the river, or coming home up it. */
+export function packetAt(s: GameState, a: Analysis, terrain: TerrainMap, now: number): PacketView | null {
+  const p = s.packet, at = p && packetLanding(s, a);
+  if (!p || !at) return null;
+  const rows = riverLine(terrain).flatMap((x, y) => (x === null ? [] : [y])), end = rows[rows.length - 1];
+  const half = BUILDINGS.landing.size / 2, berth = Math.min(end - 1, at.y + half), full = p.crates.filter((c) => c.full).length;
+  const mid = riverMid(terrain, berth);
+  if (mid === null || end - berth < 1) return null;
+  let y = berth, moored = true, way: 1 | -1 = 1, alpha = 1;
+  if (now > p.leavesAt && now < p.backAt) {
+    const out = (now - p.leavesAt) / PACKET_SAIL, back = (p.backAt - now) / PACKET_SAIL;
+    if (out >= 1 && back >= 1) return null;
+    const u = Math.min(out, back);
+    y = berth + (end - berth) * u * u;
+    moored = false;
+    way = out < 1 ? 1 : -1;
+    alpha = Math.min(1, (1 - u) * 10);
+  }
+  // It lies in to the landing's bank, and sails in the middle of the river.
+  const near = Math.max(0, 1 - (y - berth) / 2.5), side = Math.sign(at.x + half - (riverMid(terrain, at.y + half) ?? at.x));
+  return { x: (riverMid(terrain, y) ?? mid) + side * 0.75 * near, y, way, moored, alpha, side, sprite: now >= p.backAt || way < 0 ? (full ? "packet_home" : "packet_0") : `packet_${full}` };
+}
+
+export function drawPacket(ctx: Ctx, v: PacketView, t: number, frozen: boolean) {
+  const [px, py] = P(v.x, v.y), bob = frozen ? 0 : Math.sin(t / 800) * (v.moored ? 0.5 : 0.9);
+  ctx.save();
+  ctx.globalAlpha *= v.alpha;
+  if (!v.moored) {
+    ctx.strokeStyle = "rgba(255,255,255,0.4)";
+    ctx.lineWidth = 1.2;
+    for (const w of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(...P(v.x + w * 0.24, v.y + v.way * 0.7));
+      ctx.quadraticCurveTo(...P(v.x + w * 0.36, v.y - v.way * 0.7), ...P(v.x + w * (0.62 + 0.06 * Math.sin(t / 300)), v.y - v.way * 2));
+      ctx.stroke();
+    }
+  }
+  drawHeading(ctx, v.sprite, 0, v.way, px, py + bob);
+  ctx.restore();
+}
+
+export function drawBarges(ctx: Ctx, s: GameState, a: Analysis, terrain: TerrainMap, t: number, visible: (x: number, y: number) => boolean, packet: PacketView | null = null) {
   for (const r of bargeRuns(s, a, terrain)) {
     const b = bargeAt(r, terrain, t);
     if (!b) continue;
+    // Working barges keep out of the packet's way, on the far side of it, and lie outside it at the wharf.
+    if (packet) { const near = Math.max(0, 1 - Math.abs(b.y - packet.y) / 3); b.x += (packet.moored ? -packet.side : b.x > packet.x + 0.05 ? 1 : -1) * 0.75 * near * near * (3 - 2 * near); }
     const [px, py] = P(b.x, b.y);
     if (!visible(px, py)) continue;
     const bob = Math.sin(t / 700 + r.seed) * 0.6, way = b.down ? 1 : -1;

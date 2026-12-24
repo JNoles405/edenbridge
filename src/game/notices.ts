@@ -53,6 +53,7 @@ export function notices(prev: GameState, next: GameState): Notice[] {
   if (next.lastRace && next.lastRace.at !== prev.lastRace?.at) out.push(next.lastRace.place === 1
     ? { title: "🏆 Your horse won!", body: `First in the midsummer race: ${next.lastRace.coins.toLocaleString("en")} coins for ${name(next)}.`, tag: "race" }
     : { title: "🐎 The midsummer race", body: `${next.lastRace.runners[0].name} won. Your horse came home number ${next.lastRace.place}.`, tag: "race" });
+  if (next.packet?.home && next.packet.slot === prev.packet?.slot && !prev.packet.home && next.packet.crates.some((c) => c.full)) out.push({ title: "🛶 The barge is home", body: `It brought building materials to ${name(next)}${next.packet.home.keystone ? ", and a keystone" : ""}.`, tag: "packet" });
   if (next.ship && next.ship.slot !== prev.ship?.slot && next.time < next.ship.leavesAt) out.push({ title: "⛵ A ship is in", body: `${next.ship.name} has moored at ${name(next)} with goods to trade.`, tag: "ship" });
   if (next.lastSurvey && next.lastSurvey.at !== prev.lastSurvey?.at) out.push({ title: "🗺️ The explorers are back", body: `They have been to ${lostPlace(next.lastSurvey.place)?.name.replace(/^The /, "the ")}, and found something for the museum.`, tag: "survey" });
   if (next.lastMarch && next.lastMarch.at !== prev.lastMarch?.at) out.push({ title: "⚔️ The army is home", body: next.lastMarch.won ? `They cleared ${lostPlace(next.lastMarch.place)?.name.replace(/^The /, "the ")} and carried the hoard home.` : "They were beaten back. The wounded need rest.", tag: "march" });

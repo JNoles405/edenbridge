@@ -14,11 +14,11 @@ import { HuntView } from "./hunting";
 import { BuildingThumb } from "./thumb";
 import {
   nameProblem, NAME_MAX, LEGACY_CAP, LEGACY_COINS, LEGACY_OUTPUT, HEIRLOOMS, heirloomChoices, heirloomsOf, type HeirloomId,
-  pathCost, PATHS,
+  PATHS,
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCE_META, buildTime, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoosts, hasTech, TECHS,
   STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, type FestPlan, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
-  ISLANDS, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, upgradeBlocker, upgradeCost, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, interiorOf, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
+  ISLANDS, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, KEYSTONE_OFF, nextLevelCost, upgradeBlocker, upgradeCost, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, interiorOf, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
   SMOKE, SMOKE_RADIUS, smokeMult, WORLD_EVENTS, worldEventAt,
   stockOf, type Stock, type PlayId, type Engine, GRADES, gradeOf, strengthenPlan, strengthenBlocker, shelterOf, MILL_RADIUS, LANDING_RADIUS, MILLED, HAULED, gap, type HuntPlan
@@ -117,7 +117,7 @@ function RiverView({ state, analysis, building }: { state: GameState; analysis: 
   const near = state.buildings.filter((b) => b.level >= 1 && kinds.includes(b.type) && gap(building, b) < reach);
   const best = Math.max(1, ...near.map((b) => { const r = analysis.reports.get(b.id); return (mill ? r?.mill : r?.barge) ?? 1; }));
   const why = seasonAt(state, state.time).season === "winter" ? "The river is frozen until spring"
-    : !mill && state.buildings.filter((b) => b.type === "landing" && b.level >= 1).length < 2 ? "Barges need a second landing to run to"
+    : !mill && state.buildings.filter((b) => b.type === "landing" && b.level >= 1).length < 2 ? "Build a second landing, and working barges carry raw goods between them"
     : !near.length ? `Nothing it can help within ${reach} tiles` : best === 1 ? "It needs workers" : null;
   return (
     <div className="mt-3 rounded-xl bg-sky-500/10 p-3 text-sm text-sky-100">
@@ -179,9 +179,10 @@ export function BuildMenu({ state, analysis, active, onPick, onPeek, onHide }: {
 }
 
 /** Buildings with a panel of their own (places.tsx). */
-export type PlacePanel = "research" | "stables" | "tavern" | "harbour" | "shipyard" | "museum" | "army";
+export type PlacePanel = "research" | "stables" | "tavern" | "harbour" | "shipyard" | "museum" | "army" | "packet";
 const PLACES: Partial<Record<BuildingType, { panel: PlacePanel; label: string }>> = {
   stables: { panel: "stables", label: "🏇 Horses and the race" },
+  landing: { panel: "packet", label: "🛶 The river barge" },
   harbour: { panel: "harbour", label: "⛵ Ships and settlers" },
   shipyard: { panel: "shipyard", label: "⛵ Boats and voyages" },
   barracks: { panel: "army", label: "⚔️ The army" },
@@ -204,13 +205,14 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
   state: GameState; analysis: Analysis; building: Building; now: number; onTrade?: () => void; onShift?: (on: boolean) => void; onPace?: (p: Pace | null) => void;
   onSpec?: (spec: string) => void;
   onCourse?: (t: Trade) => void; onCancelCourse?: () => void;
-  onUpgrade: () => void; onAssign: (count: number) => void; onMove: () => void; onDemolish: () => void; onSettle: () => void; onClose: () => void;
+  onUpgrade: (keystone: boolean) => void; onAssign: (count: number) => void; onMove: () => void; onDemolish: () => void; onSettle: () => void; onClose: () => void;
 }) {
   const def = BUILDINGS[building.type];
   const rep = analysis.reports.get(building.id)!;
   const c = building.construction;
-  const blocker = upgradeBlocker(state, building.id);
-  const nextCost = building.level < def.maxLevel ? pathCost(state, upgradeCost(building.type, building.level + 1)) : null;
+  const [useStone, setStone] = useState(false), stone = useStone && !!state.keystones;
+  const blocker = upgradeBlocker(state, building.id, stone);
+  const nextCost = building.level < def.maxLevel ? nextLevelCost(state, building, stone) : null;
   // What it really turns out now: mood speeds or slows workplaces, a strike stops them.
   const m = outputMult(state, building, now);
   const season = seasonAt(state, now);
@@ -382,9 +384,6 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
           {rep.barge > 1 && (
             <div className="flex justify-between text-stone-400"><span>🛶 Carried off by barge</span><span className="tabular-nums text-emerald-300">+{Math.round((rep.barge - 1) * 100)}%</span></div>
           )}
-          {PLACES[building.type] && onPlace && building.level >= 1 && (
-            <button onClick={() => onPlace(PLACES[building.type]!.panel)} className="mt-1 w-full rounded-xl bg-amber-300/20 py-2 text-sm font-medium text-amber-100 hover:bg-amber-300/30">{PLACES[building.type]!.label}</button>
-          )}
           {isHome(building.type) && (
             <div className="flex justify-between text-stone-400">
               <span>Harmony {Math.round(rep.harmony)}</span><span className="tabular-nums">×{harmonyMult(rep.harmony).toFixed(2)} taxes</span>
@@ -405,6 +404,9 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
             );
           })()}
         </div>
+      )}
+      {PLACES[building.type] && onPlace && building.level >= 1 && (
+        <button onClick={() => onPlace(PLACES[building.type]!.panel)} className="mt-2 w-full rounded-xl bg-amber-300/20 py-2 text-sm font-medium text-amber-100 hover:bg-amber-300/30">{PLACES[building.type]!.label}</button>
       )}
       {onInside && interiorOf(building) && (
         <button onClick={onInside} className="mt-2 w-full rounded-xl bg-white/10 py-2 text-sm font-medium hover:bg-white/15">🚪 Look inside</button>
@@ -523,7 +525,12 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
             <span className="text-stone-400">⏱ {fmtTime(buildTime(state, building.type, building.level + 1))}</span>
           </div>
           <Cost cost={nextCost} have={state.resources} />
-          <button onClick={onUpgrade} disabled={!!blocker}
+          {!!state.keystones && (
+            <button aria-pressed={stone} onClick={() => setStone(!stone)} className={`mt-2 w-full rounded-lg px-2 py-1.5 text-xs ${stone ? "bg-amber-300/25 text-amber-100" : "bg-white/5 text-stone-300 hover:bg-white/10"}`}>
+              {stone ? "✓ Using a keystone" : "Use a keystone"}: {Math.round(KEYSTONE_OFF * 100)}% less material ({state.keystones} left)
+            </button>
+          )}
+          <button onClick={() => { onUpgrade(stone); setStone(false); }} disabled={!!blocker}
             className="mt-3 w-full rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 py-2 font-semibold text-slate-900 shadow transition hover:brightness-110 disabled:cursor-not-allowed disabled:from-stone-600 disabled:to-stone-700 disabled:text-stone-400">
             {blocker ?? "Upgrade"}
           </button>

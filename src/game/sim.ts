@@ -8,6 +8,7 @@ import type { FolkId, FolkState } from "./townsfolk";
 import type { Expedition } from "./expeditions";
 import { breadMult, firewoodNeed, nextSeasonChange, seasonAt } from "./seasons";
 import { nextShip, resolveShips, settlerRoom, type Ship } from "./ships";
+import { nextPacket, resolvePacket, type Packet } from "./packet";
 import { RELIC_COINS, addRelic, keepsakeOf, relicTaxMult, type RelicId } from "./relics";
 import { nextWilds, resolveWilds, type Outpost, type Survey, type SurveyResult } from "./wilds";
 import { nextFleet, resolveFleet, type Boat, type VoyageResult } from "./fleet";
@@ -250,6 +251,10 @@ export interface GameState {
   /** The ship at the harbour, or the last one that called, and the settlers ships have brought (see ships.ts). */
   ship?: Ship;
   settlers?: number;
+  /** The packet barge of this season (or the last one), full barges towards the next keystone, and keystones kept (packet.ts). */
+  packet?: Packet;
+  fullBarges?: number;
+  keystones?: number;
   /** Pieces found for the museum (relics.ts). */
   relics?: RelicId[];
   /** Lost places explored on the world map, the explorers out now, and what they last found (wilds.ts). */
@@ -725,6 +730,8 @@ export function advance(state: GameState, now: number): GameState {
     for (const h of s.heroes ?? []) if (h.until > t) nextEvent = Math.min(nextEvent, h.until);
     // A ship is due at the harbour.
     if (s.buildings.some((b) => b.type === "harbour")) nextEvent = Math.min(nextEvent, nextShip(s, t));
+    // The packet barge's timetable.
+    nextEvent = Math.min(nextEvent, nextPacket(s, t));
     // The midsummer race.
     if (s.buildings.some((b) => b.type === "stables")) nextEvent = Math.min(nextEvent, nextRace(s, t).at);
     // A finished study changes rates from that moment.
@@ -769,6 +776,7 @@ export function advance(state: GameState, now: number): GameState {
       resolveFleet(s, at, t);
     }
     if (s.buildings.some((b) => b.type === "harbour")) resolveShips(s, analyze(s), t);
+    if (s.packet || s.buildings.some((b) => b.type === "landing")) resolvePacket(s, analyze(s), t);
     const taught = resolveSchool(s, t);
     if (taught) chronicle(s, t, `${taught.seats} residents finished a course in ${TRADES[taught.trade].name.toLowerCase()}.`);
     for (const b of finished) if (b.type === "townhall") chronicle(s, t, `The Town Hall rose to level ${b.level}.`);

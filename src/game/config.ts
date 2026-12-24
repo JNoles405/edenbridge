@@ -157,7 +157,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     workers: 2, onWater: true, needsRoad: true,
   },
   landing: {
-    type: "landing", name: "Barge landing", blurb: "Build two, and barges run between them carrying raw goods: woodcutters, quarries, mines, farms, orchards and fisheries within 5 tiles of a landing turn out 10% more, and more as it grows. It adds to what horses do. No barges run in winter, when the river is frozen. Must stand on the river.",
+    type: "landing", name: "Barge landing", blurb: "The trading barge calls here: fill its crates before it leaves, and it brings building materials home. With two landings, working barges run between them, and makers of raw goods within 5 tiles turn out 10% more. Nothing sails in winter. Must stand on the river.",
     size: 2, maxLevel: 5, unlockAt: 3, cost: { coins: 180, planks: 70, stone: 20 }, buildSeconds: 60,
     workers: 2, onWater: true, needsRoad: true,
   },

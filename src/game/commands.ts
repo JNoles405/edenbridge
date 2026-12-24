@@ -6,7 +6,7 @@ import { deliverQuest, questsOf } from "./quests";
 import { applyOption, canChoose } from "./dilemmas";
 import { paceChoices, type Pace } from "./pace";
 import { BARD_MS, BUILDINGS, FESTIVAL_MS, MAP_SIZE, ORDER_REFILL_MS, buildSeconds, upgradeCost, type BuildingType, type Resource, type ResourceBag } from "./config";
-import { buildersOf, advance, analyze, footprint, jobsAt, type GameState } from "./sim";
+import { type Building, buildersOf, advance, analyze, footprint, jobsAt, type GameState } from "./sim";
 import { strikePay } from "./mood";
 import { PLAIN_FESTIVAL, festivalCost, openFestival, validPlan, type FestPlan } from "./festival";
 import { terrainOf, terrainAt } from "./terrain";
@@ -25,6 +25,7 @@ import { seasonAt } from "./seasons";
 import { printStudyMult, wonderStudyMult } from "./wonders";
 import { landBlocker, landCost, landOf, plotOf } from "./land";
 import { caravanBlocker, guardCost, marketById, marketPrice, tripTime } from "./caravans";
+import { keystoneCost, packetIn } from "./packet";
 import { SHIP_REPUTATION, applyCurio, settlersCost, shipBonus, shipIn } from "./ships";
 import { DAY, HEROES, HERO_BUILD, HERO_STUDY, heroBlocker, heroCost, heroHere, type HeroId } from "./heroes";
 import { PREPS, nextRace, prepsFor, type Prep } from "./stables";
@@ -94,7 +95,13 @@ export function place(state: GameState, type: BuildingType, x: number, y: number
   return { ok: true, state: next };
 }
 
-export function upgradeBlocker(state: GameState, id: number): string | null {
+/** What the next level costs here, with a keystone or without. */
+export function nextLevelCost(state: GameState, b: Building, keystone = false) {
+  const cost = pathCost(state, upgradeCost(b.type, b.level + 1));
+  return keystone ? keystoneCost(cost) : cost;
+}
+
+export function upgradeBlocker(state: GameState, id: number, keystone = false): string | null {
   const b = state.buildings.find((x) => x.id === id);
   if (!b) return "No such building";
   const def = BUILDINGS[b.type];
@@ -102,23 +109,28 @@ export function upgradeBlocker(state: GameState, id: number): string | null {
   if (b.fire) return "Wait until the fire is out";
   if (b.flood) return "Wait until the water goes down";
   if (b.level >= def.maxLevel) return "Max level";
+  if (keystone && !state.keystones) return "No keystone in the yard";
   const th = state.buildings.find((x) => x.type === "townhall")!;
   if (b.type !== "townhall" && b.level >= th.level) return `Town Hall must reach level ${b.level + 1}`;
-  if (!canAfford(state.resources, pathCost(state, upgradeCost(b.type, b.level + 1)))) return "Not enough resources";
+  if (!canAfford(state.resources, nextLevelCost(state, b, keystone))) return "Not enough resources";
   if (analyze(state).buildersBusy >= buildersOf(state)) return "All builders are busy";
   return null;
 }
 
-export function upgrade(state: GameState, id: number, now: number): Result {
+export function upgrade(state: GameState, id: number, now: number, keystone = false): Result {
   const s = advance(state, now);
-  const err = upgradeBlocker(s, id);
+  const err = upgradeBlocker(s, id, keystone);
   if (err) return { ok: false, error: err };
   const next = structuredClone(s);
   const b = next.buildings.find((x) => x.id === id)!;
-  pay(next, pathCost(state, upgradeCost(b.type, b.level + 1)));
+  pay(next, nextLevelCost(next, b, keystone));
+  if (keystone) next.keystones = next.keystones! - 1;
   b.construction = { toLevel: b.level + 1, startedAt: now, endsAt: now + buildTime(s, b.type, b.level + 1) * 1000 };
   return { ok: true, state: next };
 }
+
+/** Upgrade with a keystone, which is used up. */
+export const upgradeWithKeystone = (state: GameState, id: number, now: number) => upgrade(state, id, now, true);
 
 export function demolish(state: GameState, id: number, now: number): Result {
   const s = advance(state, now);
@@ -540,6 +552,18 @@ export function loadShip(state: GameState, i: number, now: number): Result {
     next.reputation = (next.reputation ?? 0) + SHIP_REPUTATION;
     chronicle(next, now, `${ship.name} took on its whole cargo at the harbour.`);
   }
+  return { ok: true, state: next };
+}
+
+/** Fill one of the packet barge's crates. */
+export function loadCrate(state: GameState, i: number, now: number): Result {
+  const s = advance(state, now), crate = packetIn(s, now)?.crates[i];
+  if (!crate) return { ok: false, error: "The barge is not at the landing" };
+  if (crate.full) return { ok: false, error: "That crate is full" };
+  if (s.resources[crate.good] < crate.amount) return { ok: false, error: "Not enough goods in store" };
+  const next = structuredClone(s);
+  next.resources[crate.good] -= crate.amount;
+  next.packet!.crates[i].full = true;
   return { ok: true, state: next };
 }
 

@@ -8,6 +8,7 @@ import {
   BUILDINGS, CENTER, MAP_SIZE, PLOTS, buyLand, buyablePlots, RESOURCES, advance, analyze, assignWorkers, checkPlacement, claimGoal, currentGoal,
   pave, MERCHANT_GOODS, buyMaterials, merchantBlocker, merchantLot, TECHS, fulfilOrder, openStudies, scholarsFree, startResearch, jobsAt, netRates, upgradeCost, place, settleStrike, upgrade, upgradeBlocker,
   COLONY_TOP, TROOP_META, answerAsk, answerVale, armyPower, askOptions, bedsOf, colonyBlocker, COLONY_TIERS, foundColony, gameShare, growColony, guardVale, planOf, readyForce, recallVale, setHunt, sizeOf, soldiersOf, supplyColony, supplyOf, trainBlocker, trainTroops, valeMilitia, valeOptions, valeThreat,
+  loadCrate, packetIn, upgradeWithKeystone,
   type Analysis, type BuildingType, type GameState, type HuntPlan, type Resource, type ResourceBag,
 } from "@/game";
 
@@ -171,7 +172,7 @@ export function hallWait(s: GameState): string {
 }
 
 /** Which of the later features to leave alone, to measure what they do, and a book of what they cost and brought. */
-export interface BotOptions { skip?: ("lodge" | "chapel" | "colony" | "guard")[]; plan?: HuntPlan; book?: Record<string, number> }
+export interface BotOptions { skip?: ("lodge" | "chapel" | "colony" | "guard" | "packet")[]; plan?: HuntPlan; book?: Record<string, number> }
 
 /** The woods, the families and the settlement: once an hour, like everything else. */
 function abroad(s: GameState, now: number, o: BotOptions): GameState {
@@ -181,6 +182,14 @@ function abroad(s: GameState, now: number, o: BotOptions): GameState {
   if (s.woods && have(s, "lodge")) {
     const plan = planOf(s), full = gameShare(s), want: HuntPlan = s.woods.pack >= 2 || (plan === "wolves" && s.woods.pack > 0) ? "wolves" : o.plan ?? (full < 0.35 || (plan === "spare" && full < 0.6) ? "spare" : "steady");
     if (want !== plan) s = ok(setHunt(s, want, now), s);
+  }
+  // The packet barge: every crate the stores hold one and a half times over.
+  const barge = packetIn(s, now);
+  if (barge) for (let i = 0; i < barge.crates.length; i++) {
+    const c = barge.crates[i];
+    if (c.full || s.resources[c.good] < 1.5 * c.amount || (keep[c.good] ?? 0) > s.resources[c.good] - c.amount) continue;
+    const r = loadCrate(s, i, now);
+    if (r.ok) { s = r.state; note("crates"); note("crate " + c.gives, c.brings); }
   }
   if (s.weds?.ask) {
     const ask = s.weds.ask, list = askOptions(ask), i = list.findIndex((x) => easy(x.cost)), at = i < 0 ? list.length - 1 : i;
@@ -256,6 +265,7 @@ export function botHour(s0: GameState, now: number, o: BotOptions = {}): GameSta
     else if (unlocked("warehouse") && (RESOURCES.some((res) => res !== "coins" && (hallCost[res] ?? 0) > a.storage) || (["wood", "stone", "planks"] as Resource[]).some((res) => s.resources[res] > a.storage * 0.9)) && have(s, "warehouse") < 1 + th) next = "warehouse";
     else if (unlocked("tradepost") && !have(s, "tradepost")) next = "tradepost";
     else if (th >= 3 && unlocked("lodge") && !have(s, "lodge") && !o.skip?.includes("lodge") && have(s, "bakery") > 0) next = "lodge";
+    else if (th >= 3 && !have(s, "landing") && !o.skip?.includes("packet") && s.resources.coins > 600) next = "landing";
     // Beds for a guard, once there is a settlement to lose.
     else if (s.colony && !o.skip?.includes("guard") && unlocked("barracks") && !have(s, "barracks")) next = "barracks";
     // The good things of life, and the wonders, once there is money to spare.
@@ -272,6 +282,7 @@ export function botHour(s0: GameState, now: number, o: BotOptions = {}): GameSta
     }
     // Nothing to build (or could not): upgrade the Town Hall, else the cheapest house.
     const hall = s.buildings.find((b) => b.type === "townhall")!;
+    if (s.keystones && th >= 5 && !upgradeBlocker(s, hall.id, true)) { s = ok(upgradeWithKeystone(s, hall.id, now), s); if (o.book) o.book.keystones = (o.book.keystones ?? 0) + 1; continue; }
     if (!upgradeBlocker(s, hall.id)) { s = ok(upgrade(s, hall.id, now), s); continue; }
     // Other upgrades only from what is left after saving for the Town Hall.
     const spare = (b: { type: BuildingType; level: number }) => {

@@ -13,7 +13,7 @@ import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./
 import { cartAt, cartRoutes, drawCart } from "./carts";
 import { drawShip, shipAt } from "./ships";
 import { drawFollowed } from "./folk";
-import { drawBarges, drawBridges } from "./river";
+import { drawBarges, drawBridges, drawPacket, packetAt } from "./river";
 import { drawHorse, heroDraws, riderDraws } from "./horses";
 import { drawBuilding, drawCamp, drawGate, drawReeds, drawLamp, drawRoads, drawPaving, drawStreetLamp, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
 import { critterDraws } from "./critters";
@@ -232,7 +232,9 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   const roadAt = new Set([...roads, ...spans].map((b) => b.y * 1000 + b.x));
   // Barges, then the bridges over them.
   const ship = shipAt(f.state, f.terrain, f.now), frozen = season.season === "winter";
-  if (!frozen) drawBarges(ctx, f.state, f.analysis, f.terrain, t, visible);
+  const packet = packetAt(f.state, f.analysis, f.terrain, f.now);
+  if (!frozen) drawBarges(ctx, f.state, f.analysis, f.terrain, t, visible, packet);
+  if (packet && visible(...P(packet.x, packet.y))) drawPacket(ctx, packet, t, frozen);
   const ways = new Set([...roads, ...spans].map((b) => b.y * MAP_SIZE + b.x));
   drawBridges(ctx, spans, ways, f.terrain, ship, frozen, visible);
   drawRoads(ctx, roads.filter((b) => visible(...P(b.x + 0.5, b.y + 0.5))), (x, y) => roadAt.has(y * 1000 + x));
@@ -463,7 +465,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     const camp = f.state.lord?.stage === "march" ? campSpot(f.state, f.analysis, f.terrain) : null;
     objs.push(...herdDraws(ctx, f.state, f.analysis, f.terrain, t, visible, (x, y) => stalls.some((o) => Math.abs(o.x - x) < 3 && Math.abs(o.y - y) < 3) || (!!camp && x >= camp.x && y >= camp.y && x < camp.x + 5 && y < camp.y + 5)));
   }
-  objs.push(...lifeDraws(ctx, f.state, f.terrain, t, season.season === "winter", visible, ship));
+  objs.push(...lifeDraws(ctx, f.state, f.terrain, t, season.season === "winter", visible, ship ?? packet));
   if (ship && visible(...P(ship.x, ship.y))) objs.push({ depth: ship.x + ship.y + 0.6, draw: () => drawShip(ctx, ship, t) });
   // Carts carry goods along the roads by day (carts.ts).
   if (f.villagers !== false && !night) for (const r of cartRoutes(f.state, f.analysis)) {

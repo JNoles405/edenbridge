@@ -21,7 +21,7 @@ hall, window, door, stack, banner, slats, finial, barrel, logs, H = T.hall, T.wi
 
 eb.PALETTE.update({
     "brick": "#b5694c", "brick_b": "#9c563d", "brick_c": "#c57a5b", "lawn": "#86b04c", "lawn_b": "#79a244", "gravel": "#d9c9a0", "gravel_b": "#cbb98e",
-    "page": "#f7f1de", "cover": "#7a2f3a", "sack": "#cdb285", "blue": "#3f6f9f",
+    "page": "#f7f1de", "cover": "#7a2f3a", "sack": "#cdb285", "barge_green": "#3f7d5a", "blue": "#3f6f9f",
 })
 
 
@@ -626,6 +626,73 @@ def barge():
     rod("tl", (-0.72, 0.0, 0.28), (-0.52, -0.06, 0.26), 0.014, "tim", n=5)
 
 
+def packet(filled, home=False):
+    """The packet barge heading +X, 2.2 tiles long: broader than a river barge, green with a gilt strake, a striped awning over the
+    cabin and three crates in the hold (`filled` of them packed and lidded). `home`: stacked with planks, cut stone and a tool chest instead."""
+    def make():
+        secs = [(-1.08, 0.2, 0.13, 0.27, 0.03), (-0.8, 0.32, 0.24, 0.2, -0.04), (0.6, 0.32, 0.24, 0.2, -0.04), (0.9, 0.21, 0.13, 0.26, 0.0), (1.1, 0.05, 0.03, 0.34, 0.08)]
+        v, f = [], []
+        for x, bd, bk, zd, zk in secs:
+            v += [(x, -bd, zd), (x, -bk, zk), (x, bk, zk), (x, bd, zd)]
+        for s in range(len(secs) - 1):
+            for k in range(3):
+                a = s * 4 + k
+                f.append((a, a + 4, a + 5, a + 1))
+        f += [(0, 1, 2, 3), tuple(reversed(range(16, 20)))]
+        eb._link(eb._mesh("hull", v, f), "barge_green")
+        deck, df = [], []
+        for x, bd, _, zd, _ in secs:
+            deck += [(x, -bd * 0.93, min(zd, 0.21) - 0.07), (x, bd * 0.93, min(zd, 0.21) - 0.07)]
+        for s in range(len(secs) - 1):
+            df.append((2 * s, 2 * s + 2, 2 * s + 3, 2 * s + 1))
+        sheet("deck", deck, df, "deck")
+        for s in range(len(secs) - 1):
+            for e in (-1, 1):
+                x0, b0, _, z0, _ = secs[s]
+                x1, b1, _, z1, _ = secs[s + 1]
+                rod(f"rl{s}{e}", (x0, e * b0, z0), (x1, e * b1, z1), 0.026, "hull_dark", n=5)
+                rod(f"gl{s}{e}", (x0, e * (b0 - 0.005), z0 - 0.07), (x1, e * (b1 - 0.005), z1 - 0.07), 0.014, "gilt", n=5)
+        # The cabin aft, with a striped awning on posts and a lamp.
+        box("cb", -0.62, 0, 0.13, 0.36, 0.42, 0.2, "plank", bevel=0.01)
+        for k, x in enumerate((-0.72, -0.52)):
+            box(f"cw{k}", x, -0.213, 0.2, 0.09, 0.012, 0.08, "lit", bevel=0)
+        for x in (-0.84, -0.4):
+            for y in (-0.24, 0.24):
+                rod(f"cp{x}{y}", (x, y, 0.14), (x, y, 0.5), 0.016, "tim", n=5)
+        n = 6
+        for k in range(n):
+            a, b = -0.88 + k * 0.52 / n, -0.88 + (k + 1) * 0.52 / n
+            pts = [(-0.29, 0.44), (-0.15, 0.54), (0.0, 0.575), (0.15, 0.54), (0.29, 0.44)]
+            sheet(f"aw{k}", [(x, y, z) for x in (a, b) for y, z in pts], [(i, i + 5, i + 6, i + 1) for i in range(4)], "crimson" if k % 2 else "snow")
+        rod("lp", (0.96, 0, 0.26), (0.96, 0, 0.5), 0.014, "tim_dark", n=5)
+        box("ll", 0.96, 0, 0.49, 0.075, 0.075, 0.1, "lit", bevel=0.01)
+        player("mn", -0.98, 0.0, 0.17, "blue_a", hat="straw", k=0.85)
+        rod("tl", (-1.08, 0.0, 0.36), (-0.88, -0.07, 0.35), 0.016, "tim", n=5)
+        if home:
+            for k in range(4):
+                for j in range(3):
+                    box(f"pk{k}{j}", 0.52, -0.13 + j * 0.09, 0.14 + k * 0.045, 0.52, 0.08, 0.04, "plank" if (k + j) % 2 else "deck", bevel=0.004)
+            for k, (x, y, z) in enumerate(((-0.02, -0.12, 0.14), (-0.02, 0.1, 0.14), (0.16, -0.12, 0.14), (0.16, 0.1, 0.14), (0.0, 0.0, 0.27), (0.15, -0.02, 0.27))):
+                box(f"st{k}", x, y, z, 0.16, 0.19, 0.13, "ash" if k % 2 else "ash_dark", bevel=0.012, rot=(k % 3 - 1) * 3)
+            box("tc", -0.26, 0.05, 0.14, 0.16, 0.24, 0.14, "tim", bevel=0.01)
+            box("tb", -0.26, 0.05, 0.2, 0.165, 0.245, 0.025, "gilt", bevel=0)
+            return
+        for k in range(3):
+            x = -0.2 + k * 0.36
+            # An open crate: four sides and a floor; a packed one is heaped with sacks under a crossed lid.
+            box(f"cf{k}", x, 0, 0.14, 0.28, 0.36, 0.02, "tim_dark", bevel=0)
+            for e in (-1, 1):
+                box(f"cx{k}{e}", x + e * 0.14, 0, 0.14, 0.022, 0.38, 0.2, "plank", bevel=0.003)
+                box(f"cy{k}{e}", x, e * 0.18, 0.14, 0.28, 0.022, 0.2, "deck", bevel=0.003)
+            if k < filled:
+                for j, (dx, dy) in enumerate(((-0.06, -0.09), (0.06, -0.08), (-0.05, 0.08), (0.06, 0.09), (0.0, 0.0))):
+                    ball(f"cs{k}{j}", x + dx, dy, 0.33 + (0.05 if j == 4 else 0), 0.085, "sack", sz=0.9)
+                rod(f"cr{k}", (x - 0.13, -0.17, 0.36), (x + 0.13, 0.17, 0.36), 0.01, "rope", n=4)
+    return make
+
+
+MODELS.update({f"packet_{k}": packet(k) for k in range(4)})
+MODELS.update({"packet_home": packet(0, True)})
 MODELS.update({"bridge": bridge(False), "bridge_up": bridge(True), "landing": landing, "barge": barge, "millblock": millblock})
 MODELS.update({f"wheel_{k}": wheel(k) for k in range(6)})
 MODELS.update({f"watermill{e}": watermill(t) for t, e in ((1, ""), (2, "_2"), (3, "_3"))})

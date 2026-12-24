@@ -575,6 +575,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **The balance bot plays the late features too (`src/sim/bot.ts`, `abroad`).** Lodge, chapel, settlement and guard; `BALANCE_SKIP=lodge,chapel,colony,guard npm run balance` leaves some out to compare, and such a run only prints (it never overwrites `docs/balance-runs.md`). The report ends with a line a town on what the lodge, the families and the settlement did.
 
+- **The river barge** (`src/game/packet.ts`, called `packet` in code because `barge` already means the working barges): it loads at the first working landing from the start of spring, summer and autumn, leaves 95 minutes in, full or not, and is home at 118. Three crates of goods the town makes bring stone, planks or tools at 1.35 times their worth; what the stores cannot hold is sold for coins. Every third full barge earns a keystone (3 at most), which takes 30% off the materials of one upgrade (`upgrade(..., keystone)`). It adds nothing to the top bar. Drawn by `packetAt`/`drawPacket` in `src/render/river.ts`; panel in `src/components/packet.tsx`, opened from the landing.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -881,6 +883,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **2026-12-24 — lodge, chapel and settlement balanced in simulated play.** Settlement bandits: bands 30/70/130 (were 60/140/260), militia 20% of the people (was 12%), at least a day's peace after the founding and between bands (`VALE_CALM_MS`), and a lost fight takes 35% of the larder and 10% of the people (was half and 15%). Taxes: light 0.75 of the coins (was half), heavy -3 mood a wagon (was -5). Family favours come about half as often (35%, was 60%). Lodge makes 28 fish and 20 coins an hour (was 26 and 14).
 
+- **The river barge**, the idea taken from Township: a timetable, three crates, building materials home, and keystones. Five Blender models (`packet_0..3`, `packet_home` in `scripts/props/edenbridge_life.py`).
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1106,6 +1110,9 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - A soldier is worth about 7 strength, so bandits numbered like people (41 against 48 soldiers) are no threat at all: it came out 368 to 41. Bands are now 60, 140 and 260 by the settlement's size.
 
 - **A tax that wears down mood must be measured over days, not one wagon.** Heavy at -5 looked rich (x1.6 coins) but earned about half of what fair did over 20 days, because low mood cuts the whole load, not only the coins.
+
+- **A building's place button must sit outside the inspector's workplace block.** `PLACES` buttons were drawn only for buildings that produce something, so the landing had none. The button now stands on its own, and works for any building in `PLACES`.
+- **One balance run cannot show a small effect.** With the barge the six towns' Town Hall levels sum to 43, without it 42, and with a more careful bot 40; single towns moved by a level either way. Treat a difference of 2 or 3 in the sum as chance.
 
 ## 8. How things are verified
 
@@ -1533,6 +1540,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Settlement probe (20 days, 4 maps, load value a day, village tier): fair and ignored 2,412; light and ignored 4,315; fair with help and 14 spearmen 5,007 (4,476 with no guard, measured under the old tax numbers, which do not change fair); heavy all the time 3,749; turning heavy and light by mood 6,030. The 14 spearmen held every band and lost 0.5 men in 20 days; 24 at the top tier held all and lost 5.3.
 - Balance, 10 days x 6 towns: Town Hall levels summed 42 with the new features, 40 without any of them, 42 without the lodge; no hour without food, no strike. That is within noise: the features neither slow a town nor carry it. The bot built a chapel in one or two of the six towns and posted a guard in one, so the chapel rests on few samples. The forest stayed at 100% in every run, so wolves were not exercised by the bot.
 - Browser (628x889): cards for a new baby, a child's trade, a family favour and a settlement fire read well; sending planks closed the card.
+
+- The barge: 6 tests in `packet.test.ts`; seen in the browser loading, moored, coming home with a keystone, and lying in the ice in winter. Balance (6 towns, 10 days): with it Town Hall sum 43, people 416, net coins/h 2928; without it 42, 425, 3155.
 
 ## 9. Outstanding
 

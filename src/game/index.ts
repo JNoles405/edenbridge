@@ -56,6 +56,7 @@ export * from "./merchant";
 export * from "./stables";
 export * from "./heroes";
 export * from "./ships";
+export * from "./packet";
 export * from "./relics";
 export * from "./wilds";
 export * from "./fleet";

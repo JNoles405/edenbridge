@@ -12,6 +12,7 @@ import { colonyEats, colonyFed } from "./colony";
 import { PLAYS, theatreOf, troupeAt } from "./theatre";
 import { THEFT_TALK_MS, watchedHomes } from "./watch";
 import { shipIn } from "./ships";
+import { packetIn, packetLanding } from "./packet";
 import { yardLevel } from "./fleet";
 import { seasonAt } from "./seasons";
 import { PREP_ORDER, nextRace, prepsFor } from "./stables";
@@ -124,6 +125,9 @@ export function advise(s: GameState, a: Analysis, rates: ReturnType<typeof netRa
   if (yard && idle) out.push({ level: 1, icon: "⛵", text: `The ${idle.name} lies idle in port. Load her with goods for a far port.`, fix: { id: yard.id }, fixLabel: "See the shipyard" });
   if (s.relics?.length && a.townhallLevel >= BUILDINGS.museum.unlockAt && !s.buildings.some((b) => b.type === "museum"))
     out.push({ level: 1, icon: "🏺", text: `${s.relics.length === 1 ? "A find is" : `${s.relics.length} finds are`} gathering dust. A museum would show them, and whole sets help the town.`, fix: { build: "museum" }, fixLabel: "Build a museum" });
+  // The packet barge leaves soon with a crate that could be filled now.
+  const packet = packetIn(s), wharf = packet && packetLanding(s, a);
+  if (wharf && packet.leavesAt - s.time < 45 * 60_000 && packet.crates.some((c) => !c.full && s.resources[c.good] >= c.amount)) out.push({ level: 1, icon: "🛶", text: `The barge leaves in ${hm((packet.leavesAt - s.time) / 3_600_000)}, and you have goods for an empty crate.`, fix: { id: wharf.id }, fixLabel: "See the landing" });
   // A ship in the harbour with trade left to do.
   const ship = shipIn(s), quay = s.buildings.find((b) => b.type === "harbour");
   if (ship && quay && (ship.settlers > 0 || ship.wants.some((l) => !l.done))) out.push({ level: 1, icon: "⛵", text: `${ship.name} sails in ${hm((ship.leavesAt - s.time) / 3_600_000)}${ship.settlers ? `, and ${ship.settlers} settlers wait aboard` : ", with room still in its hold"}.`, fix: { id: quay.id }, fixLabel: "Harbour" });
