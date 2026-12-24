@@ -554,6 +554,9 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **Theatre** (`src/game/theatre.ts`): `s.theatre = {show, last, seen, shows}`. `putOn` pays and opens a play, `resolveShow` counts the takings at `show.until` (an event in `advance`). Travelling players are not stored: `troupeAt(s, t)` works them out from the seed and the season. `src/render/stage.ts` draws players and audience at offsets that match the model in `scripts/props/edenbridge_trades.py`; change both together.
 
+- **Siege engines (`game/engines.ts`).** `s.engines = {catapult, ballista, making?}`; catapults on the road are in `army.march.catapults` instead, so `engineCount` adds both. `soften(foe, n)` takes 10% off strength and force per catapult (4 at most) before `fight`; loot is still worked out from the full band. A march with any takes `HAUL` (1.25) as long; all come home after a win, half after a defeat. Each needs 3 soldiers. Ballistas add 25 each to `guardOf`, one per 8 finished wall pieces. `ballistaSpots` picks the wall pieces that carry them, sorted by direction from the Town Hall.
+- **Wall grades (`game/walls.ts`).** The grade is the wall piece's own `level` (1 to 3), and `gateLevel` on a gated road. `maxLevel` of the wall stays 1 in config on purpose, so the ordinary Upgrade section never shows; `strengthenWalls` raises the weakest pieces one grade, as many as the stores can pay for. Defence is × (1 + 0.5 × (average grade − 1)), shelter 0.5 + 0.1 × (average − 1). Sprites `wall_pier/x/y_2/3`, `gate_x/y_2/3`.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -839,6 +842,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **A theatre and travelling players**: new building `theatre` (3 by 3, Town Hall 5, one only). Six plays of the town's own, each with a season it suits; seen again within the year they are worth half. In about 3 seasons of 5 a company stops for 80 minutes with a play that gives 9 mood. Players move about the stage, the benches fill to match the audience, and the stage is lit at night.
 
+- **2026-12-24 — siege weapons and stronger walls.** Siege Workshop (Town Hall 6, 3×3, 4 workers, one per town, room for 3 engines and more with level) builds catapults and ballistas one at a time. Walls and gates go from stone wall to battlements (Town Hall 5) to fortress wall (Town Hall 8), a grade at a time from any wall's panel. Ballistas and catapults are Blender models (`edenbridge_trades.py`: `engine_ballista`, `engine_catapult`). The server's command list also gained the livestock, theatre, gate, engine and wall commands; `marchOnCamp` and `marchOnPlace` there now take a catapult count last.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1038,6 +1043,9 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 
 - **List `scripts/props` before naming a new model script.** `edenbridge_life.py` was overwritten once because the name was already taken; git brought it back. New ones from this round are in `edenbridge_trades.py`.
 - A new good goes at the END of `RESOURCES` and of `GOODS` in `edenbridge_goods.py`: the icon sheet is read by position.
+
+- **A new command must also be added to `src/server/commands.ts`.** Nothing fails if it is not, because the server is off: several older ones are still missing (see Outstanding).
+- **Do not spread things along a wall by array order.** Buildings are in the order they were built, so nine ballistas all landed on the side built first. Sort by direction from the Town Hall.
 
 ## 8. How things are verified
 
@@ -1444,6 +1452,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - Theatre: 4 tests in `theatre.test.ts`, 1 in `stage.test.ts` (players stay on the stage, never closer than 0.15 of a tile). In the browser: The Miller's Three Hats raised for 80 coins and 8 cloth, +7 mood in spring, 40 on the benches, 160 coins due; seen by day and night.
 
+- Siege and walls: `engines.test.ts` (7) covers cost, room, softening, crews, the longer march, engines lost, camps, ballista defence and spread, and both wall grades. In the browser on a test town: 90 walls in three grades, ballistas on every side, 35 pieces strengthened for 720 stone and 144 planks, and the march planner with 3 catapults (45 bandits counted as 31).
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -1505,6 +1515,7 @@ The current notifications come from the open page. For "your building finished" 
 
 - Balance is measured with a simple bot only up to Town Hall 7; levels 8 to 10 and the late trades are checked by arithmetic, not by play.
 
+- `src/server/commands.ts` lacks these state commands, to be added before the server is switched on: backFaction, buySmuggled, chooseEnding, completeStage, drainMarsh, openMidwinterGift, setCrest, and the online trade, gift, guild and auction ones, which may belong to the social routes instead (not checked).
 
 ## 10. Code conventions
 

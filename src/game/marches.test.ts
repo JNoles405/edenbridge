@@ -107,9 +107,10 @@ describe("soldiers beside a caravan", () => {
   });
   it("the server takes both orders and refuses nonsense", () => {
     const s = town(f(12, 10, 8));
-    expect(runCommand(s, "marchOnPlace", [1, 5, 0, 0, "hold"], T0).ok).toBe(true);
+    expect(runCommand(s, "marchOnPlace", [1, 5, 0, 0, "hold", 0], T0).ok).toBe(true);
+    expect(runCommand(s, "marchOnPlace", [1, 5, 0, 0, "hold", 1], T0).ok).toBe(false);
     expect(runCommand(s, "escortCaravan", [3, "tools", 50, 5, 0, 0, "flank"], T0).ok).toBe(true);
-    expect(runCommand(s, "marchOnPlace", [1, 5, 0, 0, "dance"], T0).ok).toBe(false);
+    expect(runCommand(s, "marchOnPlace", [1, 5, 0, 0, "dance", 0], T0).ok).toBe(false);
     expect(analyze(s).townhallLevel).toBe(5);
   });
 });

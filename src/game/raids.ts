@@ -22,6 +22,7 @@ import { councilDefence } from "./council";
 import { campRaidMult } from "./camps";
 import { allyDefence } from "./diplomacy";
 import { jobsAt, type Analysis, type GameState } from "./sim";
+import { ballistaDefence } from "./engines";
 import { wallDefence, wallTakeMult } from "./walls";
 
 export const RAID_FROM_LEVEL = 3;
@@ -81,7 +82,7 @@ export const militiaSize = (a: Pick<Analysis, "residents"> & { soldiers?: number
 export const militiaCost = (a: Pick<Analysis, "residents"> & { soldiers?: number }): ResourceBag => ({ bread: militiaSize(a) * MILITIA_BREAD });
 
 /** Everything that defends the town but its army. */
-export const guardOf = (s: GameState) => towerDefence(s) + (s.raid?.militia ?? 0) + wallDefence(s) + storyDefence(s) + heirloomDefence(s) + (heroHere(s, "knight") ? HERO_DEFENCE : 0) + relicDefence(s) + guardDefence(s);
+export const guardOf = (s: GameState) => towerDefence(s) + (s.raid?.militia ?? 0) + wallDefence(s) + ballistaDefence(s) + storyDefence(s) + heirloomDefence(s) + (heroHere(s, "knight") ? HERO_DEFENCE : 0) + relicDefence(s) + guardDefence(s);
 /** All of it, against the foe on the road (or the lord at the gates). */
 export const defenceOf = (s: GameState, foe: Foe | null = raidFoe(s) ?? lordFoe(s)) => guardOf(s) + armyDefence(s, foe);
 

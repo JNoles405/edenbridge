@@ -66,6 +66,8 @@ export function drawBattle(ctx: Ctx, w: number, h: number, b: Battle, cast: Fig[
   else if (b.foe === "road") { thing("cart_xn", -half * 0.42, back + 0.45); thing("load_crates", -half * 0.42, back + 0.35); }
   if (b.foe === "raid" || b.foe === "siege") { thing("house_a", -half * 0.86, back + 0.55); thing("watchtower", -half * 0.56, back + 0.45); }
 
+  // Our catapults, behind the line.
+  for (let i = 0; i < Math.min(4, b.engines ?? 0); i++) thing("engine_catapult_xp", -half * 0.84, deep * (0.72 - i * 0.34), 0.62);
   const over = u > 0.8;
   for (const f of cast) {
     const way = f.ours ? 1 : -1, lost = f.ours ? !b.won : b.won, down = u >= f.falls, wob = hash(f.seed, 41);

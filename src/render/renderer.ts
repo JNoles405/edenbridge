@@ -6,7 +6,7 @@
 
 import { isMidwinter } from "../game/midwinter";
 import { drawFireworks, lifeDraws } from "./life";
-import { festivalOn, isWay, stockOf, watchReach, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap, type Who } from "@/game";
+import { festivalOn, isWay, stockOf, watchReach, ballistaSpots, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap, type Who } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
 import { drawBirds, drawFireflies } from "./wings";
 import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
@@ -217,6 +217,13 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   // Walls join up with their neighbours, and gates turn to face the wall.
   const walls = new Set<number>();
   for (const b of f.state.buildings) if (b.type === "wall" && b.id !== f.movingId) walls.add(b.y * 1000 + b.x);
+  const mounts = new Set(ballistaSpots(f.state)), hall = f.state.buildings.find((b) => b.type === "townhall");
+  /** Ballistas point away from the Town Hall. */
+  const mountOf = (b: Building): [number, number] | undefined => {
+    if (!hall || !mounts.has(b.id)) return undefined;
+    const dx = b.x - hall.x - 1.5, dy = b.y - hall.y - 1.5;
+    return Math.abs(dx) >= Math.abs(dy) ? [dx < 0 ? -1 : 1, 0] : [0, dy < 0 ? -1 : 1];
+  };
   const wallAt = (x: number, y: number) => walls.has(y * 1000 + x);
   const roads = f.state.buildings.filter((b) => b.type === "road" && b.id !== f.movingId);
   const spans = f.state.buildings.filter((b) => b.type === "bridge" && b.id !== f.movingId);
@@ -405,7 +412,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
             ctx.globalAlpha = 1;
           }
         } else {
-          lights.push(...drawBuilding(ctx, b, { t, glow, sun: day.sun, active: !!rep?.active, season: season.season, festival: (f.state.festivalUntil ?? 0) > f.now, midwinter, wallAt, stock: stockOf(b.type) ? penCount(f.state, b) : undefined, wheel: b.type === "watermill" ? wheelSide(f.terrain, b.x, b.y) : undefined }));
+          lights.push(...drawBuilding(ctx, b, { t, glow, sun: day.sun, active: !!rep?.active, season: season.season, festival: (f.state.festivalUntil ?? 0) > f.now, midwinter, wallAt, mount: b.type === "wall" ? mountOf(b) : undefined, stock: stockOf(b.type) ? penCount(f.state, b) : undefined, wheel: b.type === "watermill" ? wheelSide(f.terrain, b.x, b.y) : undefined }));
           // A night shift keeps the lamps lit.
           if (b.nightShift && glow > 0 && rep?.active) lights.push([b.x + s / 2, b.y + s / 2, 18, 40 + s * 8]);
         }

@@ -180,7 +180,7 @@ export function WorldMap({ state, analysis, townhall, now, others, me, halls, co
   state: GameState; analysis: Analysis; townhall: number; now: number;
   /** Clouds, rain and snow (a setting). */
   weatherFx?: boolean;
-  onExplore: (id: number) => void; onMarch: (id: number, send: Force, tactic: Tactic) => void; onOutpost: (kind: OutpostKind) => void;
+  onExplore: (id: number) => void; onMarch: (id: number, send: Force, tactic: Tactic, catapults: number) => void; onOutpost: (kind: OutpostKind) => void;
   others: OtherTown[]; me: string | null;
   /** Guild halls and player caravans (convoys.ts): only with accounts. */
   halls?: Place[]; convoys?: Pick<Convoy, "id" | "sender" | "recipient" | "sentAt" | "arriveAt" | "good">[];

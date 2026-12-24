@@ -26,6 +26,8 @@ export interface Look {
   wallAt?: (x: number, y: number) => boolean;
   /** Which side a watermill's wheel hangs on (see wheelSide in river.ts). */
   wheel?: -1 | 0 | 1;
+  /** A piece of wall that carries a ballista: the way it points. */
+  mount?: [number, number];
   /** Sheep farms and dairies: the animals kept here (livestock.ts). */
   stock?: number;
 }
@@ -55,14 +57,19 @@ function halo(ctx: Ctx, [x, y]: Pt, r: number, a: number) {
 }
 
 /** A run of town wall: a pier on the tile and a stretch toward each wall beside it. */
-function drawWall(ctx: Ctx, x: number, y: number, wallAt: (x: number, y: number) => boolean) {
+/** The better walls have sprites of their own (made in scripts/props/edenbridge_trades.py). */
+const gradeKey = (grade: number) => (grade > 1 ? `_${Math.min(3, grade)}` : "");
+
+function drawWall(ctx: Ctx, x: number, y: number, grade: number, wallAt: (x: number, y: number) => boolean, mount?: [number, number]) {
+  const g = gradeKey(grade);
   const cx = x + 0.5, cy = y + 0.5, o = 0.355;
   // Back stretches first (toward -x and -y), then the pier, then the front ones.
-  if (wallAt(x - 1, y)) drawSprite(ctx, "wall_x", cx - o, cy);
-  if (wallAt(x, y - 1)) drawSprite(ctx, "wall_y", cx, cy - o);
-  drawSprite(ctx, "wall_pier", cx, cy);
-  if (wallAt(x + 1, y)) drawSprite(ctx, "wall_x", cx + o, cy);
-  if (wallAt(x, y + 1)) drawSprite(ctx, "wall_y", cx, cy + o);
+  if (wallAt(x - 1, y)) drawSprite(ctx, `wall_x${g}`, cx - o, cy);
+  if (wallAt(x, y - 1)) drawSprite(ctx, `wall_y${g}`, cx, cy - o);
+  if (mount) drawHeading(ctx, "engine_ballista", ...mount, ...P(cx, cy));
+  else drawSprite(ctx, `wall_pier${g}`, cx, cy);
+  if (wallAt(x + 1, y)) drawSprite(ctx, `wall_x${g}`, cx + o, cy);
+  if (wallAt(x, y + 1)) drawSprite(ctx, `wall_y${g}`, cx, cy + o);
 }
 
 /** A gate on a road tile: two stone posts across the road, a lintel and timber doors standing open. */
@@ -70,7 +77,7 @@ export function drawGate(ctx: Ctx, b: Building, wallAt: (x: number, y: number) =
   const { x, y } = b;
   // The wall runs along x if there is wall to either side in x; the posts stand on that line.
   const alongX = wallAt(x - 1, y) || wallAt(x + 1, y) || !(wallAt(x, y - 1) || wallAt(x, y + 1));
-  drawSprite(ctx, alongX ? "gate_x" : "gate_y", x + 0.5, y + 0.5);
+  drawSprite(ctx, `${alongX ? "gate_x" : "gate_y"}${gradeKey(b.gateLevel ?? 1)}`, x + 0.5, y + 0.5);
 }
 
 /** Light sources a building contributes at night: [x, y, z, radius]. */
@@ -218,7 +225,7 @@ export const tierOf = (level: number) => (level >= 8 ? 3 : level >= 4 ? 2 : 1);
 
 /** Buildings with a model for each tier. */
 const TIERED = new Set<Building["type"]>(["townhall", "house", "townhouse", "manor", "woodcutter", "quarry", "farm", "sheepfarm", "dairy", "bakery", "sawmill", "warehouse", "herbalist",
-  "fishery", "weaver", "brewery", "mine", "smithy", "school", "watchtower", "glassworks", "jeweller", "printer", "stables", "tavern", "harbour", "shipyard", "museum", "university", "watermill", "barracks", "range", "watchhouse", "theatre"]);
+  "fishery", "weaver", "brewery", "mine", "smithy", "school", "watchtower", "glassworks", "jeweller", "printer", "stables", "tavern", "harbour", "shipyard", "museum", "university", "watermill", "barracks", "range", "watchhouse", "theatre", "siege"]);
 const tiered = (key: string, level: number) => (tierOf(level) > 1 ? `${key}_${tierOf(level)}` : key);
 
 /** Which baked sprite stands for a building. Null for those built up from several (drawBuildingBody). */
@@ -233,7 +240,7 @@ function baseKey(b: Pick<Building, "id" | "type">): string | null {
     case "townhouse": return hash(b.id, 17) > 0.5 ? "townhouse_b" : "townhouse_a";
     case "weaver": case "brewery": case "mine": case "smithy": case "school": case "watchtower": case "gardens": case "colossus": case "observatory": return b.type;
     // Made in Blender (scripts/blender/edenbridge_models.py).
-    case "manor": case "glassworks": case "jeweller": case "printer": case "stables": case "tavern": case "harbour": case "shipyard": case "museum": case "university": case "watermill": case "landing": case "barracks": case "range": case "dairy": case "watchhouse": case "theatre": return b.type;
+    case "manor": case "glassworks": case "jeweller": case "printer": case "stables": case "tavern": case "harbour": case "shipyard": case "museum": case "university": case "watermill": case "landing": case "barracks": case "range": case "dairy": case "watchhouse": case "theatre": case "siege": return b.type;
     case "bridge": return "bridge_x";
     case "townhall": case "woodcutter": case "quarry": case "bakery":
     case "sawmill": case "warehouse": case "fountain": case "well": case "herbalist": case "levee": case "fishery": case "banner": case "tradepost": return b.type;
@@ -528,7 +535,7 @@ function drawBuildingBody(ctx: Ctx, b: Building, L: Look): Light[] {
       drawSprite(ctx, b.level >= 4 ? "statue_gold" : "statue", cx, cy);
       break;
     case "wall":
-      drawWall(ctx, x0, y0, L.wallAt ?? (() => false));
+      drawWall(ctx, x0, y0, b.level, L.wallAt ?? (() => false), L.mount);
       break;
     case "drain": {
       // A stone kerb round an iron grate, the water glinting below.

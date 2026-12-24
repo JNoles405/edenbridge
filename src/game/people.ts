@@ -34,7 +34,7 @@ export interface Person {
 /** What people call themselves at each workplace. */
 const JOB_NAMES: Partial<Record<BuildingType, string>> = {
   woodcutter: "Woodcutter", quarry: "Quarry hand", farm: "Farm hand", bakery: "Baker", sawmill: "Sawyer", warehouse: "Storekeeper", shipyard: "Shipwright", university: "Scholar",
-  museum: "Keeper at the museum", harbour: "Docker", tavern: "Barkeep", orchard: "Fruit picker", apiary: "Beekeeper", dairy: "Dairy hand", watchhouse: "Watchman", theatre: "Player", watermill: "Miller", landing: "Bargee", fishery: "Fisher",
+  museum: "Keeper at the museum", harbour: "Docker", tavern: "Barkeep", orchard: "Fruit picker", apiary: "Beekeeper", dairy: "Dairy hand", watchhouse: "Watchman", theatre: "Player", siege: "Engineer", watermill: "Miller", landing: "Bargee", fishery: "Fisher",
 };
 
 interface Slot { home: Building; name: string; surname: string; age: number; key: number }

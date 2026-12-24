@@ -415,6 +415,25 @@ def gate(level):
     return make
 
 
+def ballista():
+    """A great crossbow heading +X on a stone platform, to stand on a wall tile in place of its post."""
+    h = 0.62
+    ashlar("p", 0, 0, 0.5, 0.5, h, "wall2")
+    box("cap", 0, 0, h, 0.6, 0.6, 0.05, "wall2_l", bevel=0.01)
+    z = h + 0.05
+    cyl("ps", 0, 0, z, 0.05, 0.16, "tim", n=8)
+    for s in (-1, 1):
+        rod(f"lg{s}", (0, s * 0.02, z + 0.13), (-0.12, s * 0.17, z), 0.018, "sawn_b", n=6)
+    box("st", 0.02, 0, z + 0.16, 0.56, 0.07, 0.05, "sawn", bevel=0.006)
+    box("hd", 0.2, 0, z + 0.13, 0.08, 0.2, 0.12, "tim", bevel=0.008)
+    for s in (-1, 1):  # the bow's arms, drawn back, and its string
+        rod(f"a{s}", (0.22, s * 0.08, z + 0.2), (0.08, s * 0.32, z + 0.2), 0.022, "sawn_b", n=6)
+        rod(f"g{s}", (0.08, s * 0.32, z + 0.2), (-0.14, 0, z + 0.22), 0.008, "rope", n=4)
+    rod("bt", (-0.14, 0, z + 0.225), (0.36, 0, z + 0.225), 0.014, "sawn", n=6)
+    cone("bh", 0.4, 0, z + 0.225, 0.03, 0.09, "iron", n=6).rotation_euler[1] = math.radians(90)
+    cyl("dr", -0.2, 0, z + 0.12, 0.035, 0.16, "iron", n=8).rotation_euler[0] = math.radians(90)
+
+
 # ------------------------------------------------------------ the new town
 
 def palisade(tier):
@@ -459,6 +478,8 @@ for t in (1, 2, 3):
     MODELS.update({f"dairy{e}": dairy(t), f"watchhouse{e}": watchhouse(t), f"theatre{e}": theatre(t), f"siege{e}": siege(t), f"colony_ring_{t}": palisade(t)})
 for t in (2, 3):
     MODELS.update({f"wall_pier_{t}": pier(t), f"wall_x_{t}": arm(t, "x"), f"wall_y_{t}": arm(t, "y"), f"gate_{t}": gate(t)})
+MODELS["engine_ballista"] = ballista
+MODELS["engine_catapult"] = lambda: catapult("c", 0, 0, 1.25)
 BABY = 0.62
 for p in "abus":
     MODELS[f"herd_calf_{p}"] = small(R.cow(p), BABY)

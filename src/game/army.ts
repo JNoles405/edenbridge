@@ -63,6 +63,8 @@ export interface Battle {
   /** Which lost place, or the market whose road it was. */
   where?: number;
   ours: Force;
+  /** Catapults we brought (engines.ts); `strength` and `theirs` are what was left after them. */
+  engines?: number;
   /** Everyone else on our side: towers, walls, militia. */
   support: number;
   theirs: Force;

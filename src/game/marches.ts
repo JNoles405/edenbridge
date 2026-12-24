@@ -8,6 +8,7 @@ import { addForce, fight, foeOf, sizeOf, type Foe, type Force, type Tactic } fro
 import { MARKETS, marketById, type Caravan } from "./caravans";
 import { chronicle } from "./chronicle";
 import type { ResourceBag } from "./config";
+import { enginesOf, hauledHome, soften } from "./engines";
 import { roll } from "./fire";
 import { addRelic, type RelicId } from "./relics";
 import { RINGS, gain, goodsText, isFound, lostPlace, lostReward, type LostPlace, type Ring } from "./wilds";
@@ -24,7 +25,7 @@ export const BOUNTY = 5;
 /** Soldiers go looking for the robbers: the chance that they find them. */
 export const HUNT = 0.5;
 
-export interface March { place: number; force: Force; tactic: Tactic; departs: number; meets: number; returns: number; won?: boolean; loot?: ResourceBag }
+export interface March { place: number; force: Force; tactic: Tactic; departs: number; meets: number; returns: number; won?: boolean; loot?: ResourceBag; catapults?: number }
 export interface MarchResult { place: number; at: number; won: boolean; relic: RelicId | null }
 export interface Escort { force: Force; tactic: Tactic; meets: number; met?: boolean }
 
@@ -70,8 +71,9 @@ export function resolveMarches(s: GameState, a: Analysis, t: number) {
   if (m && p) {
     const name = uncap(p.name);
     if (m.won === undefined && m.meets <= t) {
-      const foe = placeFoe(s, p), b = fight(s, m.meets, foe, "place", { ...m.force }, 0, m.tactic, { force: m.force, home: m.returns });
+      const foe = placeFoe(s, p), b = fight(s, m.meets, soften(foe, m.catapults ?? 0), "place", { ...m.force }, 0, m.tactic, { force: m.force, home: m.returns });
       b.where = p.id;
+      if (m.catapults) b.engines = m.catapults;
       m.won = b.won;
       if (b.won) {
         b.loot = m.loot = placeLoot(s, p).goods;
@@ -81,6 +83,7 @@ export function resolveMarches(s: GameState, a: Analysis, t: number) {
     }
     if (m.returns <= t) {
       let relic: RelicId | null = null;
+      if (m.catapults) s.engines = { ...enginesOf(s), catapult: enginesOf(s).catapult + hauledHome(m.catapults, !!m.won) };
       if (m.won) {
         const fresh = !isFound(s, p.id);
         s.reputation = (s.reputation ?? 0) + placeLoot(s, p).reputation;

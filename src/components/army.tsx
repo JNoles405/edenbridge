@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  HUNGRY, RATION, RESOURCE_META, TACTICS, TACTIC_META, TROOPS, TROOP_META, VETERAN, VETERAN_CAP, armyPower, attackForce, bedsOf, campFoe, campLoot, campsAt, crewedLevel, fallenShare, lordFoe, lostPlace, marchBlocker, marketById, noForce, raidFoe, readyForce,
+  BREACH, BREACH_MOST, enginesOf, haulBlocker, soften, HUNGRY, RATION, RESOURCE_META, TACTICS, TACTIC_META, TROOPS, TROOP_META, VETERAN, VETERAN_CAP, armyPower, attackForce, bedsOf, campFoe, campLoot, campsAt, crewedLevel, fallenShare, lordFoe, lostPlace, marchBlocker, marketById, noForce, raidFoe, readyForce,
   scouted, sizeOf, soldiersOf, trainBlocker, trainCost, trainSeconds, type Analysis, type Battle, type Foe, type Force, type GameState, type Resource, type Tactic, type Troop,
 } from "@/game";
 import { BATTLE_MS, castOf, drawBattle } from "@/render/battle";
@@ -50,15 +50,19 @@ function TacticPicker({ value, onPick }: { value: Tactic; onPick: (t: Tactic) =>
  * places and caravans. `foe` is who they meet; `most` its greatest strength
  * where that is not known (robbers).
  */
-export function Planner({ state, foe, known, most, support = 0, go, stop, children, onGo }: {
-  state: GameState; foe: Foe; known: boolean; most?: number; support?: number; go: string; stop: (send: Force) => string | null; children?: React.ReactNode; onGo: (send: Force, tactic: Tactic) => void;
+export function Planner({ state, foe, known, most, support = 0, haul, go, stop, children, onGo }: {
+  state: GameState; foe: Foe; known: boolean; most?: number; support?: number; go: string; stop: (send: Force) => string | null; children?: React.ReactNode; onGo: (send: Force, tactic: Tactic, catapults: number) => void;
+  /** Can catapults come along? */
+  haul?: boolean;
 }) {
+  const own = haul ? Math.min(BREACH_MOST, enginesOf(state).catapult) : 0;
+  const [left, setLeft] = useState(0);
   // Who stays at home, so new soldiers march without being asked.
   const [stay, setStay] = useState<Force>(noForce());
   const [plan, setPlan] = useState<Tactic | null>(null);
   const ready = readyForce(state), send = Object.fromEntries(TROOPS.map((t) => [t, Math.max(0, ready[t] - stay[t])])) as Force, tactic = plan ?? state.army?.tactic ?? "hold";
-  const strength = most ?? foe.strength, powers = (known ? [foe.tactic] : TACTICS).map((x) => armyPower(state, send, tactic, { ...foe, tactic: x }) + support);
-  const low = Math.min(...powers), high = Math.max(...powers), why = stop(send), sure = low >= strength, maybe = !sure && high >= strength, falls = Math.round(sizeOf(send) * fallenShare(low, strength));
+  const cats = Math.max(0, own - left), strength = most ?? soften(foe, cats).strength, powers = (known ? [foe.tactic] : TACTICS).map((x) => armyPower(state, send, tactic, { ...foe, tactic: x }) + support);
+  const low = Math.min(...powers), high = Math.max(...powers), why = stop(send) ?? haulBlocker(state, send, cats), sure = low >= strength, maybe = !sure && high >= strength, falls = Math.round(sizeOf(send) * fallenShare(low, strength));
   return (
     <div className="space-y-2">
       {sizeOf(ready) > 0 && (
@@ -77,11 +81,21 @@ export function Planner({ state, foe, known, most, support = 0, go, stop, childr
       )}
       <TacticPicker value={tactic} onPick={setPlan} />
       {children}
+      {own > 0 && (
+        <div className="flex items-center justify-between gap-2 rounded-lg bg-white/5 p-1.5 text-xs text-stone-300">
+          <span>🪨 Catapults: {cats ? `the foe is ${Math.round(BREACH * 100 * cats)}% weaker` : "none"}</span>
+          <span className="flex shrink-0 items-center gap-2">
+            <button className={small} aria-label="Take fewer catapults" disabled={cats < 1} onClick={() => setLeft(own - cats + 1)}>−</button>
+            <b className="tabular-nums text-stone-100">{cats}</b>
+            <button className={small} aria-label="Take more catapults" disabled={cats >= own} onClick={() => setLeft(own - cats - 1)}>+</button>
+          </span>
+        </div>
+      )}
       <div className={ROW}>
         <span className={sure ? "text-emerald-200" : maybe ? "text-amber-200" : "text-rose-200"}>{sure ? "You will win" : maybe ? "Could go either way" : "They are too strong"}</span>
         <span className="tabular-nums">{low === high ? low : `${low} to ${high}`} against {most ? `up to ${most}` : strength}</span>
       </div>
-      <button disabled={!!why} onClick={() => onGo(send, tactic)} className={`${GO} w-full`}>{why ?? `${go}${falls ? ` · about ${falls} may fall` : ""}`}</button>
+      <button disabled={!!why} onClick={() => onGo(send, tactic, cats)} className={`${GO} w-full`}>{why ?? `${go}${falls ? ` · about ${falls} may fall` : ""}`}</button>
     </div>
   );
 }
@@ -89,7 +103,7 @@ export function Planner({ state, foe, known, most, support = 0, go, stop, childr
 export function ArmyPanel({ state, analysis, now, onTrain, onDismiss, onTactic, onMarch, onWatch, onClose }: {
   state: GameState; analysis: Analysis; now: number; onClose: () => void;
   onTrain: (t: Troop, n: number) => void; onDismiss: (t: Troop) => void; onTactic: (t: Tactic) => void;
-  onMarch: (id: number, send: Force, tactic: Tactic, militia: boolean) => void; onWatch: (b: Battle) => void;
+  onMarch: (id: number, send: Force, tactic: Tactic, militia: boolean, catapults: number) => void; onWatch: (b: Battle) => void;
 }) {
   const ready = readyForce(state), all = soldiersOf(state), beds = bedsOf(state), hurt = state.army?.wounded ?? [], last = state.lastBattle, wins = state.army?.wins ?? 0;
   const camps = campsAt(state, now), known = scouted(state);
@@ -152,7 +166,7 @@ export function ArmyPanel({ state, analysis, now, onTrain, onDismiss, onTactic, 
             <FoeLine foe={foe} known={known} />
             <div className="mt-1 flex items-center gap-1 text-xs text-stone-300">Holds <Cost cost={campLoot(camp)} have={{ ...state.resources, ...campLoot(camp) } as GameState["resources"]} size={15} /></div>
           </div>
-          <Planner key={camp.id} state={state} foe={foe} known={known} support={militia ? help.force : 0} go="March" stop={(send) => marchBlocker(state, analysis, camp.id, send, militia, now)} onGo={(send, tactic) => onMarch(camp.id, send, tactic, militia)}>
+          <Planner key={camp.id} state={state} foe={foe} known={known} support={militia ? help.force : 0} haul go="March" stop={(send) => marchBlocker(state, analysis, camp.id, send, militia, now)} onGo={(send, tactic, cats) => onMarch(camp.id, send, tactic, militia, cats)}>
             <label className="flex items-center gap-2 text-xs text-stone-300"><input type="checkbox" checked={militia} onChange={(e) => setMilitia(e.target.checked)} className="size-4 accent-amber-300" /> Take the watch and the militia too: +{help.force} for {help.bread} bread</label>
           </Planner>
         </div>

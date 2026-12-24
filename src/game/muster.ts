@@ -9,6 +9,7 @@ import { attackForce, campLoot, campsAt, type Camp } from "./camps";
 import { chronicle } from "./chronicle";
 import { canAfford, pay, sendCaravan, type Result } from "./commands";
 import type { Resource, ResourceBag } from "./config";
+import { HAUL, enginesOf, hauledHome, haulBlocker, soften } from "./engines";
 import { ROBBERS, placeBlocker } from "./marches";
 import { lostPlace, surveyTime } from "./wilds";
 import { advance, analyze, type Analysis, type GameState } from "./sim";
@@ -65,15 +66,19 @@ export function marchBlocker(s: GameState, a: Analysis, id: number, send: Force,
 }
 
 /** March on a camp with the soldiers named, and the militia too if asked. */
-export function marchOnCamp(state: GameState, id: number, send: Force, tactic: Tactic, militia: boolean, now: number): Result {
+export function marchOnCamp(state: GameState, id: number, send: Force, tactic: Tactic, militia: boolean, now: number, catapults = 0): Result {
   if (!TACTICS.includes(tactic)) return { ok: false, error: "No such tactic" };
   const s = structuredClone(advance(state, now)), a = analyze(s);
-  const why = marchBlocker(s, a, id, send, militia, now);
+  const why = marchBlocker(s, a, id, send, militia, now) ?? haulBlocker(s, send, catapults);
   if (why) return { ok: false, error: why };
   const camp = campsAt(s, now).find((c) => c.id === id)!, help = militia ? attackForce(s, a) : { force: 0, bread: 0 };
   s.resources.bread -= help.bread;
   const who = sizeOf(send) ? "The army" : "The militia";
-  const b = fight(s, now, campFoe(s, camp), "camp", addForce(send, noForce()), help.force, tactic);
+  const b = fight(s, now, soften(campFoe(s, camp), catapults), "camp", addForce(send, noForce()), help.force, tactic);
+  if (catapults) {
+    b.engines = catapults;
+    s.engines = { ...enginesOf(s), catapult: enginesOf(s).catapult - catapults + hauledHome(catapults, b.won) };
+  }
   if (b.won) {
     b.loot = campLoot(camp);
     // Goods beyond what the stores hold are left behind.
@@ -94,13 +99,14 @@ export function sendBlocker(s: GameState, send: Force): string | null {
 }
 
 /** March on the band in a lost place. They fight when they get there, and are home when the journey ends. */
-export function marchOnPlace(state: GameState, id: number, send: Force, tactic: Tactic, now: number): Result {
+export function marchOnPlace(state: GameState, id: number, send: Force, tactic: Tactic, now: number, catapults = 0): Result {
   if (!TACTICS.includes(tactic)) return refuse("No such tactic");
-  const s = structuredClone(advance(state, now)), a = analyze(s), p = lostPlace(id), why = placeBlocker(s, a, p) ?? sendBlocker(s, send);
+  const s = structuredClone(advance(state, now)), a = analyze(s), p = lostPlace(id), why = placeBlocker(s, a, p) ?? sendBlocker(s, send) ?? haulBlocker(s, send, catapults);
   if (why || !p) return refuse(why ?? "There is no such place");
-  const trip = surveyTime(p, a.horses, s), army = s.army!;
+  const trip = Math.round(surveyTime(p, a.horses, s) * (catapults ? HAUL : 1)), army = s.army!;
   army.ready = addForce(army.ready, send, -1);
-  army.march = { place: id, force: addForce(send, noForce()), tactic, departs: now, meets: now + Math.round(trip / 2), returns: now + trip };
+  army.march = { place: id, force: addForce(send, noForce()), tactic, departs: now, meets: now + Math.round(trip / 2), returns: now + trip, ...(catapults ? { catapults } : {}) };
+  if (catapults) s.engines = { ...enginesOf(s), catapult: enginesOf(s).catapult - catapults };
   chronicle(s, now, `${sizeOf(send)} soldiers marched for ${p.name.replace(/^The /, "the ")}.`);
   return { ok: true, state: s };
 }

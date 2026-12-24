@@ -4206,6 +4206,30 @@
           "z": -0.75
         }
       ]
+    },
+    "engine_ballista_xp": {
+      "file": "blender/engine_ballista.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "engine_ballista_yn": {
+      "file": "blender/engine_ballista.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "engine_catapult_xp": {
+      "file": "blender/engine_catapult.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "engine_catapult_yn": {
+      "file": "blender/engine_catapult.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
     }
   }
 }

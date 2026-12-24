@@ -5,12 +5,13 @@
 
 import {
   BUILDINGS, TECHS, acceptVisitor, assignWorkers, buildBridge, cancelResearch, claimGoal, declineOrder, deliverFair,
+  ENGINES, makeEngine, strengthenWalls, toggleGate, STOCK, tradeStock, PLAYS, putOn, type Engine, type Stock, type PlayId,
   TACTICS, TROOPS, dismissTroops, escortCaravan, marchOnCamp, marchOnPlace, setTactic, trainTroops, type Tactic, type Troop,
   answerEnvoy, accuse, searchTown, prepareSiege, meetLord, endLord, SIEGE_PREPS, type SiegePrep, FEST, FEST_PARTS, type FestFood, type FestGame, type FestMusic, demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, prepareRace, explorePlace, growOutpost, OUTPOSTS, type OutpostKind, buildBoat, sendBoat, buyFromShip, loadShip, welcomeSettlers, hireHero, HEROES, type HeroId, PREPS, type Prep, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, foundDaughterTown, helpFolk, FOLK, type FolkId, startExpedition, returnExpedition, EXPEDITIONS, type ExpeditionKind, CHALLENGES, claimWeekly, type Metric, LAWS, passLaw, type LawId, specialise, SEATS, SKILLS, appoint, type Seat, type Councillor, scout, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, type TownPath, settleStrike, startResearch, upgrade,
   type BuildingType, type GameState, type Result, type TechId,
 } from "../game";
 
-type Arg = "troop" | "tactic" | "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path" | "name" | "folk" | "expedition" | "weekly" | "law" | "spec" | "seat" | "councillor" | "prep" | "hero" | "outpost" | "fest" | "siege";
+type Arg = "engine" | "stock" | "play" | "troop" | "tactic" | "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path" | "name" | "folk" | "expedition" | "weekly" | "law" | "spec" | "seat" | "councillor" | "prep" | "hero" | "outpost" | "fest" | "siege";
 interface Spec {
   args: Arg[];
   run: (s: GameState, a: never[], now: number) => Result;
@@ -18,6 +19,9 @@ interface Spec {
 
 const isInt = (v: unknown) => Number.isInteger(v) && Math.abs(v as number) < 1e6;
 const check: Record<Arg, (v: unknown) => boolean> = {
+  engine: (v) => typeof v === "string" && Object.hasOwn(ENGINES, v),
+  stock: (v) => typeof v === "string" && Object.hasOwn(STOCK, v),
+  play: (v) => typeof v === "string" && Object.hasOwn(PLAYS, v),
   troop: (v) => TROOPS.includes(v as Troop),
   tactic: (v) => TACTICS.includes(v as Tactic),
   int: isInt,
@@ -79,9 +83,14 @@ export const COMMANDS: Record<string, Spec> = {
   trainTroops: spec<[Troop, number]>(["troop", "int"], (s, [t, k], n) => trainTroops(s, t, k, n)),
   dismissTroops: spec<[Troop, number]>(["troop", "int"], (s, [t, k], n) => dismissTroops(s, t, k, n)),
   setTactic: spec<[Tactic]>(["tactic"], (s, [t], n) => setTactic(s, t, n)),
-  marchOnCamp: spec<[number, number, number, number, Tactic, boolean]>(["int", "int", "int", "int", "tactic", "bool"], (s, [id, spear, bow, horse, t, m], n) => marchOnCamp(s, id, { spear, bow, horse }, t, m, n)),
-  marchOnPlace: spec<[number, number, number, number, Tactic]>(["int", "int", "int", "int", "tactic"], (s, [id, spear, bow, horse, t], n) => marchOnPlace(s, id, { spear, bow, horse }, t, n)),
+  marchOnCamp: spec<[number, number, number, number, Tactic, boolean, number]>(["int", "int", "int", "int", "tactic", "bool", "int"], (s, [id, spear, bow, horse, t, m, cats], n) => marchOnCamp(s, id, { spear, bow, horse }, t, m, n, cats)),
+  marchOnPlace: spec<[number, number, number, number, Tactic, number]>(["int", "int", "int", "int", "tactic", "int"], (s, [id, spear, bow, horse, t, cats], n) => marchOnPlace(s, id, { spear, bow, horse }, t, n, cats)),
   escortCaravan: spec<[number, Resource, number, number, number, number, Tactic]>(["int", "resource", "int", "int", "int", "int", "tactic"], (s, [m, g, amt, spear, bow, horse, t], n) => escortCaravan(s, m, g, amt, { spear, bow, horse }, t, n)),
+  makeEngine: spec<[Engine]>(["engine"], (s, [k], n) => makeEngine(s, k, n)),
+  strengthenWalls: spec<[]>([], (s, _, n) => strengthenWalls(s, n)),
+  toggleGate: spec<[number]>(["int"], (s, [id], n) => toggleGate(s, id, n)),
+  tradeStock: spec<[Stock, number]>(["stock", "int"], (s, [k, m], n) => tradeStock(s, k, m, n)),
+  putOn: spec<[PlayId]>(["play"], (s, [p], n) => putOn(s, p, n)),
   attackCamp: spec<[number]>(["int"], (s, [id], n) => attackCamp(s, id, n)),
   signAlliance: spec<[number]>(["int"], (s, [id], n) => signAlliance(s, id, n)),
   declareRivalry: spec<[number]>(["int"], (s, [id], n) => declareRivalry(s, id, n)),

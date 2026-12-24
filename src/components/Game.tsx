@@ -3,7 +3,7 @@
 import { CrestDesigner } from "./crest";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
-  buyFromShip, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
+  buyFromShip, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
 } from "@/game";
@@ -1141,7 +1141,7 @@ function Town() {
               onTrain={(t, n) => { if (apply(trainTroops(state, t, n, Date.now()))) { sound.play("place"); flash(`${TROOP_META[t].icon} ${n === 1 ? `A ${TROOP_META[t].one.toLowerCase()}` : `${n} ${TROOP_META[t].name.toLowerCase()}`} in training`, true); } }}
               onDismiss={(t) => apply(dismissTroops(state, t, 1, Date.now()))}
               onTactic={(t) => apply(setTactic(state, t, Date.now()))}
-              onMarch={(id, send, tactic, militia) => { const r = marchOnCamp(state, id, send, tactic, militia, Date.now()); if (apply(r) && r.ok) { sound.play("horn"); setBattle({ b: r.state.lastBattle!, fresh: true }); } }}
+              onMarch={(id, send, tactic, militia, cats) => { const r = marchOnCamp(state, id, send, tactic, militia, Date.now(), cats); if (apply(r) && r.ok) { sound.play("horn"); setBattle({ b: r.state.lastBattle!, fresh: true }); } }}
               onWatch={(b) => setBattle({ b, fresh: false })} />}
             {left === "museum" && <MuseumPanel state={state} onClose={() => setLeft(null)} />}
             {left === "tavern" && <TavernPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
@@ -1204,6 +1204,8 @@ function Town() {
                     if (apply(demolish(state, selected.id, Date.now()))) { setSelectedId(null); setUndo({ before: state, label: "the demolition", at: Date.now() }); }
                   }
                 }}
+                onEngine={(k) => { if (apply(makeEngine(state, k, Date.now()))) { sound.play("place"); flash(`${ENGINES[k].icon} Work on a ${ENGINES[k].name.toLowerCase()} has begun`, true); } }}
+                onStrengthen={() => { if (apply(strengthenWalls(state, Date.now()))) { sound.play("complete"); flash("🧱 The wall is stronger", true); } }}
                 onPlay={(id) => { if (apply(putOn(state, id, Date.now()))) { sound.play("fanfare"); flash(`${PLAYS[id].icon} The curtain rises on ${PLAYS[id].name}`, true); } }}
                 onStock={(k, n) => { if (apply(tradeStock(state, k, n, Date.now()))) flash(`${STOCK[k].icon} ${n > 0 ? "Bought" : "Sold"} ${Math.abs(n)} ${Math.abs(n) === 1 ? STOCK[k].name : STOCK[k].many}`, true); }}
                 onSettle={() => { if (apply(settleStrike(state, selected.id, Date.now()))) flash("The strikers are back at work", true); }}
@@ -1355,7 +1357,7 @@ function Town() {
         const props = {
           state, analysis, townhall: analysis.townhallLevel, now, weatherFx: prefs.weatherFx,
           onExplore: (id: number) => { if (apply(explorePlace(state, id, Date.now()))) sound.play("coin"); },
-          onMarch: (id: number, send: Force, tactic: Tactic) => { if (apply(marchOnPlace(state, id, send, tactic, Date.now()))) { sound.play("horn"); flash("⚔️ The army marches", true); } },
+          onMarch: (id: number, send: Force, tactic: Tactic, cats: number) => { if (apply(marchOnPlace(state, id, send, tactic, Date.now(), cats))) { sound.play("horn"); flash("⚔️ The army marches", true); } },
           onOutpost: (kind: OutpostKind) => { if (apply(growOutpost(state, kind, Date.now()))) sound.play("fanfare"); },
           onClose: () => setWorldOpen(false),
           onPlace: (p: Place) => {

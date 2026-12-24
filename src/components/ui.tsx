@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FestivalCard } from "./festival";
 import { ResIcon } from "./goods";
+import { EnginesView } from "./engines";
 import { HerdView } from "./herds";
 import { TheatreView } from "./theatre";
 import { WatchView } from "./watch";
@@ -13,10 +14,10 @@ import {
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCE_META, buildTime, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoosts, hasTech, TECHS,
   STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, type FestPlan, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
-  ISLANDS, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, upgradeBlocker, upgradeCost, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALL_SHELTER, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
+  ISLANDS, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, upgradeBlocker, upgradeCost, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
   SMOKE, SMOKE_RADIUS, smokeMult, WORLD_EVENTS, worldEventAt,
-  stockOf, type Stock, type PlayId, MILL_RADIUS, LANDING_RADIUS, MILLED, HAULED, gap,
+  stockOf, type Stock, type PlayId, type Engine, GRADES, gradeOf, strengthenPlan, strengthenBlocker, shelterOf, MILL_RADIUS, LANDING_RADIUS, MILLED, HAULED, gap,
 } from "@/game";
 
 export function fmt(n: number) {
@@ -186,7 +187,9 @@ const PLACES: Partial<Record<BuildingType, { panel: PlacePanel; label: string }>
   tavern: { panel: "tavern", label: "🍺 Heroes for hire" },
 };
 
-export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock, onPlay }: {
+export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock, onPlay, onEngine, onStrengthen }: {
+  onEngine: (k: Engine) => void;
+  onStrengthen: () => void;
   onPlay: (id: PlayId) => void;
   onStock: (k: Stock, n: number) => void;
   onPlace?: (p: PlacePanel) => void;
@@ -229,7 +232,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
       <div className="flex items-start justify-between">
         <div>
           <h2 className="font-display text-2xl text-amber-100">{def.name}</h2>
-          <p className="text-xs text-stone-400">Level {building.level} / {def.maxLevel}{building.type === "townhall" && state.path && <> · {PATHS[state.path].icon} {PATHS[state.path].name}</>}</p>
+          <p className="text-xs text-stone-400">{building.type === "wall" ? GRADES[gradeOf(building)].name : `Level ${building.level} / ${def.maxLevel}`}{building.type === "townhall" && state.path && <> · {PATHS[state.path].icon} {PATHS[state.path].name}</>}</p>
         </div>
         <button onClick={onClose} className="rounded-lg px-2 text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
       </div>
@@ -393,7 +396,8 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
           })()}
         </div>
       )}
-      {(building.type === "wall" || (building.type === "road" && building.level >= 1)) && <WallView state={state} building={building} onGate={onGate} />}
+      {(building.type === "wall" || (building.type === "road" && building.level >= 1)) && <WallView state={state} building={building} onGate={onGate} onStrengthen={onStrengthen} />}
+      {building.type === "siege" && building.level >= 1 && <EnginesView state={state} now={now} onMake={onEngine} />}
       {building.type === "theatre" && building.level >= 1 && <TheatreView state={state} analysis={analysis} now={now} onPlay={onPlay} />}
       {building.type === "watchhouse" && building.level >= 1 && <WatchView state={state} building={building} now={now} />}
       {stockOf(building.type) && building.level >= 1 && <HerdView state={state} kind={stockOf(building.type)!} now={now} onTrade={(n) => onStock(stockOf(building.type)!, n)} />}
@@ -905,7 +909,8 @@ function FamilyView({ state, analysis, building, now }: { state: GameState; anal
 }
 
 /** Walls and gates (walls.ts): how much of the town the ring closes off, and the gate on a road tile. */
-function WallView({ state, building, onGate }: { state: GameState; building: Building; onGate?: () => void }) {
+function WallView({ state, building, onGate, onStrengthen }: { state: GameState; building: Building; onGate?: () => void; onStrengthen: () => void }) {
+  const plan = strengthenPlan(state), weak = plan && strengthenBlocker(state);
   const w = wallReport(state);
   const th = state.buildings.find((b) => b.type === "townhall")?.level ?? 1;
   const isRoad = building.type === "road";
@@ -920,8 +925,14 @@ function WallView({ state, building, onGate }: { state: GameState; building: Bui
       <p className="mt-1 text-xs text-stone-300">
         {w.total === 0 ? "No one lives in the town yet."
           : w.inside === 0 ? "The ring is open: bandits can reach every home. Close it all the way round, with gates on the roads that cross it."
-          : <>{w.inside} of {w.total} people live inside ({Math.round(w.share * 100)}%): <b className="text-emerald-300">+{wallDefence(state)} defence</b>, and they lose {Math.round(WALL_SHELTER * w.share * 100)}% less to a band that breaks in.{w.outside.length ? ` ${w.outside.length} home${w.outside.length === 1 ? " is" : "s are"} still outside.` : ""}</>}
+          : <>{w.inside} of {w.total} people live inside ({Math.round(w.share * 100)}%): <b className="text-emerald-300">+{wallDefence(state)} defence</b>, and they lose {Math.round(shelterOf(state) * 100)}% less to a band that breaks in.{w.outside.length ? ` ${w.outside.length} home${w.outside.length === 1 ? " is" : "s are"} still outside.` : ""}</>}
       </p>
+      {plan && (
+        <button disabled={!!weak} title={weak ?? undefined} onClick={onStrengthen}
+          className="mt-2 flex w-full flex-wrap items-center justify-center gap-x-1 rounded-lg bg-amber-300/20 py-1.5 text-xs text-amber-100 hover:bg-amber-300/30 disabled:cursor-not-allowed disabled:opacity-50">
+          {weak && weak !== "Not enough resources" ? weak : <>{GRADES[plan.grade].name} on {plan.n < plan.of ? `${plan.n} of ${plan.of}` : plan.n} piece{plan.n === 1 ? "" : "s"}: <Cost cost={plan.cost} have={state.resources} size={15} /></>}
+        </button>
+      )}
       {isRoad && onGate && (
         <button disabled={!!why} title={why ?? undefined} onClick={onGate}
           className="mt-2 flex w-full items-center justify-center gap-1 rounded-lg bg-stone-200/15 py-1.5 text-xs text-stone-100 hover:bg-stone-200/25 disabled:text-stone-500">

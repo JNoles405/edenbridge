@@ -9,7 +9,7 @@ import {
   BOUNTY, mostRobbers, readyForce, sendBlocker, sizeOf, type Force, type Tactic, armyDefence, raidFoe, campsAt, attackForce, CAMP_RAID, gazetteYears, gazetteFor, buildingTally, SEASON_META, SEASONS, type Sample,
   isAlly, rivalOf, rivalScore, allyCost, peaceCost, allyDefence, ALLY_AT, ALLY_DEFENCE, CONTEST_MS,
   SEATS, SEAT_IDS, COUNCIL_TOWNHALL, RANKS, rankOf, skillOf, servedHours, hoursToNextRank, COUNCIL_WAGE, eligible, councillorName, councillorIcon, councilWage, type Seat, type Councillor,
-  wallDefence, isNight, nightLots, dealsTonight, catchChance, nightEdge, smuggleBlocker, SMUGGLER_TOWNHALL, CAUGHT_REPUTATION, factionFavour, frontRunner, FACTIONS, FACTION_IDS, backBlocker, backingCost, BACKING_FAVOUR, seasonAt, type Faction,
+  wallDefence, ballistaDefence, isNight, nightLots, dealsTonight, catchChance, nightEdge, smuggleBlocker, SMUGGLER_TOWNHALL, CAUGHT_REPUTATION, factionFavour, frontRunner, FACTIONS, FACTION_IDS, backBlocker, backingCost, BACKING_FAVOUR, seasonAt, type Faction,
   isMidwinter, midwinterGift, feastOrder, midwinterDaysLeft, FEAST_REPUTATION, openChapter, storyOf, stageBlocker, CHALLENGE_GOALS, challengeProgress, challengeTime, challengeCurrent,
 } from "@/game";
 import { Planner } from "./army";
@@ -144,7 +144,7 @@ export function RaidCard({ state, analysis, now, onMilitia }: {
         <span className={safe ? "text-emerald-200" : "text-amber-200"}>{def} defence</span>
       </div>
       <p className="mt-1 text-[11px] text-stone-400">
-        Watchtowers {towers}{walls ? ` · walls ${walls}` : ""}{r.militia ? ` · militia ${r.militia}` : ""}{army ? ` · army ${army}` : ""}. {safe ? "Enough to drive them off, for a bounty." : "Not enough: they will steal a share of your stored goods (never coins)."}
+        Watchtowers {towers}{walls ? ` · walls ${walls}` : ""}{ballistaDefence(state) ? ` · ballistas ${ballistaDefence(state)}` : ""}{r.militia ? ` · militia ${r.militia}` : ""}{army ? ` · army ${army}` : ""}. {safe ? "Enough to drive them off, for a bounty." : "Not enough: they will steal a share of your stored goods (never coins)."}
       </p>
       {!r.militia && size > 0 && (
         <div className="mt-2 flex items-center justify-between gap-2 text-xs">
