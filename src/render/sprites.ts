@@ -31,8 +31,21 @@ export function loadSprites() {
   loadJson<{ spr: number; sprites: Record<string, Meta> }>("/sprites/manifest.json", (m) => {
     spr = m.spr;
     metas = m.sprites;
-    for (const [key, { v }] of Object.entries(metas)) loadImage(`/sprites/${key}.png${v ? `?v=${v}` : ""}`, (img) => images.set(key, img));
+    for (const key of Object.keys(metas)) if (!key.startsWith("room_")) fetchSprite(key);
   });
+}
+
+const asked = new Set<string>();
+function fetchSprite(key: string) {
+  if (asked.has(key) || !metas[key]) return;
+  asked.add(key);
+  const { v } = metas[key];
+  loadImage(`/sprites/${key}.png${v ? `?v=${v}` : ""}`, (img) => images.set(key, img));
+}
+/** Rooms are fetched only when a door is opened. True once the picture is here. */
+export function wantSprite(key: string) {
+  fetchSprite(key);
+  return images.has(key);
 }
 
 export const hasSprite = (key: string) => images.has(key);

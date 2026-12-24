@@ -565,6 +565,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **Running water (`src/game/waterworks.ts`)**: `waterworks(s)` floods aqueduct tiles from any tile beside river or pond water (`heads`), steps over ONE road or wall tile when the arches go on beyond it (`spans`, needs no command), and lists the fountains and bathhouses it reaches (`fed`). Nothing is stored; the result is cached by the buildings array, which commands always copy. A fed fountain or bath within `WATER_REACH` counts as well and drain in `homeHealth`, covers fires in `wellCovers` and halves the time to put them out. An open bathhouse cuts illness for homes within `BATH_REACH` (`townHealth().care`, used by sickness.ts). A dry bathhouse makes and burns nothing (work 0 in `analyze`). Sprites `aqueduct_*` (`_wet` with water) and `bathhouse*` come from `scripts/props/edenbridge_city.py`; build with `bash scripts/props/city.sh`.
 
+- **Looking inside** (`src/game/inside.ts`, `src/render/inside.ts`, `src/components/inside.tsx`): the inspector's "Look inside" button opens a furnished room for the tavern, smithy, bakery, school, Town Hall and every home. `insideOf` lists who is in (workers and guests through `personOf`, the household, the council, up to 6 pupils from the town's own children); nothing is stored. Rooms are Blender models (`scripts/props/edenbridge_rooms.py`, `rooms.sh`), baked at `k` 2.85 as a shell plus `_front` (and `_front2`) layers; the places people stand are in the model's own axes. The large figures are the `in_*` characters. Rooms and `in_*` atlases load only when a door is opened (`wantSprite`, `wantCharacter`), never with the town.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -860,6 +862,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **2026-12-24 — aqueduct and bathhouse** (second of the six).
 
+- **Look inside buildings**: six furnished rooms with the people who are really there; tap one to hear who they are.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1070,6 +1074,10 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - **The dotted grid on a dark screen just after loading is the intro reveal** (effects.ts), not a fault. Wait 9 seconds after a reload before judging a screenshot.
 
 - **Curves built from stacked boxes bake with a ragged edge.** The first aqueduct arches did. Use `sheet()` strips along the curve instead.
+
+- **`roomOf` is taken** (livestock: room for animals). The room behind a door is `interiorOf`.
+- **A multiply tint over a transparent canvas leaves a dark halo** where nothing was drawn. After lighting a room, `destination-in` with the shell sprite trims it.
+- **A new sprite prefix that is only for one screen must be left out of the load at start** (`room_`, `in_`): the six indoor atlases alone are 4 MB.
 
 ## 8. How things are verified
 
@@ -1485,6 +1493,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Streets: `game/streets.test.ts` (4): a street then the town, stores and Town Hall limits, home harmony +10 and workshop ×1.10 on flagstones. Browser at 628×889: both surfaces, lamps, panel, paving the town.
 
 - Water: `game/waterworks.test.ts` (3): over one road but not two, a fed fountain as well and drain, a dry bathhouse idle. Browser at 628×889: arches over a road, water wheel, baths with steam, both panels.
+
+- Rooms: all six opened in the browser (tavern, school, smithy, bakery by day; a home by night), at 628×889 and 1400×860; tapping a person and the name chips. `inside.test.ts`.
 
 ## 9. Outstanding
 

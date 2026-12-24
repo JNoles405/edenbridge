@@ -41,8 +41,18 @@ export function loadCharacters() {
   started = true;
   loadJson<CharManifest>("/sprites/characters.json", (m) => {
     manifest = m;
-    for (const key of Object.keys(m.characters)) loadImage(`/sprites/char_${key}.png`, (img) => atlases.set(key, img));
+    for (const key of Object.keys(m.characters)) if (!key.startsWith("in_")) loadImage(`/sprites/char_${key}.png`, (img) => atlases.set(key, img));
   });
+}
+
+const asked = new Set<string>();
+/** The large figures seen indoors ("in_") are fetched only when a door is opened. True once this one is here. */
+export function wantCharacter(key: string) {
+  if (manifest?.characters[key] && !asked.has(key)) {
+    asked.add(key);
+    loadImage(`/sprites/char_${key}.png`, (img) => atlases.set(key, img));
+  }
+  return atlases.has(key);
 }
 
 export const VILLAGERS = ["villager_a", "villager_b", "villager_c", "villager_d"];
@@ -63,10 +73,12 @@ export function drawCharacter(ctx: Ctx, who: string, anim: Anim, dx: number, dy:
   const row = Object.keys(anims).indexOf(anim) * 2 + (sy >= 0 ? 0 : 1);
   const k = 1 / m.spr;
   const [cw, ch] = own?.cell ?? m.cell, [ax, ay] = own?.anchor ?? m.anchor;
-  ctx.fillStyle = "rgba(0,0,0,0.22)";
-  ctx.beginPath();
-  ctx.ellipse(px, py, 4, 1.9, 0, 0, Math.PI * 2);
-  ctx.fill();
+  if (!who.startsWith("in_")) {
+    ctx.fillStyle = "rgba(0,0,0,0.22)";
+    ctx.beginPath();
+    ctx.ellipse(px, py, 4, 1.9, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.save();
   ctx.translate(px, py);
   if (sx < 0) ctx.scale(-1, 1);

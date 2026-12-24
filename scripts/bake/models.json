@@ -949,6 +949,76 @@
       "k": 1,
       "origin": true
     },
+    "room_tavern": {
+      "file": "blender/room_tavern.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_tavern_front": {
+      "file": "blender/room_tavern_front.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_smithy": {
+      "file": "blender/room_smithy.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_smithy_front": {
+      "file": "blender/room_smithy_front.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_bakery": {
+      "file": "blender/room_bakery.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_bakery_front2": {
+      "file": "blender/room_bakery_front2.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_bakery_front": {
+      "file": "blender/room_bakery_front.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_home": {
+      "file": "blender/room_home.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_home_front": {
+      "file": "blender/room_home_front.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_school": {
+      "file": "blender/room_school.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_school_front2": {
+      "file": "blender/room_school_front2.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_school_front": {
+      "file": "blender/room_school_front.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_townhall": {
+      "file": "blender/room_townhall.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_townhall_front": {
+      "file": "blender/room_townhall_front.glb",
+      "k": 2.85,
+      "origin": true
+    },
     "streetlamp": {
       "file": "blender/streetlamp.glb",
       "k": 1,

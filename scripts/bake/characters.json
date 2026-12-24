@@ -291,6 +291,226 @@
           "fps": 9
         }
       }
+    },
+    "in_a": {
+      "model": "rogue",
+      "height": 1.311,
+      "cell": [
+        160,
+        184
+      ],
+      "anchor": [
+        80,
+        152
+      ],
+      "anims": {
+        "idle": {
+          "clip": "Idle_A",
+          "frames": 4,
+          "fps": 4
+        },
+        "chop": {
+          "clip": "Throw",
+          "frames": 8,
+          "fps": 9
+        },
+        "tend": {
+          "clip": "Interact",
+          "frames": 8,
+          "fps": 7
+        },
+        "cheer": {
+          "clip": "Use_Item",
+          "frames": 8,
+          "fps": 6
+        }
+      }
+    },
+    "in_b": {
+      "model": "rogue_hooded",
+      "hide": [
+        "Mask"
+      ],
+      "height": 1.311,
+      "cell": [
+        160,
+        184
+      ],
+      "anchor": [
+        80,
+        152
+      ],
+      "anims": {
+        "idle": {
+          "clip": "Idle_A",
+          "frames": 4,
+          "fps": 4
+        },
+        "chop": {
+          "clip": "Throw",
+          "frames": 8,
+          "fps": 9
+        },
+        "tend": {
+          "clip": "Interact",
+          "frames": 8,
+          "fps": 7
+        },
+        "cheer": {
+          "clip": "Use_Item",
+          "frames": 8,
+          "fps": 6
+        }
+      }
+    },
+    "in_c": {
+      "model": "mage",
+      "hide": [
+        "Hat"
+      ],
+      "height": 1.311,
+      "cell": [
+        160,
+        184
+      ],
+      "anchor": [
+        80,
+        152
+      ],
+      "anims": {
+        "idle": {
+          "clip": "Idle_A",
+          "frames": 4,
+          "fps": 4
+        },
+        "chop": {
+          "clip": "Throw",
+          "frames": 8,
+          "fps": 9
+        },
+        "tend": {
+          "clip": "Interact",
+          "frames": 8,
+          "fps": 7
+        },
+        "cheer": {
+          "clip": "Use_Item",
+          "frames": 8,
+          "fps": 6
+        }
+      }
+    },
+    "in_d": {
+      "model": "knight",
+      "hide": [
+        "Helmet",
+        "Cape"
+      ],
+      "height": 1.311,
+      "cell": [
+        160,
+        184
+      ],
+      "anchor": [
+        80,
+        152
+      ],
+      "anims": {
+        "idle": {
+          "clip": "Idle_A",
+          "frames": 4,
+          "fps": 4
+        },
+        "chop": {
+          "clip": "Throw",
+          "frames": 8,
+          "fps": 9
+        },
+        "tend": {
+          "clip": "Interact",
+          "frames": 8,
+          "fps": 7
+        },
+        "cheer": {
+          "clip": "Use_Item",
+          "frames": 8,
+          "fps": 6
+        }
+      }
+    },
+    "in_e": {
+      "model": "barbarian",
+      "height": 1.311,
+      "cell": [
+        160,
+        184
+      ],
+      "anchor": [
+        80,
+        152
+      ],
+      "anims": {
+        "idle": {
+          "clip": "Idle_A",
+          "frames": 4,
+          "fps": 4
+        },
+        "chop": {
+          "clip": "Throw",
+          "frames": 8,
+          "fps": 9
+        },
+        "tend": {
+          "clip": "Interact",
+          "frames": 8,
+          "fps": 7
+        },
+        "cheer": {
+          "clip": "Use_Item",
+          "frames": 8,
+          "fps": 6
+        }
+      },
+      "hide": [
+        "BearHat"
+      ]
+    },
+    "in_f": {
+      "model": "ranger",
+      "hide": [
+        "Quiver"
+      ],
+      "height": 1.311,
+      "cell": [
+        160,
+        184
+      ],
+      "anchor": [
+        80,
+        152
+      ],
+      "anims": {
+        "idle": {
+          "clip": "Idle_A",
+          "frames": 4,
+          "fps": 4
+        },
+        "chop": {
+          "clip": "Throw",
+          "frames": 8,
+          "fps": 9
+        },
+        "tend": {
+          "clip": "Interact",
+          "frames": 8,
+          "fps": 7
+        },
+        "cheer": {
+          "clip": "Use_Item",
+          "frames": 8,
+          "fps": 6
+        }
+      }
     }
   }
 }

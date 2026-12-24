@@ -281,7 +281,7 @@ async function character(root, spec, def) {
   }
   const holder = new THREE.Group();
   holder.add(model);
-  holder.scale.setScalar(def.height / def.modelHeight);
+  holder.scale.setScalar((spec.height ?? def.height) / def.modelHeight);
   return { holder, model };
 }
 

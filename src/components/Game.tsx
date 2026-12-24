@@ -13,6 +13,7 @@ import { campSpot } from "@/render/siege";
 import { LordCard } from "./lord";
 import type { ColonyOrder } from "./colony";
 import { ArmyPanel, BattleView } from "./army";
+import { InsideView } from "./inside";
 import { PersonCard } from "./person";
 import { MuseumPanel, ShipyardPanel } from "./ventures";
 import { HarbourPanel, StablesPanel, TavernPanel } from "./places";
@@ -218,6 +219,8 @@ function Town() {
   };
   const [now, setNow] = useState(0); // set on mount: Date.now() during prerender is an error in Next 16
   const [menuOpen, setMenuOpen] = useState(false);
+  /** The building whose room is open. */
+  const [insideId, setInsideId] = useState<number | null>(null);
   /** A battle being shown, and whether its outcome is news. */
   const [battle, setBattle] = useState<{ b: Battle; fresh: boolean } | null>(null);
   // The info card shown while placing a building; ✕ hides it until another building is picked.
@@ -929,6 +932,7 @@ function Town() {
   };
 
   const selected = state?.buildings.find((b) => b.id === selectedId) ?? null;
+  const roomBuilding = insideId === null ? null : state?.buildings.find((b) => b.id === insideId) ?? null;
   const undoFresh = !!undo && now - undo.at < UNDO_MS;
   const doUndo = () => {
     if (!undo || Date.now() - undo.at > UNDO_MS) return;
@@ -1188,7 +1192,7 @@ function Town() {
                 }} onShow={goTo} onClose={() => setPerson(null)} />
             )}
             {selected && mode.kind === "none" && (
-              <Inspector state={state} analysis={analysis} building={selected} now={now}
+              <Inspector state={state} analysis={analysis} building={selected} now={now} onInside={() => setInsideId(selected.id)}
                 onPlace={(p) => { toggleLeft(p); if (narrow()) setSelectedId(null); }}
                 onTrade={() => { toggleLeft("bridges"); if (narrow()) setSelectedId(null); }}
                 onUpgrade={() => apply(upgrade(state, selected.id, Date.now()))}
@@ -1305,6 +1309,7 @@ function Town() {
         </div>
       )}
 
+      {roomBuilding && state && analysis && <InsideView key={roomBuilding.id} state={state} analysis={analysis} building={roomBuilding} now={now} onClose={() => setInsideId(null)} />}
       {battle && <BattleView key={battle.b.at} battle={battle.b} onOver={battle.fresh ? (won) => sound.play(won ? "fanfare" : "thunder") : undefined} onClose={() => setBattle(null)} />}
 
       {!phone && state && analysis && rates && !photo && (

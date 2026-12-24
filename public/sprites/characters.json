@@ -238,6 +238,186 @@
      "fps": 9
     }
    }
+  },
+  "in_a": {
+   "w": 1280,
+   "h": 1472,
+   "cell": [
+    160,
+    184
+   ],
+   "anchor": [
+    80,
+    152
+   ],
+   "anims": {
+    "idle": {
+     "frames": 4,
+     "fps": 4
+    },
+    "chop": {
+     "frames": 8,
+     "fps": 9
+    },
+    "tend": {
+     "frames": 8,
+     "fps": 7
+    },
+    "cheer": {
+     "frames": 8,
+     "fps": 6
+    }
+   }
+  },
+  "in_b": {
+   "w": 1280,
+   "h": 1472,
+   "cell": [
+    160,
+    184
+   ],
+   "anchor": [
+    80,
+    152
+   ],
+   "anims": {
+    "idle": {
+     "frames": 4,
+     "fps": 4
+    },
+    "chop": {
+     "frames": 8,
+     "fps": 9
+    },
+    "tend": {
+     "frames": 8,
+     "fps": 7
+    },
+    "cheer": {
+     "frames": 8,
+     "fps": 6
+    }
+   }
+  },
+  "in_c": {
+   "w": 1280,
+   "h": 1472,
+   "cell": [
+    160,
+    184
+   ],
+   "anchor": [
+    80,
+    152
+   ],
+   "anims": {
+    "idle": {
+     "frames": 4,
+     "fps": 4
+    },
+    "chop": {
+     "frames": 8,
+     "fps": 9
+    },
+    "tend": {
+     "frames": 8,
+     "fps": 7
+    },
+    "cheer": {
+     "frames": 8,
+     "fps": 6
+    }
+   }
+  },
+  "in_d": {
+   "w": 1280,
+   "h": 1472,
+   "cell": [
+    160,
+    184
+   ],
+   "anchor": [
+    80,
+    152
+   ],
+   "anims": {
+    "idle": {
+     "frames": 4,
+     "fps": 4
+    },
+    "chop": {
+     "frames": 8,
+     "fps": 9
+    },
+    "tend": {
+     "frames": 8,
+     "fps": 7
+    },
+    "cheer": {
+     "frames": 8,
+     "fps": 6
+    }
+   }
+  },
+  "in_e": {
+   "w": 1280,
+   "h": 1472,
+   "cell": [
+    160,
+    184
+   ],
+   "anchor": [
+    80,
+    152
+   ],
+   "anims": {
+    "idle": {
+     "frames": 4,
+     "fps": 4
+    },
+    "chop": {
+     "frames": 8,
+     "fps": 9
+    },
+    "tend": {
+     "frames": 8,
+     "fps": 7
+    },
+    "cheer": {
+     "frames": 8,
+     "fps": 6
+    }
+   }
+  },
+  "in_f": {
+   "w": 1280,
+   "h": 1472,
+   "cell": [
+    160,
+    184
+   ],
+   "anchor": [
+    80,
+    152
+   ],
+   "anims": {
+    "idle": {
+     "frames": 4,
+     "fps": 4
+    },
+    "chop": {
+     "frames": 8,
+     "fps": 9
+    },
+    "tend": {
+     "frames": 8,
+     "fps": 7
+    },
+    "cheer": {
+     "frames": 8,
+     "fps": 6
+    }
+   }
   }
  }
 }
