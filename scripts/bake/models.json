@@ -3664,6 +3664,198 @@
       "k": 0.2,
       "origin": true,
       "rotate": 45
+    },
+    "herd_cow_a_xp": {
+      "file": "blender/herd_cow_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "herd_cow_a_yn": {
+      "file": "blender/herd_cow_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "herd_cow_b_xp": {
+      "file": "blender/herd_cow_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "herd_cow_b_yn": {
+      "file": "blender/herd_cow_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "herd_cow_u_xp": {
+      "file": "blender/herd_cow_u.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "herd_cow_u_yn": {
+      "file": "blender/herd_cow_u.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "herd_cow_s_xp": {
+      "file": "blender/herd_cow_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "herd_cow_s_yn": {
+      "file": "blender/herd_cow_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "herd_sheep_a_xp": {
+      "file": "blender/herd_sheep_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "herd_sheep_a_yn": {
+      "file": "blender/herd_sheep_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "herd_sheep_b_xp": {
+      "file": "blender/herd_sheep_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "herd_sheep_b_yn": {
+      "file": "blender/herd_sheep_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "herd_sheep_u_xp": {
+      "file": "blender/herd_sheep_u.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "herd_sheep_u_yn": {
+      "file": "blender/herd_sheep_u.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "herd_sheep_s_xp": {
+      "file": "blender/herd_sheep_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "herd_sheep_s_yn": {
+      "file": "blender/herd_sheep_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "herd_bay_a_xp": {
+      "file": "blender/herd_bay_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "herd_bay_a_yn": {
+      "file": "blender/herd_bay_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "herd_bay_b_xp": {
+      "file": "blender/herd_bay_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "herd_bay_b_yn": {
+      "file": "blender/herd_bay_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "herd_bay_u_xp": {
+      "file": "blender/herd_bay_u.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "herd_bay_u_yn": {
+      "file": "blender/herd_bay_u.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "herd_bay_s_xp": {
+      "file": "blender/herd_bay_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "herd_bay_s_yn": {
+      "file": "blender/herd_bay_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "herd_white_a_xp": {
+      "file": "blender/herd_white_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "herd_white_a_yn": {
+      "file": "blender/herd_white_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "herd_white_b_xp": {
+      "file": "blender/herd_white_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "herd_white_b_yn": {
+      "file": "blender/herd_white_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "herd_white_u_xp": {
+      "file": "blender/herd_white_u.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "herd_white_u_yn": {
+      "file": "blender/herd_white_u.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "herd_white_s_xp": {
+      "file": "blender/herd_white_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "herd_white_s_yn": {
+      "file": "blender/herd_white_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
     }
   }
 }

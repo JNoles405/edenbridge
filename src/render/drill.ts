@@ -28,7 +28,7 @@ export function drillDraws(ctx: Ctx, s: GameState, t: number, night: boolean, vi
       const at = kind === "range" || i < 2, who = pupil ? VILLAGERS[(b.id + i) % 4] : kind === "barracks" ? "soldier_spear" : "soldier_bow";
       // Drill by turns: a rank thrusts together, then stands.
       const beat = Math.floor(t / 2600 + (at ? hash(i, b.id) * 2 : 0)) % 3;
-      out.push({ depth: b.x + b.y + size * 2 - 1 + 0.01 * (lx + ly), draw: () => drawCharacter(ctx, who, beat ? "chop" : "idle", at ? 0 : 1, at ? -1 : 0, at ? t + i * 300 : t, ...P(b.x + lx, b.y + ly)) });
+      out.push({ depth: b.x + b.y + size + 0.01 * (lx + ly), draw: () => drawCharacter(ctx, who, beat ? "chop" : "idle", at ? 0 : 1, at ? -1 : 0, at ? t + i * 300 : t, ...P(b.x + lx, b.y + ly)) });
     });
   }
   return out;

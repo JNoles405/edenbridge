@@ -391,8 +391,8 @@ Game.tsx's `apply` takes a Result, not a function.
 ### Life about the town (render/life.ts)
 
 - Drawing only: worked out from `performance.now()`, the seed and the buildings, nothing stored, nothing in `src/game/`.
-- `lifeDraws` returns depth-sorted objects: 3 sheep per sheep farm and 2 cows per farm on a ring just outside the footprint, swaying slowly (never on water); 2 boats ping-ponging along the river's middle line (`riverLine`: per row, the mean x of water tiles in x 2..22 when 2-6 of them; boats only if ≥ 10 rows have a river, so lake islands get none); 3 ducks circling at seeded river rows. All skipped in winter (the river freezes).
-- Sheep, cows, ducks and boats are Blender sprites (`sheep_a`, `cow`, `duck`, `boat`) drawn by `mirrored()`: the sprite is flipped with `ctx.scale(face, 1)` for the other direction, as the old vector art was.
+- `lifeDraws` returns depth-sorted objects: 2 boats ping-ponging along the river's middle line (`riverLine`: per row, the mean x of water tiles in x 2..22 when 2-6 of them; boats only if ≥ 10 rows have a river, so lake islands get none); 3 ducks circling at seeded river rows. All skipped in winter (the river freezes).
+- Ducks and boats are Blender sprites (`duck`, `boat`) drawn by `mirrored()`: the sprite is flipped with `ctx.scale(face, 1)` for the other direction, as the old vector art was.
 - `drawFireworks` runs after the objects while `festivalUntil > now`: a rocket every 900 ms over the Town Hall, 600 ms rise then a 28-spark ring with short trails and a drop. Additive blending only at night: additive sparks vanished on sunlit grass.
 
 ### History and the gazette (game/history.ts)
@@ -542,6 +542,9 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 - **Soldiers away from home** (`src/game/marches.ts` rules, `marchOnPlace` and `escortCaravan` in `muster.ts`): a march is `state.army.march` (one at a time: departs, meets, returns), an escort is `caravan.escort`. Both are out of `army.ready`, so they do not defend the town, but `soldiersOf` still counts them. `fight(..., away)` takes the fallen from the force that is away and heals the wounded from the moment it is home. `resolveMarches` runs just before the caravans are paid. The band in a place is `foeOf(seed, 8000 + id)`, robbers `9000 + caravan id`; both are fixed by the seed.
 
 - **What flies** (`src/render/wings.ts`): swallows, gulls, bees and fireflies are Blender models (`scripts/props/edenbridge_wings.py`, built by `bash scripts/props/wings.sh`, sprites `fly_*`). They are baked at twice their drawn size and drawn at half, so they stay sharp zoomed in. A gull has five headings (rotate -45 to 135 in 45° steps) by three wing poses, mirrored for flight to the left; `heading()` picks one from its screen velocity. The others fly side-on, so one heading (rotate 45, which is screen right) is enough. Only a firefly's glow is still drawn in code, as light.
+
+- **Draw order: an object's depth is x + y of the middle of its footprint** (`b.x + b.y + size` for a building). Anything standing before a square always sums to more than that and anything behind it to less, whatever its size. Things inside a building's own plot (field hands, drilling soldiers) use that depth plus a hair; a worker cutting across somebody else's plot is put just behind that building.
+- **Grazing animals** (`src/render/herd.ts`, models `scripts/props/edenbridge_herd.py`, built by `bash scripts/props/herd.sh`, sprites `herd_*`): 2 cows per farm, 3 sheep per sheep farm, 2 horses per stables. Each animal claims a run of up to 5 open grass tiles beside its building that no other animal has, and goes up and down it, eating at each tile. With no open grass beside the building it stays indoors. `STRIDE` there must be 4 x `REACH` in the model script, or the feet slide. None in winter, or while a fair or the rival lord's camp is on their grass.
 
 ## 6. What changed and why
 
@@ -818,6 +821,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Birds, gulls, bees and fireflies as Blender models** instead of lines and dots drawn in code (owner's rule: objects are assets, code draws only ground and effects).
 
+- **Cows, sheep and horses no longer slide through buildings** (owner's report, with a picture of hay bales drawn over a cow). They went round the farm on a ring with one still picture and no check for what was in the way; now they walk with moving legs on tiles of their own. Everybody else beside a building of 2x2 or more was drawn under it too, for the same reason: fixed for all. Shop workers pick a way to deliver that no building or water blocks.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1012,6 +1017,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - **Small map markers vanish under the name label.** Labels are drawn last, just below a place's foot, so anything meant to stand beside it must sit no lower than about 8 px (at full scale) below the foot, and inside the place's `clearingOf`, or trees cover it.
 
 - **To photograph something that passes now and then** (the swallows cross every 15-40 s), patch `drawImage` in the page to note when its sprite is drawn, then copy that patch of the canvas at once; a normal screenshot comes too late.
+
+- **A building's depth was its front corner (`x + y + 2 x size - 1`), which is only right for 1x1.** For a 3x3 it put people and animals standing beside it underneath it.
 
 ## 8. How things are verified
 
@@ -1407,6 +1414,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Marches: 10 tests (half-way fight, homecoming, relic, already explored, beaten, one long absence equals many short looks, defence without them, robber odds, bounty, half takings, server orders). Watched in the browser: the march card and the caravan choice at 375x812, a caravan really sent, the march and the escort on the map, both new battle views. Not watched: a real phone, and a lost fight's battle view.
 
 - `wings.test.ts` (2 tests: right heading, never an unbaked one); the asset test covers the 21 `fly_*` sprites. Watched in the browser at 628x889: gulls over a shipyard, bees at the hives, a flock of seven swallows, fireflies at night. Not watched: a real phone.
+
+- `herd.test.ts` (2 tests, on three islands with farms packed close): no animal is ever on a building, water, trees or another's tile over 400 s, and none jumps, slides or walks sideways. Watched in the browser at 628x889 with a farm, stables, houses and shipyards close together. Not watched: a real phone, the lord's camp, a fair.
 
 ## 9. Outstanding
 

@@ -1,4 +1,4 @@
-// Life about the town: sheep and cows grazing round the farms, ducks on the
+// Life about the town (the grazing animals are in herd.ts): ducks on the
 // water, boats on the river, and fireworks over the Town Hall while a festival
 // runs. Everything is worked out from the clock and the seed: nothing is
 // stored and nothing touches the game state. None of it in winter, except the
@@ -50,42 +50,15 @@ function boat(ctx: Ctx, x: number, y: number, dir: number, t: number, k: number)
   mirrored(ctx, "boat", px, py + bob, dir);
 }
 
-function beast(ctx: Ctx, x: number, y: number, face: number, kind: "sheep" | "cow" | "horse", t: number, k: number) {
-  const [px, py] = P(x, y);
-  const nod = Math.sin(t / 700 + k * 1.7) > 0.6 ? 2 : 0;
-  const big = kind === "sheep" ? 1 : 1.35;
-  ctx.fillStyle = "rgba(0,0,0,0.18)";
-  ctx.beginPath();
-  ctx.ellipse(px, py + 1, 7 * big, 2.5 * big, 0, 0, Math.PI * 2);
-  ctx.fill();
-  mirrored(ctx, kind === "horse" ? (k % 2 ? "horse_white" : "horse_bay") : kind === "cow" ? "cow" : "sheep_a", px, py - nod * 0.4, face);
-}
-
 function duck(ctx: Ctx, x: number, y: number, face: number, t: number, k: number) {
   const [px, py] = P(x, y);
   mirrored(ctx, "duck", px, py + Math.sin(t / 300 + k) * 0.8, face);
 }
 
-/** Animals and boats, as depth-sorted objects for the renderer. */
+/** Boats and ducks, as depth-sorted objects for the renderer. */
 export function lifeDraws(ctx: Ctx, s: GameState, terrain: TerrainMap, t: number, winter: boolean, visible: (x: number, y: number) => boolean, ship: { x: number; y: number } | null = null): Obj[] {
   if (winter) return [];
   const out: Obj[] = [];
-  // Grazing: sheep round sheep farms, cows round farms, horses round stables, wandering a little.
-  for (const b of s.buildings) {
-    if (b.level < 1 || (b.type !== "sheepfarm" && b.type !== "farm" && b.type !== "stables")) continue;
-    const kind = b.type === "sheepfarm" ? "sheep" : b.type === "stables" ? "horse" : "cow";
-    const n = kind === "sheep" ? 3 : 2, size = BUILDINGS[b.type].size;
-    for (let i = 0; i < n; i++) {
-      const h = hash(b.id * 7 + i, 13);
-      const a = h * Math.PI * 2 + Math.sin(t / 9000 + i) * 0.35;
-      const r = size / 2 + 0.55 + 0.25 * Math.sin(t / 5000 + h * 9);
-      const x = b.x + size / 2 + Math.cos(a) * r, y = b.y + size / 2 + Math.sin(a) * r;
-      if (x < 0 || y < 0 || x >= MAP_SIZE || y >= MAP_SIZE || terrain[Math.floor(y) * MAP_SIZE + Math.floor(x)] === "water") continue;
-      if (!visible(...P(x, y))) continue;
-      const face = Math.cos(t / 9000 + i) * -Math.sin(a) + Math.cos(a) > 0 ? 1 : -1;
-      out.push({ depth: x + y, draw: () => beast(ctx, x, y, face, kind, t, b.id + i) });
-    }
-  }
   // Boats going up and down the river.
   const line = riverLine(terrain);
   const rows = line.map((x, y) => (x === null ? -1 : y)).filter((y) => y >= 0);

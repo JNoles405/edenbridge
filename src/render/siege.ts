@@ -42,12 +42,12 @@ export function siegeDraws(ctx: Ctx, s: GameState, a: Analysis, terrain: Terrain
   const spot = s.lord?.stage === "march" ? campSpot(s, a, terrain) : null;
   if (!spot) return { objs, lights };
   const { x, y } = spot, clear = (tx: number, ty: number) => { const k = Math.floor(ty) * MAP_SIZE + Math.floor(tx); return !a.occupancy[k] && terrain[k] === "grass"; };
-  const put = (name: string, cx: number, cy: number, half: number) => {
-    if (visible(...P(cx, cy))) objs.push({ depth: cx + cy + half, draw: () => drawSprite(ctx, name, cx, cy) });
+  const put = (name: string, cx: number, cy: number) => {
+    if (visible(...P(cx, cy))) objs.push({ depth: cx + cy, draw: () => drawSprite(ctx, name, cx, cy) });
   };
-  put("siegecamp", x + 1.5, y + 1.5, 0.6);
+  put("siegecamp", x + 1.5, y + 1.5);
   lights.push([x + 1.5, y + 2, 10, 90]);
-  for (const [dx, dy] of [[4, 1], [1, 4]]) if (clear(x + dx, y + dy)) put("trebuchet", x + dx + 0.5, y + dy + 0.5, 0);
+  for (const [dx, dy] of [[4, 1], [1, 4]]) if (clear(x + dx, y + dy)) put("trebuchet", x + dx + 0.5, y + dy + 0.5);
   // His men: some pace a short beat, some stand about.
   const men = Math.min(16, 6 + Math.round((s.lord!.strength ?? 0) / 25));
   for (let i = 0; i < men; i++) {

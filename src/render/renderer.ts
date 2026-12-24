@@ -6,7 +6,7 @@
 
 import { isMidwinter } from "../game/midwinter";
 import { drawFireworks, lifeDraws } from "./life";
-import { isWay, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap, type Who } from "@/game";
+import { festivalOn, isWay, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap, type Who } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
 import { drawBirds, drawFireflies } from "./wings";
 import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
@@ -17,9 +17,10 @@ import { drawBarges, drawBridges } from "./river";
 import { drawHorse, heroDraws, riderDraws } from "./horses";
 import { drawBuilding, drawCamp, drawGate, drawReeds, drawLamp, drawRoads, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
 import { critterDraws } from "./critters";
-import { siegeDraws } from "./siege";
+import { herdDraws } from "./herd";
+import { campSpot, siegeDraws } from "./siege";
 import { drillDraws } from "./drill";
-import { festivalDraws } from "./festival";
+import { festivalDraws, festivalSpots } from "./festival";
 import { daylight, multiplyColor } from "./daylight";
 import { loadFx } from "./fx";
 import { drawWeather, fogAt, wetness } from "./weather";
@@ -375,7 +376,8 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     if (!visible(...P(b.x + s / 2, b.y + s / 2))) continue;
     const rep = f.analysis.reports.get(b.id);
     objs.push({
-      depth: b.x + b.y + s * 2 - 1,
+      // The middle of its footprint: whatever stands before it is past this, whatever is behind falls short, at any size.
+      depth: b.x + b.y + s,
       draw: () => {
         if (b.id === f.selectedId) poly(ctx, tileDiamond(b.x, b.y, s), "rgba(255,225,120,0.25)", "#ffd866", 2);
         const k = popScale(t, b.id);
@@ -435,7 +437,12 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     });
   }
   if (f.villagers !== false) objs.push(...workerDraws(ctx, t, night, visible));
-  // Grazing animals, boats and ducks (life.ts).
+  // Grazing animals (herd.ts), kept in while a fair or a camp is on their grass; boats and ducks (life.ts).
+  if (season.season !== "winter") {
+    const stalls = festivalOn(f.state, f.now) ? festivalSpots(f.state, f.analysis, f.terrain) : [];
+    const camp = f.state.lord?.stage === "march" ? campSpot(f.state, f.analysis, f.terrain) : null;
+    objs.push(...herdDraws(ctx, f.state, f.analysis, f.terrain, t, visible, (x, y) => stalls.some((o) => Math.abs(o.x - x) < 3 && Math.abs(o.y - y) < 3) || (!!camp && x >= camp.x && y >= camp.y && x < camp.x + 5 && y < camp.y + 5)));
+  }
   objs.push(...lifeDraws(ctx, f.state, f.terrain, t, season.season === "winter", visible, ship));
   if (ship && visible(...P(ship.x, ship.y))) objs.push({ depth: ship.x + ship.y + 0.6, draw: () => drawShip(ctx, ship, t) });
   // Carts carry goods along the roads by day (carts.ts).

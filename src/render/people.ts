@@ -9,7 +9,7 @@
 // Everything here is presentation. Production is decided by the simulation in
 // src/game; a figure chopping a tree does not make the wood, it shows it.
 
-import { BUILDINGS, MAP_SIZE, type Analysis, type BuildingType, type GameState, type TerrainMap } from "@/game";
+import { BUILDINGS, isWay, MAP_SIZE, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap } from "@/game";
 import { loadImage, loadJson } from "./assets";
 import { P, hash, type Ctx } from "./draw";
 import { drawSpriteAt } from "./sprites";
@@ -167,6 +167,21 @@ export const isFelled = (tile: number, t: number) => {
 };
 
 /** The point on a building's footprint edge nearest (x, y), nudged outside. */
+/** What stands on each tile, as of the last updateWorkers. */
+let plots: ArrayLike<number> = [], byPlot = new Map<number, Building>();
+
+/** Whether a straight walk crosses no other building and no water. */
+function clearWalk(terrain: TerrainMap, own: number, x0: number, y0: number, x1: number, y1: number) {
+  const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.25);
+  for (let k = 0; k <= n; k++) {
+    const x = Math.floor(x0 + ((x1 - x0) * k) / n), y = Math.floor(y0 + ((y1 - y0) * k) / n), i = y * MAP_SIZE + x;
+    if (x < 0 || y < 0 || x >= MAP_SIZE || y >= MAP_SIZE || terrain[i] === "water") return false;
+    const on = plots[i] && plots[i] !== own ? byPlot.get(plots[i]) : undefined;
+    if (on && !isWay(on.type)) return false;
+  }
+  return true;
+}
+
 function doorToward(bx: number, by: number, s: number, x: number, y: number): [number, number] {
   const cx = Math.min(bx + s, Math.max(bx, x)), cy = Math.min(by + s, Math.max(by, y));
   const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1;
@@ -184,6 +199,8 @@ const pos = (w: Worker) => ({ x: w.fx + (w.tx - w.fx) * w.p, y: w.fy + (w.ty - w
 export function updateWorkers(state: GameState, a: Analysis, terrain: TerrainMap, t: number, dt: number, night: boolean) {
   const n = MAP_SIZE;
   const byId = new Map(state.buildings.map((b) => [b.id, b]));
+  plots = a.occupancy;
+  byPlot = byId;
   // Which figures should exist.
   const want = new Set<string>();
   for (const b of state.buildings) {
@@ -284,10 +301,16 @@ export function updateWorkers(state: GameState, a: Analysis, terrain: TerrainMap
         startWalk(w, doorX, doorY, tx, ty);
       } else {
         // Shops: a delivery to the road and back, then work at the door.
+        // The first way round from there with nothing in the road.
         const ang = w.seed * Math.PI * 2 + t / 7000;
-        tx = b.x + s / 2 + Math.cos(ang) * (s / 2 + 1.2);
-        ty = b.y + s / 2 + Math.sin(ang) * (s / 2 + 1.2);
-        const [doorX, doorY] = doorToward(b.x, b.y, s, tx, ty);
+        let doorX = 0, doorY = 0, ok = false;
+        for (let k = 0; k < 12 && !ok; k++) {
+          tx = b.x + s / 2 + Math.cos(ang + (k * Math.PI) / 6) * (s / 2 + 1.2);
+          ty = b.y + s / 2 + Math.sin(ang + (k * Math.PI) / 6) * (s / 2 + 1.2);
+          [doorX, doorY] = doorToward(b.x, b.y, s, tx, ty);
+          ok = clearWalk(terrain, b.id, doorX, doorY, tx, ty);
+        }
+        if (!ok) { w.until = t + 3000; continue; }
         startWalk(w, doorX, doorY, tx, ty);
         w.carrying = true;
       }
@@ -376,11 +399,14 @@ export function workerDraws(ctx: Ctx, t: number, night: boolean, visible: (sx: n
     const anim: Anim = walking ? "walk" : w.phase === "picket" ? "idle" : w.anim;
     const offset = w.seed * 5000;
     // Field hands stand inside their farm, which is drawn as one object at its
-    // far corner's depth (renderer: b.x + b.y + 2s - 1); draw them just after it.
+    // middle's depth (renderer: b.x + b.y + s); draw them just after it.
     const inField = w.job === "field" && w.phase === "work";
     const b = inField ? fieldOf.get(w.b) : undefined;
+    // Cutting across somebody else's plot: behind that building, never over its roof.
+    const other = inField ? 0 : plots[Math.floor(y) * MAP_SIZE + Math.floor(x)], on = other && other !== w.b ? byPlot.get(other) : undefined;
+    const under = on && !isWay(on.type) ? on : undefined;
     out.push({
-      depth: b ? b.x + b.y + b.s * 2 - 1 + 0.01 : x + y + 0.02,
+      depth: b ? b.x + b.y + b.s + 0.01 : under ? under.x + under.y + BUILDINGS[under.type].size - 0.01 : x + y + 0.02,
       draw: () => {
         if (!drawCharacter(ctx, w.who, anim, w.face[0], w.face[1], t + offset, sx, sy)) return;
         if (w.carrying) drawCarry(ctx, w.carryKey, sx, sy);
