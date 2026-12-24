@@ -6,7 +6,7 @@
 
 import {
   BUILDINGS, CENTER, MAP_SIZE, PLOTS, buyLand, buyablePlots, RESOURCES, advance, analyze, assignWorkers, checkPlacement, claimGoal, currentGoal,
-  TECHS, fulfilOrder, openStudies, scholarsFree, startResearch, jobsAt, netRates, upgradeCost, place, settleStrike, upgrade, upgradeBlocker,
+  MERCHANT_GOODS, buyMaterials, merchantBlocker, merchantLot, TECHS, fulfilOrder, openStudies, scholarsFree, startResearch, jobsAt, netRates, upgradeCost, place, settleStrike, upgrade, upgradeBlocker,
   type Analysis, type BuildingType, type GameState, type Resource,
 } from "@/game";
 
@@ -142,6 +142,12 @@ function chores(s: GameState, now: number): GameState {
     const w = s.orders![i].order?.wants;
     if (w && (Object.entries(w) as [Resource, number][]).every(([r, n]) => s.resources[r] > n * 2 && (r === "bread" || r === "fish" || s.resources[r] - n >= (keep[r] ?? 0)))) s = ok(fulfilOrder(s, i, now), s);
   }
+  // Coins to spare buy what the next Town Hall still wants, a few lots at a time.
+  for (const g of Object.keys(MERCHANT_GOODS) as (keyof typeof MERCHANT_GOODS)[]) for (let k = 0; k < 4; k++) {
+    const a = analyze(s), need = keep[g] ?? 0;
+    if (s.resources[g] >= need || need > a.storage || merchantBlocker(s, a, g, now) || s.resources.coins - merchantLot(s, a.townhallLevel, g, now).coins < (keep.coins ?? 0)) break;
+    s = ok(buyMaterials(s, g, now), s);
+  }
   const th = analyze(s).townhallLevel, hall = upgradeCost("townhall", th + 1);
   if (scholarsFree(s, th)) {
     const open = openStudies(s, th).sort((p, q) => (TECHS[p].cost.coins ?? 0) - (TECHS[q].cost.coins ?? 0));
@@ -160,6 +166,9 @@ export function hallWait(s: GameState): string {
   if (!short.length) return "ready";
   return short.map(([k, n]) => [k, r[k] > 0 ? (n - s.resources[k]) / r[k] : Infinity] as const).sort((p, q) => q[1] - p[1])[0][0];
 }
+
+/** Built once each, when coins pile up. */
+const EXTRAS: BuildingType[] = ["fountain", "museum", "herbalist", "watchtower", "watchhouse", "gardens", "colossus", "observatory", "theatre", "university", "statue"];
 
 /** One hour of play. */
 export function botHour(s0: GameState, now: number): GameState {
@@ -196,6 +205,9 @@ export function botHour(s0: GameState, now: number): GameState {
     else if ((hallCost.tools ?? 0) > s.resources.tools && unlocked("smithy") && have(s, "smithy") < 1) next = "smithy";
     else if (low("planks", 2) && unlocked("sawmill") && have(s, "sawmill") < th) next = "sawmill";
     else if (unlocked("warehouse") && (RESOURCES.some((res) => res !== "coins" && (hallCost[res] ?? 0) > a.storage) || (["wood", "stone", "planks"] as Resource[]).some((res) => s.resources[res] > a.storage * 0.9)) && have(s, "warehouse") < 1 + th) next = "warehouse";
+    else if (unlocked("tradepost") && !have(s, "tradepost")) next = "tradepost";
+    // The good things of life, and the wonders, once there is money to spare.
+    else if (s.resources.coins > 2.5 * (hallCost.coins ?? 0) && EXTRAS.some((t) => unlocked(t) && !have(s, t))) next = EXTRAS.find((t) => unlocked(t) && !have(s, t))!;
     else if (unlocked("well") && have(s, "well") < Math.floor(homes / 6)) next = "well";
     // Idle hands: a workplace for whatever the next Town Hall is shortest of.
     else if (a.idle > 8) {
@@ -214,7 +226,7 @@ export function botHour(s0: GameState, now: number): GameState {
       const c = upgradeCost(b.type, b.level + 1);
       return RESOURCES.every((res) => s.resources[res] >= (c[res] ?? 0) + (hallCost[res] ?? 0));
     };
-    const cand = s.buildings.filter((b) => ["house", "townhouse", "farm", "bakery", "woodcutter", "quarry", "sawmill", "warehouse", "mine", "smithy"].includes(b.type) && !upgradeBlocker(s, b.id) && spare(b)).sort((p, q) => p.level - q.level)[0];
+    const cand = s.buildings.filter((b) => ["house", "townhouse", "farm", "bakery", "woodcutter", "quarry", "sawmill", "warehouse", "mine", "smithy", ...EXTRAS].includes(b.type) && !upgradeBlocker(s, b.id) && spare(b)).sort((p, q) => p.level - q.level)[0];
     if (cand) s = ok(upgrade(s, cand.id, now), s);
     else break;
   }

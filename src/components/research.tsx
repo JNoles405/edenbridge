@@ -10,7 +10,7 @@ import {
   isAlly, rivalOf, rivalScore, allyCost, peaceCost, allyDefence, ALLY_AT, ALLY_DEFENCE, CONTEST_MS,
   SEATS, SEAT_IDS, COUNCIL_TOWNHALL, RANKS, rankOf, skillOf, servedHours, hoursToNextRank, COUNCIL_WAGE, eligible, councillorName, councillorIcon, councilWage, type Seat, type Councillor,
   wallDefence, ballistaDefence, isNight, nightLots, dealsTonight, catchChance, nightEdge, smuggleBlocker, SMUGGLER_TOWNHALL, CAUGHT_REPUTATION, factionFavour, frontRunner, FACTIONS, FACTION_IDS, backBlocker, backingCost, BACKING_FAVOUR, seasonAt, type Faction,
-  isMidwinter, midwinterGift, feastOrder, midwinterDaysLeft, FEAST_REPUTATION, openChapter, storyOf, stageBlocker, CHALLENGE_GOALS, challengeProgress, challengeTime, challengeCurrent,
+  MERCHANT_GOODS, merchantBlocker, merchantLot, type MerchantGood, isMidwinter, midwinterGift, feastOrder, midwinterDaysLeft, FEAST_REPUTATION, openChapter, storyOf, stageBlocker, CHALLENGE_GOALS, challengeProgress, challengeTime, challengeCurrent,
 } from "@/game";
 import { Planner } from "./army";
 import { ResIcon } from "./goods";
@@ -489,8 +489,8 @@ export function ChroniclePanel({ state, onClose }: { state: GameState; onClose: 
 }
 
 /** Bridges: the three neighbouring towns, their bridges and trade routes. */
-export function BridgesPanel({ state, analysis, now, onBuild, onRoute, onSend, onClose, onQuest, onSellFine, onDiplo }: {
-  state: GameState; analysis: Analysis; now: number; onQuest: (townId: number) => void; onSellFine: () => void;
+export function BridgesPanel({ state, analysis, now, onBuild, onRoute, onSend, onClose, onQuest, onSellFine, onDiplo, onMaterials }: {
+  state: GameState; analysis: Analysis; now: number; onMaterials: (good: MerchantGood) => void; onQuest: (townId: number) => void; onSellFine: () => void;
   onDiplo: (kind: "ally" | "rival" | "contest" | "peace", townId: number) => void;
   onBuild: (id: number) => void; onRoute: (id: number, volume: number) => void;
   onSend: (market: number, good: Resource, amount: number, guarded: boolean, escort?: { force: Force; tactic: Tactic }) => void; onClose: () => void;
@@ -514,6 +514,7 @@ export function BridgesPanel({ state, analysis, now, onBuild, onRoute, onSend, o
         <button disabled={state.resources.fine < 1} onClick={onSellFine}
           className="rounded-lg bg-amber-400/25 px-3 py-1.5 text-xs font-semibold text-amber-50 hover:bg-amber-400/35 disabled:opacity-40">Sell to the city</button>
       </div>
+      {hasPost && <Merchant state={state} analysis={analysis} now={now} onBuy={onMaterials} />}
       <ul className="mt-3 space-y-3">
         {neighbourTowns(state.seed).map((nb) => {
           const open = state.bridges?.open.includes(nb.id) ?? false;
@@ -567,6 +568,32 @@ export function BridgesPanel({ state, analysis, now, onBuild, onRoute, onSend, o
       <CaravanMarkets state={state} analysis={analysis} now={now} onSend={onSend} />
       <p className="mt-3 text-xs text-stone-500">These towns are run by the game for now. Trading with other players&apos; towns will come with a server.</p>
     </aside>
+  );
+}
+
+/** The builders' merchant: building goods for coins, dearer with each lot. */
+function Merchant({ state, analysis, now, onBuy }: { state: GameState; analysis: Analysis; now: number; onBuy: (good: MerchantGood) => void }) {
+  const goods = (Object.keys(MERCHANT_GOODS) as MerchantGood[]).filter((g) => analysis.townhallLevel >= MERCHANT_GOODS[g]);
+  return (
+    <section className="mt-3 rounded-xl bg-white/5 p-3 ring-1 ring-white/10">
+      <h3 className="font-display text-lg text-amber-100">Builders&apos; merchant</h3>
+      <p className="text-xs text-stone-400">Building goods for coins. Each lot of the same good costs more; prices settle in {fmtTime((nextPriceChange(state, now) - now) / 1000)}.</p>
+      <div className="mt-2 grid grid-cols-2 gap-1.5">
+        {goods.map((g) => {
+          const lot = merchantLot(state, analysis.townhallLevel, g, now), why = merchantBlocker(state, analysis, g, now);
+          return (
+            <button key={g} disabled={!!why} title={why ?? undefined} onClick={() => onBuy(g)} aria-label={`Buy ${lot.amount} ${RESOURCE_META[g].label.toLowerCase()} for ${lot.coins} coins`}
+              className="rounded-lg bg-amber-400/20 px-2 py-2 text-xs tabular-nums text-amber-50 hover:bg-amber-400/30 disabled:bg-white/5 disabled:text-stone-400">
+              <span className="flex items-center justify-between gap-1">
+                <span className="flex items-center gap-1"><ResIcon r={g} size={18} />{fmt(lot.amount)}</span>
+                <span className="flex items-center gap-1"><ResIcon r="coins" size={16} />{fmt(lot.coins)}</span>
+              </span>
+              {why && <span className="mt-0.5 block text-left text-[11px]">{why}</span>}
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 

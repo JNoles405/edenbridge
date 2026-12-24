@@ -232,6 +232,8 @@ export interface GameState {
   /** Caravans on the road to distant markets, and the last one home (see caravans.ts). */
   caravans?: Caravan[];
   caravanSeq?: number;
+  /** Lots bought from the builders' merchant since prices last changed (merchant.ts). */
+  merchant?: { slot: number; bought: Partial<Record<Resource, number>> };
   /** The ship at the harbour, or the last one that called, and the settlers ships have brought (see ships.ts). */
   ship?: Ship;
   settlers?: number;

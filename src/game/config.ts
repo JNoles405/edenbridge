@@ -165,7 +165,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   quarry: {
     type: "quarry", name: "Quarry", blurb: "Cuts stone. +15% per rock tile within 2 tiles.",
     size: 2, maxLevel: 10, unlockAt: 1, cost: { coins: 100, wood: 40 }, buildSeconds: 40,
-    produces: { stone: 45 }, workers: 5, likes: "rock", needsRoad: true,
+    produces: { stone: 55 }, workers: 5, likes: "rock", needsRoad: true,
   },
   farm: {
     type: "farm", name: "Farm", blurb: "Grows grain. +15% per water tile within 2 tiles.",
@@ -188,7 +188,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     storage: 1000, workers: 1, needsRoad: true,
   },
   tradepost: {
-    type: "tradepost", name: "Trading Post", blurb: "Opens the road to neighbouring towns: build bridges and run trade routes.",
+    type: "tradepost", name: "Trading Post", blurb: "Opens the road to neighbouring towns: build bridges and run trade routes. A builders' merchant sells wood, stone and planks here for coins.",
     size: 2, maxLevel: 1, unlockAt: 3, cost: { coins: 400, planks: 80, stone: 80 }, buildSeconds: 120,
     workers: 2, needsRoad: true,
   },

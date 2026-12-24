@@ -17,11 +17,11 @@ import { gain } from "./wilds";
 export type ColonyTrade = "farms" | "weavers" | "glass" | "smiths" | "bees";
 /** `load`: what 40 people send home every round. */
 export const COLONY_TRADES: Record<ColonyTrade, { name: string; good: Resource; icon: string; load: number }> = {
-  farms: { name: "Farms", good: "grain", icon: "🌾", load: 90 },
-  weavers: { name: "Weavers", good: "cloth", icon: "🧵", load: 14 },
-  glass: { name: "Glassmakers", good: "glass", icon: "🔮", load: 10 },
-  smiths: { name: "Smiths", good: "tools", icon: "🔨", load: 8 },
-  bees: { name: "Beekeepers", good: "honey", icon: "🍯", load: 14 },
+  farms: { name: "Farms", good: "grain", icon: "🌾", load: 180 },
+  weavers: { name: "Weavers", good: "cloth", icon: "🧵", load: 28 },
+  glass: { name: "Glassmakers", good: "glass", icon: "🔮", load: 22 },
+  smiths: { name: "Smiths", good: "tools", icon: "🔨", load: 16 },
+  bees: { name: "Beekeepers", good: "honey", icon: "🍯", load: 24 },
 };
 export const COLONY_TRADE_ORDER: ColonyTrade[] = ["farms", "weavers", "glass", "smiths", "bees"];
 /** What it is at each size: how many people fit, and what building it takes. */
@@ -35,7 +35,7 @@ export const COLONY_MS = 3 * 3_600_000;
 export const COLONY_START = 20;
 /** One bread feeds this many of its people for a round; the larder holds this many rounds. */
 export const COLONY_FEEDS = 4, COLONY_ROUNDS = 8;
-export const COLONY_TAX = 1.5;
+export const COLONY_TAX = 3;
 /** What a change of trade costs. */
 export const RETRAIN: ResourceBag = { coins: 600, tools: 5 };
 

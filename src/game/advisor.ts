@@ -1,7 +1,8 @@
 // The advisor: the town's most pressing problems, worst first, each with the
 // quickest fix. Pure: it reads a state, its analysis and its net rates.
 
-import { BUILDINGS, type BuildingType } from "./config";
+import { BUILDINGS, RESOURCE_META, upgradeCost, type BuildingType, type Resource } from "./config";
+import { MERCHANT_GOODS, type MerchantGood } from "./merchant";
 import type { GoalShow } from "./goals";
 import { contentmentOf } from "./mood";
 import { DISASTERS, omenAt, preparedness } from "./omens";
@@ -120,6 +121,16 @@ export function advise(s: GameState, a: Analysis, rates: ReturnType<typeof netRa
   // Full stores waste what is made.
   const full = (Object.keys(rates) as (keyof typeof rates)[]).find((r) => r !== "coins" && rates[r] > 0.01 && s.resources[r] >= a.storage - 0.5);
   if (full && unlocked("warehouse")) out.push({ level: 1, icon: "📦", text: `The ${full} store is full: new ${full} is wasted.`, fix: { build: "warehouse" }, fixLabel: "Build a warehouse" });
+
+  // What the next Town Hall waits for: a store too small to hold the cost, or goods the coins could buy.
+  const hall = s.buildings.find((b) => b.type === "townhall");
+  if (hall && !hall.construction && hall.level >= 2 && hall.level < BUILDINGS.townhall.maxLevel) {
+    const need = Object.entries(upgradeCost("townhall", hall.level + 1)) as [Resource, number][];
+    const big = need.find(([r, n]) => r !== "coins" && n > a.storage);
+    const buy = need.find(([r, n]) => Object.hasOwn(MERCHANT_GOODS, r) && a.townhallLevel >= MERCHANT_GOODS[r as MerchantGood] && s.resources[r] < n);
+    if (big) out.push({ level: 1, icon: "🏛️", text: `The next Town Hall takes ${big[1].toLocaleString("en")} ${RESOURCE_META[big[0]].label.toLowerCase()}, more than the stores can hold (${Math.round(a.storage).toLocaleString("en")}).`, fix: { build: "warehouse" }, fixLabel: "Build a warehouse" });
+    else if (buy && s.resources.coins > 2 * (need.find(([r]) => r === "coins")?.[1] ?? 0)) out.push({ level: 1, icon: "🧱", text: `The next Town Hall is short of ${RESOURCE_META[buy[0]].label.toLowerCase()}, and the treasury is full. The builders' merchant sells it at the Trading Post.`, fix: s.buildings.some((b) => b.type === "tradepost") ? { select: "tradepost" } : { build: "tradepost" }, fixLabel: "Trading Post" });
+  }
 
   return out.sort((x, y) => y.level - x.level);
 }

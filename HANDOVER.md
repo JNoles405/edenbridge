@@ -559,6 +559,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **Second settlement (`game/colony.ts`, card in `components/colony.tsx`).** `s.colony = {name, trade, tier, folk, larder, since, next}`. Every `COLONY_MS` (3 h) `resolveColony` sends the wagon home first (load by the people there, half if the larder cannot feed them), then the people eat (1 bread for 4), grow 12% up to the tier's cap (40, 90, 160), or leave by a tenth down to 10. Tiers open at Town Hall 6, 7 and 8, and only once the place is full. The larder holds 8 rounds, so a daily visit is enough. Not to be confused with `foundDaughterTown` (legacy), which starts a whole new game. Its spot is the last one in `wildSpots`, so adding it moved no other place.
 
+- **Builders' merchant (`src/game/merchant.ts`)**: at a staffed Trading Post, wood, stone, planks (Town Hall 3) and tools (5) for coins. A lot is worth 120 coins per Town Hall level, sold at 3× that, ×1.35 for each lot of the same good already bought in the price slot (`PRICE_MS`, 6 h, shared with the caravans). `state.merchant = {slot, bought}` needs no `advance()` event: an old slot simply reads as nothing bought. It is the answer to coins piling up, so do not make it cheap: it must stay worse than a quarry.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -848,6 +850,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **2026-12-24 — a second settlement on the world map.** From Town Hall 6 an empty valley can be settled, named and given a trade (farms, weavers, glass, smiths, bees). It is fed with bread from home, grows from camp to village to town (`map_colony_1..3`), and sends its goods and coins home by wagon. The advisor speaks up when its bread runs low.
 
+- **2026-12-24 — balance check.** The owner asked for it before the next six ideas. 21 days × 6 towns showed 129,000 to 305,000 unspent coins and Town Halls waiting up to a week for stone or tools. Added the builders' merchant, quarry 45 → 55, the second settlement's loads and tax doubled (it took 5–6 days to pay back), and two steward tips about what the next Town Hall waits for. The bot now buys materials, builds wonders and luxuries. Numbers in docs/BALANCE.md.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1052,6 +1056,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - **Do not spread things along a wall by array order.** Buildings are in the order they were built, so nine ballistas all landed on the side built first. Sort by direction from the Town Hall.
 
 - **A test that only fails when everything runs at once is probably the 5 s limit.** `guide.test.ts` plays two whole days and takes about 2 s alone, but passed 5 s with the shards, tsc and lint running together. It was timed against older commits first (1.5 to 2.0 s, no slowdown) and then given 20 s of its own.
+
+- **A hoarding bot looks like a broken economy.** The bot had no way to spend, so its coin pile mixed two causes. Teach the bot to spend before tuning a price, or the change is made against the wrong number.
 
 ## 8. How things are verified
 
@@ -1461,6 +1467,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Siege and walls: `engines.test.ts` (7) covers cost, room, softening, crews, the longer march, engines lost, camps, ballista defence and spread, and both wall grades. In the browser on a test town: 90 walls in three grades, ballistas on every side, 35 pieces strengthened for 720 stone and 144 planks, and the march planner with 3 catapults (45 bandits counted as 31).
 
 - Settlement: `colony.test.ts` (7) covers founding, feeding, growing, hunger, building up, trades, the map spot, the server commands, and that one long absence gives the same result as many short steps. In the browser on a test town: valley found, town founded and fed from its card, and a grown town looked at on the map.
+
+- Balance, 10 days × 6 towns: Town Hall levels on day 10 summed 37 with the merchant, 41 with the better quarry; coins 1,800 to 15,000; no hour without food, no strike. `game/merchant.test.ts` (3). Browser: Trade panel, prices, a purchase of tools.
 
 ## 9. Outstanding
 

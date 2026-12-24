@@ -47,6 +47,7 @@ export * from "./marches";
 export * from "./diplomacy";
 export * from "./history";
 export * from "./caravans";
+export * from "./merchant";
 export * from "./stables";
 export * from "./heroes";
 export * from "./ships";
