@@ -6,6 +6,7 @@
 
 import { BUILDINGS, isHome, levelScale } from "./config";
 import { gap } from "./fire";
+import { BATH_CARE, bathNear, waterNear } from "./waterworks";
 // Types only: sim imports sickness, which imports this.
 import type { Building, GameState } from "./sim";
 
@@ -32,15 +33,16 @@ const serves = (s: GameState, b: Building, test: (o: Building) => boolean) =>
 
 export function homeHealth(s: GameState, b: Building): HomeHealth {
   const crowd = s.buildings.filter((o) => o !== b && o.level >= 1 && isHome(o.type) && gap(o, b) <= CROWD_GAP).length;
-  const well = serves(s, b, (o) => BUILDINGS[o.type].douses !== undefined);
-  const drain = serves(s, b, (o) => o.type === "drain");
+  const running = waterNear(s, b);
+  const well = running || serves(s, b, (o) => BUILDINGS[o.type].douses !== undefined);
+  const drain = running || serves(s, b, (o) => o.type === "drain");
   const packed = crowd < CROWD_FROM ? 0 : Math.min(1, (crowd - CROWD_FROM + 1) / 4);
   return { crowd, well, drain, risk: packed * ((well ? 0 : NO_WELL_RISK) + (drain ? 0 : NO_DRAIN_RISK)) };
 }
 
 /** Residents in at-risk homes, weighted by risk, and all residents. */
 export function townHealth(s: GameState) {
-  let weighted = 0, total = 0, atRisk = 0;
+  let weighted = 0, total = 0, atRisk = 0, bathers = 0;
   for (const b of s.buildings) {
     if (!isHome(b.type) || b.level < 1) continue;
     const r = Math.round((BUILDINGS[b.type].residents ?? 0) * levelScale(b.level));
@@ -48,8 +50,11 @@ export function townHealth(s: GameState) {
     total += r;
     weighted += r * h.risk;
     if (h.risk > 0) atRisk += r;
+    if (bathNear(s, b)) bathers += r;
   }
-  return { weighted, total, atRisk, risk: total ? weighted / total : 0 };
+  return { weighted, total, atRisk, risk: total ? weighted / total : 0,
+    /** Illness is this many times as likely, for all who go to the baths. */
+    care: total ? 1 - (BATH_CARE * bathers) / total : 1 };
 }
 
 /** A word for a home's health. */

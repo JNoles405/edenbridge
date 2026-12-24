@@ -5,6 +5,7 @@ import { FestivalCard } from "./festival";
 import { ResIcon } from "./goods";
 import { EnginesView } from "./engines";
 import { StreetView } from "./streets";
+import { WaterView } from "./water";
 import { HerdView } from "./herds";
 import { TheatreView } from "./theatre";
 import { WatchView } from "./watch";
@@ -103,7 +104,7 @@ export function BuildInfo({ state, analysis, type, peek, onClose }: {
         {FIRE_RISK[type] && <div className="flex justify-between"><span className="text-stone-400">Fire</span><span className="text-amber-200">can burn in summer: keep a well near</span></div>}
         {needs.length > 0 && <div className="flex justify-between gap-2"><span className="text-stone-400">Needs</span><span className={`text-right ${locked ? "text-rose-300" : ""}`}>{needs.join(", ")}</span></div>}
       </div>
-      <p className="mt-3 text-xs text-stone-500">{locked ? "Locked until the Town Hall is upgraded." : peek ? "Click the card, then click the map to place it." : type === "road" ? "Drag across the map to lay road." : type === "bridge" ? "Drag from the bank across the water." : type === "wall" ? "Drag across the map to build a run of wall. Close the ring, and put gates on the roads that cross it." : "Tap the map to place it. Green (blue in colour-blind mode) means it fits."}</p>
+      <p className="mt-3 text-xs text-stone-500">{locked ? "Locked until the Town Hall is upgraded." : peek ? "Click the card, then click the map to place it." : type === "road" ? "Drag across the map to lay road." : type === "bridge" ? "Drag from the bank across the water." : type === "aqueduct" ? "Drag from the river or a pond across the town. The arches step over a road by themselves." : type === "wall" ? "Drag across the map to build a run of wall. Close the ring, and put gates on the roads that cross it." : "Tap the map to place it. Green (blue in colour-blind mode) means it fits."}</p>
     </aside>
   );
 }
@@ -403,6 +404,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
       )}
       {building.type === "road" && building.level >= 1 && <StreetView state={state} analysis={analysis} building={building} onPave={onPave} />}
       {(building.type === "wall" || (building.type === "road" && building.level >= 1)) && <WallView state={state} building={building} onGate={onGate} onStrengthen={onStrengthen} />}
+      {(building.type === "aqueduct" || building.type === "fountain" || building.type === "bathhouse") && building.level >= 1 && <WaterView state={state} building={building} />}
       {building.type === "siege" && building.level >= 1 && <EnginesView state={state} now={now} onMake={onEngine} />}
       {building.type === "theatre" && building.level >= 1 && <TheatreView state={state} analysis={analysis} now={now} onPlay={onPlay} />}
       {building.type === "watchhouse" && building.level >= 1 && <WatchView state={state} building={building} now={now} />}

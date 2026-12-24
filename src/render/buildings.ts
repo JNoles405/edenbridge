@@ -24,6 +24,12 @@ export interface Look {
   midwinter?: boolean;
   /** Is there a wall on this tile? Walls join up with their neighbours. */
   wallAt?: (x: number, y: number) => boolean;
+  /** Is there an aqueduct on this tile, and does water run in it? */
+  ductAt?: (x: number, y: number) => boolean | undefined;
+  /** An aqueduct tile that lifts water from the bank. */
+  head?: boolean;
+  /** A fountain or bathhouse with running water. */
+  fed?: boolean;
   /** Which side a watermill's wheel hangs on (see wheelSide in river.ts). */
   wheel?: -1 | 0 | 1;
   /** A piece of wall that carries a ballista: the way it points. */
@@ -70,6 +76,15 @@ function drawWall(ctx: Ctx, x: number, y: number, grade: number, wallAt: (x: num
   else drawSprite(ctx, `wall_pier${g}`, cx, cy);
   if (wallAt(x + 1, y)) drawSprite(ctx, `wall_x${g}`, cx + o, cy);
   if (wallAt(x, y + 1)) drawSprite(ctx, `wall_y${g}`, cx, cy + o);
+}
+
+/** An aqueduct pier, and the arches on toward the pieces in front; those behind have drawn theirs already. */
+function drawAqueduct(ctx: Ctx, x: number, y: number, at: (x: number, y: number) => boolean | undefined, head: boolean) {
+  const wet = at(x, y) ? "_wet" : "", cx = x + 0.5, cy = y + 0.5;
+  drawSprite(ctx, `aqueduct_pier${wet}`, cx, cy);
+  if (head) drawSprite(ctx, "aqueduct_head", cx, cy);
+  if (at(x + 1, y) !== undefined) drawSprite(ctx, `aqueduct_x${wet}`, x + 1, cy);
+  if (at(x, y + 1) !== undefined) drawSprite(ctx, `aqueduct_y${wet}`, cx, y + 1);
 }
 
 /** A gate on a road tile: two stone posts across the road, a lintel and timber doors standing open. */
@@ -293,7 +308,7 @@ export const tierOf = (level: number) => (level >= 8 ? 3 : level >= 4 ? 2 : 1);
 
 /** Buildings with a model for each tier. */
 const TIERED = new Set<Building["type"]>(["townhall", "house", "townhouse", "manor", "woodcutter", "quarry", "farm", "sheepfarm", "dairy", "bakery", "sawmill", "warehouse", "herbalist",
-  "fishery", "weaver", "brewery", "mine", "smithy", "school", "watchtower", "glassworks", "jeweller", "printer", "stables", "tavern", "harbour", "shipyard", "museum", "university", "watermill", "barracks", "range", "watchhouse", "theatre", "siege"]);
+  "fishery", "weaver", "brewery", "mine", "smithy", "school", "watchtower", "glassworks", "jeweller", "printer", "stables", "tavern", "harbour", "shipyard", "museum", "university", "watermill", "barracks", "range", "watchhouse", "theatre", "siege", "bathhouse"]);
 const tiered = (key: string, level: number) => (tierOf(level) > 1 ? `${key}_${tierOf(level)}` : key);
 
 /** Which baked sprite stands for a building. Null for those built up from several (drawBuildingBody). */
@@ -308,7 +323,7 @@ function baseKey(b: Pick<Building, "id" | "type">): string | null {
     case "townhouse": return hash(b.id, 17) > 0.5 ? "townhouse_b" : "townhouse_a";
     case "weaver": case "brewery": case "mine": case "smithy": case "school": case "watchtower": case "gardens": case "colossus": case "observatory": return b.type;
     // Made in Blender (scripts/blender/edenbridge_models.py).
-    case "manor": case "glassworks": case "jeweller": case "printer": case "stables": case "tavern": case "harbour": case "shipyard": case "museum": case "university": case "watermill": case "landing": case "barracks": case "range": case "dairy": case "watchhouse": case "theatre": case "siege": return b.type;
+    case "manor": case "glassworks": case "jeweller": case "printer": case "stables": case "tavern": case "harbour": case "shipyard": case "museum": case "university": case "watermill": case "landing": case "barracks": case "range": case "dairy": case "watchhouse": case "theatre": case "siege": case "bathhouse": return b.type;
     case "bridge": return "bridge_x";
     case "townhall": case "woodcutter": case "quarry": case "bakery":
     case "sawmill": case "warehouse": case "fountain": case "well": case "herbalist": case "levee": case "fishery": case "banner": case "tradepost": return b.type;
@@ -480,6 +495,14 @@ function drawSpriteBuilding(ctx: Ctx, b: Building, key: string, L: Look): Light[
   if (look.flags) pennants(ctx, b, spriteHeight(key) * look.scale, look, L.t);
   if (BUILDINGS[b.type].maxLevel > 1 && b.level >= 5) frontage(ctx, x0, y1, s, b.level, L, lights);
   if (b.type === "townhall") braziers(ctx, x0, y1, L.t, lights);
+  // The furnace under the baths, and steam off the pools.
+  if (b.type === "bathhouse" && L.active && L.fed) {
+    smoke(ctx, P(x0 + s / 2 - 0.66, y0 + s / 2 - 0.68, (1.13 + 0.08 * tierOf(b.level)) * Z), L.t + b.id * 700);
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    for (const [dx, k] of tierOf(b.level) > 2 ? [[-0.4, 0], [0.5, 900]] : [[0.05, 0], [0.45, 900]]) smoke(ctx, P(x0 + s / 2 + dx, y0 + s / 2 + 0.56, 5), L.t + b.id * 300 + k);
+    ctx.restore();
+  }
   if ((isHome(b) || b.type === "smithy" || b.type === "glassworks") && L.active) {
     const [sx, sy, sz] = CHIMNEYS[key] ?? [0.15, -0.3, 1.79];
     smoke(ctx, P(x0 + s / 2 + sx * look.scale, y0 + s / 2 + sy * look.scale, sz * Z * look.scale), L.t + b.id * 700);
@@ -604,6 +627,9 @@ function drawBuildingBody(ctx: Ctx, b: Building, L: Look): Light[] {
       break;
     case "wall":
       drawWall(ctx, x0, y0, b.level, L.wallAt ?? (() => false), L.mount);
+      break;
+    case "aqueduct":
+      drawAqueduct(ctx, x0, y0, L.ductAt ?? (() => undefined), !!L.head);
       break;
     case "drain": {
       // A stone kerb round an iron grate, the water glinting below.

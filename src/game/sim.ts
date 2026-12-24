@@ -23,6 +23,7 @@ import { ordersDue, refreshOrders, type Fair, type OrderSlot } from "./orders";
 import { CENTER, terrainOf, terrainAt, type Island, type TerrainMap } from "./terrain";
 import { DIFFICULTY, type Difficulty } from "./difficulty";
 import { PAVE_HAUL, PAVING, doorstep, pavedOf } from "./streets";
+import { waterworks } from "./waterworks";
 import { TECHS, type Research, hasTech, haulBonus, materialMult, relicPayMult, resolveResearch, smokeTechMult, storageMult, streetHarmony, studiesOf, techIncome, techTaxMult } from "./research";
 import { nextLord, resolveLord } from "./warlord";
 import { feedHerds, hayNeed, keepHerds, resolveStock } from "./livestock";
@@ -503,6 +504,7 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
     .filter(({ b, active }) => active && (b.type === "watermill" || b.type === "landing") && !b.strike && !b.fire && !b.flood)
     .map(({ b }) => ({ b, crew: (staffedById.get(b.id) ?? 0) / jobsAt(b.type, b.level) }));
   const pavedAt = (i: number) => pavedOf(byId.get(occupancy[i]) ?? {});
+  const { fed } = waterworks(state);
   const reports = new Map<number, BuildingReport>();
   for (const { b, connected, active } of pre) {
     const def = BUILDINGS[b.type];
@@ -530,7 +532,8 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
     const consumes: BuildingReport["consumes"] = {};
     if (active) {
       const ls = levelScale(b.level);
-      const work = def.workers ? staffed / jobs : 1;
+      // A bathhouse with no water stays shut.
+      const work = b.type === "bathhouse" && !fed.has(b.id) ? 0 : def.workers ? staffed / jobs : 1;
       storage += Math.round((def.storage ?? 0) * ls * work);
       if (active && DISTRICT_TYPES.includes(b.type)) {
       const near = pre.filter((o) => o.active && o.b !== b && o.b.type === b.type && gap(o.b, b) <= 2).length;

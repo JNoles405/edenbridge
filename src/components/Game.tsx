@@ -111,7 +111,7 @@ type Mode = { kind: "none" } | { kind: "build"; type: BuildingType } | { kind: "
 /** Roads and walls are painted by dragging. */
 /** Buildings too low to hide anybody behind them. */
 const LOW = new Set<BuildingType>(["garden", "farm", "sheepfarm", "orchard", "drain", "well"]);
-const PAINTED = new Set<BuildingType>(["road", "bridge", "wall"]);
+const PAINTED = new Set<BuildingType>(["road", "bridge", "wall", "aqueduct"]);
 
 /** Shown instead of the town while another tab is playing it. */
 function OtherTab() {
@@ -785,7 +785,7 @@ function Town() {
     const t = tileAt(e);
     setHover(t);
     drag.current = { sx: e.clientX, sy: e.clientY, cx: camera.current.x, cy: camera.current.y, moved: false, painting, last: `${t.x},${t.y}` };
-    if (painting) { if (state) setUndo({ before: state, label: mode.kind === "build" && mode.type === "wall" ? "the walls" : mode.type === "bridge" ? "the bridge" : "the roads", at: Date.now() }); paintRoad(t.x, t.y); }
+    if (painting) { if (state) setUndo({ before: state, label: mode.kind === "build" && mode.type === "wall" ? "the walls" : mode.type === "aqueduct" ? "the aqueduct" : mode.type === "bridge" ? "the bridge" : "the roads", at: Date.now() }); paintRoad(t.x, t.y); }
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
@@ -1227,7 +1227,7 @@ function Town() {
   const modeHint = state && (
     <>
                     {mode.kind === "build"
-                      ? mode.type === "road" ? "Drag to paint roads" : mode.type === "bridge" ? "Drag from the bank across the water" : mode.type === "wall" ? "Drag to build a run of wall · gates go on roads (tap a road)" : `Placing ${BUILDINGS[mode.type].name} — tap to build`
+                      ? mode.type === "road" ? "Drag to paint roads" : mode.type === "bridge" ? "Drag from the bank across the water" : mode.type === "aqueduct" ? "Drag from the water across the town" : mode.type === "wall" ? "Drag to build a run of wall · gates go on roads (tap a road)" : `Placing ${BUILDINGS[mode.type].name} — tap to build`
                       : mode.kind === "land" ? "Tap a glowing plot to buy it, or your own marsh to drain it"
                       : mode.kind === "explore" ? (state.scouting ? `Scouts are out: back in ${fmtTime((state.scouting.back - now) / 1000)}` : `Tap a blue plot to scout it (${scoutCost(state).coins} coins, ${scoutCost(state).bread} bread)`)
                       : "Tap a new spot to move it"}

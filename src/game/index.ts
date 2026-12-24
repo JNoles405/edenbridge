@@ -19,6 +19,7 @@ export * from "./warlord";
 export * from "./factions";
 export * from "./walls";
 export * from "./streets";
+export * from "./waterworks";
 export * from "./livestock";
 export * from "./watch";
 export * from "./theatre";

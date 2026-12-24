@@ -55,6 +55,8 @@ export type BuildingType =
   | "flowerbed"
   | "wall"
   | "drain"
+  | "aqueduct"
+  | "bathhouse"
   | "banner"
   | "statue"
   | "tradepost"
@@ -392,6 +394,16 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     size: 3, maxLevel: 5, unlockAt: 5, cost: { coins: 3000, stone: 800, planks: 400, tools: 100 }, buildSeconds: 600,
     needsRoad: false, limit: 1, beauty: 2,
   },
+  aqueduct: {
+    type: "aqueduct", name: "Aqueduct", blurb: "Arches that carry water across the town: start beside the river or a pond and drag. They step over one road or wall tile by themselves. End them beside a fountain, which then serves homes as well and drain, or beside a bathhouse.",
+    size: 1, maxLevel: 1, unlockAt: 5, cost: { coins: 15, stone: 14 }, buildSeconds: 0,
+    needsRoad: false,
+  },
+  bathhouse: {
+    type: "bathhouse", name: "Bathhouse", blurb: "Hot baths for the town. Needs an aqueduct at its side, wood for the furnace and attendants. Homes within 8 tiles fall ill much less often and pay to bathe, and it is a pleasure to live near.",
+    size: 2, maxLevel: 10, unlockAt: 5, cost: { coins: 700, stone: 220, planks: 80 }, buildSeconds: 120,
+    produces: { coins: 45 }, consumes: { wood: 8 }, workers: 3, needsRoad: true, harmony: 12, harmonyRadius: 4,
+  },
   drain: {
     type: "drain", name: "Drain", blurb: "Carries the foul water away from homes within 3 tiles. A crowded street (a home with four or more others close by) need a well and a drain nearby, or their people fall ill in any season.",
     size: 1, maxLevel: 1, unlockAt: 2, cost: { coins: 40, stone: 25 }, buildSeconds: 10,
@@ -406,7 +418,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
 
 export const BUILD_ORDER: BuildingType[] = [
   "road", "bridge", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery", "flowerbed", "banner", "statue", "tradepost",
-  "townhouse", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "school", "watchtower", "watchhouse", "theatre", "barracks", "range", "siege", "wall", "drain", "gardens", "colossus", "observatory",
+  "townhouse", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "school", "watchtower", "watchhouse", "theatre", "barracks", "range", "siege", "wall", "drain", "aqueduct", "bathhouse", "gardens", "colossus", "observatory",
   "glassworks", "jeweller", "printer", "midwinter", "manor", "orchard", "apiary", "stables", "tavern", "harbour", "shipyard", "museum", "university", "watermill", "landing", "dairy",
 ];
 
@@ -420,7 +432,7 @@ export const BUILD_GROUPS: { id: string; icon: string; name: string; types: Buil
   { id: "food", icon: "🌾", name: "Food", types: ["farm", "bakery", "fishery", "dairy", "orchard", "apiary", "tavern"] },
   { id: "crafts", icon: "🧶", name: "Crafts", types: ["sheepfarm", "weaver", "hopfarm", "brewery"] },
   { id: "iron", icon: "⚒️", name: "Iron & fine crafts", types: ["mine", "smithy", "glassworks", "jeweller", "printer"] },
-  { id: "safety", icon: "🏥", name: "Care & school", types: ["well", "drain", "herbalist", "levee", "school", "university", "museum", "theatre"] },
+  { id: "safety", icon: "🏥", name: "Care & school", types: ["well", "drain", "aqueduct", "bathhouse", "herbalist", "levee", "school", "university", "museum", "theatre"] },
   { id: "army", icon: "🛡️", name: "Defence", types: ["watchtower", "watchhouse", "wall", "barracks", "range", "siege"] },
   { id: "decor", icon: "🌷", name: "Decor", types: ["flowerbed", "garden", "banner", "fountain", "statue", "midwinter"] },
   { id: "wonders", icon: "🏛️", name: "Wonders", types: ["gardens", "colossus", "observatory"] },

@@ -563,6 +563,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **Street surfaces (`src/game/streets.ts`)**: `Building.paved` on a road tile, 2 cobbles (Town Hall 3) or 3 flagstones (6); absent is packed earth. `pave(state, id, now)` does the straight run a tile lies on (`streetOf`), id 0 the whole town, nearest the Town Hall first and as far as the stores go. `analyze()` floods the roads **nearest first** and keeps `ways` (steps and paving passed), so `doorstep()` knows how paved each building's way home is: homes get harmony from the best paving at the door, workshops `report.paving` (up to ×1.10). The old study `paved_streets` now shows as Street Sweepers; its id is unchanged. Drawn by `drawPaving` (buildings.ts): one repeating canvas pattern pinned to the town's origin, so it costs one fill per surface however many stones show. Paved streets use the `streetlamp` sprite (`scripts/props/edenbridge_city.py`).
 
+- **Running water (`src/game/waterworks.ts`)**: `waterworks(s)` floods aqueduct tiles from any tile beside river or pond water (`heads`), steps over ONE road or wall tile when the arches go on beyond it (`spans`, needs no command), and lists the fountains and bathhouses it reaches (`fed`). Nothing is stored; the result is cached by the buildings array, which commands always copy. A fed fountain or bath within `WATER_REACH` counts as well and drain in `homeHealth`, covers fires in `wellCovers` and halves the time to put them out. An open bathhouse cuts illness for homes within `BATH_REACH` (`townHealth().care`, used by sickness.ts). A dry bathhouse makes and burns nothing (work 0 in `analyze`). Sprites `aqueduct_*` (`_wet` with water) and `bathhouse*` come from `scripts/props/edenbridge_city.py`; build with `bash scripts/props/city.sh`.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -856,6 +858,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **2026-12-24 — paved streets.** First of the six ideas the owner picked with "Balance, then all six". Coins and stone now have a use all through the game.
 
+- **2026-12-24 — aqueduct and bathhouse** (second of the six).
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1064,6 +1068,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - **A hoarding bot looks like a broken economy.** The bot had no way to spend, so its coin pile mixed two causes. Teach the bot to spend before tuning a price, or the change is made against the wrong number.
 
 - **The dotted grid on a dark screen just after loading is the intro reveal** (effects.ts), not a fault. Wait 9 seconds after a reload before judging a screenshot.
+
+- **Curves built from stacked boxes bake with a ragged edge.** The first aqueduct arches did. Use `sheet()` strips along the curve instead.
 
 ## 8. How things are verified
 
@@ -1477,6 +1483,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Balance, 10 days × 6 towns: Town Hall levels on day 10 summed 37 with the merchant, 41 with the better quarry; coins 1,800 to 15,000; no hour without food, no strike. `game/merchant.test.ts` (3). Browser: Trade panel, prices, a purchase of tools.
 
 - Streets: `game/streets.test.ts` (4): a street then the town, stores and Town Hall limits, home harmony +10 and workshop ×1.10 on flagstones. Browser at 628×889: both surfaces, lamps, panel, paving the town.
+
+- Water: `game/waterworks.test.ts` (3): over one road but not two, a fed fountain as well and drain, a dry bathhouse idle. Browser at 628×889: arches over a road, water wheel, baths with steam, both panels.
 
 ## 9. Outstanding
 

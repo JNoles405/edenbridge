@@ -95,6 +95,9 @@
     "siege",
     "siege_2",
     "siege_3",
+    "bathhouse",
+    "bathhouse_2",
+    "bathhouse_3",
     "map_colony_1",
     "map_colony_2",
     "map_colony_3"
@@ -873,6 +876,76 @@
     },
     "drain": {
       "file": "blender/drain.glb",
+      "k": 1,
+      "origin": true
+    },
+    "aqueduct_head": {
+      "file": "blender/aqueduct_head.glb",
+      "k": 1,
+      "origin": true
+    },
+    "aqueduct_pier": {
+      "file": "blender/aqueduct_pier.glb",
+      "k": 1,
+      "origin": true
+    },
+    "aqueduct_pier_wet": {
+      "file": "blender/aqueduct_pier_wet.glb",
+      "k": 1,
+      "origin": true
+    },
+    "aqueduct_x": {
+      "file": "blender/aqueduct_x.glb",
+      "k": 1,
+      "origin": true
+    },
+    "aqueduct_x2": {
+      "file": "blender/aqueduct_x2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "aqueduct_x_wet": {
+      "file": "blender/aqueduct_x_wet.glb",
+      "k": 1,
+      "origin": true
+    },
+    "aqueduct_x2_wet": {
+      "file": "blender/aqueduct_x2_wet.glb",
+      "k": 1,
+      "origin": true
+    },
+    "aqueduct_y": {
+      "file": "blender/aqueduct_y.glb",
+      "k": 1,
+      "origin": true
+    },
+    "aqueduct_y2": {
+      "file": "blender/aqueduct_y2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "aqueduct_y_wet": {
+      "file": "blender/aqueduct_y_wet.glb",
+      "k": 1,
+      "origin": true
+    },
+    "aqueduct_y2_wet": {
+      "file": "blender/aqueduct_y2_wet.glb",
+      "k": 1,
+      "origin": true
+    },
+    "bathhouse": {
+      "file": "blender/bathhouse.glb",
+      "k": 1,
+      "origin": true
+    },
+    "bathhouse_2": {
+      "file": "blender/bathhouse_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "bathhouse_3": {
+      "file": "blender/bathhouse_3.glb",
       "k": 1,
       "origin": true
     },

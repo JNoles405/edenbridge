@@ -9,6 +9,7 @@ import { lightningTarget, rainy } from "./weather";
 import { DIFFICULTY } from "./difficulty";
 import { paceOf } from "./pace";
 import { lawFireMult } from "./laws";
+import { WATER_DOUSE, waterNear } from "./waterworks";
 
 export interface Fire {
   since: number;
@@ -52,7 +53,7 @@ const flammable = (b: Building) => !!FIRE_RISK[b.type] && b.level >= 1 && !b.con
 
 /** A finished well within reach of this building. */
 export function wellCovers(s: GameState, b: Building) {
-  return s.buildings.some((w) => w.level >= 1 && BUILDINGS[w.type].douses !== undefined && gap(w, b) < BUILDINGS[w.type].douses! + wellBonus(s));
+  return waterNear(s, b) || s.buildings.some((w) => w.level >= 1 && BUILDINGS[w.type].douses !== undefined && gap(w, b) < BUILDINGS[w.type].douses! + wellBonus(s));
 }
 
 /** Buildings near enough to crowd it or catch its fire: at most one empty tile between. */
@@ -66,9 +67,12 @@ export function fireChance(s: GameState, b: Building) {
   return FIRE_CHANCE * risk * lawFireMult(s) * DIFFICULTY[s.difficulty ?? "normal"].fire * (paceOf(b)?.fire ?? 1) * (1 + Math.min(FIRE_CROWD_CAP, FIRE_CROWD * neighbours(s, b).length));
 }
 
+/** How long a fire lasts once there is water on it: less beside running water. */
+const douseTime = (s: GameState, b: Building) => FIRE_DOUSE_MS * (waterNear(s, b) ? WATER_DOUSE : 1);
+
 function ignite(s: GameState, b: Building, t: number) {
   const doused = wellCovers(s, b);
-  b.fire = { since: t, endsAt: t + (doused ? FIRE_DOUSE_MS : FIRE_BURN_MS), doused };
+  b.fire = { since: t, endsAt: t + (doused ? douseTime(s, b) : FIRE_BURN_MS), doused };
 }
 
 /**
@@ -81,7 +85,7 @@ export function resolveFires(s: GameState, t: number): Building[] {
   const damaged: Building[] = [];
   // A well finished since the fire started puts it out too (finishing is an event, so this is on time).
   for (const b of s.buildings) {
-    if (b.fire && !b.fire.doused && wellCovers(s, b)) b.fire = { ...b.fire, endsAt: Math.min(b.fire.endsAt, t + FIRE_DOUSE_MS), doused: true };
+    if (b.fire && !b.fire.doused && wellCovers(s, b)) b.fire = { ...b.fire, endsAt: Math.min(b.fire.endsAt, t + douseTime(s, b)), doused: true };
   }
   for (const b of s.buildings) {
     if (!b.fire || b.fire.endsAt > t) continue;
