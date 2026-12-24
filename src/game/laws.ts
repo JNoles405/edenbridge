@@ -26,6 +26,7 @@ export interface Law {
   fire?: number;
   /** Bandit strength multiplier. */
   raid?: number;
+  theft?: number;
   /** Bread eaten multiplier. */
   bread?: number;
   /** Converter (workshop) output multiplier. */
@@ -38,7 +39,7 @@ export const LAWS: Record<LawId, Law> = {
   tithe: { name: "The tithe", icon: "💰", text: "Homes pay 20% more taxes, and resent it.", unlockAt: 3, excludes: "relief", tax: 1.2, mood: -8 },
   relief: { name: "Tax relief", icon: "🤲", text: "Homes pay 15% less taxes; the town is grateful.", unlockAt: 3, excludes: "tithe", tax: 0.85, mood: 6 },
   wardens: { name: "Fire wardens and curfew", icon: "🧯", text: "Half as many fires start; evenings are dull.", unlockAt: 3, fire: 0.5, mood: -2 },
-  watch: { name: "The night watch", icon: "🏮", text: "Bandits come 25% weaker; people feel watched.", unlockAt: 3, raid: 0.75, mood: -3 },
+  watch: { name: "The night watch", icon: "🏮", text: "Bandits come 25% weaker and thieves half as often; people feel watched.", unlockAt: 3, raid: 0.75, theft: 0.5, mood: -3 },
   almshouse: { name: "Bread for the poor", icon: "🥖", text: "Homes eat 15% more bread, and are kinder for it.", unlockAt: 4, bread: 1.15, mood: 5 },
   guildcharter: { name: "Guild charters", icon: "📜", text: "Workshops that turn one good into another make 12% more; the guilds want their say.", unlockAt: 5, craft: 1.12, mood: -3 },
 };
@@ -49,12 +50,14 @@ export const LAW_COOLDOWN_MS = 2 * 3_600_000;
 
 export const lawsOf = (s: GameState) => (s.laws ?? []).map((l) => l.id);
 const has = (s: GameState) => s.laws?.length ? s.laws.map((l) => LAWS[l.id]) : [];
-const product = (s: GameState, k: "work" | "tax" | "fire" | "raid" | "bread" | "craft") => has(s).reduce((m, l) => m * (l[k] ?? 1), 1);
+const product = (s: GameState, k: "work" | "tax" | "fire" | "raid" | "theft" | "bread" | "craft") => has(s).reduce((m, l) => m * (l[k] ?? 1), 1);
 
 export const lawWorkMult = (s: GameState, converter: boolean) => product(s, "work") * (converter ? product(s, "craft") : 1);
 export const lawTaxMult = (s: GameState) => product(s, "tax");
 export const lawFireMult = (s: GameState) => product(s, "fire");
 export const lawRaidMult = (s: GameState) => product(s, "raid");
+/** Thieves, under the night watch. */
+export const lawTheftMult = (s: GameState) => product(s, "theft");
 export const lawBreadMult = (s: GameState) => product(s, "bread");
 /** Mood factors, one per law that moves the mood. */
 export const lawMoods = (s: GameState) => has(s).filter((l) => l.mood).map((l) => ({ label: l.name, value: l.mood }));

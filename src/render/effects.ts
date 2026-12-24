@@ -357,7 +357,7 @@ export function walkerPos(w: Walker) {
 }
 
 /** A small swinging lantern with a warm halo. */
-function lantern(ctx: Ctx, x: number, y: number, t: number) {
+export function lantern(ctx: Ctx, x: number, y: number, t: number) {
   const sw = Math.sin(t / 260) * 1.2;
   const g = ctx.createRadialGradient(x + sw, y + 3, 0, x + sw, y + 3, 14);
   g.addColorStop(0, "rgba(255,214,120,0.55)");

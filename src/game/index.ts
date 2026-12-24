@@ -19,6 +19,7 @@ export * from "./warlord";
 export * from "./factions";
 export * from "./walls";
 export * from "./livestock";
+export * from "./watch";
 export * from "./health";
 export * from "./smugglers";
 export * from "./visitors";

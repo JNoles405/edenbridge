@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { FestivalCard } from "./festival";
 import { ResIcon } from "./goods";
 import { HerdView } from "./herds";
+import { WatchView } from "./watch";
 import { BuildingThumb } from "./thumb";
 import {
   nameProblem, NAME_MAX, LEGACY_CAP, LEGACY_COINS, LEGACY_OUTPUT, HEIRLOOMS, heirloomChoices, heirloomsOf, type HeirloomId,
@@ -391,6 +392,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
         </div>
       )}
       {(building.type === "wall" || (building.type === "road" && building.level >= 1)) && <WallView state={state} building={building} onGate={onGate} />}
+      {building.type === "watchhouse" && building.level >= 1 && <WatchView state={state} building={building} now={now} />}
       {stockOf(building.type) && building.level >= 1 && <HerdView state={state} kind={stockOf(building.type)!} now={now} onTrade={(n) => onStock(stockOf(building.type)!, n)} />}
       {isHome(building.type) && building.level >= 1 && <FamilyView state={state} analysis={analysis} building={building} now={now} />}
 

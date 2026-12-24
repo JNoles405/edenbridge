@@ -1,5 +1,5 @@
 import {
-  ADJACENCY_BONUS, ADJACENCY_CAP, SMOKE, SMOKE_RADIUS, SMOKE_TAX_CAP, BASE_STORAGE, DISTRICT_BONUS, DISTRICT_CAP, DISTRICT_TYPES, BUILDINGS, MAP_SIZE, RESOURCES, START_RESOURCES,
+  ADJACENCY_BONUS, ADJACENCY_CAP, SMOKE, SMOKE_RADIUS, SMOKE_TAX_CAP, BASE_STORAGE, DISTRICT_BONUS, DISTRICT_CAP, DISTRICT_TYPES, BUILDINGS, MAP_SIZE, RESOURCES, RESOURCE_META, START_RESOURCES,
   BLOOM_BONUS, BLOOM_CAP, BLOOM_RADIUS, BLOOM_TYPES, POLLINATION, TREATS, TREAT_GOODS, TREAT_TAX, type Treat, isWay, CONTENTMENT_START, CLASSES, LUXURIES, luxTax, UNFED_HOUSE_FACTOR, isHome, levelScale, type BuildingType, type Resource,
 } from "./config";
 import { outputMult, stepMood } from "./mood";
@@ -25,6 +25,7 @@ import { DIFFICULTY, type Difficulty } from "./difficulty";
 import { TECHS, type Research, hasTech, haulBonus, materialMult, relicPayMult, resolveResearch, smokeTechMult, storageMult, streetHarmony, studiesOf, techIncome, techTaxMult } from "./research";
 import { nextLord, resolveLord } from "./warlord";
 import { feedHerds, hayNeed, keepHerds, resolveStock } from "./livestock";
+import { nextTheftTick, resolveThefts, type Theft } from "./watch";
 import { resolveFestival, type Festival, type FestivalResult } from "./festival";
 import { nextVisitTick, resolveVisitors, type Visitor } from "./visitors";
 import { chronicle, type ChronicleEntry } from "./chronicle";
@@ -199,6 +200,9 @@ export interface GameState {
   /** Bandits on their way, and how the last raid went (see raids.ts). */
   raid?: Raid;
   lastRaid?: RaidResult;
+  /** The last thief who tried (watch.ts), and how many were caught. */
+  lastTheft?: Theft;
+  thievesCaught?: number;
   raidsHeld?: number;
   /** The last guild war week whose prize was claimed (see rivalry.ts). */
   warClaimed?: number;
@@ -665,7 +669,7 @@ export function advance(state: GameState, now: number): GameState {
     if (s.dilemma && s.dilemma.until > t) nextEvent = Math.min(nextEvent, s.dilemma.until);
     for (const m of s.modifiers ?? []) if (m.until > t) nextEvent = Math.min(nextEvent, m.until);
     // Bandits may be sighted on a raid tick, and fight when they arrive.
-    nextEvent = Math.min(nextEvent, nextRaidTick(s, t));
+    nextEvent = Math.min(nextEvent, nextRaidTick(s, t), nextTheftTick(s, t));
     if (s.raid && s.raid.at > t) nextEvent = Math.min(nextEvent, s.raid.at);
     // The weather changes output, and a storm may strike as it begins.
     nextEvent = Math.min(nextEvent, nextWeatherChange(s, t));
@@ -746,6 +750,10 @@ export function advance(state: GameState, now: number): GameState {
       ? `Bandits came, ${fought.strength} strong, and were driven off by ${fought.defence} defenders. The town paid a bounty of ${fought.bounty} coins.`
       : `Bandits, ${fought.strength} strong, overran ${fought.defence} defenders and made off with ${Object.values(fought.lost ?? {}).reduce((x, y) => x + (y ?? 0), 0).toLocaleString("en")} goods.`);
     if (s.raid && s.raid.at === t + RAID_WARN_MS) chronicle(s, t, `Bandits were sighted on the road, ${s.raid.strength} strong.`);
+    const theft = resolveThefts(s, t), robbed = theft && s.buildings.find((b) => b.id === theft.id);
+    if (theft && robbed) chronicle(s, t, theft.caught
+      ? `A thief was caught at the ${BUILDINGS[robbed.type].name.toLowerCase()} and fined ${theft.n} coins.`
+      : `A thief broke into the ${BUILDINGS[robbed.type].name.toLowerCase()} and got away with ${theft.n} ${RESOURCE_META[theft.res].label.toLowerCase()}.`);
     resolveLord(s, analyze(s), t);
     // A finished workplace takes on idle residents, up to its new job count.
     if (finished.some((b) => BUILDINGS[b.type].workers)) {

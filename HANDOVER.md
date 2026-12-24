@@ -550,6 +550,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **Livestock** (`src/game/livestock.ts`): `s.herds = {cow, sheep}` is town-wide, not per building. Room is `STOCK[k].room * levelScale(level)` summed over dairies or sheep farms; `stockMult` (herd / room) goes into `outputMult`. Old saves get full herds in `keepHerds`, so nothing they make changes. `feedHerds` takes winter hay (grain) before the converters run, `resolveStock` does births, winter losses and wolves, and must run before `resolveVisitors` clears the wolves.
 
+- **Thieves** (`src/game/watch.ts`): a hashed roll every 3 hours from the season epoch, from Town Hall 3 and 300 coins. `theftChance` rises with coins and low mood and halves under the night watch law (`theft: 0.5` in laws.ts). `watchOver(s, b)` is the best manned watch house in reach, `gap() <= watchReach(level)`. The result is `s.lastTheft`; the panel, the message, the advisor and the picture all read that.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -830,6 +832,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 - **Workers walk round things.** Woodcutters and quarrymen used to walk in a straight line, through houses and over the river. Now they go round, and leave alone anything they cannot reach.
 
 - **Livestock and dairy**: new building `dairy` (3 by 3, Town Hall 3) and one new good, `cheese` (a treat, like fruit and honey). Cows and sheep are counted, bought, sold, born in spring, fed grain in winter, and taken by wolves. The panel is `src/components/herds.tsx`. Herds on the grass and in the pens follow the counts; calves and lambs show for two seasons. The sheep inside a sheep farm no longer slide: they are the grazing models, standing. The Blender models for the four features still to come (watch house, theatre, siege workshop, stronger walls, colony map symbols) are baked and in `public/sprites` already.
+
+- **Thieves and a night watch**: new building `watchhouse` (2 by 2, Town Hall 3, Defence). Most thieves who try inside its reach are caught and fined; watched homes are a little happier. Watchmen walk their rounds (`src/render/patrol.ts`), one by day and up to three after dark with lanterns; a thief who got away runs for the edge of town for 45 seconds, a caught one stands under guard for 10 minutes.
 
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
@@ -1431,6 +1435,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Paths: 2,752 positions of working people sampled over 27 s in a crowded test town, none inside another building. No walk in that town needed a corner; the detour itself is covered by `routes.test.ts`, not watched.
 
 - Livestock: 8 tests in `livestock.test.ts` (old saves unchanged, half a herd gives half the output, hay 25 grain an hour for 6 cows and 10 sheep, births and losses, wolves). In the browser: buying 5 cows took the herd from 45 to 50 of 54 and cheese from 76 to 84 an hour.
+
+- Watch: 6 tests in `watch.test.ts` (over 400 ticks fewer than 20% of thieves are caught unwatched and more than 75% watched), 2 in `patrol.test.ts` (rounds keep to the road, no jumps). Seen in the browser at night: lantern on the road, caught thief by the watch house, panel.
 
 ## 9. Outstanding
 

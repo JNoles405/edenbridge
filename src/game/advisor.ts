@@ -6,6 +6,7 @@ import type { GoalShow } from "./goals";
 import { contentmentOf } from "./mood";
 import { DISASTERS, omenAt, preparedness } from "./omens";
 import { WORLD_EVENTS, worldEventAt } from "./worldevents";
+import { THEFT_TALK_MS, watchedHomes } from "./watch";
 import { shipIn } from "./ships";
 import { yardLevel } from "./fleet";
 import { seasonAt } from "./seasons";
@@ -47,6 +48,13 @@ export function advise(s: GameState, a: Analysis, rates: ReturnType<typeof netRa
     else out.push(p.ready
       ? { level: 1, icon: d.icon, text: `${d.name}, but the town was ready: little harm done.` }
       : { level: 3, icon: d.icon, text: `${d.struck} ${d.prepare} (${p.have} of ${p.need}.)`, fix: { build: d.fix }, fixLabel: label });
+  }
+
+  // Thieves, where nobody keeps watch.
+  const theft = s.lastTheft;
+  if (theft && !theft.caught && s.time < theft.at + THEFT_TALK_MS && watchedHomes(s) < 0.5) {
+    const idle = s.buildings.find((b) => b.type === "watchhouse" && b.level >= 1 && !(b.workers ?? 0));
+    out.push({ level: 2, icon: "🏮", text: idle ? "A thief got away: nobody is on duty at the watch house." : "A thief got away. Watchmen catch most of them where they can see.", fix: idle ? { id: idle.id } : { build: "watchhouse" }, fixLabel: idle ? "Look" : "Build a watch house" });
   }
 
   // What the whole realm is living through.

@@ -257,6 +257,7 @@ function Town() {
   const noticed = useRef<GameState | null>(null);
   const seenLevels = useRef<Map<number, number> | null>(null);
   const seenHonours = useRef<{ title: number; got: number } | null>(null);
+  const seenTheft = useRef<number | null>(null);
   const seenRaid = useRef<{ at?: number; fought?: number } | null>(null);
   const seenCaravan = useRef<number | null | undefined>(undefined);
   const seenFight = useRef<number | null | undefined>(undefined);
@@ -424,6 +425,16 @@ function Town() {
       sound.play("fanfare");
       flash(`🏅 Achievement: ${a?.name ?? "a new honour"}`, true);
     }
+  }, [state, flash]);
+
+  // Say when a thief struck or was caught.
+  useEffect(() => {
+    const l = state?.lastTheft, before = seenTheft.current;
+    if (!state) return;
+    seenTheft.current = l?.at ?? 0;
+    if (before === null || !l || l.at === before) return;
+    const at = state.buildings.find((b) => b.id === l.id);
+    flash(l.caught ? `🏮 A thief was caught and fined ${l.n} coins` : `💰 A thief broke into the ${at ? BUILDINGS[at.type].name.toLowerCase() : "stores"} and took ${l.n} ${RESOURCE_META[l.res].label.toLowerCase()}`, l.caught);
   }, [state, flash]);
 
   // Say when bandits are sighted and how the fight went (not for ones already in the save on load).

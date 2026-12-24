@@ -69,6 +69,7 @@ export type BuildingType =
   | "smithy"
   | "school"
   | "watchtower"
+  | "watchhouse"
   | "barracks"
   | "range"
   | "gardens"
@@ -108,6 +109,8 @@ export interface BuildingDef {
   harmonyRadius?: number;
   /** A well puts out fires in buildings within this many tiles (Chebyshev). */
   douses?: number;
+  /** Watchmen here keep an eye on everything within this many tiles (watch.ts). */
+  watches?: number;
   /** Keeps spring floods out of buildings with fewer than this many empty tiles between (see floods.ts). */
   holds?: number;
   /** Sick residents a full crew tends at level 1 (scaled by level and staffing); they recover faster. */
@@ -352,6 +355,11 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     size: 1, maxLevel: 10, unlockAt: 3, cost: { coins: 250, stone: 120, planks: 40 }, buildSeconds: 60,
     workers: 2, needsRoad: true,
   },
+  watchhouse: {
+    type: "watchhouse", name: "Watch House", blurb: "Watchmen patrol the streets within 7 tiles, with lanterns after dark. Thieves come to rich and unhappy towns: most who try where the watch can see are caught and fined. Watched homes are happier too.",
+    size: 2, maxLevel: 10, unlockAt: 3, cost: { coins: 280, wood: 80, stone: 90, planks: 30 }, buildSeconds: 60,
+    workers: 3, needsRoad: true, watches: 7,
+  },
   wall: {
     type: "wall", name: "Wall", blurb: "Stone wall: drag to build a run of it. Bandits come in from the edge of the map; homes they cannot reach without crossing a wall or a gate are inside the ring. Homes inside add defence and lose half as much when a band breaks in. Put gates on roads where the wall crosses them.",
     size: 1, maxLevel: 1, unlockAt: 3, cost: { coins: 10, stone: 12 }, buildSeconds: 0,
@@ -386,7 +394,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
 
 export const BUILD_ORDER: BuildingType[] = [
   "road", "bridge", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery", "flowerbed", "banner", "statue", "tradepost",
-  "townhouse", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "school", "watchtower", "barracks", "range", "wall", "drain", "gardens", "colossus", "observatory",
+  "townhouse", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "school", "watchtower", "watchhouse", "barracks", "range", "wall", "drain", "gardens", "colossus", "observatory",
   "glassworks", "jeweller", "printer", "midwinter", "manor", "orchard", "apiary", "stables", "tavern", "harbour", "shipyard", "museum", "university", "watermill", "landing", "dairy",
 ];
 
@@ -401,7 +409,7 @@ export const BUILD_GROUPS: { id: string; icon: string; name: string; types: Buil
   { id: "crafts", icon: "🧶", name: "Crafts", types: ["sheepfarm", "weaver", "hopfarm", "brewery"] },
   { id: "iron", icon: "⚒️", name: "Iron & fine crafts", types: ["mine", "smithy", "glassworks", "jeweller", "printer"] },
   { id: "safety", icon: "🏥", name: "Care & school", types: ["well", "drain", "herbalist", "levee", "school", "university", "museum"] },
-  { id: "army", icon: "🛡️", name: "Defence", types: ["watchtower", "wall", "barracks", "range"] },
+  { id: "army", icon: "🛡️", name: "Defence", types: ["watchtower", "watchhouse", "wall", "barracks", "range"] },
   { id: "decor", icon: "🌷", name: "Decor", types: ["flowerbed", "garden", "banner", "fountain", "statue", "midwinter"] },
   { id: "wonders", icon: "🏛️", name: "Wonders", types: ["gardens", "colossus", "observatory"] },
 ];

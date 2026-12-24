@@ -6,7 +6,7 @@
 
 import { isMidwinter } from "../game/midwinter";
 import { drawFireworks, lifeDraws } from "./life";
-import { festivalOn, isWay, stockOf, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap, type Who } from "@/game";
+import { festivalOn, isWay, stockOf, watchReach, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap, type Who } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
 import { drawBirds, drawFireflies } from "./wings";
 import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
@@ -18,6 +18,7 @@ import { drawHorse, heroDraws, riderDraws } from "./horses";
 import { drawBuilding, drawCamp, drawGate, drawReeds, drawLamp, drawRoads, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
 import { critterDraws } from "./critters";
 import { herdDraws, penCount } from "./herd";
+import { HELD_MS, patrolDraws } from "./patrol";
 import { campSpot, siegeDraws } from "./siege";
 import { drillDraws } from "./drill";
 import { festivalDraws, festivalSpots } from "./festival";
@@ -277,6 +278,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     const def = BUILDINGS[sel.type];
     if (def.harmonyRadius) ring(sel.x, sel.y, def.size, def.harmonyRadius, "rgba(255,170,220,0.16)", "rgba(255,170,220,0.7)");
     if (def.douses) ring(sel.x, sel.y, def.size, def.douses + wellBonus(f.state), "rgba(80,160,255,0.24)", "rgba(150,205,255,0.95)");
+    if (def.watches) ring(sel.x, sel.y, def.size, watchReach(sel.level), "rgba(255,205,110,0.16)", "rgba(255,215,130,0.9)");
     if (def.holds) ring(sel.x, sel.y, def.size, def.holds + leveeBonus(f.state), "rgba(225,120,30,0.26)", "rgba(255,170,60,1)", 2.5);
     if (def.likes) ring(sel.x, sel.y, def.size, 2, "rgba(140,220,255,0.12)", "rgba(140,220,255,0.6)");
     if (SMOKE[sel.type]) ring(sel.x, sel.y, def.size, SMOKE_RADIUS, "rgba(90,90,90,0.18)", "rgba(170,170,170,0.7)");
@@ -294,6 +296,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     }
     if (def.harmonyRadius) ring(x, y, s, def.harmonyRadius, "rgba(255,170,220,0.12)", "rgba(255,170,220,0.55)");
     if (def.douses) ring(x, y, s, def.douses + wellBonus(f.state), "rgba(80,160,255,0.22)", "rgba(150,205,255,0.95)");
+    if (def.watches) ring(x, y, s, def.watches, "rgba(255,205,110,0.14)", "rgba(255,215,130,0.8)");
     if (def.holds) ring(x, y, s, def.holds + leveeBonus(f.state), "rgba(225,120,30,0.24)", "rgba(255,170,60,1)", 2.5);
     if (def.likes) ring(x, y, s, 2, "rgba(140,220,255,0.1)", "rgba(140,220,255,0.5)");
     if (SMOKE[f.ghost.type]) ring(x, y, s, SMOKE_RADIUS, "rgba(90,90,90,0.16)", "rgba(170,170,170,0.65)");
@@ -425,6 +428,8 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
           emojiBubble(ctx, P(b.x + s / 2, b.y + s / 2, 46 + s * 12), VISITOR_META[visitor.kind].icon, t, visitor.kind === "wolves" ? "#f43f5e" : "#a78bfa");
         } else if (visitor?.kind === "wolves" && b.type === "woodcutter" && b.level >= 1) {
           emojiBubble(ctx, P(b.x + s / 2, b.y + s / 2, 34 + s * 10), "🐺", t, "#f43f5e");
+        } else if (f.state.lastTheft?.id === b.id && !f.state.lastTheft.caught && f.now - f.state.lastTheft.at < HELD_MS) {
+          emojiBubble(ctx, P(b.x + s / 2, b.y + s / 2, 34 + s * 10), "💰", t, "#f43f5e");
         }
         if (b.fire) {
           // Flames along the roof line, a few per building depending on its size.
@@ -465,6 +470,8 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   lights.push(...siege.lights);
   // Soldiers drilling in their yards (drill.ts).
   if (f.villagers !== false) objs.push(...drillDraws(ctx, f.state, t, night, visible));
+  // The night watch on its rounds, and thieves (patrol.ts).
+  if (f.villagers !== false) objs.push(...patrolDraws(ctx, f.state, f.analysis, f.now, t, night, visible, lights));
   // Pets in the streets and wild animals in the woods (critters.ts).
   if (f.villagers !== false) objs.push(...critterDraws(ctx, f.state, f.analysis, f.terrain, t, day.sun, visible));
   // Riders from the stables, and the field on race day (horses.ts).
