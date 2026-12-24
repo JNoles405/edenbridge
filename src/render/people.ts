@@ -14,6 +14,7 @@ import { loadImage, loadJson } from "./assets";
 import { P, hash, type Ctx } from "./draw";
 import { drawSpriteAt } from "./sprites";
 import { chipBurst } from "./effects";
+import { clearLine, walkable, wayTo, type Point } from "./routes";
 
 // ------------------------------------------------------------------ atlases
 
@@ -120,6 +121,9 @@ interface Worker {
   phase: "home" | "out" | "work" | "back" | "picket";
   /** Walk from (fx,fy) to (tx,ty); p is 0..1 along it. */
   fx: number; fy: number; tx: number; ty: number; p: number;
+  /** Corners still to turn on this walk, and the whole way out, to come home by. */
+  way: Point[];
+  out: Point[];
   until: number;
   /** Tile being worked (index into the map), or -1. */
   tile: number;
@@ -166,26 +170,27 @@ export const isFelled = (tile: number, t: number) => {
   return at !== undefined && t - at >= FALL_MS * 0.6 && t - at < REGROW_MS + GROW_MS;
 };
 
-/** The point on a building's footprint edge nearest (x, y), nudged outside. */
 /** What stands on each tile, as of the last updateWorkers. */
 let plots: ArrayLike<number> = [], byPlot = new Map<number, Building>();
 
-/** Whether a straight walk crosses no other building and no water. */
-function clearWalk(terrain: TerrainMap, own: number, x0: number, y0: number, x1: number, y1: number) {
-  const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.25);
-  for (let k = 0; k <= n; k++) {
-    const x = Math.floor(x0 + ((x1 - x0) * k) / n), y = Math.floor(y0 + ((y1 - y0) * k) / n), i = y * MAP_SIZE + x;
-    if (x < 0 || y < 0 || x >= MAP_SIZE || y >= MAP_SIZE || terrain[i] === "water") return false;
-    const on = plots[i] && plots[i] !== own ? byPlot.get(plots[i]) : undefined;
-    if (on && !isWay(on.type)) return false;
-  }
-  return true;
-}
+/** Tiles nobody can walk on: off the map, water, and every building but a road or a bridge. */
+const shut = (terrain: TerrainMap) => (x: number, y: number) => {
+  if (x < 0 || y < 0 || x >= MAP_SIZE || y >= MAP_SIZE) return true;
+  const i = y * MAP_SIZE + x, on = plots[i] ? byPlot.get(plots[i]) : undefined;
+  return on ? !isWay(on.type) : terrain[i] === "water";
+};
 
+/** The point on a building's footprint edge nearest (x, y), nudged outside. */
 function doorToward(bx: number, by: number, s: number, x: number, y: number): [number, number] {
   const cx = Math.min(bx + s, Math.max(bx, x)), cy = Math.min(by + s, Math.max(by, y));
   const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1;
   return [cx + (dx / d) * 0.2, cy + (dy / d) * 0.2];
+}
+
+/** Set off along a way with corners in it. */
+function follow(w: Worker, way: Point[]) {
+  w.way = way.slice(2);
+  startWalk(w, ...way[0], ...way[1]);
 }
 
 function startWalk(w: Worker, fx: number, fy: number, tx: number, ty: number) {
@@ -216,7 +221,7 @@ export function updateWorkers(state: GameState, a: Analysis, terrain: TerrainMap
       const [dx, dy] = doorToward(b.x, b.y, s, b.x + s + 1, b.y + s / 2);
       workers.set(key, {
         b: b.id, who: spec.who, job: spec.job, anim: spec.anim, carryKey: spec.carry, work: spec.work,
-        phase: "home", fx: dx, fy: dy, tx: dx, ty: dy, p: 1, until: t + 400 + hash(b.id, i) * 3000,
+        phase: "home", fx: dx, fy: dy, tx: dx, ty: dy, p: 1, way: [], out: [], until: t + 400 + hash(b.id, i) * 3000,
         tile: -1, face: [1, 0], carrying: false, swings: 0, seed: hash(i, b.id),
       });
     }
@@ -226,6 +231,7 @@ export function updateWorkers(state: GameState, a: Analysis, terrain: TerrainMap
   fieldOf.clear();
   for (const b of state.buildings) if (b.type === "farm") fieldOf.set(b.id, { x: b.x, y: b.y, s: BUILDINGS.farm.size });
 
+  const blocked = shut(terrain);
   const claimed = new Set<number>();
   for (const w of workers.values()) if (w.tile >= 0) claimed.add(w.tile);
 
@@ -236,7 +242,14 @@ export function updateWorkers(state: GameState, a: Analysis, terrain: TerrainMap
     const dark = night && !w.ns;
     // On strike: down tools, walk out front and stand there until it is over.
     if (b.strike) {
-      if (w.phase !== "picket") {
+      if (w.out.length && (w.phase === "out" || w.phase === "work")) {
+        // Out in the woods: home the way they came, then out front with the others.
+        if (w.tile >= 0) { chopping.delete(w.tile); claimed.delete(w.tile); w.tile = -1; }
+        goHome(w);
+        w.carrying = false;
+      } else if (w.phase === "back" && w.out.length) {
+        if (stroll(w, dt)) { w.phase = "home"; w.out = []; }
+      } else if (w.phase !== "picket") {
         if (w.tile >= 0) { chopping.delete(w.tile); claimed.delete(w.tile); w.tile = -1; }
         const here = w.phase === "home" ? { x: w.fx + (w.tx - w.fx) * w.p, y: w.fy + (w.ty - w.fy) * w.p } : pos(w);
         // Spread along the front (+x) edge, one step outside it, facing the viewer.
@@ -256,6 +269,7 @@ export function updateWorkers(state: GameState, a: Analysis, terrain: TerrainMap
       // Strike over: back inside, then the usual round.
       const here = pos(w);
       const [doorX, doorY] = doorToward(b.x, b.y, s, here.x, here.y);
+      w.way = [];
       startWalk(w, here.x, here.y, doorX, doorY);
       w.phase = "back";
       continue;
@@ -268,13 +282,10 @@ export function updateWorkers(state: GameState, a: Analysis, terrain: TerrainMap
       let tx = 0, ty = 0;
       if (w.job === "wood" || w.job === "stone") {
         const kind = w.job === "wood" ? "forest" : "rock";
+        // Only what can be walked to: a wood across the river, or shut in behind houses, is left alone.
+        const from = walkable(blocked, b.x, b.y, s, REACH);
         const options: number[] = [];
-        for (let y = b.y - REACH; y < b.y + s + REACH; y++)
-          for (let x = b.x - REACH; x < b.x + s + REACH; x++) {
-            if (x < 0 || y < 0 || x >= n || y >= n) continue;
-            const i = y * n + x;
-            if (terrain[i] === kind && !claimed.has(i) && !(w.job === "wood" && felled.has(i))) options.push(i);
-          }
+        for (const i of from.keys()) if (!plots[i] && terrain[i] === kind && !claimed.has(i) && !(w.job === "wood" && felled.has(i))) options.push(i);
         if (!options.length) { w.until = t + 3000; continue; }
         // Prefer near tiles: sort a few random picks by distance.
         const cx = b.x + s / 2, cy = b.y + s / 2;
@@ -288,12 +299,11 @@ export function updateWorkers(state: GameState, a: Analysis, terrain: TerrainMap
         claimed.add(best);
         // Stand on the near side of the tree or rock.
         const ox = (best % n) + (w.job === "wood" ? 0.3 : 0.5), oy = Math.floor(best / n) + (w.job === "wood" ? 0.35 : 0.55);
-        const [doorX, doorY] = doorToward(b.x, b.y, s, ox, oy);
-        const d = Math.hypot(doorX - ox, doorY - oy) || 1;
-        tx = ox + ((doorX - ox) / d) * 0.42;
-        ty = oy + ((doorY - oy) / d) * 0.42;
-        startWalk(w, doorX, doorY, tx, ty);
-        w.face = [ox - tx, oy - ty];
+        const way = wayTo(blocked, from, b.x, b.y, s, best, [ox, oy]), [lx, ly] = way[way.length - 2];
+        const d = Math.hypot(lx - ox, ly - oy) || 1, near = Math.min(0.42, d / 2);
+        way[way.length - 1] = [ox + ((lx - ox) / d) * near, oy + ((ly - oy) / d) * near];
+        w.out = way;
+        follow(w, way);
       } else if (w.job === "field") {
         tx = b.x + 0.4 + Math.random() * (s - 0.8);
         ty = b.y + 0.4 + Math.random() * (s - 0.8);
@@ -308,7 +318,7 @@ export function updateWorkers(state: GameState, a: Analysis, terrain: TerrainMap
           tx = b.x + s / 2 + Math.cos(ang + (k * Math.PI) / 6) * (s / 2 + 1.2);
           ty = b.y + s / 2 + Math.sin(ang + (k * Math.PI) / 6) * (s / 2 + 1.2);
           [doorX, doorY] = doorToward(b.x, b.y, s, tx, ty);
-          ok = clearWalk(terrain, b.id, doorX, doorY, tx, ty);
+          ok = clearLine(blocked, doorX, doorY, tx, ty);
         }
         if (!ok) { w.until = t + 3000; continue; }
         startWalk(w, doorX, doorY, tx, ty);
@@ -318,10 +328,9 @@ export function updateWorkers(state: GameState, a: Analysis, terrain: TerrainMap
       continue;
     }
     if (w.phase === "out" || w.phase === "back") {
-      const d = Math.hypot(w.tx - w.fx, w.ty - w.fy) || 0.01;
-      w.p = Math.min(1, w.p + ((dt / 1000) * SPEED) / d);
-      if (w.p < 1) continue;
+      if (!stroll(w, dt)) continue;
       if (w.phase === "back") {
+        w.out = [];
         w.phase = "home";
         w.carrying = false;
         w.until = t + 900 + Math.random() * 1800;
@@ -367,13 +376,34 @@ export function updateWorkers(state: GameState, a: Analysis, terrain: TerrainMap
       w.phase = "out";
       continue;
     }
-    const here = pos(w);
-    const [doorX, doorY] = doorToward(b.x, b.y, s, here.x, here.y);
-    startWalk(w, here.x, here.y, doorX, doorY);
+    if (w.out.length) goHome(w);
+    else {
+      const here = pos(w);
+      const [doorX, doorY] = doorToward(b.x, b.y, s, here.x, here.y);
+      startWalk(w, here.x, here.y, doorX, doorY);
+      w.phase = "back";
+    }
     w.tile = -1;
     w.carrying = true;
-    w.phase = "back";
   }
+}
+
+/** Move along the walk; true once the last corner is behind them and they are there. */
+function stroll(w: Worker, dt: number) {
+  const d = Math.hypot(w.tx - w.fx, w.ty - w.fy) || 0.01;
+  w.p = Math.min(1, w.p + ((dt / 1000) * SPEED) / d);
+  if (w.p < 1) return false;
+  const next = w.way.shift();
+  if (!next) return true;
+  startWalk(w, w.tx, w.ty, ...next);
+  return false;
+}
+
+/** Back the way they came, from wherever along it they are. */
+function goHome(w: Worker) {
+  const here = pos(w), turned = w.out.length - 1 - w.way.length;
+  follow(w, [[here.x, here.y], ...w.out.slice(0, turned).reverse()]);
+  w.phase = "back";
 }
 
 let dark = false;
@@ -402,11 +432,8 @@ export function workerDraws(ctx: Ctx, t: number, night: boolean, visible: (sx: n
     // middle's depth (renderer: b.x + b.y + s); draw them just after it.
     const inField = w.job === "field" && w.phase === "work";
     const b = inField ? fieldOf.get(w.b) : undefined;
-    // Cutting across somebody else's plot: behind that building, never over its roof.
-    const other = inField ? 0 : plots[Math.floor(y) * MAP_SIZE + Math.floor(x)], on = other && other !== w.b ? byPlot.get(other) : undefined;
-    const under = on && !isWay(on.type) ? on : undefined;
     out.push({
-      depth: b ? b.x + b.y + b.s + 0.01 : under ? under.x + under.y + BUILDINGS[under.type].size - 0.01 : x + y + 0.02,
+      depth: b ? b.x + b.y + b.s + 0.01 : x + y + 0.02,
       draw: () => {
         if (!drawCharacter(ctx, w.who, anim, w.face[0], w.face[1], t + offset, sx, sy)) return;
         if (w.carrying) drawCarry(ctx, w.carryKey, sx, sy);

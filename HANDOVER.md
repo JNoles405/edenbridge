@@ -546,6 +546,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 - **Draw order: an object's depth is x + y of the middle of its footprint** (`b.x + b.y + size` for a building). Anything standing before a square always sums to more than that and anything behind it to less, whatever its size. Things inside a building's own plot (field hands, drilling soldiers) use that depth plus a hair; a worker cutting across somebody else's plot is put just behind that building.
 - **Grazing animals** (`src/render/herd.ts`, models `scripts/props/edenbridge_herd.py`, built by `bash scripts/props/herd.sh`, sprites `herd_*`): 2 cows per farm, 3 sheep per sheep farm, 2 horses per stables. Each animal claims a run of up to 5 open grass tiles beside its building that no other animal has, and goes up and down it, eating at each tile. With no open grass beside the building it stays indoors. `STRIDE` there must be 4 x `REACH` in the model script, or the feet slide. None in winter, or while a fair or the rival lord's camp is on their grass.
 
+- **Ways round buildings (`src/render/routes.ts`, pure).** Woodcutters and quarrymen only take a tree or rock that `walkable()` reaches on foot from their doorstep, and `wayTo()` gives the walk as a few straight legs that cross no plot and no water. They come home by the same corners (`Worker.out`).
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -822,6 +824,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 - **Birds, gulls, bees and fireflies as Blender models** instead of lines and dots drawn in code (owner's rule: objects are assets, code draws only ground and effects).
 
 - **Cows, sheep and horses no longer slide through buildings** (owner's report, with a picture of hay bales drawn over a cow). They went round the farm on a ring with one still picture and no check for what was in the way; now they walk with moving legs on tiles of their own. Everybody else beside a building of 2x2 or more was drawn under it too, for the same reason: fixed for all. Shop workers pick a way to deliver that no building or water blocks.
+
+- **Workers walk round things.** Woodcutters and quarrymen used to walk in a straight line, through houses and over the river. Now they go round, and leave alone anything they cannot reach.
 
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
@@ -1416,6 +1420,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - `wings.test.ts` (2 tests: right heading, never an unbaked one); the asset test covers the 21 `fly_*` sprites. Watched in the browser at 628x889: gulls over a shipyard, bees at the hives, a flock of seven swallows, fireflies at night. Not watched: a real phone.
 
 - `herd.test.ts` (2 tests, on three islands with farms packed close): no animal is ever on a building, water, trees or another's tile over 400 s, and none jumps, slides or walks sideways. Watched in the browser at 628x889 with a farm, stables, houses and shipyards close together. Not watched: a real phone, the lord's camp, a fair.
+
+- Paths: 2,752 positions of working people sampled over 27 s in a crowded test town, none inside another building. No walk in that town needed a corner; the detour itself is covered by `routes.test.ts`, not watched.
 
 ## 9. Outstanding
 
