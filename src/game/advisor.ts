@@ -6,6 +6,7 @@ import type { GoalShow } from "./goals";
 import { contentmentOf } from "./mood";
 import { DISASTERS, omenAt, preparedness } from "./omens";
 import { WORLD_EVENTS, worldEventAt } from "./worldevents";
+import { PLAYS, theatreOf, troupeAt } from "./theatre";
 import { THEFT_TALK_MS, watchedHomes } from "./watch";
 import { shipIn } from "./ships";
 import { yardLevel } from "./fleet";
@@ -56,6 +57,9 @@ export function advise(s: GameState, a: Analysis, rates: ReturnType<typeof netRa
     const idle = s.buildings.find((b) => b.type === "watchhouse" && b.level >= 1 && !(b.workers ?? 0));
     out.push({ level: 2, icon: "🏮", text: idle ? "A thief got away: nobody is on duty at the watch house." : "A thief got away. Watchmen catch most of them where they can see.", fix: idle ? { id: idle.id } : { build: "watchhouse" }, fixLabel: idle ? "Look" : "Build a watch house" });
   }
+
+  const troupe = troupeAt(s, s.time), stage = theatreOf(s);
+  if (troupe && stage && !s.theatre?.show) out.push({ level: 1, icon: "🎭", text: `Travelling players are in town for ${hm((troupe.until - s.time) / 3_600_000)} with “${PLAYS[troupe.play].name}”.`, fix: { id: stage.id }, fixLabel: "To the theatre" });
 
   // What the whole realm is living through.
   const world = worldEventAt(s.time);

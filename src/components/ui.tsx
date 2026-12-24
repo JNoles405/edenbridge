@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { FestivalCard } from "./festival";
 import { ResIcon } from "./goods";
 import { HerdView } from "./herds";
+import { TheatreView } from "./theatre";
 import { WatchView } from "./watch";
 import { BuildingThumb } from "./thumb";
 import {
@@ -15,7 +16,7 @@ import {
   ISLANDS, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, upgradeBlocker, upgradeCost, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALL_SHELTER, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
   SMOKE, SMOKE_RADIUS, smokeMult, WORLD_EVENTS, worldEventAt,
-  stockOf, type Stock, MILL_RADIUS, LANDING_RADIUS, MILLED, HAULED, gap,
+  stockOf, type Stock, type PlayId, MILL_RADIUS, LANDING_RADIUS, MILLED, HAULED, gap,
 } from "@/game";
 
 export function fmt(n: number) {
@@ -185,7 +186,8 @@ const PLACES: Partial<Record<BuildingType, { panel: PlacePanel; label: string }>
   tavern: { panel: "tavern", label: "🍺 Heroes for hire" },
 };
 
-export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock }: {
+export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock, onPlay }: {
+  onPlay: (id: PlayId) => void;
   onStock: (k: Stock, n: number) => void;
   onPlace?: (p: PlacePanel) => void;
   onCopy?: () => void; onGate?: () => void;
@@ -392,6 +394,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
         </div>
       )}
       {(building.type === "wall" || (building.type === "road" && building.level >= 1)) && <WallView state={state} building={building} onGate={onGate} />}
+      {building.type === "theatre" && building.level >= 1 && <TheatreView state={state} analysis={analysis} now={now} onPlay={onPlay} />}
       {building.type === "watchhouse" && building.level >= 1 && <WatchView state={state} building={building} now={now} />}
       {stockOf(building.type) && building.level >= 1 && <HerdView state={state} kind={stockOf(building.type)!} now={now} onTrade={(n) => onStock(stockOf(building.type)!, n)} />}
       {isHome(building.type) && building.level >= 1 && <FamilyView state={state} analysis={analysis} building={building} now={now} />}

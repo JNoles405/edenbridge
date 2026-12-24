@@ -24,6 +24,7 @@ import {
 import { seasonAt } from "./seasons";
 import { stockMult } from "./livestock";
 import { watchMoods } from "./watch";
+import { PLAYS, showOn } from "./theatre";
 import { lordWorkMult } from "./warlord";
 import { festivalMood } from "./festival";
 import { COMMON_LAW_MOOD, hasTech, techOutput, TOWN_CRIERS_MOOD } from "./research";
@@ -134,6 +135,8 @@ export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, w
   const floods = s.buildings.filter((b) => b.flood).length;
   if (floods) out.push({ label: floods > 1 ? `${floods} flooded` : "A flood", value: CONTENT_PER_FLOOD * floods });
   out.push(...watchMoods(s, t));
+  const show = showOn(s, t);
+  if (show) out.push({ label: `At the theatre: ${PLAYS[show.play].name}`, value: show.mood });
   if (festivalMood(s, t)) out.push({ label: "Festival", value: festivalMood(s, t) });
   return out;
 }

@@ -25,6 +25,7 @@ import { DIFFICULTY, type Difficulty } from "./difficulty";
 import { TECHS, type Research, hasTech, haulBonus, materialMult, relicPayMult, resolveResearch, smokeTechMult, storageMult, streetHarmony, studiesOf, techIncome, techTaxMult } from "./research";
 import { nextLord, resolveLord } from "./warlord";
 import { feedHerds, hayNeed, keepHerds, resolveStock } from "./livestock";
+import { PLAYS, nextCurtain, resolveShow, type Theatre } from "./theatre";
 import { nextTheftTick, resolveThefts, type Theft } from "./watch";
 import { resolveFestival, type Festival, type FestivalResult } from "./festival";
 import { nextVisitTick, resolveVisitors, type Visitor } from "./visitors";
@@ -203,6 +204,8 @@ export interface GameState {
   /** The last thief who tried (watch.ts), and how many were caught. */
   lastTheft?: Theft;
   thievesCaught?: number;
+  /** The play that is on, and those seen before (theatre.ts). */
+  theatre?: Theatre;
   raidsHeld?: number;
   /** The last guild war week whose prize was claimed (see rivalry.ts). */
   warClaimed?: number;
@@ -669,7 +672,7 @@ export function advance(state: GameState, now: number): GameState {
     if (s.dilemma && s.dilemma.until > t) nextEvent = Math.min(nextEvent, s.dilemma.until);
     for (const m of s.modifiers ?? []) if (m.until > t) nextEvent = Math.min(nextEvent, m.until);
     // Bandits may be sighted on a raid tick, and fight when they arrive.
-    nextEvent = Math.min(nextEvent, nextRaidTick(s, t), nextTheftTick(s, t));
+    nextEvent = Math.min(nextEvent, nextRaidTick(s, t), nextTheftTick(s, t), nextCurtain(s, t));
     if (s.raid && s.raid.at > t) nextEvent = Math.min(nextEvent, s.raid.at);
     // The weather changes output, and a storm may strike as it begins.
     nextEvent = Math.min(nextEvent, nextWeatherChange(s, t));
@@ -750,6 +753,8 @@ export function advance(state: GameState, now: number): GameState {
       ? `Bandits came, ${fought.strength} strong, and were driven off by ${fought.defence} defenders. The town paid a bounty of ${fought.bounty} coins.`
       : `Bandits, ${fought.strength} strong, overran ${fought.defence} defenders and made off with ${Object.values(fought.lost ?? {}).reduce((x, y) => x + (y ?? 0), 0).toLocaleString("en")} goods.`);
     if (s.raid && s.raid.at === t + RAID_WARN_MS) chronicle(s, t, `Bandits were sighted on the road, ${s.raid.strength} strong.`);
+    const played = resolveShow(s, t);
+    if (played) chronicle(s, t, `The curtain fell on “${PLAYS[played.play].name}”: ${played.coins} coins at the door.`);
     const theft = resolveThefts(s, t), robbed = theft && s.buildings.find((b) => b.id === theft.id);
     if (theft && robbed) chronicle(s, t, theft.caught
       ? `A thief was caught at the ${BUILDINGS[robbed.type].name.toLowerCase()} and fined ${theft.n} coins.`

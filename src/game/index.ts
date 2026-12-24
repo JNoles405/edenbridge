@@ -20,6 +20,7 @@ export * from "./factions";
 export * from "./walls";
 export * from "./livestock";
 export * from "./watch";
+export * from "./theatre";
 export * from "./health";
 export * from "./smugglers";
 export * from "./visitors";

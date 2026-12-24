@@ -3,7 +3,7 @@
 import { CrestDesigner } from "./crest";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
-  buyFromShip, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
+  buyFromShip, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
 } from "@/game";
@@ -257,6 +257,7 @@ function Town() {
   const noticed = useRef<GameState | null>(null);
   const seenLevels = useRef<Map<number, number> | null>(null);
   const seenHonours = useRef<{ title: number; got: number } | null>(null);
+  const seenShow = useRef<number | null>(null);
   const seenTheft = useRef<number | null>(null);
   const seenRaid = useRef<{ at?: number; fought?: number } | null>(null);
   const seenCaravan = useRef<number | null | undefined>(undefined);
@@ -435,6 +436,14 @@ function Town() {
     if (before === null || !l || l.at === before) return;
     const at = state.buildings.find((b) => b.id === l.id);
     flash(l.caught ? `🏮 A thief was caught and fined ${l.n} coins` : `💰 A thief broke into the ${at ? BUILDINGS[at.type].name.toLowerCase() : "stores"} and took ${l.n} ${RESOURCE_META[l.res].label.toLowerCase()}`, l.caught);
+  }, [state, flash]);
+
+  // Say when the curtain falls.
+  useEffect(() => {
+    const l = state?.theatre?.last, before = seenShow.current;
+    if (!state) return;
+    seenShow.current = l?.at ?? 0;
+    if (before !== null && l && l.at !== before) flash(`🎭 The curtain fell on ${PLAYS[l.play].name}: ${l.coins} coins${l.reputation ? `, +${l.reputation} reputation` : ""}`, true);
   }, [state, flash]);
 
   // Say when bandits are sighted and how the fight went (not for ones already in the save on load).
@@ -1195,6 +1204,7 @@ function Town() {
                     if (apply(demolish(state, selected.id, Date.now()))) { setSelectedId(null); setUndo({ before: state, label: "the demolition", at: Date.now() }); }
                   }
                 }}
+                onPlay={(id) => { if (apply(putOn(state, id, Date.now()))) { sound.play("fanfare"); flash(`${PLAYS[id].icon} The curtain rises on ${PLAYS[id].name}`, true); } }}
                 onStock={(k, n) => { if (apply(tradeStock(state, k, n, Date.now()))) flash(`${STOCK[k].icon} ${n > 0 ? "Bought" : "Sold"} ${Math.abs(n)} ${Math.abs(n) === 1 ? STOCK[k].name : STOCK[k].many}`, true); }}
                 onSettle={() => { if (apply(settleStrike(state, selected.id, Date.now()))) flash("The strikers are back at work", true); }}
                 onClose={() => setSelectedId(null)} />
