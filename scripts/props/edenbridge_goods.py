@@ -41,7 +41,7 @@ eb.PALETTE.update({
     "bar_a": "#7486a0", "bar_b": "#53637b", "haft": "#a8652e", "steel_a": "#dbe2ea", "steel_b": "#97a3b2",
     "crown": "#ffc930", "ruby": "#e2304a", "sapphire": "#3a7be0", "pane_a": "#69cdf0", "pane_b": "#3aa5d6", "cork": "#c08a52",
     "cover_a": "#b23a3a", "cover_b": "#3f6db3", "cover_c": "#3f8f5a", "page": "#f8efd6",
-    "apple": "#e5352f", "apple_b": "#ff8a3a", "stem": "#6b4424", "honey_a": "#f7a417", "honey_lid": "#fff0c8", "tag": "#fff6dc",
+    "apple": "#e5352f", "apple_b": "#ff8a3a", "stem": "#6b4424", "honey_a": "#f7a417", "honey_lid": "#fff0c8", "curd": "#ffe08a", "curd_b": "#ffd25e", "curd_c": "#d99a2c", "rind": "#e8902a", "tag": "#fff6dc",
 })
 
 
@@ -262,7 +262,26 @@ def honey():
     t.rotation_euler = (math.radians(90), 0, math.radians(8))
 
 
-GOODS = [coins, wood, stone, grain, planks, bread, fish, wool, cloth, hops, ale, iron, tools, fine, glass, books, fruit, honey]
+def cheese():
+    """A round of cheese with a wedge cut out and lying in front."""
+    n, r, h, z = 22, 0.46, 0.34, 0.0
+    gap = (math.radians(-100), math.radians(-40))
+    rim = [math.radians(-40) + i * (2 * math.pi - (gap[1] - gap[0])) / n for i in range(n + 1)]
+
+    def slab(name, cx, cy, angles, rad):
+        low = [(cx, cy, z)] + [(cx + rad * math.cos(a), cy + rad * math.sin(a), z) for a in angles]
+        top = [(x, y, z + h) for x, y, _ in low]
+        m, v = len(low), low + top
+        sheet(name + "t", top, [tuple(range(m))], "curd")
+        sheet(name + "s", v, [(i, i + 1, m + i + 1, m + i) for i in range(1, m - 1)], "rind")
+        sheet(name + "c", v, [(0, 1, m + 1, m), (m - 1, 0, m, 2 * m - 1)], "curd_b")
+    slab("w", 0, 0.12, rim, r)
+    slab("p", 0.16, -0.32, [math.radians(-95 + i * 9) for i in range(7)], r * 0.92)
+    for i, (x, y, q) in enumerate(((-0.17, -0.06, 0.2), (-0.12, 0.0, 0.1), (0.14, -0.07, 0.22), (0.12, -0.55, 0.2), (0.12, -0.5, 0.1))):
+        ball(f"hole{i}", x, y, q, 0.045, "curd_c", sub=2)
+
+
+GOODS = [coins, wood, stone, grain, planks, bread, fish, wool, cloth, hops, ale, iron, tools, fine, glass, books, fruit, honey, cheese]
 
 
 def scene():

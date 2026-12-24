@@ -82,7 +82,22 @@
     "barracks_3",
     "range",
     "range_2",
-    "range_3"
+    "range_3",
+    "dairy",
+    "dairy_2",
+    "dairy_3",
+    "watchhouse",
+    "watchhouse_2",
+    "watchhouse_3",
+    "theatre",
+    "theatre_2",
+    "theatre_3",
+    "siege",
+    "siege_2",
+    "siege_3",
+    "map_colony_1",
+    "map_colony_2",
+    "map_colony_3"
   ],
   "sprites": {
     "townhall": {
@@ -780,14 +795,6 @@
     },
     "shed": {
       "file": "blender/shed.glb",
-      "k": 1
-    },
-    "sheep_a": {
-      "file": "blender/sheep_a.glb",
-      "k": 1
-    },
-    "sheep_b": {
-      "file": "blender/sheep_b.glb",
       "k": 1
     },
     "hopfarm": {
@@ -3856,6 +3863,349 @@
       "k": 1,
       "origin": true,
       "rotate": 90
+    },
+    "dairy": {
+      "file": "blender/dairy.glb",
+      "k": 1,
+      "origin": true
+    },
+    "dairy_2": {
+      "file": "blender/dairy_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "dairy_3": {
+      "file": "blender/dairy_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "watchhouse": {
+      "file": "blender/watchhouse.glb",
+      "k": 1,
+      "origin": true
+    },
+    "watchhouse_2": {
+      "file": "blender/watchhouse_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "watchhouse_3": {
+      "file": "blender/watchhouse_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "theatre": {
+      "file": "blender/theatre.glb",
+      "k": 1,
+      "origin": true
+    },
+    "theatre_2": {
+      "file": "blender/theatre_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "theatre_3": {
+      "file": "blender/theatre_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "siege": {
+      "file": "blender/siege.glb",
+      "k": 1,
+      "origin": true
+    },
+    "siege_2": {
+      "file": "blender/siege_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "siege_3": {
+      "file": "blender/siege_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "wall_pier_2": {
+      "file": "blender/wall_pier_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "wall_x_2": {
+      "file": "blender/wall_x_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "wall_y_2": {
+      "file": "blender/wall_y_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "gate_x_2": {
+      "file": "blender/gate_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "gate_y_2": {
+      "file": "blender/gate_2.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "wall_pier_3": {
+      "file": "blender/wall_pier_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "wall_x_3": {
+      "file": "blender/wall_x_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "wall_y_3": {
+      "file": "blender/wall_y_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "gate_x_3": {
+      "file": "blender/gate_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "gate_y_3": {
+      "file": "blender/gate_3.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "herd_calf_a_xp": {
+      "file": "blender/herd_calf_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "herd_calf_a_yn": {
+      "file": "blender/herd_calf_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "herd_calf_b_xp": {
+      "file": "blender/herd_calf_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "herd_calf_b_yn": {
+      "file": "blender/herd_calf_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "herd_calf_u_xp": {
+      "file": "blender/herd_calf_u.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "herd_calf_u_yn": {
+      "file": "blender/herd_calf_u.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "herd_calf_s_xp": {
+      "file": "blender/herd_calf_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "herd_calf_s_yn": {
+      "file": "blender/herd_calf_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "herd_lamb_a_xp": {
+      "file": "blender/herd_lamb_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "herd_lamb_a_yn": {
+      "file": "blender/herd_lamb_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "herd_lamb_b_xp": {
+      "file": "blender/herd_lamb_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "herd_lamb_b_yn": {
+      "file": "blender/herd_lamb_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "herd_lamb_u_xp": {
+      "file": "blender/herd_lamb_u.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "herd_lamb_u_yn": {
+      "file": "blender/herd_lamb_u.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "herd_lamb_s_xp": {
+      "file": "blender/herd_lamb_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "herd_lamb_s_yn": {
+      "file": "blender/herd_lamb_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "map_colony_1": {
+      "parts": [
+        {
+          "file": "blender/map_yard_small.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        },
+        {
+          "file": "blender/colony_ring_1.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_A_blue.gltf",
+          "k": 0.62,
+          "x": -0.2,
+          "z": -0.35
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_B_blue.gltf",
+          "k": 0.56,
+          "x": 0.42,
+          "z": 0.12,
+          "rotate": 90
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_well_blue.gltf",
+          "k": 0.5,
+          "x": -0.3,
+          "z": 0.42
+        }
+      ]
+    },
+    "map_colony_2": {
+      "parts": [
+        {
+          "file": "blender/map_yard_small.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        },
+        {
+          "file": "blender/colony_ring_2.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_tavern_blue.gltf",
+          "k": 0.6,
+          "x": -0.1,
+          "z": -0.42
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_A_blue.gltf",
+          "k": 0.52,
+          "x": 0.5,
+          "z": -0.05,
+          "rotate": 90
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_B_blue.gltf",
+          "k": 0.5,
+          "x": -0.55,
+          "z": 0.2
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_A_blue.gltf",
+          "k": 0.48,
+          "x": 0.1,
+          "z": 0.5
+        }
+      ]
+    },
+    "map_colony_3": {
+      "parts": [
+        {
+          "file": "blender/map_yard.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        },
+        {
+          "file": "blender/colony_ring_3.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_church_blue.gltf",
+          "k": 0.62,
+          "x": -0.1,
+          "z": -0.35
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_A_blue.gltf",
+          "k": 0.62,
+          "x": 0.85,
+          "z": -0.2,
+          "rotate": 90
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_B_blue.gltf",
+          "k": 0.6,
+          "x": -0.9,
+          "z": 0.1
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_A_blue.gltf",
+          "k": 0.58,
+          "x": 0.25,
+          "z": 0.75
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_home_B_blue.gltf",
+          "k": 0.56,
+          "x": -0.5,
+          "z": 0.75
+        },
+        {
+          "file": "kaykit-medieval-hexagon/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/blue/building_windmill_blue.gltf",
+          "k": 0.6,
+          "x": -0.75,
+          "z": -0.75
+        }
+      ]
     }
   }
 }

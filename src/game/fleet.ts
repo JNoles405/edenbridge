@@ -22,7 +22,7 @@ export interface Port {
 export const PORTS: Port[] = [
   { id: 1, name: "Port Amity", icon: "⚓", blurb: "a free port, open to every flag", unlockAt: 5, tripMs: 3 * HOUR, takes: ["bread", "planks", "ale", "wool", "grain"], gives: "tools", rate: 1.5, risk: 0.05, relic: "astrolabe" },
   { id: 2, name: "The Glass Isles", icon: "🏝️", blurb: "furnaces glowing on every beach", unlockAt: 5, tripMs: 5 * HOUR, takes: ["wood", "fruit", "honey", "cloth", "fish"], gives: "glass", rate: 1.8, risk: 0.1, relic: "glassfish" },
-  { id: 3, name: "Whalehaven", icon: "🐋", blurb: "a cold harbour with warm inns", unlockAt: 6, tripMs: 8 * HOUR, takes: ["ale", "bread", "wood", "cloth", "honey"], gives: "iron", rate: 2.2, risk: 0.15, relic: "tusk" },
+  { id: 3, name: "Whalehaven", icon: "🐋", blurb: "a cold harbour with warm inns", unlockAt: 6, tripMs: 8 * HOUR, takes: ["ale", "bread", "wood", "cloth", "honey", "cheese"], gives: "iron", rate: 2.2, risk: 0.15, relic: "tusk" },
   { id: 4, name: "The Fair Coast", icon: "🌅", blurb: "white towns at the edge of the charts", unlockAt: 7, tripMs: 12 * HOUR, takes: ["tools", "books", "cloth", "glass", "honey"], gives: "fine", rate: 2.6, risk: 0.2, relic: "pearl" },
 ];
 export const portById = (id: number) => PORTS.find((p) => p.id === id);

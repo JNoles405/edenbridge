@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FestivalCard } from "./festival";
 import { ResIcon } from "./goods";
+import { HerdView } from "./herds";
 import { BuildingThumb } from "./thumb";
 import {
   nameProblem, NAME_MAX, LEGACY_CAP, LEGACY_COINS, LEGACY_OUTPUT, HEIRLOOMS, heirloomChoices, heirloomsOf, type HeirloomId,
@@ -13,7 +14,7 @@ import {
   ISLANDS, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, upgradeBlocker, upgradeCost, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALL_SHELTER, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
   SMOKE, SMOKE_RADIUS, smokeMult, WORLD_EVENTS, worldEventAt,
-  MILL_RADIUS, LANDING_RADIUS, MILLED, HAULED, gap,
+  stockOf, type Stock, MILL_RADIUS, LANDING_RADIUS, MILLED, HAULED, gap,
 } from "@/game";
 
 export function fmt(n: number) {
@@ -183,7 +184,8 @@ const PLACES: Partial<Record<BuildingType, { panel: PlacePanel; label: string }>
   tavern: { panel: "tavern", label: "🍺 Heroes for hire" },
 };
 
-export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace }: {
+export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock }: {
+  onStock: (k: Stock, n: number) => void;
   onPlace?: (p: PlacePanel) => void;
   onCopy?: () => void; onGate?: () => void;
   state: GameState; analysis: Analysis; building: Building; now: number; onTrade?: () => void; onShift?: (on: boolean) => void; onPace?: (p: Pace | null) => void;
@@ -329,7 +331,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
             </div>
           )}
           {home && Object.keys(rep.treats).length > 0 && (
-            <div className="flex justify-between text-stone-400" title="Homes enjoy fruit and honey when the town has them, and do not miss them when it has not.">
+            <div className="flex justify-between text-stone-400" title="Homes enjoy fruit, honey and cheese when the town has them, and do not miss them when it has not.">
               <span>Treats {(Object.keys(rep.treats) as Treat[]).map((g) => `${RESOURCE_META[g].label.toLowerCase()} ${Math.round((state.treats?.[g] ?? 0) * 100)}%`).join(" · ")}</span>
               <span className={`tabular-nums ${treats > 1 ? "text-emerald-300" : ""}`}>×{treats.toFixed(2)} taxes</span>
             </div>
@@ -389,6 +391,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
         </div>
       )}
       {(building.type === "wall" || (building.type === "road" && building.level >= 1)) && <WallView state={state} building={building} onGate={onGate} />}
+      {stockOf(building.type) && building.level >= 1 && <HerdView state={state} kind={stockOf(building.type)!} now={now} onTrade={(n) => onStock(stockOf(building.type)!, n)} />}
       {isHome(building.type) && building.level >= 1 && <FamilyView state={state} analysis={analysis} building={building} now={now} />}
 
       {(building.type === "watermill" || building.type === "landing") && building.level >= 1 && <RiverView state={state} analysis={analysis} building={building} />}

@@ -19,9 +19,10 @@ import {
   BUILDINGS, CONTENTMENT_BASE, CONTENTMENT_START, CONTENTMENT_TAU_MS, CONTENT_FED, CONTENT_HARMONY_CAP, CONTENT_HARMONY_PER,
   CONTENT_HUNGER, CONTENT_IDLE, CONTENT_PER_STRIKE,
   IDLE_GRACE, MOOD_BEST, MOOD_STEADY, MOOD_WORST, STRIKE_AFTER_MS, STRIKE_BELOW,
-  STRIKE_ENDS_AT, STRIKE_PAY_PER_WORKER, CONTENT_PER_FIRE, CONTENT_PER_FLOOD, SILT_MULT, CONTENT_SICK, CONTENT_COLD, CONTENT_HEAT, CONTENT_SPRING, CONTENT_VARIED, BEAUTY_CAP, HEAT_SHADE, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, levelScale, isHome, SMOKE_MOOD, TREAT_GOODS, TREAT_MOOD,
+  STRIKE_ENDS_AT, STRIKE_PAY_PER_WORKER, CONTENT_PER_FIRE, CONTENT_PER_FLOOD, SILT_MULT, CONTENT_SICK, CONTENT_COLD, CONTENT_HEAT, CONTENT_SPRING, CONTENT_VARIED, BEAUTY_CAP, HEAT_SHADE, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, levelScale, isHome, SMOKE_MOOD, TREAT_GOODS, TREAT_MOOD, type Treat,
 } from "./config";
 import { seasonAt } from "./seasons";
+import { stockMult } from "./livestock";
 import { lordWorkMult } from "./warlord";
 import { festivalMood } from "./festival";
 import { COMMON_LAW_MOOD, hasTech, techOutput, TOWN_CRIERS_MOOD } from "./research";
@@ -32,6 +33,8 @@ import { heroHere, heroMult, tavernMood } from "./heroes";
 import { relicMood, relicMult } from "./relics";
 // Types only: sim imports this module, so a runtime import back would be circular.
 import type { Analysis, Building, GameState } from "./sim";
+
+const TREAT_LABEL: Record<Treat, string> = { fruit: "Fresh fruit", honey: "Honey for the table", cheese: "Good cheese" };
 
 export interface MoodFactor { label: string; value: number }
 
@@ -56,7 +59,7 @@ export function outputMult(s: GameState, b: Building, t = s.time) {
   const silt = b.silt !== undefined && t < b.silt ? SILT_MULT : 1;
   const wolves = b.type === "woodcutter" && wolvesAbout(s, t) && !heroHere(s, "ranger", t) ? WOLF_MULT : 1;
   const shift = b.nightShift ? NIGHT_SHIFT_MULT : 1;
-  return workMult(contentmentOf(s)) * lordWorkMult(s) * techOutput(s, b.type, seasonAt(s, t).index) * silt * wolves * shift * skillMult(s, b.type) * weatherMult(s, b.type, t) * modifierMult(s, b.type, t) * legacyMult(s) * folkMult(s, b.type) * disasterMult(s, b.type, t) * worldOutputMult(b.type, t) * lawWorkMult(s, !!BUILDINGS[b.type].consumes) * councilWorkMult(s) * siteMult(s, b) * mayorWorkMult(s, b.type) * marshMult(s, b) * storyOutputMult(s, b.type) * heirloomOutputMult(s, b.type) * heroMult(s, b.type, t) * relicMult(s, b.type);
+  return workMult(contentmentOf(s)) * lordWorkMult(s) * stockMult(s, b.type) * techOutput(s, b.type, seasonAt(s, t).index) * silt * wolves * shift * skillMult(s, b.type) * weatherMult(s, b.type, t) * modifierMult(s, b.type, t) * legacyMult(s) * folkMult(s, b.type) * disasterMult(s, b.type, t) * worldOutputMult(b.type, t) * lawWorkMult(s, !!BUILDINGS[b.type].consumes) * councilWorkMult(s) * siteMult(s, b) * mayorWorkMult(s, b.type) * marshMult(s, b) * storyOutputMult(s, b.type) * heirloomOutputMult(s, b.type) * heroMult(s, b.type, t) * relicMult(s, b.type);
 }
 
 /**
@@ -101,7 +104,7 @@ export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, w
   if (breadNeeded && s.varied) out.push({ label: "Varied food (bread and fish)", value: CONTENT_VARIED });
   if (homes > 0) for (const g of TREAT_GOODS) {
     const share = s.treats?.[g] ?? 0;
-    if (share > 0.01) out.push({ label: g === "fruit" ? "Fresh fruit" : "Honey for the table", value: TREAT_MOOD * share });
+    if (share > 0.01) out.push({ label: TREAT_LABEL[g], value: TREAT_MOOD * share });
   }
   if (homes > 0) {
     out.push({ label: "Harmony at home", value: Math.min(CONTENT_HARMONY_CAP, (harmonySum / homes) * CONTENT_HARMONY_PER) });

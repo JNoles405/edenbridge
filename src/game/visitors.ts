@@ -27,7 +27,7 @@ export const VISITOR_META: Record<VisitorKind, { icon: string; name: string; tex
   merchant: { icon: "🐪", name: "A travelling merchant", text: "has rare goods from far away, at a fair price.", accept: "Buy" },
   bard: { icon: "🪕", name: "A wandering bard", text: "offers to play in the square: an hour of festival, for free.", accept: "Let them play" },
   inspector: { icon: "🎩", name: "The royal inspector", text: "rewards a content town (mood 60 or more) with a purse and reputation.", accept: "Show them around" },
-  wolves: { icon: "🐺", name: "Wolves", text: "prowl the forest edge. Woodcutters work at half speed until hunters drive them off.", accept: "Hire hunters" },
+  wolves: { icon: "🐺", name: "Wolves", text: "prowl the forest edge. Woodcutters work at half speed until hunters drive them off, and they take sheep when they go.", accept: "Hire hunters" },
   pilgrims: { icon: "🙏", name: "Hungry pilgrims", text: "ask for bread. Charity earns the town reputation.", accept: "Feed them" },
 };
 

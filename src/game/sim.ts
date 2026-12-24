@@ -24,6 +24,7 @@ import { CENTER, terrainOf, terrainAt, type Island, type TerrainMap } from "./te
 import { DIFFICULTY, type Difficulty } from "./difficulty";
 import { TECHS, type Research, hasTech, haulBonus, materialMult, relicPayMult, resolveResearch, smokeTechMult, storageMult, streetHarmony, studiesOf, techIncome, techTaxMult } from "./research";
 import { nextLord, resolveLord } from "./warlord";
+import { feedHerds, hayNeed, keepHerds, resolveStock } from "./livestock";
 import { resolveFestival, type Festival, type FestivalResult } from "./festival";
 import { nextVisitTick, resolveVisitors, type Visitor } from "./visitors";
 import { chronicle, type ChronicleEntry } from "./chronicle";
@@ -128,6 +129,10 @@ export interface GameState {
   fed?: number;
   /** Share of the luxuries the upper classes want met in the last step, per good (for the HUD). */
   luxury?: Partial<Record<Resource, number>>;
+  /** Cows and sheep (livestock.ts), the hay they wanted and got this winter, and what last spring brought. */
+  herds?: { cow?: number; sheep?: number };
+  hay?: { need: number; got: number };
+  spring?: import("./livestock").Spring;
   /** Share of the fruit and honey the homes would like that the town had for them in the last step. */
   treats?: Partial<Record<Treat, number>>;
   /** Start of the city's first spring. Missing in old saves: advance() sets it. */
@@ -550,6 +555,8 @@ function step(state: GameState, a: Analysis, res: Record<Resource, number>, t: n
     else primaries.push([r, m]);
   }
   const h = dtMs / HOUR;
+  // The herds get their hay before the bakers and brewers get at the grain.
+  feedHerds(state, res, t, h);
   for (const [r, m] of primaries)
     for (const [k, v] of Object.entries(r.produces) as [Resource, number][]) capAdd(res, k, v * h * m, a.storage);
   // Winter: cottages burn wood before any sawmill gets it (homes come first).
@@ -635,6 +642,7 @@ export function advance(state: GameState, now: number): GameState {
   s.seasonEpoch ??= s.time;
   // Saves from before a resource existed (fish) hold none of it.
   for (const r of RESOURCES) s.resources[r] ??= 0;
+  keepHerds(s);
   let t = Math.max(s.time, now - MAX_OFFLINE_MS);
   while (t < now) {
     const a = analyze(s);
@@ -728,6 +736,7 @@ export function advance(state: GameState, now: number): GameState {
     const flooded = resolveFloods(s, t);
     if (flooded.length) chronicle(s, t, `The river burst its banks and flooded ${flooded.length === 1 ? `the ${BUILDINGS[flooded[0].type].name.toLowerCase()}` : `${flooded.length} buildings`}.`);
     resolveSickness(s, analyze(s), t);
+    resolveStock(s, finished, t, (s.heroes ?? []).some((h) => h.id === "ranger"));
     resolveVisitors(s, analyze(s), t);
     const choice = resolveDilemmas(s, analyze(s), t);
     if (choice) chronicle(s, t, `${choice} (No answer was given in time.)`);
@@ -821,5 +830,6 @@ export function netRates(state: GameState, a: Analysis = analyze(state)) {
   net.fish -= food * fishShare;
   net.bread -= rationsOf(state);
   net.wood -= firewoodNeed(state, a, season);
+  net.grain -= hayNeed(state, state.time);
   return net;
 }

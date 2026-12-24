@@ -5,6 +5,7 @@
 
 import { BUILDINGS, specOf, type Building } from "@/game";
 import { P, castShadow, hash, line, poly, tileDiamond, type Ctx, type Pt } from "./draw";
+import { drawHeading } from "./horses";
 import { drawSprite, drawSpriteAt, hasSprite, spriteHeight } from "./sprites";
 import { bees, gulls } from "./wings";
 import { drawFx, hasFx } from "./fx";
@@ -25,6 +26,8 @@ export interface Look {
   wallAt?: (x: number, y: number) => boolean;
   /** Which side a watermill's wheel hangs on (see wheelSide in river.ts). */
   wheel?: -1 | 0 | 1;
+  /** Sheep farms and dairies: the animals kept here (livestock.ts). */
+  stock?: number;
 }
 
 /** Screen pixels per tile of model height, for lights and effects on a model. */
@@ -214,7 +217,7 @@ function braziers(ctx: Ctx, x0: number, y1: number, t: number, lights: Light[]) 
 export const tierOf = (level: number) => (level >= 8 ? 3 : level >= 4 ? 2 : 1);
 
 /** Buildings with a model for each tier. */
-const TIERED = new Set<Building["type"]>(["townhall", "house", "townhouse", "manor", "woodcutter", "quarry", "farm", "sheepfarm", "bakery", "sawmill", "warehouse", "herbalist",
+const TIERED = new Set<Building["type"]>(["townhall", "house", "townhouse", "manor", "woodcutter", "quarry", "farm", "sheepfarm", "dairy", "bakery", "sawmill", "warehouse", "herbalist",
   "fishery", "weaver", "brewery", "mine", "smithy", "school", "watchtower", "glassworks", "jeweller", "printer", "stables", "tavern", "harbour", "shipyard", "museum", "university", "watermill", "barracks", "range"]);
 const tiered = (key: string, level: number) => (tierOf(level) > 1 ? `${key}_${tierOf(level)}` : key);
 
@@ -230,7 +233,7 @@ function baseKey(b: Pick<Building, "id" | "type">): string | null {
     case "townhouse": return hash(b.id, 17) > 0.5 ? "townhouse_b" : "townhouse_a";
     case "weaver": case "brewery": case "mine": case "smithy": case "school": case "watchtower": case "gardens": case "colossus": case "observatory": return b.type;
     // Made in Blender (scripts/blender/edenbridge_models.py).
-    case "manor": case "glassworks": case "jeweller": case "printer": case "stables": case "tavern": case "harbour": case "shipyard": case "museum": case "university": case "watermill": case "landing": case "barracks": case "range": return b.type;
+    case "manor": case "glassworks": case "jeweller": case "printer": case "stables": case "tavern": case "harbour": case "shipyard": case "museum": case "university": case "watermill": case "landing": case "barracks": case "range": case "dairy": return b.type;
     case "bridge": return "bridge_x";
     case "townhall": case "woodcutter": case "quarry": case "bakery":
     case "sawmill": case "warehouse": case "fountain": case "well": case "herbalist": case "levee": case "fishery": case "banner": case "tradepost": return b.type;
@@ -347,6 +350,15 @@ function snowman(ctx: Ctx, x0: number, y1: number, id: number) {
   drawSprite(ctx, "snowman", x0 - 0.05, y1 - 0.35);
 }
 
+/** Animals in a pen: each stands on its own spot, grazes, and now and then looks up. */
+function penned(ctx: Ctx, look: string, spots: [number, number][], n: number, t: number, id: number) {
+  spots.map((p, k) => ({ p, k })).slice(0, n).sort((a, b) => a.p[0] + a.p[1] - b.p[0] - b.p[1]).forEach(({ p: [x, y], k }) => {
+    const u = (t / 1000 + hash(id, k) * 60) % (11 + k * 2.3), side = hash(id, 80 + k);
+    footShade(ctx, x, y, look === "cow" ? 9 : 6);
+    drawHeading(ctx, `herd_${look}_${u < 3.5 ? "u" : "s"}`, side < 0.5 ? (side < 0.25 ? 1 : -1) : 0, side < 0.5 ? 0 : side < 0.75 ? 1 : -1, ...P(x, y));
+  });
+}
+
 /** A bare plot, for the moment before a building's sprite arrives. */
 function plot(ctx: Ctx, b: Building) {
   poly(ctx, tileDiamond(b.x, b.y, BUILDINGS[b.type].size, 0.08), "rgba(184,154,106,0.55)");
@@ -383,6 +395,7 @@ function drawSpriteBuilding(ctx: Ctx, b: Building, key: string, L: Look): Light[
   if (b.type === "glassworks") furnace(ctx, x0 + (tierOf(b.level) > 1 ? 1.6 : 0.35), tierOf(b.level) > 1 ? y0 + 1.58 : y1 - 0.05, L.t, L.active, lights);
   if (b.type === "jeweller" && L.active) sparkle(ctx, x0, y0, s, L.t, b.id);
   if (b.type === "printer") paper(ctx, x0, y1, L.t, L.active, b.id);
+  if (b.type === "dairy") penned(ctx, "cow", [[x0 + 0.7, y1 - 0.5], [x0 + 1.75, y1 - 0.42], [x0 + 1.2, y1 - 0.72]], Math.min(3, L.stock ?? 3), L.t, b.id);
   if (b.type === "bakery") sails(ctx, b, look.scale, L.t, L.active);
   if (b.type === "sawmill") sawBench(ctx, x0, y1, s, L.t, L.active);
   if (b.type === "mine") mineCart(ctx, x0, y1, L.t, L.active, b.id);
@@ -460,16 +473,7 @@ function drawBuildingBody(ctx: Ctx, b: Building, L: Look): Light[] {
       drawSprite(ctx, "fence_y", x0 + 0.1, cy);
       castShadow(ctx, x0 + 0.15, y0 + 0.15, x0 + 1.05, y0 + 1.05, 24, sun);
       drawSprite(ctx, tiered("shed", b.level), x0 + 0.6, y0 + 0.6, 1, winter ? "roofsnow" : undefined);
-      for (let k = 0; k < 7; k++) {
-        const wander = active ? Math.sin(t / 2400 + k * 1.9) * 0.25 : 0;
-        const [sx, sy] = P(x0 + 0.5 + hash(b.id, 40 + k) * (s - 1) + wander, y0 + 1.2 + hash(b.id, 60 + k) * (s - 1.5));
-        const bob = active ? Math.abs(Math.sin(t / 500 + k)) * 0.8 : 0;
-        ctx.fillStyle = "rgba(0,0,0,0.18)";
-        ctx.beginPath();
-        ctx.ellipse(sx, sy + 1, 5, 2, 0, 0, Math.PI * 2);
-        ctx.fill();
-        drawSpriteAt(ctx, k % 2 ? "sheep_a" : "sheep_b", sx, sy - bob);
-      }
+      penned(ctx, "sheep", [[1.6, 0.6], [2.4, 0.9], [0.55, 1.5], [1.35, 1.45], [2.1, 1.75], [0.8, 2.3], [1.65, 2.4], [2.5, 2.45]].map(([x, y], k) => [x0 + x + (hash(b.id, 40 + k) - 0.5) * 0.3, y0 + y + (hash(b.id, 60 + k) - 0.5) * 0.24]), Math.min(8, L.stock ?? 7), t, b.id);
       drawSprite(ctx, "fence_x", cx, y1 - 0.1);
       drawSprite(ctx, "fence_y", x1 - 0.1, cy);
       break;

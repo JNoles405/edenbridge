@@ -9,7 +9,7 @@
 // sharp high-DPI output, and the game draws them at 1/SPR.
 //
 // Modes:   /            bake everything in models.json into public/sprites
-//          /?only=map_  bake just the sprites whose names start so; the rest of the manifest stays
+//          /?only=map_  bake just the sprites whose names start so (or a list: map_,wall_); the rest of the manifest stays
 //          /?sheet=<dir> contact sheet of every .gltf in an asset folder
 //          /?chars       animated character atlases from characters.json
 //          /?clips=<character> preview every animation clip (4 frames each)
@@ -219,12 +219,13 @@ async function save(key, canvas) {
 
 async function bake(only = "") {
   const models = await fetch("/models.json").then((r) => r.json());
-  const wanted = Object.entries(models.sprites).filter(([key]) => key.startsWith(only));
+  const heads = only.split(","), named = (key) => heads.some((h) => key.startsWith(h));
+  const wanted = Object.entries(models.sprites).filter(([key]) => named(key));
   const manifest = { spr: SPR, sprites: {} };
   if (only) {
     const old = (await fetch("/sprites/manifest.json").then((r) => r.json())).sprites;
     // Same order as models.json, so a later full bake changes nothing; what models.json dropped goes.
-    for (const key of Object.keys(models.sprites)) if (old[key] || key.startsWith(only)) manifest.sprites[key] = old[key];
+    for (const key of Object.keys(models.sprites)) if (old[key] || named(key)) manifest.sprites[key] = old[key];
   }
   let n = 0;
   for (const [key, m] of wanted) {

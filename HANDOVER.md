@@ -548,6 +548,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **Ways round buildings (`src/render/routes.ts`, pure).** Woodcutters and quarrymen only take a tree or rock that `walkable()` reaches on foot from their doorstep, and `wayTo()` gives the walk as a few straight legs that cross no plot and no water. They come home by the same corners (`Worker.out`).
 
+- **Livestock** (`src/game/livestock.ts`): `s.herds = {cow, sheep}` is town-wide, not per building. Room is `STOCK[k].room * levelScale(level)` summed over dairies or sheep farms; `stockMult` (herd / room) goes into `outputMult`. Old saves get full herds in `keepHerds`, so nothing they make changes. `feedHerds` takes winter hay (grain) before the converters run, `resolveStock` does births, winter losses and wolves, and must run before `resolveVisitors` clears the wolves.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -827,6 +829,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Workers walk round things.** Woodcutters and quarrymen used to walk in a straight line, through houses and over the river. Now they go round, and leave alone anything they cannot reach.
 
+- **Livestock and dairy**: new building `dairy` (3 by 3, Town Hall 3) and one new good, `cheese` (a treat, like fruit and honey). Cows and sheep are counted, bought, sold, born in spring, fed grain in winter, and taken by wolves. The panel is `src/components/herds.tsx`. Herds on the grass and in the pens follow the counts; calves and lambs show for two seasons. The sheep inside a sheep farm no longer slide: they are the grazing models, standing. The Blender models for the four features still to come (watch house, theatre, siege workshop, stronger walls, colony map symbols) are baked and in `public/sprites` already.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1023,6 +1027,9 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - **To photograph something that passes now and then** (the swallows cross every 15-40 s), patch `drawImage` in the page to note when its sprite is drawn, then copy that patch of the canvas at once; a normal screenshot comes too late.
 
 - **A building's depth was its front corner (`x + y + 2 x size - 1`), which is only right for 1x1.** For a 3x3 it put people and animals standing beside it underneath it.
+
+- **List `scripts/props` before naming a new model script.** `edenbridge_life.py` was overwritten once because the name was already taken; git brought it back. New ones from this round are in `edenbridge_trades.py`.
+- A new good goes at the END of `RESOURCES` and of `GOODS` in `edenbridge_goods.py`: the icon sheet is read by position.
 
 ## 8. How things are verified
 
@@ -1423,6 +1430,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - Paths: 2,752 positions of working people sampled over 27 s in a crowded test town, none inside another building. No walk in that town needed a corner; the detour itself is covered by `routes.test.ts`, not watched.
 
+- Livestock: 8 tests in `livestock.test.ts` (old saves unchanged, half a herd gives half the output, hay 25 grain an hour for 6 cows and 10 sheep, births and losses, wolves). In the browser: buying 5 cows took the herd from 45 to 50 of 54 and cheese from 76 to 84 an hour.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -1437,7 +1446,7 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - **Seasons, the rest.** Settled: 2 h seasons; fire damages, never destroys (built). Winter is harsh (owner, 2026-12-21; built). Winter sickness, the herbalist, spring floods, levees and the harvest fair are built: every part of the seasons proposal is done. Fire balance is untested in real play (see the probe in section 8): a packed town without wells loses about two levels a summer. Season balance is untested in real play: with 2-hour seasons, winter comes 6 hours into a new city, and a town without a woodcutter turns cold at once.
 - Contentment balance is untested in real play: a town whose bread runs out while the player is away comes back to strikes after about an hour, which may be too harsh for an idle game. The knobs are `CONTENTMENT_TAU_MS` and `STRIKE_AFTER_MS`. Strikers picket in daylight and at night alike.
 - Orders balance is untested in real play: payouts (now 1.2–1.6× value) may be small next to taxes later on. Nothing in the world shows a delivery yet (a cart leaving the Town Hall would).
-- Workers walk in straight lines (no pathfinding), so they can cross buildings or water on the way to a tree. Up to 4 figures per building are shown; more workers count but stay indoors.
+- Workers and woodcutters walk round buildings and water (`src/render/routes.ts`). Up to 4 figures per building are shown; more workers count but stay indoors.
 - Quarrymen swing a two-handed axe; the Adventurers pack has no pickaxe or hoe (RPG Tools Bits probably does). The carried sack reads as a crate.
 - Character atlases are 818 KB of the 1.4 MB of sprites; lossy PNG or WebP would roughly halve that.
 - ~~The farm and garden are still code-drawn~~: their barn, shed, garden and hop garden are Blender models now (2026-12-21); the crop rows are sprites too, one per row.

@@ -6,7 +6,7 @@ import { BUILDINGS, TREATS, type BuildingType, type Resource } from "./config";
 /** Every good but coins, in the order the Stores panel lists them. */
 export const STORE_GROUPS: { id: string; name: string; goods: Resource[] }[] = [
   { id: "materials", name: "Building materials", goods: ["wood", "stone", "planks", "iron", "tools"] },
-  { id: "food", name: "Food", goods: ["grain", "bread", "fish", "fruit", "honey"] },
+  { id: "food", name: "Food", goods: ["grain", "bread", "fish", "fruit", "honey", "cheese"] },
   { id: "crafts", name: "Cloth and ale", goods: ["wool", "cloth", "hops", "ale"] },
   { id: "fine", name: "Fine crafts", goods: ["glass", "books", "fine"] },
 ];
