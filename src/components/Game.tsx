@@ -4,7 +4,7 @@ import { CrestDesigner } from "./crest";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   buyFromShip, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
-  explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
+  explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
@@ -30,6 +30,7 @@ import { MoreSheet, PhoneStrip, PhoneTabs, PlacingBar, TownSheet, isPhone, notic
 import { sendNotices } from "./notify";
 import { townHold, type Hold } from "./onetab";
 import { InvitationCard } from "./weddings";
+import { ValeCard } from "./vale";
 import { AdvisorCard, ExpeditionCard, FolkCard, BridgesPanel, ChroniclePanel, DailyCard, DilemmaCard, PathCard, RaidCard, HonoursPanel, GoalCard, ResearchPanel, VisitorCard, LawsPanel, CouncilPanel, CampsCard, NightMarketCard, MidwinterCard, StoryCard, ChallengeCard } from "./research";
 
 const SAVE_KEY = "edenbridge.save.v1";
@@ -234,6 +235,7 @@ function Town() {
   const [peek, setPeek] = useState<BuildingType | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [worldOpen, setWorldOpen] = useState(false);
+  const [worldAt, setWorldAt] = useState<string | undefined>();
   /** Photo mode: no interface, a time-of-day slider, and a button to save the picture. */
   const [photo, setPhoto] = useState(false);
   const [photoPhase, setPhotoPhase] = useState<number | null>(null);
@@ -495,8 +497,8 @@ function Town() {
     if (!state) return;
     const b = state.lastBattle, at = b?.at ?? null, before = seenFight.current;
     seenFight.current = at;
-    if (before === undefined || at === before || !b || (b.foe !== "place" && b.foe !== "road")) return;
-    const where = b.foe === "place" ? lostPlace(b.where ?? 0)?.name.replace(/^The /, "the ") : `the ${MARKETS.find((m) => m.id === b.where)?.name} road`;
+    if (before === undefined || at === before || !b || (b.foe !== "place" && b.foe !== "road" && b.foe !== "vale")) return;
+    const where = b.foe === "vale" ? state.colony?.name : b.foe === "place" ? lostPlace(b.where ?? 0)?.name.replace(/^The /, "the ") : `the ${MARKETS.find((m) => m.id === b.where)?.name} road`;
     sound.play(b.won ? "fanfare" : "thunder");
     flash(b.won ? `⚔️ Your soldiers won at ${where}` : `⚔️ Your soldiers were beaten at ${where}`, b.won);
   }, [state, flash]);
@@ -1072,6 +1074,8 @@ function Town() {
                   }
                   flash(`${askText(ask).icon} ${(r.state.chronicle ?? []).at(-1)?.text ?? ""}`, true);
                 }} />
+              <ValeCard state={state} now={now} onMap={() => { setWorldAt("colony"); setWorldOpen(true); }}
+                onAnswer={(i) => { const r = answerVale(state, i, Date.now()); if (apply(r) && r.ok) flash(`🏘️ ${(r.state.chronicle ?? []).at(-1)?.text ?? ""}`, true); }} />
               <DilemmaCard state={state} now={now}
                 onChoose={(i) => { const d = state.dilemma; if (d && apply(answerDilemma(state, i, Date.now()))) flash(`${DILEMMA_META[d.kind].icon} ${d.options[i].outcome}`, true); }} />
               <VisitorCard state={state} storage={analysis.storage} now={now}
@@ -1382,12 +1386,14 @@ function Town() {
           onOutpost: (kind: OutpostKind) => { if (apply(growOutpost(state, kind, Date.now()))) sound.play("fanfare"); },
           onColony: (o: ColonyOrder) => {
             const at = Date.now();
-            if (!apply(o.do === "found" ? foundColony(state, o.name, o.trade, at) : o.do === "supply" ? supplyColony(state, at) : o.do === "grow" ? growColony(state, at) : retrainColony(state, o.trade, at))) return;
-            sound.play(o.do === "supply" || o.do === "retrain" ? "coin" : "fanfare");
+            if (!apply(o.do === "found" ? foundColony(state, o.name, o.trade, at) : o.do === "supply" ? supplyColony(state, at) : o.do === "grow" ? growColony(state, at) : o.do === "tax" ? taxVale(state, o.tax, at) : o.do === "guard" ? guardVale(state, o.send, o.tactic, at) : o.do === "recall" ? recallVale(state, at) : retrainColony(state, o.trade, at))) return;
+            sound.play(o.do === "guard" || o.do === "recall" ? "horn" : o.do === "found" || o.do === "grow" ? "fanfare" : "coin");
           },
-          onClose: () => setWorldOpen(false),
+          focus: worldAt,
+          onClose: () => { setWorldOpen(false); setWorldAt(undefined); },
           onPlace: (p: Place) => {
             setWorldOpen(false);
+            setWorldAt(undefined);
             if (p.kind === "player") setVisiting(String(p.id));
             else if (p.kind === "port") { setSelectedId(null); setSeaPort(Number(p.id)); setLeft("shipyard"); }
             else { setSelectedId(null); setLeft("bridges"); }

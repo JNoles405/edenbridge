@@ -5,13 +5,13 @@
 
 import {
   BUILDINGS, TECHS, acceptVisitor, assignWorkers, buildBridge, cancelResearch, claimGoal, declineOrder, deliverFair,
-  HUNT_PLANS, setHunt, type HuntPlan, answerAsk, pave, MERCHANT_GOODS, buyMaterials, type MerchantGood, COLONY_TRADES, foundColony, growColony, supplyColony, retrainColony, type ColonyTrade, ENGINES, makeEngine, strengthenWalls, toggleGate, STOCK, tradeStock, PLAYS, putOn, type Engine, type Stock, type PlayId,
+  VALE_TAXES, answerVale, taxVale, guardVale, recallVale, type ValeTax, HUNT_PLANS, setHunt, type HuntPlan, answerAsk, pave, MERCHANT_GOODS, buyMaterials, type MerchantGood, COLONY_TRADES, foundColony, growColony, supplyColony, retrainColony, type ColonyTrade, ENGINES, makeEngine, strengthenWalls, toggleGate, STOCK, tradeStock, PLAYS, putOn, type Engine, type Stock, type PlayId,
   TACTICS, TROOPS, dismissTroops, escortCaravan, marchOnCamp, marchOnPlace, setTactic, trainTroops, type Tactic, type Troop,
   answerEnvoy, accuse, searchTown, prepareSiege, meetLord, endLord, SIEGE_PREPS, type SiegePrep, FEST, FEST_PARTS, type FestFood, type FestGame, type FestMusic, demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, prepareRace, explorePlace, growOutpost, OUTPOSTS, type OutpostKind, buildBoat, sendBoat, buyFromShip, loadShip, welcomeSettlers, hireHero, HEROES, type HeroId, PREPS, type Prep, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, foundDaughterTown, helpFolk, FOLK, type FolkId, startExpedition, returnExpedition, EXPEDITIONS, type ExpeditionKind, CHALLENGES, claimWeekly, type Metric, LAWS, passLaw, type LawId, specialise, SEATS, SKILLS, appoint, type Seat, type Councillor, scout, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, type TownPath, settleStrike, startResearch, upgrade,
   type BuildingType, type GameState, type Result, type TechId,
 } from "../game";
 
-type Arg = "hunt" | "material" | "craft" | "engine" | "stock" | "play" | "troop" | "tactic" | "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path" | "name" | "folk" | "expedition" | "weekly" | "law" | "spec" | "seat" | "councillor" | "prep" | "hero" | "outpost" | "fest" | "siege";
+type Arg = "levy" | "hunt" | "material" | "craft" | "engine" | "stock" | "play" | "troop" | "tactic" | "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path" | "name" | "folk" | "expedition" | "weekly" | "law" | "spec" | "seat" | "councillor" | "prep" | "hero" | "outpost" | "fest" | "siege";
 interface Spec {
   args: Arg[];
   run: (s: GameState, a: never[], now: number) => Result;
@@ -19,6 +19,7 @@ interface Spec {
 
 const isInt = (v: unknown) => Number.isInteger(v) && Math.abs(v as number) < 1e6;
 const check: Record<Arg, (v: unknown) => boolean> = {
+  levy: (v) => typeof v === "string" && Object.hasOwn(VALE_TAXES, v),
   hunt: (v) => typeof v === "string" && Object.hasOwn(HUNT_PLANS, v),
   material: (v) => typeof v === "string" && Object.hasOwn(MERCHANT_GOODS, v),
   craft: (v) => typeof v === "string" && Object.hasOwn(COLONY_TRADES, v),
@@ -106,6 +107,10 @@ export const COMMANDS: Record<string, Spec> = {
   makePeace: spec<[number]>(["int"], (s, [id], n) => makePeace(s, id, n)),
   appoint: spec<[Seat, Councillor | null]>(["seat", "councillor"], (s, [seat, who], n) => appoint(s, seat, who, n)),
   specialise: spec<[number, string]>(["int", "spec"], (s, [id, p], n) => specialise(s, id, p, n)),
+  answerVale: spec<[number]>(["int"], (s, [i], n) => answerVale(s, i, n)),
+  taxVale: spec<[ValeTax]>(["levy"], (s, [t], n) => taxVale(s, t, n)),
+  guardVale: spec<[number, number, number, Tactic]>(["int", "int", "int", "tactic"], (s, [spear, bow, horse, t], n) => guardVale(s, { spear, bow, horse }, t, n)),
+  recallVale: spec<[]>([], (s, _, n) => recallVale(s, n)),
   setHunt: spec<[HuntPlan]>(["hunt"], (s, [p], n) => setHunt(s, p, n)),
   answerAsk: spec<[number]>(["int"], (s, [i], n) => answerAsk(s, i, n)),
   helpFolk: spec<[FolkId]>(["folk"], (s, [id], n) => helpFolk(s, id, n)),

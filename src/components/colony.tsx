@@ -8,11 +8,12 @@ import {
   COLONY_START, COLONY_TIERS, COLONY_TOP, COLONY_TRADES, COLONY_TRADE_ORDER, RETRAIN, canAfford, colonyBlocker, colonyEats, colonyFed, colonyLoad, larderRoom, nameProblem, supplyOf,
   type Analysis, type ColonyTrade, type GameState,
 } from "@/game";
+import { ValeLines, type ValeOrder } from "./vale";
 import { ResIcon } from "./goods";
 import { Cost, fmtTime } from "./ui";
 import { DO, Goods, Line } from "./ventures";
 
-export type ColonyOrder = { do: "found"; name: string; trade: ColonyTrade } | { do: "supply" } | { do: "grow" } | { do: "retrain"; trade: ColonyTrade };
+export type ColonyOrder = { do: "found"; name: string; trade: ColonyTrade } | { do: "supply" } | { do: "grow" } | { do: "retrain"; trade: ColonyTrade } | ValeOrder;
 
 function Trades({ value, onPick }: { value: ColonyTrade; onPick: (t: ColonyTrade) => void }) {
   return (
@@ -48,6 +49,7 @@ export function ColonyCard({ state, analysis, now, onOrder }: { state: GameState
   const d = COLONY_TIERS[c.tier], up = COLONY_TIERS[c.tier + 1], room = larderRoom(c), eats = colonyEats(c.folk), fed = colonyFed(c), send = supplyOf(state), poor = !!up && !canAfford(state.resources, up.cost);
   return (
     <>
+      <ValeLines state={state} now={now} onOrder={onOrder} />
       <Line label="People"><b className="tabular-nums">{c.folk} of {d.cap}</b> <span className={fed ? "text-emerald-200" : "text-rose-200"}>{!fed ? "· hungry, and leaving" : c.folk < d.cap ? "· growing" : "· full"}</span></Line>
       <Line label="Wagon"><Goods bag={colonyLoad(state, c, analysis.horses)} /><span className="mt-0.5 block text-stone-300">home in <span className="tabular-nums">{fmtTime((c.next - now) / 1000)}</span>, then every three hours</span></Line>
       <Line label="Larder">

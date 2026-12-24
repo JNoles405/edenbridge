@@ -64,6 +64,7 @@ export function drawBattle(ctx: Ctx, w: number, h: number, b: Battle, cast: Fig[
   if (b.foe === "siege") { thing("siegecamp", half * 0.78, back + 0.5); thing("trebuchet", half * 0.42, back + 0.35); } else if (b.foe === "camp") thing("camp", half * 0.76, back + 0.5);
   else if (b.foe === "place") { thing(`map_lost_${lostPlace(b.where ?? 0)?.kind ?? "ruin"}`, half * 0.5, back + 0.45); thing("map_band", half * 0.92, back + 0.7); }
   else if (b.foe === "road") { thing("cart_xn", -half * 0.42, back + 0.45); thing("load_crates", -half * 0.42, back + 0.35); }
+  else if (b.foe === "vale") { thing(`map_colony_${b.where ?? 1}`, -half * 0.6, back + 0.5); thing("map_band", half * 0.92, back + 0.7); }
   if (b.foe === "raid" || b.foe === "siege") { thing("house_a", -half * 0.86, back + 0.55); thing("watchtower", -half * 0.56, back + 0.45); }
 
   // Our catapults, behind the line.

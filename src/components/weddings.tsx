@@ -4,20 +4,20 @@ import { BOND_MAX, RESOURCE_META, TRADES, ageOfCouple, askOptions, askText, canA
 
 const goods = (c: ResourceBag) => (Object.entries(c) as [Resource, number][]).map(([r, v]) => `${v.toLocaleString("en")} ${RESOURCE_META[r].label.toLowerCase()}`).join(", ");
 
-/** An invitation from one of the families the town follows (game/weddings.ts). */
-export function InvitationCard({ state, now, onAnswer }: { state: GameState; now: number; onAnswer: (i: number) => void }) {
-  const ask = state.weds?.ask;
-  if (!ask || now >= ask.until) return null;
-  const { icon, title, text, says } = askText(ask), options = askOptions(ask), hours = (ask.until - now) / 3_600_000;
+/** Somebody wants an answer. The last option is free, and is what happens when none comes. */
+export function AskCard({ state, now, until, icon, title, text, says, options, inRow, tone, onAnswer }: {
+  state: GameState; now: number; until: number; icon: string; title: string; text: string; says?: string; options: { label: string; cost?: ResourceBag; hint?: string }[]; inRow?: boolean; tone: string; onAnswer: (i: number) => void;
+}) {
+  const hours = (until - now) / 3_600_000;
   return (
-    <div className="pointer-events-auto w-full rounded-xl border border-rose-300/40 bg-rose-950/85 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
+    <div className={`pointer-events-auto w-full rounded-xl border ${tone} px-3 py-2 shadow-xl backdrop-blur-md sm:w-72`}>
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-semibold text-stone-100">{icon} {title}</span>
         <span className="shrink-0 text-[11px] text-stone-400">{hours >= 1 ? `${Math.floor(hours)} h` : `${Math.max(1, Math.ceil(hours * 60))} min`} left</span>
       </div>
       <p className="mt-1 text-xs text-stone-300">{text}</p>
       {says && <p className="mt-1 text-xs italic text-stone-200">&ldquo;{says}&rdquo;</p>}
-      <div className={`mt-2 ${ask.kind === "baby" ? "flex gap-1.5" : "space-y-1.5"}`}>
+      <div className={`mt-2 ${inRow ? "flex gap-1.5" : "space-y-1.5"}`}>
         {options.map((o, i) => (
           <button key={i} disabled={!!o.cost && !canAfford(state.resources, o.cost)} onClick={() => onAnswer(i)}
             className={`block w-full rounded-lg px-2.5 py-1.5 text-left text-xs transition disabled:opacity-40 ${i === options.length - 1 ? "bg-white/10 hover:bg-white/20" : "bg-rose-400/25 hover:bg-rose-400/35"}`}>
@@ -28,6 +28,13 @@ export function InvitationCard({ state, now, onAnswer }: { state: GameState; now
       </div>
     </div>
   );
+}
+
+/** An invitation from one of the families the town follows (game/weddings.ts). */
+export function InvitationCard({ state, now, onAnswer }: { state: GameState; now: number; onAnswer: (i: number) => void }) {
+  const ask = state.weds?.ask;
+  if (!ask || now >= ask.until) return null;
+  return <AskCard state={state} now={now} until={ask.until} {...askText(ask)} options={askOptions(ask)} inRow={ask.kind === "baby"} tone="border-rose-300/40 bg-rose-950/85" onAnswer={onAnswer} />;
 }
 
 /** The families the chapel follows, in its panel. */

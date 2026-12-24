@@ -12,6 +12,7 @@ import type { Resource, ResourceBag } from "./config";
 import { haulBonus, wagonMult } from "./research";
 import { advance, analyze, type Analysis, type GameState } from "./sim";
 import { haulMult } from "./stables";
+import { VALE_TAXES, taxOf, valeMult, valeRound } from "./vale";
 import { gain } from "./wilds";
 
 export type ColonyTrade = "farms" | "weavers" | "glass" | "smiths" | "bees";
@@ -45,10 +46,10 @@ export const colonyEats = (folk: number) => Math.ceil(folk / COLONY_FEEDS);
 export const larderRoom = (c: Pick<Colony, "tier">) => COLONY_ROUNDS * colonyEats(COLONY_TIERS[c.tier].cap);
 /** Enough bread for the next round? */
 export const colonyFed = (c: Colony) => c.larder >= colonyEats(c.folk);
-/** What the next wagon carries: half without bread. */
+/** What the next wagon carries: half without bread, and less when they are cross (vale.ts). */
 export function colonyLoad(s: GameState, c: Colony, horses: number): ResourceBag {
-  const t = COLONY_TRADES[c.trade], fed = colonyFed(c) ? 1 : 0.5;
-  return { [t.good]: Math.round((t.load * c.folk * fed / 40) * haulMult(horses, haulBonus(s)) * wagonMult(s)), coins: Math.round(COLONY_TAX * c.folk * fed) };
+  const t = COLONY_TRADES[c.trade], fed = (colonyFed(c) ? 1 : 0.5) * valeMult(s);
+  return { [t.good]: Math.round((t.load * c.folk * fed / 40) * haulMult(horses, haulBonus(s)) * wagonMult(s)), coins: Math.round(COLONY_TAX * c.folk * fed * VALE_TAXES[taxOf(s)].coins) };
 }
 
 /** Why it cannot be founded, or built up a size, or null (the cost is checked by the command). */
@@ -122,6 +123,7 @@ export function resolveColony(s: GameState, a: Pick<Analysis, "horses" | "storag
       c.larder = 0;
       c.folk = Math.max(COLONY_START / 2, Math.floor(c.folk * 0.9));
     }
+    valeRound(s);
     c.next += COLONY_MS;
   }
 }

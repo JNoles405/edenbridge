@@ -70,6 +70,7 @@ export function advise(s: GameState, a: Analysis, rates: ReturnType<typeof netRa
   }
 
   if (s.colony && s.colony.larder < 2 * colonyEats(s.colony.folk)) out.push({ level: colonyFed(s.colony) ? 1 : 2, icon: "🥖", text: `${s.colony.name} is ${colonyFed(s.colony) ? "running out of bread" : "hungry, and people are leaving"}. Send some from the map.` });
+  if (s.colony && s.vale?.band && !s.vale.guard) out.push({ level: 3, icon: "⚔️", text: `${s.vale.band.strength} bandits reach ${s.colony.name} in ${hm((s.vale.band.at - s.time) / 3_600_000)}, and no soldiers are there. Send some from the map.` });
   const troupe = troupeAt(s, s.time), stage = theatreOf(s);
   if (troupe && stage && !s.theatre?.show) out.push({ level: 1, icon: "🎭", text: `Travelling players are in town for ${hm((troupe.until - s.time) / 3_600_000)} with “${PLAYS[troupe.play].name}”.`, fix: { id: stage.id }, fixLabel: "To the theatre" });
 

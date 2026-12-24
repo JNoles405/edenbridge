@@ -22,6 +22,7 @@ export * from "./streets";
 export * from "./waterworks";
 export * from "./weddings";
 export * from "./hunting";
+export * from "./vale";
 export * from "./livestock";
 export * from "./watch";
 export * from "./theatre";

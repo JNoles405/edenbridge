@@ -3,6 +3,7 @@
 // expedition home, bandits sighted, fire, strikes, omens). Pure: the page
 // turns these into phone notifications (components/notify.ts).
 
+import { valeText } from "./vale";
 import { LORD, LORD_CHAPTERS } from "./warlord";
 import { BUILDINGS, isWay } from "./config";
 import { DISASTERS, omenAt } from "./omens";
@@ -39,6 +40,8 @@ export function notices(prev: GameState, next: GameState): Notice[] {
   if (exp && exp.back <= next.time && exp.back > prev.time) out.push({ title: "🧭 The expedition is back", body: "Come and hear what they found.", tag: "expedition" });
   if (next.weds?.ask && next.weds.ask.at !== prev.weds?.ask?.at) { const a = askText(next.weds.ask); out.push({ title: `${a.icon} ${a.title}`, body: a.text, tag: "family" }); }
   if ((next.woods?.pack ?? 0) >= 2 && (prev.woods?.pack ?? 0) < 2) out.push({ title: "🐺 Wolves", body: `A pack is after the herds of ${name(next)}.`, tag: "wolves" });
+  if (next.vale?.band && !prev.vale?.band && next.colony) out.push({ title: `⚔️ Bandits near ${next.colony.name}`, body: `${next.vale.band.strength} of them. Send soldiers to stand guard.`, tag: "vale" });
+  if (next.vale?.ask && next.vale.ask.at !== prev.vale?.ask?.at) { const a = valeText(next, next.vale.ask); out.push({ title: `${a.icon} ${a.title}`, body: a.text, tag: "vale" }); }
   if (next.raid && !prev.raid) out.push({ title: "🗡️ Bandits sighted", body: `${next.raid.strength} bandits are on the road to ${name(next)}.`, tag: "raid" });
   if (next.lord && next.lord.stage !== prev.lord?.stage) {
     const l = next.lord.stage, body = l === "envoy" ? `${LORD.name} asks ${name(next)} for tribute.` : l === "spy" ? `Somebody in ${name(next)} is spying for ${LORD.hold}.` : l === "march" ? `${next.lord.strength} men are camped in sight of ${name(next)}.` : null;

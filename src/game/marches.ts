@@ -11,6 +11,7 @@ import type { ResourceBag } from "./config";
 import { enginesOf, hauledHome, soften } from "./engines";
 import { roll } from "./fire";
 import { addRelic, type RelicId } from "./relics";
+import { valeAway } from "./vale";
 import { RINGS, gain, goodsText, isFound, lostPlace, lostReward, type LostPlace, type Ring } from "./wilds";
 // Types only: sim imports this module, so a runtime import back would be circular.
 import type { Analysis, GameState } from "./sim";
@@ -55,7 +56,7 @@ export const robbersOf = (s: GameState, c: Pick<Caravan, "id" | "market">): Foe 
 const found = (s: GameState, c: Caravan) => !!ROBBERS[c.market] && roll(s.seed, c.id, 59) < HUNT;
 
 /** Everybody away from home. */
-export const awayOf = (s: GameState) => (s.army?.march ? sizeOf(s.army.march.force) : 0) + (s.caravans ?? []).reduce((n, c) => n + (c.escort ? sizeOf(c.escort.force) : 0), 0);
+export const awayOf = (s: GameState) => (s.army?.march ? sizeOf(s.army.march.force) : 0) + (s.caravans ?? []).reduce((n, c) => n + (c.escort ? sizeOf(c.escort.force) : 0), 0) + valeAway(s);
 
 export function nextMarch(s: GameState, t: number) {
   let at = Infinity;

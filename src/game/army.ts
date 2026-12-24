@@ -7,6 +7,7 @@
 // get. Of those who fall most are only wounded, and come back. Pure; the
 // commands are in muster.ts.
 
+import { valeAway } from "./vale";
 import { BUILDINGS, levelScale, type BuildingType, type ResourceBag } from "./config";
 import { roll } from "./fire";
 // Types only: sim imports this module, so a runtime import back would be circular.
@@ -59,8 +60,8 @@ export interface Army {
 export interface Foe { strength: number; force: Force; tactic: Tactic }
 export interface Battle {
   at: number;
-  foe: "camp" | "raid" | "siege" | "place" | "road";
-  /** Which lost place, or the market whose road it was. */
+  foe: "camp" | "raid" | "siege" | "place" | "road" | "vale";
+  /** Which lost place, the market whose road it was, or the size of the settlement. */
   where?: number;
   ours: Force;
   /** Catapults we brought (engines.ts); `strength` and `theirs` are what was left after them. */
@@ -86,7 +87,7 @@ export const readyForce = (s: GameState): Force => s.army?.ready ?? noForce();
 /** Everybody under arms: ready, away, wounded or in training. None of them holds a job. */
 export const soldiersOf = (s: GameState) =>
   s.army ? sizeOf(s.army.ready) + (s.army.training ?? []).reduce((n, x) => n + x.n, 0) + (s.army.wounded ?? []).reduce((n, x) => n + sizeOf(x.force), 0)
-    + (s.army.march ? sizeOf(s.army.march.force) : 0) + (s.caravans ?? []).reduce((n, c) => n + (c.escort ? sizeOf(c.escort.force) : 0), 0) : 0;
+    + (s.army.march ? sizeOf(s.army.march.force) : 0) + (s.caravans ?? []).reduce((n, c) => n + (c.escort ? sizeOf(c.escort.force) : 0), 0) + valeAway(s) : 0;
 
 const works = (b: Building) => b.level >= 1 && !b.fire && !b.flood && !b.strike;
 export const bedsOf = (s: GameState) => s.buildings.reduce((n, b) => n + (b.level >= 1 ? Math.round((BEDS[b.type] ?? 0) * levelScale(b.level)) : 0), 0);

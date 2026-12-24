@@ -177,10 +177,12 @@ type View = { cx: number; cy: number; scale: number };
 /** `w` and `h` are a town's picture on screen: its half width, and its height above and depth below the spot. */
 type Drawn = { p: Place; x: number; y: number; w: number; up: number; down: number } | { cluster: Place[]; x: number; y: number };
 
-export function WorldMap({ state, analysis, townhall, now, others, me, halls, convoys, weatherFx = true, onPlace, onExplore, onMarch, onOutpost, onColony, onClose }: {
+export function WorldMap({ state, analysis, townhall, now, others, me, halls, convoys, weatherFx = true, focus, onPlace, onExplore, onMarch, onOutpost, onColony, onClose }: {
   state: GameState; analysis: Analysis; townhall: number; now: number;
   /** Clouds, rain and snow (a setting). */
   weatherFx?: boolean;
+  /** The place to open the map on, by key. */
+  focus?: string;
   onExplore: (id: number) => void; onMarch: (id: number, send: Force, tactic: Tactic, catapults: number) => void; onOutpost: (kind: OutpostKind) => void; onColony: (o: ColonyOrder) => void;
   others: OtherTown[]; me: string | null;
   /** Guild halls and player caravans (convoys.ts): only with accounts. */
@@ -193,10 +195,11 @@ export function WorldMap({ state, analysis, townhall, now, others, me, halls, co
   }, [state, townhall, others, me, halls]);
   const home = places[0];
   const canvas = useRef<HTMLCanvasElement>(null);
-  const view = useRef<View>({ cx: home.x, cy: home.y, scale: 6 });
+  const [first] = useState(() => places.find((p) => p.key === focus) ?? home);
+  const view = useRef<View>({ cx: first.x, cy: first.y + (focus && window.innerWidth < 640 ? 40 : 0), scale: 6 });
   const drawn = useRef<Drawn[]>([]);
   // By key: the places are worked out afresh every second.
-  const [pickedKey, setPickedKey] = useState<string | null>(null);
+  const [pickedKey, setPickedKey] = useState<string | null>(focus ?? null);
   const picked = places.find((p) => p.key === pickedKey) ?? null;
   const setPicked = (p: Place | null) => setPickedKey(p?.key ?? null);
   const [ready, setReady] = useState(baseRows >= BASE_PX);
@@ -444,6 +447,9 @@ export function WorldMap({ state, analysis, townhall, now, others, me, halls, co
             const won = isCleared(st, Number(d.p.id));
             drawSpriteAt(ctx, won ? "map_won" : "map_band", d.x + 62 * ts, d.y + 8 * ts, ts * (won ? 1.1 : 1.2));
           }
+          // Bandits on the settlement's road, or our banner over its guard.
+          if (d.p.kind === "colony" && st.vale?.band) drawSpriteAt(ctx, "map_band", d.x + 62 * ts, d.y + 8 * ts, ts * 1.2);
+          if (d.p.kind === "colony" && st.vale?.guard && st.vale.guard.arrives <= nw) drawSpriteAt(ctx, "map_won", d.x - 62 * ts, d.y + 8 * ts, ts * 1.1);
           ctx.globalAlpha = 1;
           if (d.p.kind === "lost" && d.p.hidden && near > 0.5) drawMist(ctx, d.x, d.y - d.up * 0.3, d.w * 1.5, t, Number(d.p.id));
         }

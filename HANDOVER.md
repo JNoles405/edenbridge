@@ -571,6 +571,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **The woods and the hunting lodge** (`src/game/hunting.ts`, `components/hunting.tsx`): `s.woods` holds deer, boar and the wolf pack as numbers, moved on every two hours by `resolveWoods`, aligned to the season clock so a long absence and short visits agree. Room for game comes from `forestLeft` (forest tiles with nothing built on them), cached by the `buildings` array. The lodge makes fish (smoked meat) and coins, so **no new good reached the top bar**. This pack is separate from the older wolves in `visitors.ts`, which are a passing visit in autumn and winter.
 
+- **Trouble at the second settlement** (`src/game/vale.ts`, `components/vale.tsx`): `s.vale` sits beside `s.colony` and holds its mood (0 to 100, starts at 60), its tax, at most one question (`ask`), a band on the road (`band`), and our soldiers there (`guard`) or walking home (`coming`). `colonyLoad` reads mood and tax, so the map's card and the wagon always agree. Soldiers there count in `soldiersOf` and `awayOf` through `valeAway`: anywhere else soldiers can be must be added to both, or they vanish from beds and rations. As with weddings, the last answer is free and is the default.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -873,6 +875,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Hunting lodge and wild animals (2026-12-24):** deer and boar breed in the woods and are hunted under one of four orders (spare, fair share, all they can, hunt the wolves). A kind hunted to under three is gone until a few wander in. With under 75% of the forest standing, or the woods hunted empty, wolves gather and take sheep and cows until the hunters are sent after them. The animals seen on the map follow the numbers. New Blender models: the lodge in three sizes, a boar and a wolf.
 
+- **Trouble at the settlement (2026-12-24):** every 8 to 14 hours something happens there: a request for help, an argument about taxes, or bandits with five hours' warning. Taxes can be light, fair or heavy, and a cross settlement keeps back a fifth, or more than half, of what it makes. Soldiers can be posted as a guard and called home; without them a grown settlement is plundered. Notices, the advisor, the map (tents and a banner) and the battle replay all know about it. A notice opens the map on the settlement.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1094,6 +1098,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 
 - Bags that shrink in step with the herd can never empty the woods: the numbers settle at a level instead. The square root in `huntMult` is what makes over-hunting possible.
 - A forest threshold must be measured on real towns: a 221-building town still had 81% of its forest, so the first guess (wolves under 45%) would never have happened.
+
+- A soldier is worth about 7 strength, so bandits numbered like people (41 against 48 soldiers) are no threat at all: it came out 368 to 41. Bands are now 60, 140 and 260 by the settlement's size.
 
 ## 8. How things are verified
 
@@ -1516,6 +1522,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - Hunting: 9 tests. Measured on two test towns over 10 days, before the bag was raised from 0.45 to 0.6 an animal a hunter: 7 hunters on a fair share left the woods 83% full; 14 taking all they can emptied them in 6 days and brought a pack of 6. In the browser at 628x889: the lodge, its panel, the orders, three wolves and three boar walking.
 
+- Settlement: 7 tests, among them no soldier lost between guard, wounded and home, and six days in one step matching hourly visits. In the browser: the notice, the planner, the guard on its way, the tax argument at 628x889; the map card, banner and battle replay at 1400x860.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -1580,6 +1588,9 @@ The current notifications come from the open page. For "your building finished" 
 - `src/server/commands.ts` lacks these state commands, to be added before the server is switched on: backFaction, buySmuggled, chooseEnding, completeStage, drainMarsh, openMidwinterGift, setCrest, and the online trade, gift, guild and auction ones, which may belong to the social routes instead (not checked).
 
 - The settlement is a card and a picture on the map: it cannot be visited or built in tile by tile, and bandits leave it alone. Balance of its loads against the outposts has not been play-tested.
+
+- The balance bot does not use the hunting lodge, the chapel or the settlement's guard, so their numbers are tested but not play-balanced.
+- Not looked at in the browser: the cards for a new baby, a child's trade and family favours, and the settlement's requests for help (all covered by tests).
 
 ## 10. Code conventions
 

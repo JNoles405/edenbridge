@@ -181,7 +181,7 @@ export function ArmyPanel({ state, analysis, now, onTrain, onDismiss, onTactic, 
   );
 }
 
-const titleOf = (b: Battle) => ({ camp: "The battle at the camp", raid: "Bandits at the gates", siege: "The siege", place: `The fight for ${lostPlace(b.where ?? 0)?.name.replace(/^The /, "the ") ?? "the ruins"}`, road: `Robbers on the ${marketById(b.where ?? 0)?.name ?? "market"} road` })[b.foe];
+const titleOf = (b: Battle) => ({ camp: "The battle at the camp", raid: "Bandits at the gates", vale: "The fight for the settlement", siege: "The siege", place: `The fight for ${lostPlace(b.where ?? 0)?.name.replace(/^The /, "the ") ?? "the ruins"}`, road: `Robbers on the ${marketById(b.where ?? 0)?.name ?? "market"} road` })[b.foe];
 
 /** A battle played from its report, over everything else. */
 export function BattleView({ battle, onOver, onClose }: { battle: Battle; onOver?: (won: boolean) => void; onClose: () => void }) {
