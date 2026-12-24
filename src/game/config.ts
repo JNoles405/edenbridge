@@ -404,7 +404,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   lodge: {
     type: "lodge", name: "Hunting Lodge", blurb: "Hunters bring in deer and boar from the valley's woods: smoked meat, stored with the fish, and hides sold for coins. You say how much they take. Hunt too hard and the game is gone; fell too much forest and wolves come for the sheep.",
     size: 2, maxLevel: 10, unlockAt: 2, cost: { coins: 160, wood: 90, planks: 20 }, buildSeconds: 45,
-    produces: { fish: 26, coins: 14 }, workers: 3, needsRoad: true,
+    produces: { fish: 28, coins: 20 }, workers: 3, needsRoad: true,
   },
   chapel: {
     type: "chapel", name: "Chapel", blurb: "Where the town marries. You follow a few families from here: invitations to weddings, children to name, favours to grant, and trades handed down, which make a trade better for good. A bigger chapel follows more families.",

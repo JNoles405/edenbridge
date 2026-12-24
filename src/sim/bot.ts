@@ -7,7 +7,8 @@
 import {
   BUILDINGS, CENTER, MAP_SIZE, PLOTS, buyLand, buyablePlots, RESOURCES, advance, analyze, assignWorkers, checkPlacement, claimGoal, currentGoal,
   pave, MERCHANT_GOODS, buyMaterials, merchantBlocker, merchantLot, TECHS, fulfilOrder, openStudies, scholarsFree, startResearch, jobsAt, netRates, upgradeCost, place, settleStrike, upgrade, upgradeBlocker,
-  type Analysis, type BuildingType, type GameState, type Resource,
+  COLONY_TOP, TROOP_META, answerAsk, answerVale, armyPower, askOptions, bedsOf, colonyBlocker, COLONY_TIERS, foundColony, gameShare, growColony, guardVale, planOf, readyForce, recallVale, setHunt, sizeOf, soldiersOf, supplyColony, supplyOf, trainBlocker, trainTroops, valeMilitia, valeOptions, valeThreat,
+  type Analysis, type BuildingType, type GameState, type HuntPlan, type Resource, type ResourceBag,
 } from "@/game";
 
 export const HOUR = 3_600_000;
@@ -169,15 +170,61 @@ export function hallWait(s: GameState): string {
   return short.map(([k, n]) => [k, r[k] > 0 ? (n - s.resources[k]) / r[k] : Infinity] as const).sort((p, q) => q[1] - p[1])[0][0];
 }
 
+/** Which of the later features to leave alone, to measure what they do, and a book of what they cost and brought. */
+export interface BotOptions { skip?: ("lodge" | "chapel" | "colony" | "guard")[]; plan?: HuntPlan; book?: Record<string, number> }
+
+/** The woods, the families and the settlement: once an hour, like everything else. */
+function abroad(s: GameState, now: number, o: BotOptions): GameState {
+  const keep = upgradeCost("townhall", analyze(s).townhallLevel + 1), note = (k: string, n = 1) => { if (o.book) o.book[k] = (o.book[k] ?? 0) + n; };
+  // A cost it can bear: twice over, and without eating into the next Town Hall's coins.
+  const easy = (c: ResourceBag = {}) => (Object.entries(c) as [Resource, number][]).every(([r, n]) => s.resources[r] >= 2 * n && (r !== "coins" || s.resources.coins - n >= (keep.coins ?? 0) * 0.5));
+  if (s.woods && have(s, "lodge")) {
+    const plan = planOf(s), full = gameShare(s), want: HuntPlan = s.woods.pack >= 2 || (plan === "wolves" && s.woods.pack > 0) ? "wolves" : o.plan ?? (full < 0.35 || (plan === "spare" && full < 0.6) ? "spare" : "steady");
+    if (want !== plan) s = ok(setHunt(s, want, now), s);
+  }
+  if (s.weds?.ask) {
+    const ask = s.weds.ask, list = askOptions(ask), i = list.findIndex((x) => easy(x.cost)), at = i < 0 ? list.length - 1 : i;
+    const before = s.resources.coins, r = answerAsk(s, at, now);
+    if (r.ok) { s = r.state; note("asks " + ask.kind); note("chapel coins", s.resources.coins - before); }
+  }
+  const c = s.colony, th = analyze(s).townhallLevel;
+  if (!c) {
+    if (!o.skip?.includes("colony") && !colonyBlocker(s, th) && easy(COLONY_TIERS[1].cost)) s = ok(foundColony(s, "Little Ford", "weavers", now), s);
+    return s;
+  }
+  if (c.tier < COLONY_TOP && !colonyBlocker(s, th) && easy(COLONY_TIERS[c.tier + 1].cost)) s = ok(growColony(s, now), s);
+  if (supplyOf(s) > 0 && s.resources.bread > 200) s = ok(supplyColony(s, now), s);
+  if (s.vale?.ask) {
+    const list = valeOptions(s, s.vale.ask), i = list.findIndex((x) => easy(x.cost)), r = answerVale(s, i < 0 ? list.length - 1 : i, now);
+    if (r.ok) { s = r.state; note("asks settlement"); }
+  }
+  if (o.skip?.includes("guard") || !s.vale) return s;
+  // Enough spears for the worst band that comes, and a guard only while one is on the road.
+  const foe = valeThreat(s), force = readyForce(s), short = armyPower(s, force, "hold", foe) + valeMilitia(s.colony!) < foe.strength;
+  if (s.vale.band && !s.vale.guard && sizeOf(force)) { const r = guardVale(s, force, "hold", now); if (r.ok) { s = r.state; note("guards sent"); } }
+  else if (!s.vale.band && s.vale.guard) s = ok(recallVale(s, now), s);
+  else if (short && soldiersOf(s) < bedsOf(s)) {
+    // Everybody has a job: a few woodcutters or masons change trade.
+    const from = s.buildings.filter((b) => (b.type === "woodcutter" || b.type === "quarry") && (b.workers ?? 0) > 1).sort((p, q) => q.workers! - p.workers!)[0];
+    if (from && analyze(s).idle < 2 && have(s, "barracks") && !s.army?.training?.length) s = ok(assignWorkers(s, from.id, Math.max(0, from.workers! - 3), now), s);
+  }
+  if (short && !s.vale?.guard && soldiersOf(s) < bedsOf(s) && !trainBlocker(s, analyze(s), "spear", 1) && easy(TROOP_META.spear.cost)) {
+    const n = Math.min(4, analyze(s).idle, bedsOf(s) - soldiersOf(s)), r = trainTroops(s, "spear", n, now);
+    if (r.ok) { s = r.state; note("spearmen", n); }
+  }
+  return s;
+}
+
 /** Built once each, when coins pile up. */
-const EXTRAS: BuildingType[] = ["fountain", "museum", "herbalist", "watchtower", "watchhouse", "gardens", "colossus", "observatory", "theatre", "university", "statue"];
+const EXTRAS: BuildingType[] = ["chapel", "fountain", "museum", "herbalist", "watchtower", "watchhouse", "gardens", "colossus", "observatory", "theatre", "university", "statue"];
 
 /** One hour of play. */
-export function botHour(s0: GameState, now: number): GameState {
+export function botHour(s0: GameState, now: number, o: BotOptions = {}): GameState {
+  const extras = EXTRAS.filter((t) => !(t === "chapel" && o.skip?.includes("chapel")));
   let s = advance(s0, now);
   for (let i = 0; i < 3 && currentGoal(s); i++) { const r = claimGoal(s, now); if (!r.ok) break; s = r.state; }
   for (const b of s.buildings) if (b.strike) s = ok(settleStrike(s, b.id, now), s);
-  s = chores(staff(s, now), now);
+  s = abroad(chores(staff(s, now), now), now, o);
   for (let k = 0; k < 2; k++) {
     const a = analyze(s), r = netRates(s, a), th = a.townhallLevel;
     const low = (res: Resource, rate: number) => r[res] < rate;
@@ -208,8 +255,11 @@ export function botHour(s0: GameState, now: number): GameState {
     else if (low("planks", 2) && unlocked("sawmill") && have(s, "sawmill") < th) next = "sawmill";
     else if (unlocked("warehouse") && (RESOURCES.some((res) => res !== "coins" && (hallCost[res] ?? 0) > a.storage) || (["wood", "stone", "planks"] as Resource[]).some((res) => s.resources[res] > a.storage * 0.9)) && have(s, "warehouse") < 1 + th) next = "warehouse";
     else if (unlocked("tradepost") && !have(s, "tradepost")) next = "tradepost";
+    else if (th >= 3 && unlocked("lodge") && !have(s, "lodge") && !o.skip?.includes("lodge") && have(s, "bakery") > 0) next = "lodge";
+    // Beds for a guard, once there is a settlement to lose.
+    else if (s.colony && !o.skip?.includes("guard") && unlocked("barracks") && !have(s, "barracks")) next = "barracks";
     // The good things of life, and the wonders, once there is money to spare.
-    else if (s.resources.coins > 2.5 * (hallCost.coins ?? 0) && EXTRAS.some((t) => unlocked(t) && !have(s, t))) next = EXTRAS.find((t) => unlocked(t) && !have(s, t))!;
+    else if (s.resources.coins > 2.5 * (hallCost.coins ?? 0) && extras.some((t) => unlocked(t) && !have(s, t))) next = extras.find((t) => unlocked(t) && !have(s, t))!;
     else if (unlocked("well") && have(s, "well") < Math.floor(homes / 6)) next = "well";
     // Idle hands: a workplace for whatever the next Town Hall is shortest of.
     else if (a.idle > 8) {
@@ -228,7 +278,7 @@ export function botHour(s0: GameState, now: number): GameState {
       const c = upgradeCost(b.type, b.level + 1);
       return RESOURCES.every((res) => s.resources[res] >= (c[res] ?? 0) + (hallCost[res] ?? 0));
     };
-    const cand = s.buildings.filter((b) => ["house", "townhouse", "farm", "bakery", "woodcutter", "quarry", "sawmill", "warehouse", "mine", "smithy", ...EXTRAS].includes(b.type) && !upgradeBlocker(s, b.id) && spare(b)).sort((p, q) => p.level - q.level)[0];
+    const cand = s.buildings.filter((b) => ["house", "townhouse", "farm", "bakery", "woodcutter", "quarry", "sawmill", "warehouse", "mine", "smithy", "lodge", "barracks", ...EXTRAS].includes(b.type) && !upgradeBlocker(s, b.id) && spare(b)).sort((p, q) => p.level - q.level)[0];
     if (cand) s = ok(upgrade(s, cand.id, now), s);
     else break;
   }

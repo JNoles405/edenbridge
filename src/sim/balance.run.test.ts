@@ -4,23 +4,30 @@
 
 import { writeFileSync } from "node:fs";
 import { describe, it } from "vitest";
-import { analyze, contentmentOf, netRates, newGame, type GameState } from "@/game";
-import { HOUR, botHour, hallWait } from "./bot";
+import { analyze, contentmentOf, forestLeft, gameShare, netRates, newGame, type GameState } from "@/game";
+import { HOUR, botHour, hallWait, type BotOptions } from "./bot";
 
 const DAYS = Number(process.env.BALANCE_DAYS ?? 10);
 const T0 = Date.UTC(2026, 0, 5, 8);
 
 interface Day { day: number; th: number; pop: number; idle: number; coins: number; wood: number; stone: number; bread: number; netCoins: number; mood: number; strikes: number; buildings: number }
-interface Run { label: string; days: Day[]; firstTh: Record<number, number>; breadOutHours: number; strikeHours: number; events: Record<string, number>; waits: Record<string, number>; studies: number }
+interface Run { label: string; days: Day[]; firstTh: Record<number, number>; breadOutHours: number; strikeHours: number; events: Record<string, number>; waits: Record<string, number>; studies: number; late: Record<string, number> }
 
 function play(seed: number, difficulty: "easy" | "normal" | "hard"): Run {
   let s: GameState = newGame(seed, T0, { difficulty });
   const days: Day[] = [], firstTh: Record<number, number> = {};
   const waits: Record<string, number> = {};
+  const book: Record<string, number> = {}, late: Record<string, number> = {}, opts: BotOptions = { book, skip: (process.env.BALANCE_SKIP?.split(",") ?? []) as BotOptions["skip"] };
+  const add = (k: string, n: number) => { late[k] = (late[k] ?? 0) + n; };
   let breadOut = 0, strikes = 0;
   for (let h = 1; h <= DAYS * 24; h++) {
-    s = botHour(s, T0 + h * HOUR);
+    const fought = s.lastBattle?.at, folk = s.colony?.folk;
+    s = botHour(s, T0 + h * HOUR, opts);
     const a = analyze(s);
+    for (const b of s.buildings) if (b.type === "lodge") { const r = a.reports.get(b.id)!; add("lodge fish", r.produces.fish ?? 0); add("lodge coins", r.produces.coins ?? 0); }
+    if (s.woods) { add("wolf hours", s.woods.pack >= 2 ? 1 : 0); late["game %"] = Math.round(gameShare(s) * 100); late["forest %"] = Math.round((forestLeft(s).free / forestLeft(s).all) * 100); }
+    if (s.lastBattle?.foe === "vale" && s.lastBattle.at !== fought) add(s.lastBattle.won ? "settlement held" : "settlement plundered", 1);
+    if (s.colony) { late["settlement folk"] = s.colony.folk; late["settlement mood"] = Math.round(s.vale?.mood ?? 60); if (folk === undefined) late["settlement day"] = +(h / 24).toFixed(1); }
     if (!(a.townhallLevel in firstTh)) firstTh[a.townhallLevel] = +(h / 24).toFixed(1);
     if (s.resources.bread + s.resources.fish < 1) breadOut++;
     strikes += s.buildings.filter((b) => b.strike).length ? 1 : 0;
@@ -38,7 +45,7 @@ function play(seed: number, difficulty: "easy" | "normal" | "hard"): Run {
   }
   const events: Record<string, number> = {};
   for (const e of s.chronicle ?? []) for (const [k, re] of Object.entries({ fire: /fire|burn/i, flood: /flood/i, raid: /bandit|raid/i, sickness: /sick|plague|fever/i, strike: /strike/i })) if (re.test(e.text)) events[k] = (events[k] ?? 0) + 1;
-  return { label: `seed ${seed}, ${difficulty}`, days, firstTh, breadOutHours: breadOut, strikeHours: strikes, events, waits, studies: s.research?.done.length ?? 0 };
+  return { label: `seed ${seed}, ${difficulty}`, days, firstTh, breadOutHours: breadOut, strikeHours: strikes, events, waits, studies: s.research?.done.length ?? 0, late: Object.fromEntries(Object.entries({ ...book, ...late, heirs: Object.values(s.weds?.heirs ?? {}).reduce((n, x) => n + x, 0), soldiers: s.army ? s.army.ready.spear : 0 }).map(([k, v]) => [k, Math.round(v * 10) / 10])) };
 }
 
 const RUNS = [[7, "normal"], [42, "normal"], [7, "easy"], [7, "hard"], [99, "normal"], [1234, "normal"]] as const;

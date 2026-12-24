@@ -20,9 +20,9 @@ const HOUR = 3_600_000;
 export type ValeTax = "light" | "fair" | "heavy";
 /** `coins`: against the fair tax. `drift`: what they think of it, every wagon. */
 export const VALE_TAXES: Record<ValeTax, { name: string; coins: number; drift: number; text: string }> = {
-  light: { name: "Light", coins: 0.5, drift: 3, text: "Half the coins, and they grow fond of the town." },
+  light: { name: "Light", coins: 0.75, drift: 3, text: "A quarter less coin, and they grow fond of the town." },
   fair: { name: "Fair", coins: 1, drift: 0, text: "What was agreed when they left." },
-  heavy: { name: "Heavy", coins: 1.6, drift: -5, text: "Many more coins now. They will not bear it for long." },
+  heavy: { name: "Heavy", coins: 1.6, drift: -3, text: "Many more coins now. A contented settlement bears it for a day or two." },
 };
 export const VALE_TAX_ORDER: ValeTax[] = ["light", "fair", "heavy"];
 export const VALE_START = 60;
@@ -38,9 +38,11 @@ export const valeMoodOf = (mood: number) => VALE_MOODS.find((m) => mood >= m.fro
 /** How long bandits are on the road, how long an answer can wait, and the soldiers' march. */
 export const VALE_WARN_MS = 5 * HOUR, VALE_ASK_MS = 6 * HOUR, VALE_TRIP_MS = 0.75 * HOUR;
 /** Bandits against a camp, a village and a town, before a fifth either way. */
-export const VALE_BANDS = [0, 60, 140, 260];
+export const VALE_BANDS = [0, 30, 70, 130];
+/** No bandits for this long after the settlement is founded, or after the last ones came. */
+export const VALE_CALM_MS = 24 * HOUR;
 /** Of its people, how many will fight. */
-export const VALE_MILITIA = 0.12;
+export const VALE_MILITIA = 0.2;
 const PURSE = 5;
 
 export interface ValeAsk { kind: "help" | "taxes"; which: number; at: number; until: number }
@@ -52,6 +54,8 @@ export interface Vale {
   tax: ValeTax;
   ask?: ValeAsk;
   band?: { at: number; strength: number; id: number };
+  /** When bandits last came. */
+  fought?: number;
   guard?: { force: Force; tactic: Tactic; arrives: number };
   /** Soldiers on the way back. */
   coming?: { force: Force; home: number }[];
@@ -129,6 +133,7 @@ export function resolveVale(s: GameState, a: Pick<Analysis, "storage">, t: numbe
     const b = fight(s, at, foe, "vale", { ...(g?.force ?? noForce()) }, valeMilitia(c), g?.tactic ?? "hold", g ? { force: g.force, home: at } : undefined);
     b.where = c.tier;
     delete v.band;
+    v.fought = at;
     if (g && !sizeOf(g.force)) delete v.guard;
     if (b.won) {
       b.loot = { coins: PURSE * foe.strength };
@@ -137,8 +142,8 @@ export function resolveVale(s: GameState, a: Pick<Analysis, "storage">, t: numbe
       please(v, 10);
       chronicle(s, at, `${foe.strength} bandits fell on ${c.name} and were driven off.`);
     } else {
-      c.larder = Math.floor(c.larder / 2);
-      c.folk = Math.max(10, Math.floor(c.folk * 0.85));
+      c.larder = Math.floor(c.larder * 0.65);
+      c.folk = Math.max(10, Math.floor(c.folk * 0.9));
       please(v, g ? -5 : -15);
       chronicle(s, at, `${foe.strength} bandits plundered ${c.name}${g ? ", for all the soldiers could do" : ". No soldiers stood guard"}.`);
     }
@@ -148,7 +153,7 @@ export function resolveVale(s: GameState, a: Pick<Analysis, "storage">, t: numbe
     if (v.ask || v.band) { v.next += 2 * HOUR; return; }
     const at = v.next, id = ++v.n, die = roll(s.seed, id, 441), cross = v.tax === "heavy" || v.mood < 35;
     if (cross && v.tax !== "light" && die < 0.45) v.ask = { kind: "taxes", which: 0, at, until: at + VALE_ASK_MS };
-    else if (die < (cross ? 0.75 : 0.5)) {
+    else if (die < (cross ? 0.75 : 0.5) && at >= (v.fought ?? c.since) + VALE_CALM_MS) {
       v.band = { at: at + VALE_WARN_MS, strength: Math.round(VALE_BANDS[c.tier] * (0.8 + 0.4 * roll(s.seed, id, 443))), id };
       chronicle(s, at, `Bandits were seen on the road to ${c.name}, ${v.band.strength} strong.`);
     } else v.ask = { kind: "help", which: Math.floor(roll(s.seed, id, 445) * HELP.length), at, until: at + VALE_ASK_MS };

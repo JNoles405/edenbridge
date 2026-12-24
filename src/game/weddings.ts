@@ -138,7 +138,7 @@ function newAsk(s: GameState, t: number): Omit<Ask, "at" | "until" | "th"> | nul
   // A family whose eldest has a trade makes room for another.
   const open = w.couples.filter((c) => !c.kids[0]?.trade).length < familyRoom(chapel.level);
   if (open && !w.day) { const couple = match(s, t); if (couple) return { kind: "wedding", couple }; }
-  if (w.couples.length && hash(s.seed, n, 413) < 0.6) return { kind: "favour", couple: pick(w.couples, hash(s.seed, n, 415)), favour: Math.floor(hash(s.seed, n, 417) * FAVOURS.length) };
+  if (w.couples.length && hash(s.seed, n, 413) < 0.35) return { kind: "favour", couple: pick(w.couples, hash(s.seed, n, 415)), favour: Math.floor(hash(s.seed, n, 417) * FAVOURS.length) };
   return null;
 }
 

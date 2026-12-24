@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { VALE_START, VALE_TRIP_MS, VALE_WARN_MS, advance, answerVale, awayOf, colonyLoad, foundColony, guardVale, newGame, readyForce, recallVale, resolveVale, soldiersOf, taxVale, valeOptions, type GameState } from "./index";
+import { VALE_CALM_MS, VALE_START, VALE_TRIP_MS, VALE_WARN_MS, advance, answerVale, awayOf, colonyLoad, foundColony, guardVale, newGame, readyForce, recallVale, resolveVale, soldiersOf, taxVale, valeOptions, type GameState } from "./index";
 
 const T0 = Date.UTC(2026, 0, 1), HOUR = 3_600_000;
 const ok = (r: { ok: true; state: GameState } | { ok: false; error: string }) => { if (!r.ok) throw new Error(r.error); return r.state; };
@@ -29,6 +29,19 @@ describe("trouble at the settlement", () => {
     for (const s of [heavy, light]) s.vale!.next = T0 + 90 * HOUR;
     expect(advance(heavy, T0 + 12 * HOUR).vale!.mood).toBeLessThan(VALE_START - 10);
     expect(advance(light, T0 + 12 * HOUR).vale!.mood).toBeGreaterThan(VALE_START + 5);
+  });
+  it("has a day's peace after the founding and between bands", () => {
+    let s = town(), last = T0, bands = 0;
+    for (let h = 1; h <= 20 * 24; h++) {
+      const before = s.vale!.band?.id;
+      s = advance(s, T0 + h * HOUR);
+      const b = s.vale!.band;
+      if (!b || b.id === before) continue;
+      expect(b.at - VALE_WARN_MS - last).toBeGreaterThanOrEqual(VALE_CALM_MS);
+      last = b.at;
+      bands++;
+    }
+    expect(bands).toBeGreaterThan(2);
   });
   it("is plundered without a guard", () => {
     const s = advance(band(town()), T0 + VALE_WARN_MS + 1);

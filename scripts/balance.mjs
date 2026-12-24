@@ -33,5 +33,10 @@ for (const r of runs) {
   for (const d of r.days) md.push(`| ${d.day} | ${d.th} | ${d.pop} | ${d.idle} | ${d.coins} | ${d.wood} | ${d.stone} | ${d.bread} | ${d.netCoins} | ${d.mood} | ${d.strikes} | ${d.buildings} |`);
   md.push("");
 }
-writeFileSync("docs/balance-runs.md", md.join("\n"));
+md.push("## The lodge, the chapel and the settlement", "", ...runs.map((r) => `- ${r.label}: ${Object.entries(r.late).map(([k, v]) => `${k} ${v}`).join(", ")}`), "");
+// BALANCE_SKIP=lodge,chapel,colony,guard leaves features out, to see what they do; such a run only prints.
+if (!process.env.BALANCE_SKIP) writeFileSync("docs/balance-runs.md", md.join("\n"));
 console.log(md.slice(4, 6 + runs.length).join("\n"));
+console.log(runs.map((r) => `${r.label}: ${JSON.stringify(r.late)}`).join("\n"));
+const last = runs.map((r) => r.days[r.days.length - 1]), sum = (k) => last.reduce((n, d) => n + d[k], 0);
+console.log(`Sums on the last day: TH ${sum("th")}, people ${sum("pop")}, net coins/h ${sum("netCoins")}`);
