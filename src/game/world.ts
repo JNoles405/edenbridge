@@ -12,10 +12,11 @@ import { neighbourTowns } from "./bridges";
 import { MARKETS, marketById } from "./caravans";
 import { roll } from "./fire";
 import { PORTS } from "./fleet";
+import { COLONY_TIERS, COLONY_TRADES } from "./colony";
 import { LOST_PLACES, OUTPOSTS, OUTPOST_ORDER, RINGS, isFound, outpostOf, type OutpostKind } from "./wilds";
 import type { GameState } from "./sim";
 
-export type PlaceKind = "home" | "neighbour" | "market" | "player" | "hall" | "lost" | "outpost" | "port";
+export type PlaceKind = "home" | "neighbour" | "market" | "player" | "hall" | "lost" | "outpost" | "colony" | "port";
 
 export interface Place {
   key: string;
@@ -30,7 +31,7 @@ export interface Place {
   locked?: boolean;
   /** A bridge (neighbours) or road (markets) is built to it. */
   linked?: boolean;
-  /** Lost places: still hidden in the mist. Outposts: not founded yet. */
+  /** Lost places: still hidden in the mist. Outposts and the settlement: not founded yet. */
   hidden?: boolean;
   /** For players: how big their town is (drawn bigger). */
   residents?: number;
@@ -220,8 +221,22 @@ function wildSpots(seed: number, taken: Place[]): [number, number][] {
       }
     put(spot ?? roomNear(all, home.x, home.y, spin + i * 2.1 + 1, 30));
   });
+  // The empty valley for a second settlement comes last, so that it moves nothing else.
+  let vale: [number, number] | null = null;
+  for (let r = 26; r < 90 && !vale; r += 2)
+    for (let k = 0; k < 24 && !vale; k++) {
+      const a = spin + 4 + (k / 24) * Math.PI * 2, x = Math.round(home.x + Math.cos(a) * r), y = Math.round(home.y + Math.sin(a) * r), b = biomeAt(x, y, 4);
+      if ((b === "grass" || b === "meadow") && all.every((q) => Math.hypot(q.x - x, q.y - y) >= TOWN_ROOM)) vale = [x, y];
+    }
+  put(vale ?? roomNear(all, home.x, home.y, spin + 4, 34));
   wildCache.set(key, out);
   return out;
+}
+
+function colonyPlace(s: GameState, townhall: number, [x, y]: [number, number]): Place {
+  const c = s.colony;
+  return { key: "colony", kind: "colony", id: c?.tier ?? 0, name: c?.name ?? "An empty valley", icon: c ? COLONY_TRADES[c.trade].icon : "🏞️", x, y,
+    note: c ? `${COLONY_TIERS[c.tier].name} · ${COLONY_TRADES[c.trade].name.toLowerCase()}` : "Good soil and clean water, and nobody lives here.", hidden: !c, linked: !!c, locked: !c && townhall < COLONY_TIERS[1].unlockAt };
 }
 
 /** The lost places and outposts round the player's town. `places` are the towns, home first (worldPlaces). */
@@ -237,6 +252,7 @@ export function wildPlaces(s: GameState, townhall: number, places: Place[]): Pla
       const o = outpostOf(s, kind), [x, y] = spots[LOST_PLACES.length + i];
       return { key: `camp_${kind}`, kind: "outpost", id: kind, name: OUTPOSTS[kind].name, icon: OUTPOSTS[kind].icon, x, y, note: OUTPOSTS[kind].text, hidden: !o, linked: !!o, locked: !o && townhall < OUTPOSTS[kind].unlockAt };
     }),
+    colonyPlace(s, townhall, spots[LOST_PLACES.length + OUTPOST_ORDER.length]),
   ];
 }
 

@@ -142,6 +142,7 @@ export function townSprite(p: Pick<Place, "kind" | "id" | "residents" | "hidden"
   if (p.kind === "hall") return "map_hall";
   if (p.kind === "lost") return `map_lost_${LOST_PLACES.find((l) => l.id === p.id)?.kind ?? "ruin"}`;
   if (p.kind === "outpost") return `map_camp_${p.hidden ? "site" : p.id}`;
+  if (p.kind === "colony") return p.hidden ? "map_camp_site" : `map_colony_${p.id}`;
   if (p.kind === "port") return `map_port_${p.id}`;
   if (p.kind === "market") return `map_market_${p.id}`;
   if (p.kind === "neighbour") return `map_village_${Number(p.id) % 3}`;

@@ -15,16 +15,16 @@ import { ResIcon } from "./goods";
 import { GO, PanelHead, ROW } from "./places";
 import { Cost, PANEL, fmt, fmtTime } from "./ui";
 
-const DO = "mt-2 w-full rounded-lg bg-amber-400 py-1.5 font-semibold text-slate-950 hover:bg-amber-300 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-stone-400";
+export const DO = "mt-2 w-full rounded-lg bg-amber-400 py-1.5 font-semibold text-slate-950 hover:bg-amber-300 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-stone-400";
 
-function Goods({ bag }: { bag: ResourceBag }) {
+export function Goods({ bag }: { bag: ResourceBag }) {
   return (
     <span className="flex flex-wrap gap-x-2 gap-y-1">
       {(Object.entries(bag) as [Resource, number][]).map(([r, v]) => <span key={r} title={RESOURCE_META[r].label} className="flex items-center gap-1 text-xs tabular-nums text-emerald-200"><ResIcon r={r} size={18} />{fmt(v)}</span>)}
     </span>
   );
 }
-const Line = ({ label, children }: { label: string; children: React.ReactNode }) => (
+export const Line = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <div className="mt-1.5 flex items-start gap-2 text-xs"><span className="w-14 shrink-0 text-stone-400">{label}</span><span className="min-w-0 text-stone-100">{children}</span></div>
 );
 

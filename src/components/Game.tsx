@@ -3,7 +3,7 @@
 import { CrestDesigner } from "./crest";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
-  buyFromShip, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
+  buyFromShip, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
 } from "@/game";
@@ -11,6 +11,7 @@ import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/re
 import { personAt, placeOf } from "@/render/folk";
 import { campSpot } from "@/render/siege";
 import { LordCard } from "./lord";
+import type { ColonyOrder } from "./colony";
 import { ArmyPanel, BattleView } from "./army";
 import { PersonCard } from "./person";
 import { MuseumPanel, ShipyardPanel } from "./ventures";
@@ -1359,6 +1360,11 @@ function Town() {
           onExplore: (id: number) => { if (apply(explorePlace(state, id, Date.now()))) sound.play("coin"); },
           onMarch: (id: number, send: Force, tactic: Tactic, cats: number) => { if (apply(marchOnPlace(state, id, send, tactic, Date.now(), cats))) { sound.play("horn"); flash("⚔️ The army marches", true); } },
           onOutpost: (kind: OutpostKind) => { if (apply(growOutpost(state, kind, Date.now()))) sound.play("fanfare"); },
+          onColony: (o: ColonyOrder) => {
+            const at = Date.now();
+            if (!apply(o.do === "found" ? foundColony(state, o.name, o.trade, at) : o.do === "supply" ? supplyColony(state, at) : o.do === "grow" ? growColony(state, at) : retrainColony(state, o.trade, at))) return;
+            sound.play(o.do === "supply" || o.do === "retrain" ? "coin" : "fanfare");
+          },
           onClose: () => setWorldOpen(false),
           onPlace: (p: Place) => {
             setWorldOpen(false);

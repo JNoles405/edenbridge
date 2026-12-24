@@ -557,6 +557,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 - **Siege engines (`game/engines.ts`).** `s.engines = {catapult, ballista, making?}`; catapults on the road are in `army.march.catapults` instead, so `engineCount` adds both. `soften(foe, n)` takes 10% off strength and force per catapult (4 at most) before `fight`; loot is still worked out from the full band. A march with any takes `HAUL` (1.25) as long; all come home after a win, half after a defeat. Each needs 3 soldiers. Ballistas add 25 each to `guardOf`, one per 8 finished wall pieces. `ballistaSpots` picks the wall pieces that carry them, sorted by direction from the Town Hall.
 - **Wall grades (`game/walls.ts`).** The grade is the wall piece's own `level` (1 to 3), and `gateLevel` on a gated road. `maxLevel` of the wall stays 1 in config on purpose, so the ordinary Upgrade section never shows; `strengthenWalls` raises the weakest pieces one grade, as many as the stores can pay for. Defence is × (1 + 0.5 × (average grade − 1)), shelter 0.5 + 0.1 × (average − 1). Sprites `wall_pier/x/y_2/3`, `gate_x/y_2/3`.
 
+- **Second settlement (`game/colony.ts`, card in `components/colony.tsx`).** `s.colony = {name, trade, tier, folk, larder, since, next}`. Every `COLONY_MS` (3 h) `resolveColony` sends the wagon home first (load by the people there, half if the larder cannot feed them), then the people eat (1 bread for 4), grow 12% up to the tier's cap (40, 90, 160), or leave by a tenth down to 10. Tiers open at Town Hall 6, 7 and 8, and only once the place is full. The larder holds 8 rounds, so a daily visit is enough. Not to be confused with `foundDaughterTown` (legacy), which starts a whole new game. Its spot is the last one in `wildSpots`, so adding it moved no other place.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -844,6 +846,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **2026-12-24 — siege weapons and stronger walls.** Siege Workshop (Town Hall 6, 3×3, 4 workers, one per town, room for 3 engines and more with level) builds catapults and ballistas one at a time. Walls and gates go from stone wall to battlements (Town Hall 5) to fortress wall (Town Hall 8), a grade at a time from any wall's panel. Ballistas and catapults are Blender models (`edenbridge_trades.py`: `engine_ballista`, `engine_catapult`). The server's command list also gained the livestock, theatre, gate, engine and wall commands; `marchOnCamp` and `marchOnPlace` there now take a catapult count last.
 
+- **2026-12-24 — a second settlement on the world map.** From Town Hall 6 an empty valley can be settled, named and given a trade (farms, weavers, glass, smiths, bees). It is fed with bread from home, grows from camp to village to town (`map_colony_1..3`), and sends its goods and coins home by wagon. The advisor speaks up when its bread runs low.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1046,6 +1050,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 
 - **A new command must also be added to `src/server/commands.ts`.** Nothing fails if it is not, because the server is off: several older ones are still missing (see Outstanding).
 - **Do not spread things along a wall by array order.** Buildings are in the order they were built, so nine ballistas all landed on the side built first. Sort by direction from the Town Hall.
+
+- **A test that only fails when everything runs at once is probably the 5 s limit.** `guide.test.ts` plays two whole days and takes about 2 s alone, but passed 5 s with the shards, tsc and lint running together. It was timed against older commits first (1.5 to 2.0 s, no slowdown) and then given 20 s of its own.
 
 ## 8. How things are verified
 
@@ -1454,6 +1460,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - Siege and walls: `engines.test.ts` (7) covers cost, room, softening, crews, the longer march, engines lost, camps, ballista defence and spread, and both wall grades. In the browser on a test town: 90 walls in three grades, ballistas on every side, 35 pieces strengthened for 720 stone and 144 planks, and the march planner with 3 catapults (45 bandits counted as 31).
 
+- Settlement: `colony.test.ts` (7) covers founding, feeding, growing, hunger, building up, trades, the map spot, the server commands, and that one long absence gives the same result as many short steps. In the browser on a test town: valley found, town founded and fed from its card, and a grown town looked at on the map.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -1516,6 +1524,8 @@ The current notifications come from the open page. For "your building finished" 
 - Balance is measured with a simple bot only up to Town Hall 7; levels 8 to 10 and the late trades are checked by arithmetic, not by play.
 
 - `src/server/commands.ts` lacks these state commands, to be added before the server is switched on: backFaction, buySmuggled, chooseEnding, completeStage, drainMarsh, openMidwinterGift, setCrest, and the online trade, gift, guild and auction ones, which may belong to the social routes instead (not checked).
+
+- The settlement is a card and a picture on the map: it cannot be visited or built in tile by tile, and bandits leave it alone. Balance of its loads against the outposts has not been play-tested.
 
 ## 10. Code conventions
 

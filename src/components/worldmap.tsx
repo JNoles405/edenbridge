@@ -8,13 +8,14 @@
 // together at a low zoom merge into numbered clusters, and a search box finds
 // any town by name. Seasons, weather, ships and night come from worldsky.ts.
 
+import { ColonyCard, type ColonyOrder } from "./colony";
 import { drawCrest } from "@/render/crest";
 import { drawSpriteAt, loadSprites, spriteBox } from "@/render/sprites";
 import { clearingOf, drawColumn, drawWagon, paintScenery, sceneryReady, sizeOf, townScale, townSprite, type Clearing } from "@/render/worldart";
 import { LAND, drawClouds, drawFacing, drawFall, drawMist, drawNight, drawSail, drawShips, mapSeason, sailScale, type Pane } from "@/render/worldsky";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  isCleared, type Force, type Tactic, LOST_PLACES, OUTPOST_MS, WORLD_SIZE, alongRoute, caravanPositions, convoyPositions, parseCrest, portPlaces, seaRoute, seasonAt, weatherAt, wildPlaces, worldHeight, worldPlaces, worldWet,
+  COLONY_MS, COLONY_TRADES, isCleared, type Force, type Tactic, LOST_PLACES, OUTPOST_MS, WORLD_SIZE, alongRoute, caravanPositions, convoyPositions, parseCrest, portPlaces, seaRoute, seasonAt, weatherAt, wildPlaces, worldHeight, worldPlaces, worldWet,
   type Analysis, type Convoy, type GameState, type OtherTown, type OutpostKind, type Place, type Season,
 } from "@/game";
 import { VentureCard } from "./ventures";
@@ -176,11 +177,11 @@ type View = { cx: number; cy: number; scale: number };
 /** `w` and `h` are a town's picture on screen: its half width, and its height above and depth below the spot. */
 type Drawn = { p: Place; x: number; y: number; w: number; up: number; down: number } | { cluster: Place[]; x: number; y: number };
 
-export function WorldMap({ state, analysis, townhall, now, others, me, halls, convoys, weatherFx = true, onPlace, onExplore, onMarch, onOutpost, onClose }: {
+export function WorldMap({ state, analysis, townhall, now, others, me, halls, convoys, weatherFx = true, onPlace, onExplore, onMarch, onOutpost, onColony, onClose }: {
   state: GameState; analysis: Analysis; townhall: number; now: number;
   /** Clouds, rain and snow (a setting). */
   weatherFx?: boolean;
-  onExplore: (id: number) => void; onMarch: (id: number, send: Force, tactic: Tactic, catapults: number) => void; onOutpost: (kind: OutpostKind) => void;
+  onExplore: (id: number) => void; onMarch: (id: number, send: Force, tactic: Tactic, catapults: number) => void; onOutpost: (kind: OutpostKind) => void; onColony: (o: ColonyOrder) => void;
   others: OtherTown[]; me: string | null;
   /** Guild halls and player caravans (convoys.ts): only with accounts. */
   halls?: Place[]; convoys?: Pick<Convoy, "id" | "sender" | "recipient" | "sentAt" | "arriveAt" | "good">[];
@@ -289,7 +290,7 @@ export function WorldMap({ state, analysis, townhall, now, others, me, halls, co
       const wide = Math.max(1, Math.min(2.2, v.scale / 5));
       ctx.lineCap = "round";
       for (const p of ps) {
-        if (p.kind !== "neighbour" && p.kind !== "market" && !(p.kind === "outpost" && p.linked && near)) continue;
+        if (p.kind !== "neighbour" && p.kind !== "market" && !((p.kind === "outpost" || p.kind === "colony") && p.linked && near)) continue;
         const [x, y] = toScreen(p.x, p.y);
         const line = (color: string, w: number) => {
           ctx.strokeStyle = color;
@@ -331,6 +332,12 @@ export function WorldMap({ state, analysis, townhall, now, others, me, halls, co
         if (!p) continue;
         const u = Math.max(0, Math.min(1, 1 - (o.next - nw) / OUTPOST_MS)), home = u > 0.5, w = onBend(p, home ? 2 - 2 * u : 2 * u), way = home ? -1 : 1;
         drawWagon(ctx, w.x, w.y, w.dx * way, w.dy * way, o.kind === "lumber" ? "wood" : o.kind === "mining" ? "stone" : "fish", home, wagon * 0.85);
+      }
+      // The settlement's wagon, the same way.
+      const vale = st.colony && ps.find((p) => p.kind === "colony");
+      if (near && st.colony && vale) {
+        const u = Math.max(0, Math.min(1, 1 - (st.colony.next - nw) / COLONY_MS)), home = u > 0.5, w = onBend(vale, home ? 2 - 2 * u : 2 * u), way = home ? -1 : 1;
+        drawWagon(ctx, w.x, w.y, w.dx * way, w.dy * way, COLONY_TRADES[st.colony.trade].good, home, wagon * 0.85);
       }
       // Explorers riding to a lost place, looking round it, and riding back.
       const trip = st.survey, goal = trip && ps.find((p) => p.kind === "lost" && p.id === trip.place);
@@ -394,12 +401,12 @@ export function WorldMap({ state, analysis, townhall, now, others, me, halls, co
       // Places, merged into clusters where they crowd.
       const out: Drawn[] = [];
       const ts = townScale(v.scale);
-      const pts = ps.filter((p) => near || (p.kind !== "lost" && p.kind !== "outpost")).map((p) => {
+      const pts = ps.filter((p) => near || (p.kind !== "lost" && p.kind !== "outpost" && p.kind !== "colony")).map((p) => {
         const [x, y] = toScreen(p.x, p.y), b = spriteBox(townSprite(p, th)) ?? { w: 80, h: 60, ax: 40, ay: 40 }, k = ts * sizeOf(p);
         return { p, x, y, w: (b.w / 2) * k, up: b.ay * k, down: (b.h - b.ay) * k };
       }).filter((q) => q.x > -90 && q.y > -90 && q.x < W + 90 && q.y < H + 90);
       // Never merged into a number: the town itself, and what stands in the wilds.
-      const lone = (p: Place) => p.kind === "home" || p.kind === "lost" || p.kind === "outpost" || p.kind === "port";
+      const lone = (p: Place) => p.kind === "home" || p.kind === "lost" || p.kind === "outpost" || p.kind === "colony" || p.kind === "port";
       const used = new Set<Place>();
       // Far out, the home town stands for its own neighbours and markets too: a number on top would hide it.
       for (const q of pts) if ((q.p.kind === "neighbour" || q.p.kind === "market") && Math.hypot(q.x - hx, q.y - hy) < CLUSTER_PX) used.add(q.p);
@@ -429,7 +436,7 @@ export function WorldMap({ state, analysis, townhall, now, others, me, halls, co
           ctx.textBaseline = "middle";
           ctx.fillText(String(d.cluster.length), d.x, d.y + 0.5);
         } else {
-          const wild = d.p.kind === "lost" || d.p.kind === "outpost";
+          const wild = d.p.kind === "lost" || d.p.kind === "outpost" || d.p.kind === "colony";
           ctx.globalAlpha = (d.p.locked && d.p.kind !== "lost" ? 0.55 : 1) * (wild ? near : 1);
           drawSpriteAt(ctx, townSprite(d.p, th), d.x, d.y, ts * sizeOf(d.p), winter ? "roofsnow" : undefined);
           // Who holds it: the band's tents, or our banner once they are gone.
@@ -447,7 +454,7 @@ export function WorldMap({ state, analysis, townhall, now, others, me, halls, co
       if (fx) drawFall(ctx, W, H, t, sky);
       // Labels last, over every village.
       for (const d of out)
-        if (!("cluster" in d) && (v.scale > 0.9 || d.p.kind === "home" || (d.p.kind === "port" && v.scale > 0.12)) && !((d.p.kind === "lost" || d.p.kind === "outpost") && d.p.hidden && v.scale < 4))
+        if (!("cluster" in d) && (v.scale > 0.9 || d.p.kind === "home" || (d.p.kind === "port" && v.scale > 0.12)) && !((d.p.kind === "lost" || d.p.kind === "outpost" || d.p.kind === "colony") && d.p.hidden && v.scale < 4))
           label(ctx, `${d.p.name}${d.p.locked ? " 🔒" : ""}`, d.x, d.y + d.down + 7,
             d.p.kind === "home" ? "#fde68a" : d.p.kind === "port" ? "#a5f3fc" : d.p.kind === "lost" && d.p.hidden ? "#cbd5e1" : d.p.kind === "player" ? "#bae6fd" : d.p.kind === "hall" ? "#e9d5ff" : d.p.locked ? "#a8a29e" : "#fef3c7");
       // Crests last of all, at each town's upper right, so no label covers them.
@@ -505,7 +512,7 @@ export function WorldMap({ state, analysis, townhall, now, others, me, halls, co
 
   const found = query.trim().length >= 2
     ? places.filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 8) : [];
-  const wild = picked && (picked.kind === "lost" || picked.kind === "outpost" || picked.kind === "port");
+  const settled = picked?.kind === "colony", wild = picked && (picked.kind === "lost" || picked.kind === "outpost" || picked.kind === "port");
   const players = places.filter((p) => p.kind === "player").length;
 
   return (
@@ -571,13 +578,14 @@ export function WorldMap({ state, analysis, townhall, now, others, me, halls, co
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="text-amber-100">{picked.icon} {picked.name}</div>
-                <div className="text-xs text-stone-400">{picked.note}{picked.locked && !wild ? " · opens at a higher Town Hall" : ""}</div>
+                <div className="text-xs text-stone-400">{picked.note}{picked.locked && !wild && !settled ? " · opens at a higher Town Hall" : ""}</div>
                 {picked.kind !== "home" && <div className="text-xs text-stone-500">{Math.round(Math.hypot(picked.x - home.x, picked.y - home.y))} leagues from your town</div>}
               </div>
               <button onClick={() => setPicked(null)} className="text-stone-400 hover:text-stone-100" aria-label="Close">✕</button>
             </div>
             {wild && <VentureCard key={picked.key} place={picked} state={state} analysis={analysis} now={now} onExplore={onExplore} onMarch={onMarch} onOutpost={onOutpost} onPort={() => onPlace(picked)} />}
-            {!wild && picked.kind !== "home" && !picked.locked && (
+            {settled && <ColonyCard state={state} analysis={analysis} now={now} onOrder={onColony} />}
+            {!wild && !settled && picked.kind !== "home" && !picked.locked && (
               <button onClick={() => onPlace(picked)} className="mt-2 w-full rounded-lg bg-amber-400 py-1.5 font-semibold text-slate-950 hover:bg-amber-300">
                 {picked.kind === "player" ? "Visit" : picked.kind === "market" ? "Send a caravan" : "Trade"}
               </button>

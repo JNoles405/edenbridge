@@ -49,5 +49,5 @@ describe("the guided first session", () => {
       }
       expect(hungry, `seed ${seed}`).toBeLessThanOrEqual(2);
     }
-  });
+  }, 20_000); // about 2 s alone, but over the usual 5 s limit when every check runs at once
 });

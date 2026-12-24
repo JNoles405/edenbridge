@@ -6,6 +6,7 @@ import type { GoalShow } from "./goals";
 import { contentmentOf } from "./mood";
 import { DISASTERS, omenAt, preparedness } from "./omens";
 import { WORLD_EVENTS, worldEventAt } from "./worldevents";
+import { colonyEats, colonyFed } from "./colony";
 import { PLAYS, theatreOf, troupeAt } from "./theatre";
 import { THEFT_TALK_MS, watchedHomes } from "./watch";
 import { shipIn } from "./ships";
@@ -58,6 +59,7 @@ export function advise(s: GameState, a: Analysis, rates: ReturnType<typeof netRa
     out.push({ level: 2, icon: "🏮", text: idle ? "A thief got away: nobody is on duty at the watch house." : "A thief got away. Watchmen catch most of them where they can see.", fix: idle ? { id: idle.id } : { build: "watchhouse" }, fixLabel: idle ? "Look" : "Build a watch house" });
   }
 
+  if (s.colony && s.colony.larder < 2 * colonyEats(s.colony.folk)) out.push({ level: colonyFed(s.colony) ? 1 : 2, icon: "🥖", text: `${s.colony.name} is ${colonyFed(s.colony) ? "running out of bread" : "hungry, and people are leaving"}. Send some from the map.` });
   const troupe = troupeAt(s, s.time), stage = theatreOf(s);
   if (troupe && stage && !s.theatre?.show) out.push({ level: 1, icon: "🎭", text: `Travelling players are in town for ${hm((troupe.until - s.time) / 3_600_000)} with “${PLAYS[troupe.play].name}”.`, fix: { id: stage.id }, fixLabel: "To the theatre" });
 
