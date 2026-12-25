@@ -1016,6 +1016,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **More mysteries**: from Town Hall 4 somebody may lie to you, and from 5 two may have done it together. A black and white feather lies beside everything found, and the third leads to the Magpie: catch them, then let them off or fine them.
 
+- **Accounts made ready to switch on** (the owner chose Neon and Clerk over AWS, 2026-12-25). The proxy runs on `/api/` only; one cloud save at a time; six missing town commands added to the server's list.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1323,6 +1325,10 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 
 - Any second `drawFrame` of a town with the same seed must pass `still: true`, or `trackChanges` sets off a burst for every building that differs.
 - A small object needs three clear tiles towards the viewer, not one, or a tall roof hides it (`openBeside` in year.ts).
+
+- `clerkMiddleware` on the page itself answers every first visit with a 307 to Clerk's site and back: signed-out players would depend on Clerk to open the game. Keep the matcher at `/api/:path*`.
+- Two cloud saves at once (the 30-second one and the one on hiding the tab) name the same version, so the second is refused as if from another device and the town is rolled back. `saving` in cloud.tsx allows one at a time.
+- `fetch` with `keepalive` fails above 64 KB; a Town Hall 8 town is already 44 KB as sent. Larger ones are sent without it, so the very last save may be lost when the tab closes (the browser's copy is not).
 
 ## 8. How things are verified
 
@@ -1817,6 +1823,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - Offline, in Chrome, with the server stopped: the town of Town Hall 8 opened with all its art, 56 files in the worker's store. Balance run after all six ideas: Town Halls 43, people 1,439, 10,500 coins an hour on the last day (sums over the towns).
 
+- Built and opened with made-up Clerk keys on a host that does not exist (`clerk.edenbridge.invalid`): the page opens (200) and plays, More shows the sign-in button at 375 px, and GET and PUT `/api/city` answer 401 to anybody signed out. No real sign-in, and no query on a real database, has been tried.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -1878,7 +1886,7 @@ The current notifications come from the open page. For "your building finished" 
 
 - Balance: the bot plays to Town Hall 10 and through the great works, but not the story chapters, festivals, ships or the army's marches.
 
-- `src/server/commands.ts` lacks these state commands, to be added before the server is switched on: backFaction, buySmuggled, chooseEnding, completeStage, drainMarsh, openMidwinterGift, setCrest, and the online trade, gift, guild and auction ones, which may belong to the social routes instead (not checked).
+- `src/server/commands.ts` has every town command; the online trade, gift, guild and auction ones are not in it (they go through the social routes, whose use of them was not checked).
 
 - The settlement is a card and a picture on the map: it cannot be visited or built in tile by tile, and bandits leave it alone. Balance of its loads against the outposts has not been play-tested.
 

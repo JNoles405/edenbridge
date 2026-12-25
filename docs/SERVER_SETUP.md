@@ -48,7 +48,8 @@ repository.
 
 For the dev server to use them, the same variables go in `.env.local` at the
 repository root, which git ignores. Either copy them from the Vercel settings,
-or install the Vercel CLI and run `vercel env pull .env.local`.
+or install the Vercel CLI and run `vercel env pull .env.local`. Only needed to
+try sign-in on this computer: the live site does not use this file.
 
 ## 4. Code (done 2026-12-21)
 
@@ -59,7 +60,8 @@ switches itself on when its variables exist, so nothing else needs editing:
   `cityStore()` is `sqlStore(neon(DATABASE_URL))`. Both need the two Clerk keys,
   and the store also needs `DATABASE_URL`.
 - `src/proxy.ts` (Next 16's name for middleware) runs `clerkMiddleware()` with
-  keys, and passes requests straight through without them.
+  keys, and passes requests straight through without them. It covers `/api/` only,
+  so the game itself opens even when Clerk cannot be reached.
 - `src/app/layout.tsx` wraps the app in `<ClerkProvider>` only when
   `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` is set.
 - `next.config.ts` sets `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=1`, so Clerk never

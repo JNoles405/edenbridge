@@ -33,12 +33,16 @@ export interface CloudStatus {
   error: string | null;
 }
 
+/** Browsers refuse a request that must outlive its page above 64 KB, headers and all. */
+const KEEPALIVE_MAX = 60_000;
+
 async function put(state: GameState, baseVersion: number, keepalive = false) {
+  const body = JSON.stringify({ state: JSON.stringify(state), baseVersion });
   const res = await fetch("/api/city", {
     method: "PUT",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ state: JSON.stringify(state), baseVersion }),
-    keepalive,
+    body,
+    keepalive: keepalive && new TextEncoder().encode(body).length < KEEPALIVE_MAX,
   });
   return (await res.json()) as { ok: true; version: number } | { ok: false; error: string; conflict?: StoredCity | null };
 }
@@ -60,6 +64,8 @@ export function CloudSync({ state, replace, flash, onStatus }: {
   const [ask, setAsk] = useState<StoredCity | null>(null);
   const ready = useRef<string | null>(null); // the account this browser is synced with
 
+  const saving = useRef(false); // one save at a time: two at once name the same version, and the second would look like another device
+
   const load = useCallback((owner: string, city: StoredCity) => {
     if (!townHold().owns()) return; // an answer that came after another tab took the town
     replace(advance(migrate(city.state), Date.now()));
@@ -68,7 +74,8 @@ export function CloudSync({ state, replace, flash, onStatus }: {
 
   const save = useCallback(async (keepalive = false) => {
     const owner = ready.current, s = latest.current, link = readLink();
-    if (!owner || !s || link?.owner !== owner) return;
+    if (!owner || !s || link?.owner !== owner || saving.current) return;
+    saving.current = true;
     try {
       const r = await put(s, link.version, keepalive);
       if (r.ok) {
@@ -82,6 +89,8 @@ export function CloudSync({ state, replace, flash, onStatus }: {
       }
     } catch {
       onStatus({ signedIn: true, savedAt: null, error: "Offline: saved in this browser" });
+    } finally {
+      saving.current = false;
     }
   }, [flash, load, onStatus]);
 

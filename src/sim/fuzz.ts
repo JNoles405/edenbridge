@@ -201,6 +201,8 @@ export function fuzz(seed: number, steps: number, stopAt = 5): FuzzReport {
       case "scope": return pick(SCOPES);
       case "crop": return pick(CROP_IDS);
       case "bent": return pick(BENTS);
+      case "faction": return pick(["farmers", "guilds", "merchants"]);
+      case "crest": return { shape: int(4), field: int(9), second: int(9), division: int(6), charge: int(12), tint: int(9) };
       case "note": return pick(["To whoever digs this up", "", "<b>x</b>"]);
       case "keep": return pick(KEEPSAKE_IDS);
       case "spies": return SPY_IDS.filter(() => r() < 0.5);

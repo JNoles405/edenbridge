@@ -10,9 +10,7 @@ const ready = !!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && !!process.env.C
 export default ready ? clerkMiddleware() : () => NextResponse.next();
 
 export const config = {
-  // Clerk's recommended matcher: skip Next internals and static files (our sprites), always run for API routes.
-  matcher: [
-    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
-    "/(api|trpc)(.*)",
-  ],
+  // Only the API asks who the player is. On the page itself Clerk would send every
+  // first visit through its own site and back, so the game could not open without it.
+  matcher: ["/api/:path*"],
 };
