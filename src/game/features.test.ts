@@ -423,6 +423,27 @@ describe("land", () => {
     expect(buyLand(s1, plotOf(0, 0), T0)).toEqual({ ok: false, error: "Buy land next to land you own" });
   });
 
+  it("every plot a level 10 hall allows can be paid for", async () => {
+    const { landCost, startPlots, PLOTS, PLOTS_PER_LEVEL } = await import("./index");
+    const rest = Array.from({ length: PLOTS * PLOTS }, (_, i) => i).filter((p) => !startPlots().includes(p));
+    const at = (n: number) => landCost({ buildings: [], land: [...startPlots(), ...rest.slice(0, n)] }).coins!;
+    for (let n = 1; n < 10 * PLOTS_PER_LEVEL; n++) expect(at(n)).toBeGreaterThan(at(n - 1));
+    expect(at(10 * PLOTS_PER_LEVEL - 1)).toBeLessThan(150_000);
+  });
+
+  it("never suggests a spot on undrained marsh", async () => {
+    const { suggestSpot, checkPlacement, wetPlots, landOf, PLOTS } = await import("./index");
+    let bogs = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const s = { ...town([]), seed, land: Array.from({ length: PLOTS * PLOTS }, (_, i) => i) };
+      bogs += wetPlots(s).filter((p) => landOf(s).includes(p)).length;
+      const at = suggestSpot(s, "garden")!, farm = suggestSpot(s, "fishery");
+      expect(checkPlacement(s, "garden", at.x, at.y)).toBeNull();
+      if (farm) expect(checkPlacement(s, "fishery", farm.x, farm.y)).toBeNull();
+    }
+    expect(bogs).toBeGreaterThan(0);
+  });
+
   it("old saves keep every plot a building stands on; the Town Hall caps purchases", async () => {
     const { landOf, plotOf, buyLand, buyablePlots, PLOTS_PER_LEVEL } = await import("./index");
     const s = town([{ type: "garden", level: 1, x: 1, y: 1 }]);

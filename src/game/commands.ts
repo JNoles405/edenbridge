@@ -50,8 +50,8 @@ export function pay(state: GameState, cost: ResourceBag) {
 export function checkPlacement(state: GameState, type: BuildingType, x: number, y: number): string | null {
   const def = BUILDINGS[type];
   const terrain = terrainOf(state);
-  const a = analyze(state, terrain);
-  if (a.townhallLevel < def.unlockAt) return `Needs Town Hall level ${def.unlockAt}`;
+  // Not analyze(): this is asked for every tile a spot is looked for on.
+  if ((state.buildings.find((b) => b.type === "townhall")?.level ?? 0) < def.unlockAt) return `Needs Town Hall level ${def.unlockAt}`;
   if (def.limit && state.buildings.filter((b) => b.type === type).length >= def.limit) return "Limit reached";
   if (type === "midwinter" && !midwinterTreeAllowed(seasonAt(state, state.time).season === "winter", state.time)) return "Only in winter (or during the Midwinter festival): the midwinter tree goes up when the snow comes";
   const own = new Set(landOf(state));
@@ -65,7 +65,7 @@ export function checkPlacement(state: GameState, type: BuildingType, x: number, 
       if (why) return why;
     } else if (t !== "grass") return t === "water" && type === "road" ? "Roads need a bridge to cross water" : `Blocked by ${t}`;
     if (!own.has(plotOf(tx, ty))) return "Outside your land: buy that plot first";
-    if (a.occupancy[ty * MAP_SIZE + tx]) return "Tile occupied";
+    if (state.buildings.some((b) => tx >= b.x && ty >= b.y && tx < b.x + BUILDINGS[b.type].size && ty < b.y + BUILDINGS[b.type].size)) return "Tile occupied";
   }
   if (def.onWater && !onBank(state, { id: 0, type, level: 1, x, y })) return RIVER_ONLY.includes(type) ? "Must be built on the river, where ships can reach it" : "Must be built on the riverbank";
   if (type === "watermill" && !wheelSide(terrain, x, y)) return "The river must run past its front left or right side, to turn the wheel";

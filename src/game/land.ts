@@ -38,11 +38,14 @@ export function landOf(s: Pick<GameState, "land" | "buildings">): number[] {
 /** Plots bought so far (old saves' extra plots count too). */
 export const plotsBought = (s: Pick<GameState, "land" | "buildings">) => Math.max(0, landOf(s).length - START_COUNT);
 
+/** The price climbs steeply for this many plots, then gently: at 1.45 all the way the thirtieth plot, which a level 10 hall allows, asked for 28 million coins. */
+const LAND_KNEE = 6;
+const landClimb = (n: number, steep: number, gentle: number) => steep ** Math.min(n, LAND_KNEE) * gentle ** Math.max(0, n - LAND_KNEE);
 /** The price of the next plot. */
 export function landCost(s: Pick<GameState, "land" | "buildings">): ResourceBag {
   const n = plotsBought(s);
   const r10 = (v: number) => Math.round(v / 10) * 10;
-  return { coins: r10(600 * 1.45 ** n), stone: r10(150 * 1.3 ** n), planks: r10(80 * 1.3 ** n) };
+  return { coins: r10(600 * landClimb(n, 1.45, 1.13)), stone: r10(150 * landClimb(n, 1.3, 1.09)), planks: r10(80 * landClimb(n, 1.3, 1.09)) };
 }
 
 /** Plots that can be bought now: not owned, sharing an edge with owned land. */

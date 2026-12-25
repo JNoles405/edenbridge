@@ -2,25 +2,29 @@
 // Plays one town with the bot for DAYS days; scripts/balance.mjs starts one
 // process a town and writes the numbers to docs/balance-runs.md.
 
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { describe, it } from "vitest";
 import { analyze, contentmentOf, forestLeft, gameShare, netRates, newGame, type GameState } from "@/game";
 import { HOUR, botHour, hallWait, type BotOptions } from "./bot";
 
 const DAYS = Number(process.env.BALANCE_DAYS ?? 10);
+/** A folder of towns to go on from (BALANCE_FROM), and one to keep the towns in as they end (BALANCE_KEEP): late levels without the first weeks. */
+const FROM = process.env.BALANCE_FROM, KEEP = process.env.BALANCE_KEEP;
 const T0 = Date.UTC(2026, 0, 5, 8);
 
 interface Day { day: number; th: number; pop: number; idle: number; coins: number; wood: number; stone: number; bread: number; netCoins: number; mood: number; strikes: number; buildings: number }
 interface Run { label: string; days: Day[]; firstTh: Record<number, number>; breadOutHours: number; strikeHours: number; events: Record<string, number>; waits: Record<string, number>; studies: number; late: Record<string, number> }
 
 function play(seed: number, difficulty: "easy" | "normal" | "hard"): Run {
-  let s: GameState = newGame(seed, T0, { difficulty });
+  const file = `town-${seed}-${difficulty}.json`;
+  let s: GameState = FROM ? JSON.parse(readFileSync(`${FROM}/${file}`, "utf8")) : newGame(seed, T0, { difficulty });
+  const from = Math.round((s.time - T0) / HOUR);
   const days: Day[] = [], firstTh: Record<number, number> = {};
   const waits: Record<string, number> = {};
   const book: Record<string, number> = {}, late: Record<string, number> = {}, opts: BotOptions = { book, skip: (process.env.BALANCE_SKIP?.split(",") ?? []) as BotOptions["skip"] };
   const add = (k: string, n: number) => { late[k] = (late[k] ?? 0) + n; };
   let breadOut = 0, strikes = 0;
-  for (let h = 1; h <= DAYS * 24; h++) {
+  for (let h = from + 1; h <= from + DAYS * 24; h++) {
     const fought = s.lastBattle?.at, folk = s.colony?.folk;
     s = botHour(s, T0 + h * HOUR, opts);
     const a = analyze(s);
@@ -43,6 +47,7 @@ function play(seed: number, difficulty: "easy" | "normal" | "hard"): Run {
       });
     }
   }
+  if (KEEP) writeFileSync(`${KEEP}/${file}`, JSON.stringify(s));
   const events: Record<string, number> = {};
   for (const e of s.chronicle ?? []) for (const [k, re] of Object.entries({ fire: /fire|burn/i, flood: /flood/i, raid: /bandit|raid/i, sickness: /sick|plague|fever/i, strike: /strike/i })) if (re.test(e.text)) events[k] = (events[k] ?? 0) + 1;
   return { label: `seed ${seed}, ${difficulty}`, days, firstTh, breadOutHours: breadOut, strikeHours: strikes, events, waits, studies: s.research?.done.length ?? 0, late: Object.fromEntries(Object.entries({ ...book, ...late, heirs: Object.values(s.weds?.heirs ?? {}).reduce((n, x) => n + x, 0), soldiers: s.army ? s.army.ready.spear : 0 }).map(([k, v]) => [k, Math.round(v * 10) / 10])) };

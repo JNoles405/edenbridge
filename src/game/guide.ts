@@ -8,6 +8,7 @@ import { gap } from "./fire";
 import { onBank } from "./floods";
 import { wheelSide } from "./river";
 import { landOf, plotOf } from "./land";
+import { wetPlots } from "./marsh";
 import { analyze, type GameState } from "./sim";
 import { terrainAt, terrainOf } from "./terrain";
 
@@ -22,7 +23,8 @@ export function suggestSpot(s: GameState, type: BuildingType, near?: number): Su
   const terrain = terrainOf(s), a = analyze(s, terrain), n = def.size;
   if (a.townhallLevel < def.unlockAt || isWay(type)) return null;
   if (def.limit && s.buildings.filter((b) => b.type === type).length >= def.limit) return null;
-  const own = new Set(landOf(s));
+  // Undrained marsh is owned, but nothing can stand on it.
+  const wet = new Set(wetPlots(s)), own = new Set(landOf(s).filter((p) => !wet.has(p)));
   const road = new Uint8Array(MAP_SIZE * MAP_SIZE);
   for (const b of s.buildings) if (isWay(b.type) && b.level > 0 && a.reports.get(b.id)?.connected !== false) road[b.y * MAP_SIZE + b.x] = 1;
   const hall = s.buildings.find((b) => b.type === "townhall")!;

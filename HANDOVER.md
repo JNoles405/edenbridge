@@ -129,7 +129,7 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 
 - `PLOT` 6 tiles, `PLOTS` 8 per side; plot id = `py * PLOTS + px`. A new town owns plots 2..5 in both directions (tiles 12..35). `state.land` is missing in old saves and in new games: `landOf()` then derives the start plots plus every plot a building touches, so no existing building ends up outside. `buyLand` writes the full list.
 - `checkPlacement` refuses tiles outside owned land after the terrain check (so water still says "Blocked by water"). `move` passes `land: landOf(s)` with the building removed, or a derived land would shrink.
-- `landCost`: coins 600·1.45ⁿ, stone 150·1.3ⁿ, planks 80·1.3ⁿ (n = plots bought). `landBlocker`: adjacency by edge, cap `PLOTS_PER_LEVEL` 3 × Town Hall level.
+- `landCost`: coins 600·1.45ⁿ, stone 150·1.3ⁿ, planks 80·1.3ⁿ (n = plots bought) up to n = 6, then ×1.13 and ×1.09 a plot. `landBlocker`: adjacency by edge, cap `PLOTS_PER_LEVEL` 3 × Town Hall level.
 - UI: mode `{ kind: "land" }` from the menu's "🗺️ Buy land"; a tap buys the plot under it. The renderer shades unowned plots, outlines buyable ones in gold, and draws price tags after the object layer (so trees do not cover them) at `12 / min(1, zoom)` px so they stay readable zoomed out.
 - Achievement `landlord` (22 plots owned, i.e. 6 bought).
 
@@ -582,6 +582,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **The five endgame systems** (`src/game/`): `finds.ts` (seasonal baskets), `favours.ts` (neighbours' requests), `animals.ts` (the park), `works.ts` (great works at Town Hall 10) and six more chapters in `story.ts`. The first two have a panel, `board.tsx`; the park and works show in the Inspector through `great.tsx`. `src/render/ages.ts` draws finds and park animals. A great work's level is its stage plus one, and each level has its own sprite (`cathedral_1..5`). Park pens are drawn just above the park's own depth; their offsets must match `scripts/props/edenbridge_ages.py`.
 
+- **The balance bot's late game** (`src/sim/bot.ts`, `city()`): from Town Hall 5 it raises homes and workshops, takes up every trade, staffs its warehouses, drains marsh, and builds the great works. `BALANCE_KEEP=folder npm run balance` keeps the towns as they end and `BALANCE_FROM=folder` goes on from them, so late levels can be measured without playing the first ten days again.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -894,6 +896,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Build all five (2026-12-24):** six story chapters for Town Hall 5 to 10; favours (three at a time, friends for good after three); four seasonal baskets of four things to pick up on the map; an animal park for six kinds met on expeditions; cathedral, palace and lighthouse, each in four stages of 6, 10, 14 and 18 hours that need no builders. 52 new Blender models (`scripts/props/ages.sh`). Goals with a `near` home mark a spot beside it.
 
+- **The late game, played (2026-12-25):** land now gets dearer gently after the sixth plot (the thirtieth costs about 125,000 coins, not 28 million). `suggestSpot` no longer picks undrained marsh. `checkPlacement` no longer calls `analyze()`, which made looking for a spot 3 to 4 times faster.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1127,6 +1131,10 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 
 - **A neighbour asked for a fountain where nothing fits.** `favours.ts` now asks only for what `suggestSpot(s, type, home)` can place.
 - **Small models need a plain outline.** The first eggshell, with a jagged rim and loose twigs, looked like a beetle on the map. Look at new finds at map size, not in Blender.
+
+- **Do not call `analyze()` per tile.** `checkPlacement` did, and half of a balance run was spent there.
+- **A timid bot hides the late game.** The old one left every building at level 1, so 'store too small' looked like a balance fault for weeks when it was the bot.
+- **An allowance nobody can pay for is a wall.** Land allowed 30 plots, but 1.45ⁿ made more than about 15 impossible, and workshops and great works had nowhere to stand.
 
 ## 8. How things are verified
 
@@ -1561,6 +1569,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - **Endgame systems:** 491 tests pass. Balance, six towns over ten days, with against without finds, favours and park: Town Hall sum 46 against 42, people 420 against 423, net coins/h 3299 against 3128. Finds paid about 30,000 coins a town over ten days, to a bot that looks every hour day and night. Seen in the browser: picking up a find, giving goods, the town board on desktop and phone, building a pen, the park with six kinds, finished cathedral and palace, giving a stage its materials, chapter 6's card and its Expeditions button.
 
+- **Late game (six towns, bot playing every hour, 24 days):** Town Hall 10 on day 10 to 23; every town started great works, four finished at least one within 24 days, and one finished all three by day 20. People 323 to 367, land 38 to 43 plots. The slowest two waited longest for wood (21,360 for level 10).
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -1620,7 +1630,7 @@ The current notifications come from the open page. For "your building finished" 
 
 - **Balance of the 2026-12-22 round is untested in real play:** fruit and honey, haulage bonus, race odds (about 55% with a new stables and no preparation), hero wages and skills, ship prices (1.6 times value) and orders (2.2 times value), settlers. The stables panel was only seen at desktop width, the harbour panel only at phone and tablet width.
 
-- Balance is measured with a simple bot only up to Town Hall 7; levels 8 to 10 and the late trades are checked by arithmetic, not by play.
+- Balance: the bot plays to Town Hall 10 and through the great works, but not the story chapters, festivals, ships or the army's marches.
 
 - `src/server/commands.ts` lacks these state commands, to be added before the server is switched on: backFaction, buySmuggled, chooseEnding, completeStage, drainMarsh, openMidwinterGift, setCrest, and the online trade, gift, guild and auction ones, which may belong to the social routes instead (not checked).
 
@@ -1628,7 +1638,7 @@ The current notifications come from the open page. For "your building finished" 
 
 - The steward’s job pay is untuned for a player who chases jobs all day; the balance bot does not.
 
-- **Endgame systems, not seen in play:** the new chapters' endings, a basket filled, an animal arriving from an expedition, a great work finishing by itself. (The lighthouse and cathedral lit at night, and the park and works in snow, were seen after the push.) The balance bot stops near Town Hall 7, so the great works' costs were checked by arithmetic only. In the balance runs all 12 animals were found within ten days of constant play.
+- **Endgame systems, not seen in play:** the new chapters' endings, a basket filled, an animal arriving from an expedition, a great work finishing by itself. (The lighthouse and cathedral lit at night, and the park and works in snow, were seen after the push.) The great works' costs have since been played by the bot (section 8). In the balance runs all 12 animals were found within ten days of constant play.
 
 ## 10. Code conventions
 

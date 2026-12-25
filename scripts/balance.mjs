@@ -1,5 +1,5 @@
 // Runs the balance bot (src/sim), one process a town, all at once, and writes docs/balance-runs.md.
-// BALANCE_DAYS=30 npm run balance for longer runs. BALANCE makes the test not skip itself.
+// BALANCE_DAYS=30 npm run balance for longer runs. BALANCE_KEEP=folder keeps the towns as they end, BALANCE_FROM=folder goes on from them (both only print). BALANCE makes the test not skip itself.
 import { spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -35,7 +35,7 @@ for (const r of runs) {
 }
 md.push("## The lodge, the chapel and the settlement", "", ...runs.map((r) => `- ${r.label}: ${Object.entries(r.late).map(([k, v]) => `${k} ${v}`).join(", ")}`), "");
 // BALANCE_SKIP=lodge,chapel,colony,guard,packet,jobs,finds,favours,park leaves features out, to see what they do; such a run only prints.
-if (!process.env.BALANCE_SKIP) writeFileSync("docs/balance-runs.md", md.join("\n"));
+if (!process.env.BALANCE_SKIP && !process.env.BALANCE_FROM && !process.env.BALANCE_KEEP && DAYS === 10) writeFileSync("docs/balance-runs.md", md.join("\n"));
 console.log(md.slice(4, 6 + runs.length).join("\n"));
 console.log(runs.map((r) => `${r.label}: ${JSON.stringify(r.late)}`).join("\n"));
 const last = runs.map((r) => r.days[r.days.length - 1]), sum = (k) => last.reduce((n, d) => n + d[k], 0);

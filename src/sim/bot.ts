@@ -9,6 +9,7 @@ import {
   pave, MERCHANT_GOODS, buyMaterials, merchantBlocker, merchantLot, TECHS, fulfilOrder, openStudies, scholarsFree, startResearch, jobsAt, netRates, upgradeCost, place, settleStrike, upgrade, upgradeBlocker,
   COLONY_TOP, TROOP_META, answerAsk, answerVale, armyPower, askOptions, bedsOf, colonyBlocker, COLONY_TIERS, foundColony, gameShare, growColony, guardVale, planOf, readyForce, recallVale, setHunt, sizeOf, soldiersOf, supplyColony, supplyOf, trainBlocker, trainTroops, valeMilitia, valeOptions, valeThreat,
   loadCrate, packetIn, upgradeWithKeystone, pickFind, doFavour, favourMet, startExpedition, returnExpedition, expeditionBlocker, buildPen, homeless, penBlocker, rescued, ANIMALS, EXPEDITIONS, suggestSpot,
+  wetPlots, landOf, drainMarsh, drainCost, WORK_TYPES, stillWanted, giveToWork, buildersOf,
   type Analysis, type BuildingType, type GameState, type HuntPlan, type Resource, type ResourceBag,
 } from "@/game";
 
@@ -104,7 +105,9 @@ function roadToWater(s: GameState, type: BuildingType, now: number): GameState |
 
 function build(s: GameState, type: BuildingType, now: number): GameState {
   if (BUILDINGS[type].unlockAt > analyze(s).townhallLevel) return s;
-  let spot = findSpot(s, type);
+  // The blocks between the bot's roads are 3 tiles wide: bigger sites go where the game suggests.
+  const look = (t: GameState) => (BUILDINGS[type].size > 3 ? suggestSpot(t, type) : findSpot(t, type));
+  let spot = look(s);
   if (!spot && BUILDINGS[type].onWater) {
     const t = roadToWater(s, type, now);
     if (t) return t;
@@ -113,8 +116,8 @@ function build(s: GameState, type: BuildingType, now: number): GameState {
   if (!spot) {
     // One new road tile, or a new plot, then one more look.
     let t = extendRoad(s, now);
-    spot = t === s ? null : findSpot(t, type);
-    if (!spot) { const u = buyPlot(t, now); if (u !== t) { t = u; spot = findSpot(t, type); } }
+    spot = t === s ? null : look(t);
+    if (!spot) { const u = buyPlot(t, now); if (u !== t) { t = u; spot = look(t); } }
     s = t;
   }
   return spot ? ok(place(s, type, spot.x, spot.y, now), s) : s;
@@ -238,6 +241,67 @@ function abroad(s: GameState, now: number, o: BotOptions): GameState {
   return s;
 }
 
+/** The trades a grown town lives on, in the order they are taken up, and the good each is for. */
+const TRADES: [BuildingType, Resource][] = [["sheepfarm", "wool"], ["weaver", "cloth"], ["hopfarm", "hops"], ["brewery", "ale"], ["mine", "iron"], ["smithy", "tools"], ["glassworks", "glass"], ["jeweller", "fine"], ["printer", "books"]];
+const MADE_IN: Partial<Record<Resource, BuildingType>> = { wood: "woodcutter", stone: "quarry", planks: "sawmill", ...Object.fromEntries(TRADES.map(([t, r]) => [r, t])) };
+
+/**
+ * From Town Hall 5 on, what makes a village a city: the trades, homes and
+ * workshops raised level by level, stores big enough for the next Town Hall,
+ * merchants' houses, and at the top the great works. It spends on these while
+ * they cost a small part of what it holds.
+ */
+function city(s: GameState, now: number, note: (k: string) => void): GameState {
+  for (const b of s.buildings) if ((WORK_TYPES as readonly string[]).includes(b.type)) for (const [r, g, n] of stillWanted(s, b)) {
+    if (g < n && s.resources[r] >= 1 && (r !== "coins" || s.resources.coins > 5000)) { const t = giveToWork(s, b.id, r, now); if (t.ok) { s = t.state; if (t.started) note("stages started"); } }
+  }
+  for (let k = 0; k < 4; k++) {
+    const a = analyze(s), th = a.townhallLevel, r = netRates(s, a), hall = th < 10 ? upgradeCost("townhall", th + 1) : {};
+    if (a.buildersBusy >= buildersOf(s)) break;
+    const wants: ResourceBag = { ...hall };
+    for (const b of s.buildings) for (const [g, had, n] of stillWanted(s, b)) wants[g] = (wants[g] ?? 0) + n - had;
+    // A step it can bear: no more than two fifths of any stock.
+    const bears = (c: ResourceBag) => (Object.entries(c) as [Resource, number][]).every(([g, n]) => s.resources[g] >= n * 2.5);
+    const raise = (types: BuildingType[]) => {
+      const b = s.buildings.filter((x) => types.includes(x.type) && x.level >= 1 && !upgradeBlocker(s, x.id) && bears(upgradeCost(x.type, x.level + 1))).sort((p, q) => p.level - q.level)[0];
+      return b ? ok(upgrade(s, b.id, now), s) : s;
+    };
+    const add = (t: BuildingType) => (BUILDINGS[t].unlockAt <= th && bears(BUILDINGS[t].cost) ? build(s, t, now) : s);
+    const biggest = Math.max(0, ...(Object.entries(hall) as [Resource, number][]).filter(([g]) => g !== "coins").map(([, n]) => n));
+    const steps: (() => GameState)[] = [];
+    if (r.bread + r.fish < 10) steps.push(() => raise(["farm", "bakery", "fishery", "lodge"]), () => add(r.grain < 5 ? "farm" : "bakery"));
+    // A warehouse with nobody in it holds nothing.
+    const bare = a.storage < biggest * 1.05 && s.buildings.find((b) => b.type === "warehouse" && b.level >= 1 && (b.workers ?? 0) < jobsAt(b.type, b.level));
+    if (bare && a.idle < 1) {
+      const from = s.buildings.filter((b) => BUILDINGS[b.type].workers && b.type !== "warehouse" && b.type !== "farm" && b.type !== "bakery").sort((p, q) => (q.workers ?? 0) - (p.workers ?? 0))[0], n = jobsAt(bare.type, bare.level) - (bare.workers ?? 0);
+      if (from && (from.workers ?? 0) > n) { s = ok(assignWorkers(s, from.id, from.workers! - n, now), s); s = ok(assignWorkers(s, bare.id, (bare.workers ?? 0) + n, now), s); }
+    }
+    if (a.storage < biggest * 1.05) steps.push(() => raise(["warehouse"]), () => (have(s, "warehouse") < 6 ? add("warehouse") : s));
+    if (th >= 10) for (const t of WORK_TYPES) if (!have(s, t)) steps.push(() => add(t));
+    if (a.idle > 3) {
+      for (const [t] of TRADES) if (!have(s, t)) { steps.push(() => add(t)); break; }
+      // More hands for whatever is longest in coming.
+      const slow = (Object.entries(wants) as [Resource, number][]).filter(([g, n]) => MADE_IN[g] && s.resources[g] < n).map(([g, n]) => [g, (n - s.resources[g]) / Math.max(0.5, r[g])] as const).sort((p, q) => q[1] - p[1]);
+      for (const [g] of slow) steps.push(() => raise([MADE_IN[g]!]));
+      const short = TRADES.filter(([t, g]) => have(s, t) && r[g] < 0).map(([t]) => t);
+      if (short.length) steps.push(() => raise(short));
+      steps.push(() => raise(["woodcutter", "quarry", "sawmill", ...TRADES.map(([t]) => t)]));
+    } else {
+      steps.push(() => raise(["house", "townhouse", "manor"]));
+      if (th >= 7 && have(s, "manor") < th - 5 && s.resources.glass > 60) steps.push(() => add("manor"));
+      steps.push(() => add(have(s, "townhouse") < th ? "townhouse" : "house"));
+    }
+    // Bog it owns is room to build on, for a little.
+    const wet = wetPlots(s).find((p) => landOf(s).includes(p));
+    if (wet !== undefined && bears(drainCost(s))) s = ok(drainMarsh(s, wet, now), s);
+    let t = s;
+    for (const step of steps) { t = step(); if (t !== s) break; }
+    if (t === s) break;
+    s = staff(t, now);
+  }
+  return s;
+}
+
 /** Built once each, when coins pile up. */
 const EXTRAS: BuildingType[] = ["chapel", "fountain", "museum", "herbalist", "watchtower", "watchhouse", "gardens", "colossus", "observatory", "theatre", "university", "statue"];
 
@@ -249,6 +313,7 @@ export function botHour(s0: GameState, now: number, o: BotOptions = {}): GameSta
   if (!o.skip?.includes("jobs")) for (const i of [0, 1, 2]) { const r = claimJob(s, i, now); if (r.ok) { s = r.state; if (o.book) o.book.jobs = (o.book.jobs ?? 0) + 1; } }
   for (const b of s.buildings) if (b.strike) s = ok(settleStrike(s, b.id, now), s);
   s = abroad(chores(staff(s, now), now), now, o);
+  if (analyze(s).townhallLevel >= 5) s = city(s, now, (k) => { if (o.book) o.book[k] = (o.book[k] ?? 0) + 1; });
   for (let k = 0; k < 2; k++) {
     const a = analyze(s), r = netRates(s, a), th = a.townhallLevel;
     const low = (res: Resource, rate: number) => r[res] < rate;
