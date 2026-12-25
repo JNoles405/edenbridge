@@ -280,6 +280,8 @@ export interface GameState {
   /** Squares of ground the labourers have changed, and what they still have to do; `until` is when the first is done (shape.ts). */
   shaped?: import("./terrain").Shaped;
   ground?: { jobs: import("./shape").Groundwork[]; until: number };
+  /** Streets kept to draw again (designs.ts). */
+  designs?: import("./designs").Design[];
   /** Drawn on the ground and not yet begun, in order; whether the builders are told to wait; how many they have begun (plans.ts). */
   plans?: import("./plans").Plan[];
   plansPaused?: boolean;

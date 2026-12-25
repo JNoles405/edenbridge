@@ -58,6 +58,7 @@ export function foundDaughterTown(state: GameState, seed: number, name: string, 
   next.foundedAt = now;
   if (s.achievements?.length) next.achievements = [...s.achievements];
   if (s.reputation) next.reputation = s.reputation;
+  if (s.designs?.length) next.designs = s.designs;
   next.resources.coins += LEGACY_COINS * ancestors.length;
   chronicle(next, now, `Settlers from ${mother} founded ${n}. They brought the old town's honours, and its craft: +${Math.round((legacyMult(next) - 1) * 100)}% from every workplace.${heirloom ? ` They carried ${HEIRLOOMS[heirloom].name.toLowerCase()}.` : ""}`);
   return { ok: true, state: next };

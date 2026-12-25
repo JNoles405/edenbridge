@@ -47,7 +47,7 @@ const lasts = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${Math.fl
 function Stars({ n, size = "text-lg" }: { n: number; size?: string }) {
   return <span className={size} role="img" aria-label={`${n} of 3 stars`}>{[0, 1, 2].map((i) => <span key={i} className={i < n ? "text-amber-300" : "text-white/20"}>★</span>)}</span>;
 }
-function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
+export function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopImmediatePropagation(); onClose(); } };
     window.addEventListener("keydown", key, true);

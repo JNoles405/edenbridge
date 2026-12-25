@@ -51,6 +51,10 @@ export interface FrameInput {
   camera: Camera;
   hover: { x: number; y: number } | null;
   ghost: Ghost | null;
+  /** The box being dragged round a street to copy (tiles, both ends in). */
+  box?: { x0: number; y0: number; x1: number; y1: number } | null;
+  /** A street design under the pointer: its pieces, and whether each would fit. */
+  stamp?: { type: BuildingType; x: number; y: number; ok: boolean }[] | null;
   selectedId: number | null;
   movingId: number | null;
   /** Show which plots can be bought, with the price. */
@@ -347,6 +351,11 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     const c = j.to === "water" ? "90,180,235" : j.to === "forest" ? "120,210,90" : "235,200,120";
     poly(ctx, tileDiamond(x, y, 1, 0.06), `rgba(${c},${i ? 0.22 : 0.4})`, `rgba(${c},0.95)`, 1.25);
   });
+  if (f.box) {
+    const { x0, y0, x1, y1 } = f.box;
+    poly(ctx, [P(x0, y0), P(x1 + 1, y0), P(x1 + 1, y1 + 1), P(x0, y1 + 1)], "rgba(96,176,255,0.2)", "#aad7ff", 2.5);
+  }
+  for (const p of f.stamp ?? []) poly(ctx, tileDiamond(p.x, p.y, BUILDINGS[p.type].size, 0.05), p.ok ? "rgba(70,150,255,0.35)" : f.colourBlind ? "rgba(255,150,30,0.42)" : "rgba(240,80,80,0.4)", p.ok ? "#aad7ff" : f.colourBlind ? "#ff9a1e" : "#f05050", 1.5);
   // Town plans: blue chalk on the ground, and the building standing there like a ghost (below).
   const plans = f.photo ? [] : plansOf(f.state).filter((p) => visible(...P(p.x + 0.5, p.y + 0.5)));
   for (const p of plans) poly(ctx, tileDiamond(p.x, p.y, BUILDINGS[p.type].size, 0.05), "rgba(96,176,255,0.3)", "rgba(170,215,255,0.9)", 1.25);
@@ -535,7 +544,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     const x = gang[0].n % MAP_SIZE, y = Math.floor(gang[0].n / MAP_SIZE), cutting = gang[0].to === "grass";
     for (const [who, dx, dy, k] of [["woodcutter", 0.18, 0.86, 0], ["farmer", 0.9, 0.3, 260]] as const) if (visible(...P(x, y))) objs.push({ depth: x + y + 1.3, draw: () => drawCharacter(ctx, who, cutting ? "chop" : "tend", dx < 0.5 ? 0.4 : -0.6, dx < 0.5 ? -0.6 : 0.4, t + k, ...P(x + dx, y + dy)) });
   }
-  for (const p of plans) if (p.type !== "road") {
+  for (const p of [...plans, ...(f.stamp ?? []).map((q) => ({ ...q, id: -1 }))]) if (p.type !== "road") {
     const s = BUILDINGS[p.type].size, fake: Building = { id: p.id, type: p.type, level: 1, x: p.x, y: p.y };
     objs.push({
       depth: p.x + p.y + s,

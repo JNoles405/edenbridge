@@ -8,6 +8,7 @@ import {
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
   dayOf, PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, delveBlocker, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
   inbox, asking, favoursReady, todayShare,
+  COPY_SIDE, DESIGN_PARTS, copyStreet, designsOf, dropDesign, fitDesign, keepDesign, stampCorner, stampDesign, turned, type Design,
   SHAPE_TOWNHALL, shapeBlocker, shapeLand, stopGround, type Tool,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
@@ -40,6 +41,8 @@ import { FirstHint } from "./hints";
 import { MenuPanel, PeoplePanel, SeasonPanel, SideMenu, StoresPanel, TopBar, type RailItem } from "./desktop";
 import { Inbox, type InboxCards } from "./inbox";
 import { ShapeBar } from "./shape";
+import { readDesign } from "./codes";
+import { DesignsSheet, StampBar } from "./designs";
 import { MoreSheet, PhoneStrip, PhoneTabs, PlacingBar, TownSheet, isPhone, usePhone, type MenuItem, type PhoneTab } from "./phone";
 import { sendNotices } from "./notify";
 import { townHold, type Hold } from "./onetab";
@@ -126,7 +129,12 @@ function BrokenSave({ raw, onNew }: { raw: string; onNew: () => void }) {
 const WORKSHOPS: BuildingType[] = ["sawmill", "smithy", "weaver", "brewery", "bakery", "glassworks", "jeweller", "printer"];
 
 
-type Mode = { kind: "none" } | { kind: "build"; type: BuildingType } | { kind: "move"; id: number } | { kind: "land" } | { kind: "explore" } | { kind: "shape"; tool: Tool };
+type Mode = { kind: "none" } | { kind: "build"; type: BuildingType } | { kind: "move"; id: number } | { kind: "land" } | { kind: "explore" } | { kind: "shape"; tool: Tool } | { kind: "copy" } | { kind: "stamp"; design: Design; /** Where it was tapped, on a touch screen. */ at: { x: number; y: number } | null };
+/** The box from one corner to another, no longer than a design may be. */
+const boxOf = (a: { x: number; y: number }, b: { x: number; y: number }) => {
+  const far = (from: number, to: number) => from + Math.max(1 - COPY_SIDE, Math.min(COPY_SIDE - 1, to - from)), x = far(a.x, b.x), y = far(a.y, b.y);
+  return { x0: Math.min(a.x, x), y0: Math.min(a.y, y), x1: Math.max(a.x, x), y1: Math.max(a.y, y) };
+};
 
 /** Roads and walls are painted by dragging. */
 /** Buildings too low to hide anybody behind them. */
@@ -337,6 +345,8 @@ function Town() {
   }, [state]);
 
   const [scenarios, setScenarios] = useState(false);
+  // Street designs: the drawer, one that is not kept yet, and the corner a box is being dragged from.
+  const [designs, setDesigns] = useState(false), [draft, setDraft] = useState<Design | null>(null), [corner, setCorner] = useState<{ x: number; y: number } | null>(null);
   // Load once on the client (localStorage is not available during SSR).
   useEffect(() => {
     const l = load();
@@ -347,6 +357,8 @@ function Town() {
     setNow(Date.now());
     // A friend's result links to the town of the day.
     if (new URLSearchParams(location.search).has("today")) { setScenarios(true); history.replaceState(null, "", location.pathname); }
+    const street = new URLSearchParams(location.search).get("street");
+    if (street) { setDraft(readDesign(street)); setDesigns(true); history.replaceState(null, "", location.pathname); }
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
@@ -759,6 +771,12 @@ function Town() {
     return { type, x, y, valid };
   }, [state, mode, shownSuggest, planning]);
   const ghost = useMemo(() => ghostAt(hover), [ghostAt, hover]);
+  const stampAt = mode.kind === "stamp" ? mode.at ?? hover : null;
+  const stamp = useMemo(() => {
+    if (!state || mode.kind !== "stamp" || !stampAt) return null;
+    const c = stampCorner(mode.design, stampAt), fit = fitDesign(state, mode.design, c.x, c.y);
+    return mode.design.parts.map(([type, dx, dy], i) => ({ type, x: c.x + dx, y: c.y + dy, ok: fit[i] === "fits" || fit[i] === "there" }));
+  }, [state, mode, stampAt]);
 
   // The timelapse steps through the town's buildings in build order, then holds the full town for a moment.
   const lapseTotal = state?.buildings.length ?? 0, lapseStep = state ? timelapseStep(state) : 1;
@@ -776,9 +794,9 @@ function Town() {
 
   // Render loop reads the latest values through a ref.
   const landPrice = state && mode.kind === "land" ? Object.entries(landCost(state)).map(([r, v]) => `${fmt(v as number)} ${RESOURCE_META[r as Resource].label.toLowerCase()}`).join(", ") : null;
-  const frame = useRef({ state, analysis, terrain, ghost, hover, selectedId, movingId: null as number | null, landMode: null as { price: string; drain: string } | null, exploreMode: false, person, follow, prefs, suggest: null as { x: number; y: number; size: number } | null, photo: null as { season: Season | null } | null });
+  const frame = useRef({ state, analysis, terrain, ghost, stamp, box: null as ReturnType<typeof boxOf> | null, hover, selectedId, movingId: null as number | null, landMode: null as { price: string; drain: string } | null, exploreMode: false, person, follow, prefs, suggest: null as { x: number; y: number; size: number } | null, photo: null as { season: Season | null } | null });
   useEffect(() => {
-    frame.current = { state: lapseState ?? state, analysis: lapseAnalysis ?? analysis, terrain, ghost, hover: photo ? null : hover, selectedId: photo ? null : selectedId, movingId: mode.kind === "move" ? mode.id : null, landMode: landPrice ? { price: landPrice, drain: Object.entries(drainCost(state!)).map(([r, v]) => `${fmt(v as number)} ${RESOURCE_META[r as Resource].label.toLowerCase()}`).join(", ") } : null, exploreMode: mode.kind === "explore", person: photo ? null : person, follow, prefs, suggest: photo ? null : shownSuggest, photo: photo ? { season: photoSeason } : null };
+    frame.current = { state: lapseState ?? state, analysis: lapseAnalysis ?? analysis, terrain, ghost, stamp, box: corner && hover && mode.kind === "copy" ? boxOf(corner, hover) : null, hover: photo ? null : hover, selectedId: photo ? null : selectedId, movingId: mode.kind === "move" ? mode.id : null, landMode: landPrice ? { price: landPrice, drain: Object.entries(drainCost(state!)).map(([r, v]) => `${fmt(v as number)} ${RESOURCE_META[r as Resource].label.toLowerCase()}`).join(", ") } : null, exploreMode: mode.kind === "explore", person: photo ? null : person, follow, prefs, suggest: photo ? null : shownSuggest, photo: photo ? { season: photoSeason } : null };
   });
 
   useEffect(() => {
@@ -809,7 +827,7 @@ function Town() {
       if (f.state && f.analysis && f.terrain && !elsewhere.current) {
         drawFrame(ctx, {
           state: f.state, analysis: f.analysis, terrain: f.terrain, now: Date.now(), camera: camera.current,
-          hover: f.hover, ghost: f.ghost, selectedId: f.selectedId, movingId: f.movingId, landMode: f.landMode, exploreMode: f.exploreMode, suggest: f.suggest, photo: f.photo, person: f.person, weatherFx: f.prefs.weatherFx, colourBlind: f.prefs.colourBlind, villagers: f.prefs.villagers,
+          hover: f.hover, ghost: f.ghost, stamp: f.stamp, box: f.box, selectedId: f.selectedId, movingId: f.movingId, landMode: f.landMode, exploreMode: f.exploreMode, suggest: f.suggest, photo: f.photo, person: f.person, weatherFx: f.prefs.weatherFx, colourBlind: f.prefs.colourBlind, villagers: f.prefs.villagers,
         });
       }
       raf = requestAnimationFrame(loop);
@@ -830,6 +848,7 @@ function Town() {
   };
 
   const paintRoad = (x: number, y: number) => {
+    if (mode.kind === "copy") return;
     if (mode.kind === "shape") {
       const { tool } = mode;
       setState((s) => { if (!s) return s; const r = shapeLand(s, tool, x, y, Date.now()); return r.ok ? r.state : s; });
@@ -880,7 +899,8 @@ function Town() {
       pinch.current = pointers.current.size === 2 ? twoFingers() : pinch.current;
       return;
     }
-    const painting = mode.kind === "shape" || (mode.kind === "build" && PAINTED.has(mode.type));
+    if (mode.kind === "copy") setCorner(tileAt(e));
+    const painting = mode.kind === "shape" || mode.kind === "copy" || (mode.kind === "build" && PAINTED.has(mode.type));
     const t = tileAt(e);
     setHover(t);
     drag.current = { sx: e.clientX, sy: e.clientY, cx: camera.current.x, cy: camera.current.y, moved: false, painting, last: `${t.x},${t.y}` };
@@ -888,7 +908,7 @@ function Town() {
       if (!state) return;
       const why = shapeBlocker(state, mode.tool, t.x, t.y);
       if (why) flash(why); else { setUndo({ before: state, label: "the marks", at: Date.now() }); sound.play("place"); paintRoad(t.x, t.y); }
-    } else if (painting) { if (state) setUndo({ before: state, label: mode.kind === "build" && mode.type === "wall" ? "the walls" : mode.type === "aqueduct" ? "the aqueduct" : mode.type === "bridge" ? "the bridge" : "the roads", at: Date.now() }); paintRoad(t.x, t.y); }
+    } else if (painting && mode.kind !== "copy") { if (state) setUndo({ before: state, label: mode.kind === "build" && mode.type === "wall" ? "the walls" : mode.type === "aqueduct" ? "the aqueduct" : mode.type === "bridge" ? "the bridge" : "the roads", at: Date.now() }); paintRoad(t.x, t.y); }
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
@@ -960,14 +980,33 @@ function Town() {
       : `${p.fresh ? "New for the basket" : "You picked up"}: ${FINDS[p.find].one}. +${fmt(p.coins)} coins`, true);
   };
 
+  const putStreet = (t: { x: number; y: number }) => {
+    if (mode.kind !== "stamp" || !state) return;
+    const c = stampCorner(mode.design, t), r = stampDesign(state, mode.design, c.x, c.y, Date.now());
+    if (!apply(r)) return;
+    setUndo({ before: state, label: "the street", at: Date.now() });
+    setMode({ kind: "none" });
+    sound.play("place");
+    flash(`📐 ${mode.design.name} is drawn${r.out ? `, but for ${r.out} that did not fit` : ""}. The builders start when goods allow`, true);
+  };
+
   const onPointerUp = (e: React.PointerEvent) => {
     if (endPointer(e)) return;
     const d = drag.current;
     drag.current = null;
+    if (mode.kind === "copy" && corner && state) {
+      const b = boxOf(corner, tileAt(e)), got = copyStreet(state, b.x0, b.y0, b.x1, b.y1, `Street ${designsOf(state).length + 1}`);
+      setCorner(null);
+      if (!got) return flash("Nothing stands in that box: drag from one end of the street to the other");
+      if (got.parts.length > DESIGN_PARTS) return flash(`That is ${got.parts.length} pieces, and a design holds ${DESIGN_PARTS}: take a smaller box`);
+      setMode({ kind: "none" }); setDraft(got); setDesigns(true); sound.play("click");
+      return;
+    }
     if (!d || d.moved || d.painting || !state || !analysis) return;
     const t = tileAt(e);
     // Use the release point, not the hover state: a tap on a touchscreen has no hover.
     const ghost = ghostAt(t);
+    if (mode.kind === "stamp") { if (e.pointerType === "mouse") putStreet(t); else setMode({ ...mode, at: t }); return; }
     if (mode.kind === "build" && ghost && planning) {
       // Tapping a plan of the same kind rubs it out.
       const old = plansOf(state).find((p) => p.type === mode.type && t.x >= p.x && t.y >= p.y && t.x < p.x + BUILDINGS[p.type].size && t.y < p.y + BUILDINGS[p.type].size);
@@ -1150,6 +1189,7 @@ function Town() {
     { needs: "world", group: "world", tone: "amber", icon: "🧭", label: "World map", hint: "Every town on the continent", rail: true, short: "Map", run: () => setWorldOpen(true) },
     ...(state?.colony ? [{ group: "world", tone: "amber", icon: "🏘️", label: state.colony.name, hint: "Go to your settlement and build there", short: "Settlement", run: () => { setSelectedId(null); setMode({ kind: "none" }); setAtHolding(true); } } as MenuItem] : []),
     ...(canPlan ? [{ group: "town", tone: "sky", icon: "📐", label: "Town plans", hint: "Draw a street now, and let the builders raise it as goods come in", short: "Plans", run: drawPlans } as MenuItem] : []),
+    ...(canPlan && !state?.challenge ? [{ group: "town", tone: "sky", icon: "📋", label: "Street designs", hint: "Copy a street, draw it again elsewhere, or send it to a friend", short: "Streets", run: () => { setSelectedId(null); setDesigns(true); } } as MenuItem] : []),
     ...(state && analysis && !state.challenge && !delveBlocker(state, analysis) ? [{ group: "town", tone: "amber", icon: "⛏️", label: "The old mine", hint: "A party, twelve lamps, and what is down there", short: "Old mine", run: () => { setMenuOpen(false); setLeft(null); setMine(true); } } as MenuItem] : []),
     ...(state && !state.challenge && PASTIME_IDS.some((g) => state.buildings.some((b) => b.type === PASTIMES[g].building && b.level >= 1)) ? [{ group: "town", tone: "emerald", icon: "🎯", label: "Games", hint: "Fish, shoot and steer for small prizes", run: () => setGame({ id: null }) } as MenuItem] : []),
     { needs: "world", group: "world", tone: "amber", icon: "🗺️", label: "Buy land", hint: "Make the town's land bigger", run: () => { setSelectedId(null); setMode({ kind: "land" }); } },
@@ -1477,11 +1517,15 @@ function Town() {
     <ShapeBar state={state} tool={mode.tool} now={now} onTool={(tool) => setMode({ kind: "shape", tool })} onDone={() => setMode({ kind: "none" })}
       onStop={() => { if (apply(stopGround(state, Date.now()))) flash("👷 The labourers finish this square and go home. The rest is paid back", true); }} />
   );
+  const stampBar = mode.kind === "stamp" && (
+    <StampBar design={mode.design} out={stamp?.filter((p) => !p.ok).length ?? 0} placed={!!mode.at} onTurn={() => setMode({ ...mode, design: turned(mode.design) })} onPlace={() => { if (mode.at) putStreet(mode.at); }} onDone={() => setMode({ kind: "none" })} />
+  );
   const modeHint = state && (
     <>
                     {mode.kind === "build" && planning ? (PAINTED.has(mode.type) ? `Drag to plan ${mode.type === "road" ? "roads" : BUILDINGS[mode.type].name.toLowerCase()}` : `Planning: tap to draw a ${BUILDINGS[mode.type].name.toLowerCase()}, tap it again to rub it out`)
                       : mode.kind === "build"
                       ? mode.type === "road" ? "Drag to paint roads" : mode.type === "bridge" ? "Drag from the bank across the water" : mode.type === "aqueduct" ? "Drag from the water across the town" : mode.type === "wall" ? "Drag to build a run of wall · gates go on roads (tap a road)" : `Placing ${BUILDINGS[mode.type].name} — tap to build`
+                      : mode.kind === "copy" ? "Drag a box round the street to copy"
                       : mode.kind === "land" ? "Tap a glowing plot to buy it, or your own marsh to drain it"
                       : mode.kind === "explore" ? (state.scouting ? `Scouts are out: back in ${fmtTime((state.scouting.back - now) / 1000)}` : `Tap a blue plot to scout it (${scoutCost(state).coins} coins, ${scoutCost(state).bread} bread)`)
                       : "Tap a new spot to move it"}
@@ -1554,7 +1598,7 @@ function Town() {
           {left === null && !selected && undoButton}
           {mode.kind === "build" ? (
             <PlacingBar plan={canPlan ? <PlanSwitch on={planning} onChange={setPlanning} /> : null} state={state} type={mode.type} details={!infoHidden} onDetails={() => setInfoHidden((v) => !v)} onDone={() => setMode({ kind: "none" })} />
-          ) : mode.kind === "shape" ? shapeBar : mode.kind !== "none" ? (
+          ) : mode.kind === "shape" ? shapeBar : mode.kind === "stamp" ? stampBar : mode.kind !== "none" ? (
             <div className="pointer-events-auto flex w-full items-center justify-between gap-2 rounded-2xl bg-slate-950/80 px-3 py-2 text-xs text-stone-200 shadow-2xl backdrop-blur-md">
               <span>{modeHint}</span>
               <button onClick={() => setMode({ kind: "none" })} className="h-8 shrink-0 rounded-lg bg-amber-400 px-3 text-xs font-semibold text-slate-950">Done</button>
@@ -1593,7 +1637,7 @@ function Town() {
           <div className="flex flex-col items-center gap-2">
             <div className="flex items-center gap-2">
               {undoButton}
-              {mode.kind === "shape" ? shapeBar : mode.kind !== "none" && (
+              {mode.kind === "shape" ? shapeBar : mode.kind === "stamp" ? stampBar : mode.kind !== "none" && (
                 <div className="pointer-events-auto flex items-center gap-2 rounded-full bg-slate-950/80 py-1 pl-4 pr-1 text-sm text-stone-200 backdrop-blur">
                   {mode.kind === "build" && canPlan && <PlanSwitch on={planning} onChange={setPlanning} />}
                   <span>{modeHint}<span className="text-stone-400"> · Esc or right-click to stop</span></span>
@@ -1613,6 +1657,11 @@ function Town() {
       )}
 
       {state && analysis && <Openings state={state} townhall={analysis.townhallLevel} onNews={(text) => { flash(text, true); sound.play("chime"); }} />}
+      {designs && state && <DesignsSheet state={state} draft={draft} onDraft={setDraft} onClose={() => { setDesigns(false); setDraft(null); }}
+        onCopy={() => { setDesigns(false); setCorner(null); setMode({ kind: "copy" }); }}
+        onKeep={(d) => { if (apply(keepDesign(state, d, Date.now()))) { setDraft(null); sound.play("place"); } }}
+        onDrop={(n) => { if (apply(dropDesign(state, n, Date.now()))) setUndo({ before: state, label: "throwing it away", at: Date.now() }); }}
+        onUse={(design) => { setDesigns(false); setDraft(null); setHover(null); setMode({ kind: "stamp", design, at: null }); }} />}
       {scenarios && state && <ScenarioPicker here={state.challenge?.scenario?.id ?? null} onStart={(id) => enterScenario(id, true)} onResume={(id) => enterScenario(id, false)} onClose={() => setScenarios(false)} />}
       {ending && state && analysis && <ScenarioEnd state={state} analysis={analysis} best={ending.best} onAgain={() => { const r = state.challenge?.scenario; if (r) enterScenario(r.id, true); }} onLeave={leaveChallenge} onClose={() => setEnding(null)} />}
       {mine && state && <DelveView state={state} now={now} onClose={() => setMine(false)} onStart={(l) => { if (apply(startDelve(state, l, Date.now()))) sound.play("horn"); }}

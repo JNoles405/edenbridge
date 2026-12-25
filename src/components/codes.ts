@@ -1,0 +1,34 @@
+// Short codes to send to a friend: a street design or a scenario as one line of
+// text, or the end of a link. The code is found inside whatever is pasted, so
+// the whole message will do.
+
+import { checkDesign, type BuildingType, type Design } from "@/game";
+import { fromBase64Url, toBase64Url } from "./transfer";
+
+export function toCode(prefix: string, value: unknown): string {
+  return `${prefix}.${toBase64Url(new TextEncoder().encode(JSON.stringify(value)))}`;
+}
+export function fromCode(prefix: string, text: string): unknown {
+  const m = new RegExp(`${prefix}\\.([A-Za-z0-9_-]+)`).exec(text);
+  if (!m) return null;
+  try { return JSON.parse(new TextDecoder().decode(fromBase64Url(m[1]))) as unknown; } catch { return null; }
+}
+
+const STREET = "STREET1";
+/** Places are two letters each, base 36, gathered by kind. */
+export function designCode(d: Design): string {
+  const kinds: Record<string, string> = {};
+  for (const [t, x, y] of d.parts) kinds[t] = (kinds[t] ?? "") + x.toString(36) + y.toString(36);
+  return toCode(STREET, [d.name, d.w, d.h, kinds]);
+}
+export function readDesign(text: string): Design | null {
+  const v = fromCode(STREET, text);
+  if (!Array.isArray(v) || !v[3] || typeof v[3] !== "object") return null;
+  const parts: Design["parts"] = [];
+  for (const [t, at] of Object.entries(v[3] as Record<string, unknown>)) {
+    if (typeof at !== "string" || at.length > 400) return null;
+    for (let i = 0; i + 1 < at.length; i += 2) parts.push([t as BuildingType, parseInt(at[i], 36), parseInt(at[i + 1], 36)]);
+  }
+  return checkDesign({ name: v[0], w: v[1], h: v[2], parts });
+}
+export const designLink = (d: Design) => `${location.origin}/?street=${designCode(d)}`;
