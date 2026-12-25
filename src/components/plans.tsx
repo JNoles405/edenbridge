@@ -4,6 +4,7 @@
 
 import { useState } from "react";
 import { BUILDINGS, plansCost, plansOf, plansWait, type Analysis, type BuildingType, type GameState } from "../game";
+import { Mark } from "./glyph";
 import { Cost, fmt } from "./ui";
 import { ResIcon } from "./goods";
 import type { Resource } from "../game";
@@ -29,7 +30,7 @@ export function PlansCard({ state, analysis, onDraw, onPause, onRub, onFirst }: 
   return (
     <aside className="pointer-events-auto w-full max-w-full rounded-xl border border-sky-300/40 card px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
       <button onClick={() => setFolded((v) => !v)} className="flex w-full items-center justify-between gap-2 text-left">
-        <span className="text-sm font-semibold text-sky-100">📐 Town plans</span>
+        <span className="text-sm font-semibold text-sky-100"><Mark e="📐" /> Town plans</span>
         <span className="shrink-0 text-[11px] tabular-nums text-stone-400">{plans.length} to build {folded ? "▸" : "▾"}</span>
       </button>
       {!folded && (

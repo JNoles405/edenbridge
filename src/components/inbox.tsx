@@ -5,6 +5,7 @@
 
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { INBOX_OPEN, INBOX_OPEN_LOW, type InboxId, type InboxItem } from "@/game";
+import { Mark } from "./glyph";
 import { Unfolded } from "./ui";
 
 const LOW = "(max-width: 639px), (max-height: 899px)";
@@ -27,7 +28,7 @@ export function Inbox({ items, cards, foot }: { items: InboxItem[]; cards: Inbox
               <div key={i.id}>
                 <button onClick={() => setOpen(on ? null : i.id)} aria-expanded={on}
                   className={`flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-left text-xs hover:bg-veil/10 ${on ? "bg-veil/10 text-white" : "text-stone-200"}`}>
-                  <span aria-hidden className="w-5 text-center">{i.icon}</span>
+                  <span aria-hidden className="grid w-5 place-items-center"><Mark e={i.icon} size={18} /></span>
                   <span className="min-w-0 flex-1 truncate">{i.title}</span>
                   {i.ask && <span className="size-2 shrink-0 rounded-full bg-amber-400" title="Waiting for you" />}
                   <span aria-hidden className="text-stone-500">{on ? "▾" : "▸"}</span>

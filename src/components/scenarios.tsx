@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from "react";
 import { madeRules, sameMade, TROUBLES, type Made, ALL_STARS, DAY_MS, FORMS, SCENARIOS, SCENARIO_IDS, dayOf, rulesOf, todayRules, type Scenario, nextTrouble, scenarioEnds, scenarioOf, starsNow, todayShare, type Analysis, type GameState, type ScenarioId } from "@/game";
+import { Mark } from "./glyph";
 import { fmtTime } from "./ui";
 import { ShareButton } from "./share";
 import { madeLink, readMade } from "./codes";
@@ -158,7 +159,7 @@ export function ScenarioCard({ state, analysis, now, onLeave }: { state: GameSta
   return (
     <aside className="pointer-events-auto w-full rounded-xl border border-amber-300/50 card px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-semibold text-amber-100">{c.icon} {c.name}</span>
+        <span className="text-sm font-semibold text-amber-100"><Mark e={c.icon} /> {c.name}</span>
         <span className="shrink-0 text-[11px] tabular-nums text-stone-300">{r.over ? "over" : `${fmtTime(Math.max(0, scenarioEnds(state) - now) / 1000)} left`}</span>
       </div>
       <p className="mt-1 text-xs text-stone-200">{c.task}</p>

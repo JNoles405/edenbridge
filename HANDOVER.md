@@ -663,6 +663,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 - **The trophy hall** (`trophies.ts`, building `trophyhall`): twelve trophies worked out from what was won, half a point of mood each while the hall stands. The room is one shell sprite with no front layer (`LAYERS` 0 in `src/render/inside.ts`), and each trophy is a sprite of its own placed by `TROPHY_AT`, sorted by depth with the people. The places must match `scripts/props/edenbridge_trophies.py`.
 - **The rival's challenge** (`wager.ts`): once a season a neighbouring lord offers a bet of 150 coins for each Town Hall level. `resolveWager` runs in `advance`. A bet always leaves 75 minutes, so one that comes late in a season runs into the next.
 
+- **The notices' icons**: `Mark` in `src/components/glyph.tsx` turns the emoji a notice carries into its gold line drawing, in the list's rows, the cards' headings and the Advisor's lines. The game's data keeps the emoji, because the log, the newspaper and the flashes print them. A new notice, visitor, dilemma, story or omen needs its emoji in `DRAWN` (`glyph.test.ts` fails if it is missing); without one the emoji is shown.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1037,6 +1039,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 
 - The quest log, steward levels, bounty board, trophy hall, rival's challenge, and gold line icons for the menu, the phone's More sheet and the build tabs. "Show me" now also moves the map to a building that is already there. A building with five prices keeps its name on its card in the build bar.
+
+- The notices have gold line icons like the menus, 46 newly drawn. Their buttons lost the emoji too ("Show me", "Bucket chain").
 
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
@@ -1866,6 +1870,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - Quest log features: 18 tests in `questlog.test.ts` (the odds of each bounty measured over 600 runs). Three test-player towns of 150 steps, no faults, all four new commands worked. Balance over six towns of ten days, with the bot now sending bounties, picking perks and taking every bet it can cover (`skip: ["quests"]` leaves that out): 47 Town Hall levels in all against 43 without, bounties 13,000 to 32,000 coins a town (favours 34,000 to 67,000), about four bets in ten won by a bot that does not try to win them. Seen at 1280×800 and 375×812, muted.
 
+- Every icon looked at on a contact sheet at 64 and 18 px; all rows of a town with 20 notices opened one by one, each card with its drawing; seen at 1280×800 and 375×812, muted.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -1953,7 +1959,6 @@ The current notifications come from the open page. For "your building finished" 
 
 
 - Quest log, bounties and wagers: no person has played them for days yet. The wagers a player tries to win are untuned, and the bot cannot tell.
-- The cards in the notices list still use colour emoji; the menus, More sheet, tabs and build groups have the gold line icons.
 
 ## 10. Code conventions
 

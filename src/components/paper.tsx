@@ -4,6 +4,7 @@
 // itself, and a friend's paper opened from a link.
 
 import { SEASON_META, SEASONS, type Paper } from "@/game";
+import { Mark } from "./glyph";
 import { paperLink } from "./codes";
 import { Sheet } from "./scenarios";
 import { ShareButton } from "./share";
@@ -17,7 +18,7 @@ export const paperName = (k: number) => `${SEASON_META[SEASONS[k % 4]].label}, y
 export function PaperCard({ paper, onOpen }: { paper: Paper; onOpen: () => void }) {
   return (
     <div className="pointer-events-auto w-full rounded-xl border border-amber-300/40 card px-3 py-2 text-stone-200 shadow-xl backdrop-blur-md sm:w-72">
-      <div className="text-sm font-semibold text-stone-100">📰 {paper.lead.head}</div>
+      <div className="text-sm font-semibold text-stone-100"><Mark e="📰" /> {paper.lead.head}</div>
       <p className="mt-1 text-xs text-stone-300">{masthead(paper.town)} for {paper.when.toLowerCase()} is out.</p>
       <button onClick={onOpen} className="mt-2 min-h-9 w-full rounded-lg btn-main px-2 py-1 text-xs font-semibold">Read the paper</button>
     </div>

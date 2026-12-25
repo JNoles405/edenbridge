@@ -10,7 +10,7 @@ import {
   bountiesOpen, bountyBack, bountyBlocker, bountyOdds, bountyOn, bountyPay, bountyTaken, canAfford, dayOf, hasTrophy, kitBlocker, kitCost, perkOffers, perkRank, perksToPick, questLog, stewardLevel, trophiesOf, TROPHY_IDS, trophyHall,
   type Analysis, type GameState, type GoalShow, type Grade, type Kit, type LogEntry, type QuestAct, type QuestStep, type Resource, type StewardPerk,
 } from "@/game";
-import { Glyph } from "./glyph";
+import { Glyph, Mark } from "./glyph";
 import { ResIcon } from "./goods";
 import { GO, PanelHead } from "./places";
 import { Cost, PANEL, fmt, fmtTime } from "./ui";
@@ -239,10 +239,10 @@ export function QuestPanel({ state, analysis, now, tab, badges, onTab, onAct, on
 }
 
 /** A notice with one line and one or two buttons. */
-export function SmallCard({ title, children, foot }: { title: string; children: ReactNode; foot: ReactNode }) {
+export function SmallCard({ icon, title, children, foot }: { icon: string; title: string; children: ReactNode; foot: ReactNode }) {
   return (
     <aside className="pointer-events-auto w-full rounded-xl card px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
-      <div className="text-sm font-semibold text-amber-100">{title}</div>
+      <div className="text-sm font-semibold text-amber-100"><Mark e={icon} /> {title}</div>
       <div className="mt-1 text-xs text-stone-300">{children}</div>
       <div className="mt-2 flex justify-end gap-2">{foot}</div>
     </aside>

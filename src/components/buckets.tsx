@@ -4,6 +4,7 @@
 
 import { useMemo, useState } from "react";
 import { BUILDINGS, CHAIN_REST_MS, chainBlocker, needsChain, type Building, type GameState } from "@/game";
+import { Mark } from "./glyph";
 import { Buckets } from "@/render/buckets";
 import type { Noise } from "@/render/pastimes";
 import { PlayCanvas } from "./pastimes";
@@ -16,10 +17,10 @@ export function FireCard({ state, now, onFight, onGo }: { state: GameState; now:
   if (!b?.fire) return null;
   return (
     <div className="pointer-events-auto w-full rounded-xl border border-orange-400/50 card px-3 py-2 text-stone-200 shadow-xl backdrop-blur-md sm:w-72">
-      <div className="text-sm font-semibold text-orange-100">🔥 Fire at the {BUILDINGS[b.type].name.toLowerCase()}</div>
+      <div className="text-sm font-semibold text-orange-100"><Mark e="🔥" /> Fire at the {BUILDINGS[b.type].name.toLowerCase()}</div>
       <p className="mt-1 text-xs text-stone-300">No well reaches it. {b.level > 1 ? `In ${mins(b.fire.endsAt - now)} it falls to level ${b.level - 1}` : `It burns for ${mins(b.fire.endsAt - now)} more`}, unless a bucket chain puts it out.</p>
       <div className="mt-2 flex gap-1.5 text-sm">
-        <button onClick={() => onFight(b.id)} className="flex-1 rounded-lg btn-main py-1.5 font-semibold">🪣 Bucket chain</button>
+        <button onClick={() => onFight(b.id)} className="flex-1 rounded-lg btn-main py-1.5 font-semibold">Bucket chain</button>
         <button onClick={() => onGo(b.id)} className="rounded-lg btn-plain px-3 py-1.5">Show me</button>
       </div>
     </div>

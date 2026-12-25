@@ -1,6 +1,7 @@
 "use client";
 
 import { BOND_MAX, RESOURCE_META, TRADES, ageOfCouple, askOptions, askText, canAfford, familyRoom, kidAge, type Building, type GameState, type Resource, type ResourceBag } from "@/game";
+import { Mark } from "./glyph";
 
 const goods = (c: ResourceBag) => (Object.entries(c) as [Resource, number][]).map(([r, v]) => `${v.toLocaleString("en")} ${RESOURCE_META[r].label.toLowerCase()}`).join(", ");
 
@@ -12,7 +13,7 @@ export function AskCard({ state, now, until, icon, title, text, says, options, i
   return (
     <div className={`pointer-events-auto w-full rounded-xl border ${tone} px-3 py-2 shadow-xl backdrop-blur-md sm:w-72`}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-semibold text-stone-100">{icon} {title}</span>
+        <span className="text-sm font-semibold text-stone-100"><Mark e={icon} /> {title}</span>
         <span className="shrink-0 text-[11px] text-stone-400">{hours >= 1 ? `${Math.floor(hours)} h` : `${Math.max(1, Math.ceil(hours * 60))} min`} left</span>
       </div>
       <p className="mt-1 text-xs text-stone-300">{text}</p>

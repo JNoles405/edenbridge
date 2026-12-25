@@ -8,6 +8,7 @@ import {
   VALE_TAXES, VALE_TAX_ORDER, sendBlocker, sizeOf, soldiersOf, valeFoe, valeMilitia, valeMoodOf, valeOptions, valeText, valeThreat,
   type Force, type GameState, type Tactic, type ValeTax,
 } from "@/game";
+import { Mark } from "./glyph";
 import { FoeLine, Planner } from "./army";
 import { fmtTime } from "./ui";
 import { Line } from "./ventures";
@@ -24,7 +25,7 @@ export function ValeCard({ state, now, onAnswer, onMap }: { state: GameState; no
   return (
     <div className="pointer-events-auto w-full rounded-xl border border-rose-400/50 bg-rose-950/85 card px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-semibold text-stone-100">⚔️ Bandits near {c.name}</span>
+        <span className="text-sm font-semibold text-stone-100"><Mark e="⚔️" /> Bandits near {c.name}</span>
         <span className="shrink-0 text-[11px] tabular-nums text-stone-300">{fmtTime((v.band.at - now) / 1000)}</span>
       </div>
       <p className="mt-1 text-xs text-stone-300">{v.band.strength} of them, and {valeMilitia(state, c)} of its people will fight. {v.guard ? `${sizeOf(v.guard.force)} soldiers are ${v.guard.arrives > now ? "on their way" : "standing guard"}.` : "No soldiers are there."}</p>

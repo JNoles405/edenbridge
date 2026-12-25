@@ -5,6 +5,7 @@
 
 import { useState } from "react";
 import { BREEDS, BUILDINGS, DUG_UP, MEAL, NAME_MAX, PET_MOOD, findBag, householdOf, mealFor, nameProblem, petHome, petNews, takers, type GameState } from "@/game";
+import { Mark } from "./glyph";
 import { Sheet } from "./scenarios";
 import { SpriteThumb } from "./thumb";
 import { DO, Goods } from "./ventures";
@@ -14,10 +15,10 @@ export function PetCard({ state, onOpen, onGo }: { state: GameState; onOpen: () 
   if (!news) return null;
   return (
     <div className="pointer-events-auto w-full rounded-xl border border-amber-300/40 card px-3 py-2 text-stone-200 shadow-xl backdrop-blur-md sm:w-72">
-      <div className="text-sm font-semibold text-stone-100">{news.icon} {news.title}</div>
+      <div className="text-sm font-semibold text-stone-100"><Mark e={news.icon} /> {news.title}</div>
       <p className="mt-1 text-xs text-stone-300">{x ? (x.fed ? "It has eaten, and will not leave you alone. It needs a name and a home." : `It ${BREEDS[x.breed].at}. Give it ${MEAL} ${mealFor(x.breed)} and it may trust you.`) : "It is sitting beside the hole, very pleased."}</p>
       <div className="mt-2 flex gap-1.5">
-        <button onClick={onOpen} className="min-h-9 flex-1 rounded-lg btn-main px-2 py-1 text-xs font-semibold">{x ? (x.fed ? "🏠 Find it a home" : "🤝 Help it") : "🦴 See what it is"}</button>
+        <button onClick={onOpen} className="min-h-9 flex-1 rounded-lg btn-main px-2 py-1 text-xs font-semibold">{x ? (x.fed ? "Find it a home" : "Help it") : "See what it is"}</button>
         {at !== undefined && <button onClick={() => onGo(at)} className="min-h-9 rounded-lg btn-plain px-2 py-1 text-xs">Show me</button>}
       </div>
     </div>

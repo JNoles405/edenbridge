@@ -5,6 +5,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BUILDINGS, CAPSULE_MS, CAPSULE_NOTE, KEEPSAKES, KEEPSAKE_IDS, PURSE_COINS, analyze, buryBlocker, capsuleNews, capsuleReady, townThen, type GameState, type Keepsake, type TerrainMap } from "@/game";
+import { Mark } from "./glyph";
 import { P, type Ctx } from "@/render/draw";
 import { drawFrame, type Camera } from "@/render/renderer";
 import { ResIcon } from "./goods";
@@ -17,7 +18,7 @@ export function CapsuleCard({ state, now, onOpen }: { state: GameState; now: num
   const dig = capsuleNews(state, now) === "dig";
   return (
     <div className="pointer-events-auto w-full rounded-xl border border-amber-300/40 card px-3 py-2 text-stone-200 shadow-xl backdrop-blur-md sm:w-72">
-      <div className="text-sm font-semibold text-stone-100">⏳ {dig ? "Time to dig up the capsule" : "Bury a time capsule"}</div>
+      <div className="text-sm font-semibold text-stone-100"><Mark e="⏳" /> {dig ? "Time to dig up the capsule" : "Bury a time capsule"}</div>
       <p className="mt-1 text-xs text-stone-300">{dig ? "A year has gone by since it was buried. See what the town looked like then." : "Write a note, put a keepsake in, and dig it up in a year. You will see the town as it is today beside the town it has become."}</p>
       <button onClick={onOpen} className="mt-2 min-h-9 w-full rounded-lg btn-main px-2 py-1 text-xs font-semibold">{dig ? "Dig it up" : "Write the note"}</button>
     </div>

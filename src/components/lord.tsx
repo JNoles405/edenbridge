@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   LORD, LORD_CHAPTERS, LORD_ENDINGS, SEARCH_COINS, SIEGE_PREPS, SPY_WORK, canAfford, lordTribute, prepValue, siegeDefence, type Analysis, type GameState, type SiegePrep,
 } from "@/game";
+import { Mark } from "./glyph";
 import { Cost, fmtTime } from "./ui";
 
 export interface LordActions {
@@ -24,7 +25,7 @@ export function LordCard({ state, analysis, now, ...on }: { state: GameState; an
   return (
     <aside className="pointer-events-auto w-full rounded-xl border border-rose-400/50 card px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
       <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center justify-between gap-2 text-left">
-        <span className="text-sm font-semibold text-rose-100">{LORD.icon} {LORD_CHAPTERS[l.stage]}</span>
+        <span className="text-sm font-semibold text-rose-100"><Mark e={LORD.icon} /> {LORD_CHAPTERS[l.stage]}</span>
         <span className="whitespace-nowrap text-[11px] tabular-nums text-stone-400">{!wait && l.stage !== "won" ? `${fmtTime(left / 1000)} ` : ""}{open ? "▾" : "▸"}</span>
       </button>
       {open && (
@@ -41,7 +42,7 @@ export function LordCard({ state, analysis, now, ...on }: { state: GameState; an
           {l.stage === "spy" && <>
             <p>Somebody in town works for {LORD.hold}. All work is {Math.round((1 - SPY_WORK) * 100)}% slower while they are here.</p>
             <p className="text-amber-200">Tap the people walking the roads and listen. The spy asks too many questions.</p>
-            <button className={`${plain} w-full`} onClick={on.onSeen}>👀 Where were they last seen?</button>
+            <button className={`${plain} w-full`} onClick={on.onSeen}>Where were they last seen?</button>
             <div className="flex items-center justify-between gap-2"><span className="text-stone-400">Or have the watch search every house</span>
               <button className={main} disabled={state.resources.coins < SEARCH_COINS} onClick={on.onSearch}>{SEARCH_COINS} coins</button></div>
           </>}

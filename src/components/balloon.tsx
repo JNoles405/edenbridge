@@ -5,6 +5,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { RIDE_MS, SPIES, SPY_FAR, SPY_IDS, type SpyId } from "@/game";
+import { Mark } from "./glyph";
 import { Sheet } from "./scenarios";
 import { SpriteThumb } from "./thumb";
 import { fmt } from "./ui";
@@ -12,7 +13,7 @@ import { fmt } from "./ui";
 export function BalloonCard({ onRide, onGo }: { onRide: () => void; onGo: () => void }) {
   return (
     <div className="pointer-events-auto w-full rounded-xl border border-sky-200/40 card px-3 py-2 text-stone-200 shadow-xl backdrop-blur-md sm:w-72">
-      <div className="text-sm font-semibold text-stone-100">🎈 The balloon is ready</div>
+      <div className="text-sm font-semibold text-stone-100"><Mark e="🎈" /> The balloon is ready</div>
       <p className="mt-1 text-xs text-stone-300">Go up for a minute and look for six things hidden about the town. Spot {SPY_FAR} and you will see new land as well.</p>
       <div className="mt-2 flex gap-1.5">
         <button onClick={onRide} className="min-h-9 flex-1 rounded-lg btn-main px-2 py-1 text-xs font-semibold">Go up</button>

@@ -12,6 +12,7 @@ import {
   type Made, COPY_SIDE, DESIGN_PARTS, copyStreet, designsOf, dropDesign, fitDesign, keepDesign, stampCorner, stampDesign, turned, type Design,
   SHAPE_TOWNHALL, shapeBlocker, shapeLand, stopGround, type Tool,
 } from "@/game";
+import { Mark } from "./glyph";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
 import { buildingAt } from "@/render/pick";
 import { personAt, placeOf } from "@/render/folk";
@@ -1440,7 +1441,7 @@ function Town() {
     pets: state && <PetCard state={state} onOpen={() => setPetSheet(true)} onGo={lookBy} />,
     snow: state && (
       <div className="pointer-events-auto w-full rounded-xl border border-sky-200/40 card px-3 py-2 text-stone-200 shadow-xl backdrop-blur-md sm:w-72">
-        <div className="text-sm font-semibold text-stone-100">❄️ The children want a snowball fight</div>
+        <div className="text-sm font-semibold text-stone-100"><Mark e="❄️" /> The children want a snowball fight</div>
         <p className="mt-1 text-xs text-stone-300">Three of them have built walls in the square, and there is one more wall, for you.</p>
         <button onClick={() => setGame({ id: "snow" })} className="mt-2 min-h-9 w-full rounded-lg btn-main px-2 py-1 text-xs font-semibold">Go out and play</button>
       </div>
@@ -1531,9 +1532,9 @@ function Town() {
                 onClaim={did.job}
                 onSwap={(i) => apply(swapJob(state, i, Date.now()))} />
     ),
-    bounty: state && <SmallCard title="🎒 The bounty party is back" foot={<button onClick={did.bounty} className="rounded-lg btn-main px-3 py-1 text-xs font-semibold">Hear how it went</button>}>Muddy boots in the hall, and everybody talking at once.</SmallCard>,
+    bounty: state && <SmallCard icon="🎒" title="The bounty party is back" foot={<button onClick={did.bounty} className="rounded-lg btn-main px-3 py-1 text-xs font-semibold">Hear how it went</button>}>Muddy boots in the hall, and everybody talking at once.</SmallCard>,
     wager: state?.wager && (
-      <SmallCard title={`🎲 A letter from ${wagerText(state, state.wager).name}`} foot={<><button onClick={() => did.wager(false)} className="rounded-lg btn-plain px-3 py-1 text-xs">No, thank you</button><button onClick={() => did.wager(true)} disabled={state.resources.coins < state.wager.stake} className="rounded-lg btn-main px-3 py-1 text-xs font-semibold disabled:opacity-40">Take the bet</button></>}>
+      <SmallCard icon="🎲" title={`A letter from ${wagerText(state, state.wager).name}`} foot={<><button onClick={() => did.wager(false)} className="rounded-lg btn-plain px-3 py-1 text-xs">No, thank you</button><button onClick={() => did.wager(true)} disabled={state.resources.coins < state.wager.stake} className="rounded-lg btn-main px-3 py-1 text-xs font-semibold disabled:opacity-40">Take the bet</button></>}>
         <p>“{wagerText(state, state.wager).taunt}”</p>
         <p className="mt-1 text-stone-100">{wagerText(state, state.wager).task} within {fmtTime((wagerEnds(state, now) - now) / 1000)}. The loser pays {state.wager.stake.toLocaleString("en")} coins.</p>
       </SmallCard>

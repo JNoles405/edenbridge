@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { JOBS_PER_KEYSTONE, RESOURCES, STEWARD, jobMet, jobProgress, jobReward, jobText, type Analysis, type GameState, type GoalShow, type Resource } from "@/game";
+import { JOBS_PER_KEYSTONE, RESOURCES, jobMet, jobProgress, jobReward, jobText, type Analysis, type GameState, type GoalShow, type Resource } from "@/game";
+import { Mark } from "./glyph";
 import { Cost, fmt } from "./ui";
 
 const PLENTY = Object.fromEntries(RESOURCES.map((r) => [r, Infinity])) as Record<Resource, number>;
@@ -18,7 +19,7 @@ export function JobsCard({ state, analysis, onClaim, onSwap, onShow }: {
   return (
     <aside className="pointer-events-auto w-full max-w-full rounded-xl border border-amber-300/40 card px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
       <button onClick={() => setFolded((v) => !v)} aria-expanded={!folded} className="flex w-full items-center justify-between gap-2 text-left">
-        <span className="text-sm font-semibold text-amber-100">{STEWARD.icon} Things to do</span>
+        <span className="text-sm font-semibold text-amber-100"><Mark e="📋" /> Things to do</span>
         <span className="shrink-0 text-[11px] tabular-nums text-stone-400" title={`Every ${JOBS_PER_KEYSTONE} jobs earn a keystone: 30% less material for one upgrade`}>{left} to a keystone {folded ? "▸" : "▾"}</span>
       </button>
       {!folded && (
@@ -31,7 +32,7 @@ export function JobsCard({ state, analysis, onClaim, onSwap, onShow }: {
                 <div className="flex items-center justify-between gap-2">
                   <button onClick={() => setOpen(on ? null : i)} aria-expanded={on} className="min-w-0 flex-1 text-left text-stone-100 hover:text-white">{t.icon} {t.title}</button>
                   {met ? <button onClick={() => { setOpen(null); onClaim(i); }} className="shrink-0 rounded-lg btn-main px-2.5 py-0.5 font-semibold">Claim</button>
-                    : t.show ? <button onClick={() => onShow(t.show!)} className="shrink-0 rounded-lg btn-gold px-2 py-0.5 text-[11px] text-sky-100 ">👉 Show me</button> : null}
+                    : t.show ? <button onClick={() => onShow(t.show!)} className="shrink-0 rounded-lg btn-gold px-2 py-0.5 text-[11px] text-sky-100 ">Show me</button> : null}
                 </div>
                 {want > 1 && !met && (
                   <div className="mt-1 flex items-center gap-2">

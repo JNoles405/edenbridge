@@ -5,6 +5,7 @@
 
 import { useState } from "react";
 import { BUILDINGS, GIFTS, LESSONS, MASTERPIECES, TRADES, TRADE_ORDER, apprenticeNews, bentOf, hopefuls, lessonOf, openTrades, schoolroom, type Analysis, type Bent, type GameState, type Trade } from "@/game";
+import { Mark } from "./glyph";
 import { Sheet } from "./scenarios";
 import { SpriteThumb } from "./thumb";
 import { fmtTime } from "./ui";
@@ -15,7 +16,7 @@ export function ApprenticeCard({ state, analysis, now, onOpen, onGo }: { state: 
   if (!news) return null;
   return (
     <div className="pointer-events-auto w-full rounded-xl border border-amber-300/40 card px-3 py-2 text-stone-200 shadow-xl backdrop-blur-md sm:w-72">
-      <div className="text-sm font-semibold text-stone-100">{news.stage === "show" ? "🏅" : "🎓"} {news.title}</div>
+      <div className="text-sm font-semibold text-stone-100"><Mark e={news.stage === "show" ? "🏅" : "🎓"} /> {news.title}</div>
       <p className="mt-1 text-xs text-stone-300">{news.stage === "start" ? "Choose who learns, and from which workshop. They finish with a masterpiece for the town and a gift that lasts." : news.stage === "lesson" ? `Lesson ${l!.taken.length + 1} of ${LESSONS}, in ${TRADES[l!.trade].name.toLowerCase()}. What you say decides what kind of master they become.` : `${LESSONS} lessons are done. Come and see what ${l!.name} has made.`}</p>
       <div className="mt-2 flex gap-1.5">
         <button onClick={onOpen} className="min-h-9 flex-1 rounded-lg btn-main px-2 py-1 text-xs font-semibold">{news.stage === "start" ? "Choose a child" : news.stage === "lesson" ? "Give the lesson" : "See the masterpiece"}</button>

@@ -5,6 +5,7 @@
 
 import { useState } from "react";
 import { CROPS, CROP_IDS, RIBBONS, RIBBON_MOOD, TENDINGS, bloomNow, cropAt, enterBlocker, placeOfShow, showCoins, showNews, tendingOf, type Analysis, type Crop, type GameState } from "@/game";
+import { Mark } from "./glyph";
 import { ResIcon } from "./goods";
 import { Sheet } from "./scenarios";
 import { SpriteThumb } from "./thumb";
@@ -16,7 +17,7 @@ export function BloomCard({ state, analysis, now, onOpen, onGo }: { state: GameS
   if (!news) return null;
   return (
     <div className="pointer-events-auto w-full rounded-xl border border-amber-300/40 card px-3 py-2 text-stone-200 shadow-xl backdrop-blur-md sm:w-72">
-      <div className="text-sm font-semibold text-stone-100">{news.stage === "result" ? "🎀" : "💐"} {news.title}</div>
+      <div className="text-sm font-semibold text-stone-100"><Mark e={news.stage === "result" ? "🎀" : "💐"} /> {news.title}</div>
       <p className="mt-1 text-xs text-stone-300">{news.stage === "enter" ? "Three neighbouring towns send their best this summer. Choose what we grow, and look after it. Entries close when spring ends." : news.stage === "tend" ? `Something has changed. Look closely, and choose what to do (${b!.care.length + 1} of ${TENDINGS}).` : "The ribbons are on the tables. Come and see."}</p>
       <div className="mt-2 flex gap-1.5">
         <button onClick={onOpen} className="min-h-9 flex-1 rounded-lg btn-main px-2 py-1 text-xs font-semibold">{news.stage === "enter" ? "Choose what to grow" : news.stage === "tend" ? "Look at it" : "See the ribbons"}</button>

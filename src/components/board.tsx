@@ -63,7 +63,7 @@ function Favours({ state, analysis, now, onDo, onRefuse, onShow }: {
               </div>
               <div className="mt-2 flex items-center gap-2">
                 {met ? <button onClick={() => onDo(i)} className="rounded-lg btn-main px-3 py-1 text-xs font-semibold">{f.kind === "near" ? "Show them" : "Give it"}</button>
-                  : x.show ? <button onClick={() => onShow(x.show!)} className="rounded-lg btn-gold px-2.5 py-1 text-xs text-sky-100 ">👉 {x.label ?? "Show me"}</button> : null}
+                  : x.show ? <button onClick={() => onShow(x.show!)} className="rounded-lg btn-gold px-2.5 py-1 text-xs text-sky-100 ">{x.label ?? "Show me"}</button> : null}
                 <span className="flex items-center gap-1 text-xs tabular-nums text-stone-300"><ResIcon r="coins" size={16} />{fmt(coins)}</span>
                 <button onClick={() => onRefuse(i)} className="ml-auto rounded-lg px-1.5 py-1 text-[11px] text-stone-400 underline hover:text-white">Not today</button>
               </div>

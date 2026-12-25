@@ -5,6 +5,7 @@
 
 import { useState } from "react";
 import { DISHES, DISH_IDS, LARDER, RESOURCE_META, TRY, cookBlocker, dishOf, kitchenNews, menuBlocker, menuNow, potKey, serveCost, type Analysis, type Cooked, type DishId, type Food, type GameState } from "@/game";
+import { Mark } from "./glyph";
 import { ResIcon } from "./goods";
 import { SpriteThumb } from "./thumb";
 import { fmt, fmtTime } from "./ui";
@@ -15,7 +16,7 @@ export function KitchenCard({ state, analysis, now, onOpen }: { state: GameState
   if (!news) return null;
   return (
     <div className="pointer-events-auto w-full rounded-xl border border-amber-300/40 card px-3 py-2 text-stone-200 shadow-xl backdrop-blur-md sm:w-72">
-      <div className="text-sm font-semibold text-stone-100">🍲 {news.title}</div>
+      <div className="text-sm font-semibold text-stone-100"><Mark e="🍲" /> {news.title}</div>
       <p className="mt-1 text-xs text-stone-300">{news.first ? "Put two or three things from the larder in one pot, and see what comes out. A good dish on the menu helps the town for a day." : "Put a dish from the cookbook on the menu, and it helps the town for a day. Or try a new pot."}</p>
       <button onClick={onOpen} className="mt-2 min-h-9 w-full rounded-lg btn-main px-2 py-1 text-xs font-semibold">Go to the kitchen</button>
     </div>

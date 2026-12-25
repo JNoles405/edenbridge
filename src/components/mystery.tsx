@@ -5,17 +5,18 @@
 
 import { useState } from "react";
 import { BUILDINGS, MYSTERY_MOOD, MYSTERY_TRIES, MYSTERY_WRONG_MOOD, MERCY_MOOD, FEATHERS, awaitsJudging, THINGS, TRAITS, alibi, claim, clueIn, clueOf, endingOf, magpieFine, remarkBy, mysteryCoins, mysteryStep, ruledOut, standsFor, type GameState, type MysteryStep } from "@/game";
+import { Mark } from "./glyph";
 import { Sheet } from "./scenarios";
 import { fmt } from "./ui";
 
 const GO = "min-h-10 rounded-lg btn-main px-3 py-1.5 text-sm font-semibold";
-const goLabel = (s: GameState, step: MysteryStep) => step.do === "search" ? `👉 Go to the ${BUILDINGS[step.building.type].name.toLowerCase()}` : step.do === "ask" ? `💬 Talk to ${s.mystery!.cast[step.who].name}` : "📓 Open the notebook";
+const goLabel = (s: GameState, step: MysteryStep) => step.do === "search" ? `Go to the ${BUILDINGS[step.building.type].name.toLowerCase()}` : step.do === "ask" ? `💬 Talk to ${s.mystery!.cast[step.who].name}` : "📓 Open the notebook";
 
 export function MysteryCard({ state, onGo, onBook }: { state: GameState; onGo: (step: MysteryStep) => void; onBook: () => void }) {
   const m = state.mystery;
   if (m && awaitsJudging(m)) return (
     <div className="pointer-events-auto w-full rounded-xl border border-amber-300/40 card px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
-      <div className="text-sm font-semibold text-stone-100">🪶 The Magpie waits to be judged</div>
+      <div className="text-sm font-semibold text-stone-100"><Mark e="🪶" /> The Magpie waits to be judged</div>
       <button onClick={onBook} className="mt-2 min-h-9 w-full rounded-lg btn-main px-2 py-1 text-xs font-semibold">Decide what happens to them</button>
     </div>
   );
@@ -23,11 +24,11 @@ export function MysteryCard({ state, onGo, onBook }: { state: GameState; onGo: (
   const step = mysteryStep(state, m);
   return (
     <div className="pointer-events-auto w-full rounded-xl border border-amber-300/40 card px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
-      <div className="flex justify-between gap-2 text-sm font-semibold text-stone-100"><span>{m.big ? "🪶" : "🔎"} Missing: {THINGS[m.thing].name}</span></div>
+      <div className="flex justify-between gap-2 text-sm font-semibold text-stone-100"><span><Mark e={m.big ? "🪶" : "🔎"} /> Missing: {THINGS[m.thing].name}</span></div>
       <p className="mt-1 text-xs text-stone-300">{m.found ? step.text : THINGS[m.thing].missed}</p>
       <div className="mt-2 flex gap-1.5">
         <button onClick={() => onGo(step)} className="min-h-9 flex-1 rounded-lg btn-main px-2 py-1 text-xs font-semibold">{goLabel(state, step)}</button>
-        {step.do !== "name" && <button onClick={onBook} className="min-h-9 rounded-lg btn-plain px-2 py-1 text-xs">📓 Notebook</button>}
+        {step.do !== "name" && <button onClick={onBook} className="min-h-9 rounded-lg btn-plain px-2 py-1 text-xs">Notebook</button>}
       </div>
     </div>
   );
