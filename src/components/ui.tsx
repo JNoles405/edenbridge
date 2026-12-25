@@ -624,7 +624,7 @@ function Workers({ building, jobs, staffed, striking, idle, onAssign }: {
   );
 }
 
-export function AwayModal({ seconds, gains, onClose }: { seconds: number; gains: ResourceBag; onClose: () => void }) {
+export function AwayModal({ seconds, gains, begun, onClose }: { seconds: number; gains: ResourceBag; /** Buildings begun from the town plans meanwhile. */ begun?: number; onClose: () => void }) {
   const items = (Object.entries(gains) as [Resource, number][]).filter(([, v]) => Math.abs(v) >= 1);
   return (
     <div className="pointer-events-auto fixed inset-0 z-20 grid place-items-center bg-black/50 backdrop-blur-sm">
@@ -632,7 +632,8 @@ export function AwayModal({ seconds, gains, onClose }: { seconds: number; gains:
         <h2 className="font-display text-3xl text-amber-100">Welcome back</h2>
         <p className="mt-1 text-sm text-stone-400">Edenbridge kept working for {fmtTime(seconds)} while you were away.</p>
         <div className="mt-4 grid grid-cols-2 gap-2">
-          {items.length === 0 && <p className="col-span-2 text-sm text-stone-400">Nothing changed.</p>}
+          {!!begun && <p className="col-span-2 rounded-xl bg-sky-400/15 px-3 py-2 text-sm text-sky-100">📐 The builders began {begun} {begun === 1 ? "building" : "buildings"} from your plans.</p>}
+          {items.length === 0 && !begun && <p className="col-span-2 text-sm text-stone-400">Nothing changed.</p>}
           {items.map(([r, v]) => (
             <div key={r} className="flex items-center gap-2 rounded-xl bg-white/5 px-3 py-2">
               <ResIcon r={r} />

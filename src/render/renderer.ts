@@ -6,7 +6,7 @@
 
 import { isMidwinter } from "../game/midwinter";
 import { drawFireworks, lifeDraws } from "./life";
-import { isWork, pavedOf, waterworks, festivalOn, isWay, stockOf, watchReach, ballistaSpots, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type Season, type TerrainMap, type Who } from "@/game";
+import { plansOf, isWork, pavedOf, waterworks, festivalOn, isWay, stockOf, watchReach, ballistaSpots, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type Season, type TerrainMap, type Who } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
 import { drawBirds, drawFireflies } from "./wings";
 import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
@@ -41,7 +41,7 @@ export { TW, TH };
 
 export interface Camera { x: number; y: number; zoom: number }
 
-export interface Ghost { type: BuildingType; x: number; y: number; valid: boolean }
+export interface Ghost { type: BuildingType; x: number; y: number; valid: boolean; /** A plan, not a building: shown in blue. */ plan?: boolean }
 
 export interface FrameInput {
   state: GameState;
@@ -323,8 +323,8 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     if (SMOKE[f.ghost.type]) ring(x, y, s, SMOKE_RADIUS, "rgba(90,90,90,0.16)", "rgba(170,170,170,0.65)");
     const cb = f.colourBlind;
     poly(ctx, tileDiamond(x, y, s),
-      f.ghost.valid ? (cb ? "rgba(70,150,255,0.35)" : "rgba(90,220,120,0.35)") : (cb ? "rgba(255,150,30,0.42)" : "rgba(240,80,80,0.4)"),
-      f.ghost.valid ? (cb ? "#5aa8ff" : "#5ad878") : (cb ? "#ff9a1e" : "#f05050"), 2);
+      f.ghost.valid ? (cb || f.ghost.plan ? "rgba(70,150,255,0.35)" : "rgba(90,220,120,0.35)") : (cb ? "rgba(255,150,30,0.42)" : "rgba(240,80,80,0.4)"),
+      f.ghost.valid ? (cb || f.ghost.plan ? "#5aa8ff" : "#5ad878") : (cb ? "#ff9a1e" : "#f05050"), 2);
     if (cb && !f.ghost.valid) {
       // A cross, so a bad spot never relies on colour alone.
       const d = tileDiamond(x, y, s);
@@ -338,6 +338,11 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   } else if (f.hover) {
     poly(ctx, tileDiamond(f.hover.x, f.hover.y), "rgba(255,255,255,0.14)", "rgba(255,255,255,0.6)", 1.5);
   }
+
+  // Town plans: blue chalk on the ground, and the building standing there like a ghost (below).
+  const plans = f.photo ? [] : plansOf(f.state).filter((p) => visible(...P(p.x + 0.5, p.y + 0.5)));
+  for (const p of plans) poly(ctx, tileDiamond(p.x, p.y, BUILDINGS[p.type].size, 0.05), "rgba(96,176,255,0.3)", "rgba(170,215,255,0.9)", 1.25);
+  for (const p of plans) if (p.type === "road") { ctx.globalAlpha = 0.5; drawRoads(ctx, [p], () => false); ctx.globalAlpha = 1; }
 
   // Depth-sorted object layer.
   const night = day.sun < 0.05;
@@ -517,6 +522,18 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     if (!visible(...P(x, y))) continue;
     objs.push({ depth: x + y + 0.02, draw: () => drawWalker(ctx, wk, t) });
     if (wk.lantern) lights.push([x, y, 10, 34]);
+  }
+  for (const p of plans) if (p.type !== "road") {
+    const s = BUILDINGS[p.type].size, fake: Building = { id: p.id, type: p.type, level: 1, x: p.x, y: p.y };
+    objs.push({
+      depth: p.x + p.y + s,
+      draw: () => {
+        ctx.globalAlpha = 0.5;
+        if (p.type === "bridge") drawBridges(ctx, [fake], ways, f.terrain, null, false, () => true);
+        else drawBuilding(ctx, fake, { t, glow: 0, sun: 0, active: false, season: season.season, wheel: p.type === "watermill" ? wheelSide(f.terrain, p.x, p.y) : undefined });
+        ctx.globalAlpha = 1;
+      },
+    });
   }
   if (f.ghost) {
     const gh = f.ghost, s = BUILDINGS[gh.type].size;

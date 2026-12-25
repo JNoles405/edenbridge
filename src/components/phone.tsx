@@ -167,7 +167,7 @@ export function MoreSheet({ items: all, show, onPick, account, onZoom, onClose }
 }
 
 /** While placing: what it is, what it costs and what it does, in the space of the tabs. "Details" opens the full card. */
-export function PlacingBar({ state, type, details, onDetails, onDone }: { state: GameState; type: BuildingType; details: boolean; onDetails: () => void; onDone: () => void }) {
+export function PlacingBar({ plan, state, type, details, onDetails, onDone }: { /** The switch between building now and planning. */ plan?: React.ReactNode; state: GameState; type: BuildingType; details: boolean; onDetails: () => void; onDone: () => void }) {
   const def = BUILDINGS[type];
   return (
     <div className="pointer-events-auto w-full rounded-2xl bg-slate-950/80 px-3 py-2 text-stone-200 shadow-2xl backdrop-blur-md">
@@ -177,7 +177,8 @@ export function PlacingBar({ state, type, details, onDetails, onDone }: { state:
         <button onClick={onDetails} aria-pressed={details} className="ml-auto h-8 shrink-0 rounded-lg bg-white/10 px-2.5 text-xs">{details ? "Less" : "Details"}</button>
         <button onClick={onDone} className="h-8 shrink-0 rounded-lg bg-amber-400 px-3 text-xs font-semibold text-slate-950">Done</button>
       </div>
-      {!details && <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-stone-400">{def.blurb}</p>}
+      {plan ? <div className="mt-1.5 flex items-center gap-2">{plan}{!details && <p className="line-clamp-2 text-[11px] leading-snug text-stone-400">{def.blurb}</p>}</div>
+        : !details && <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-stone-400">{def.blurb}</p>}
     </div>
   );
 }

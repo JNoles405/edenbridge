@@ -49,6 +49,7 @@ import { resolveFamilies } from "./families";
 import { resolveCouncilXp } from "./council";
 import { resolveChallenge } from "./challenge";
 import { nextScenario, resolveScenario } from "./scenarios";
+import { nextPlan, workPlans } from "./plans";
 import { mayorTaxMult, resolveElection, type Faction } from "./factions";
 import type { Daily } from "./daily";
 import { wonderTaxMult } from "./wonders";
@@ -275,6 +276,10 @@ export interface GameState {
   /** The town crest's six-character code (crest.ts); a crest from the seed when unset. */
   crest?: string;
   councilXp?: Partial<Record<import("./council").Councillor, number>>;
+  /** Drawn on the ground and not yet begun, in order; whether the builders are told to wait; how many they have begun (plans.ts). */
+  plans?: import("./plans").Plan[];
+  plansPaused?: boolean;
+  planned?: number;
   /** Scenarios won, whose prizes may stand in this town (looks.ts). */
   prizes?: import("./scenarios").ScenarioId[];
   /** This year's Midwinter festival: gifts opened and feasts sent (see midwinter.ts). */
@@ -751,7 +756,7 @@ export function advance(state: GameState, now: number): GameState {
     for (const m of s.modifiers ?? []) if (m.until > t) nextEvent = Math.min(nextEvent, m.until);
     // Bandits may be sighted on a raid tick, and fight when they arrive.
     nextEvent = Math.min(nextEvent, nextRaidTick(s, t), nextTheftTick(s, t), nextCurtain(s, t), nextEngine(s, t), nextColony(s, t), nextHolding(s, t), nextWeds(s, t), nextWoods(s, t), nextVale(s, t));
-    nextEvent = Math.min(nextEvent, nextScenario(s, t));
+    nextEvent = Math.min(nextEvent, nextScenario(s, t), nextPlan(s, t));
     if (s.raid && s.raid.at > t) nextEvent = Math.min(nextEvent, s.raid.at);
     // The weather changes output, and a storm may strike as it begins.
     nextEvent = Math.min(nextEvent, nextWeatherChange(s, t));
@@ -795,6 +800,7 @@ export function advance(state: GameState, now: number): GameState {
         workFinished(s, b, t);
       }
     }
+    workPlans(s, t);
     for (const id of resolveResearch(s, t)) chronicle(s, t, `The scholars completed ${TECHS[id].name}.`);
     if (s.army) resolveMarches(s, analyze(s), t);
     for (const c of resolveCaravans(s, t)) {
@@ -878,6 +884,7 @@ export function advance(state: GameState, now: number): GameState {
   resolveFinds(s, now);
   resolveFavours(s, now);
   resolveJobs(s);
+  workPlans(s, now);
   return s;
 }
 

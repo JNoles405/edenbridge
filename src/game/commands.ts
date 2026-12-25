@@ -79,24 +79,24 @@ export function checkPlacement(state: GameState, type: BuildingType, x: number, 
 /** Seconds a level takes to build now: a giant on the crew speeds it up. */
 export const buildTime = (s: GameState, type: BuildingType, level: number) => Math.round(buildSeconds(type, level) * buildTechMult(s) * (heroHere(s, "barbarian") ? HERO_BUILD : 1));
 
+/** What a new building costs on this ground: roads are dearer through forest and rock. */
+export const placeCost = (s: GameState, type: BuildingType, x: number, y: number) => (type === "road" ? roadCostOn(terrainAt(terrainOf(s), x, y)) : upgradeCost(type, 1));
+
+/** Pay for a building and mark out its ground. Changes `s`: the caller has checked everything. */
+export function breakGround(s: GameState, type: BuildingType, x: number, y: number, now: number) {
+  const secs = buildTime(s, type, 1), staff = BUILDINGS[type].workers ? { workers: 0 } : {}, id = s.nextId++;
+  pay(s, placeCost(s, type, x, y));
+  s.buildings.push(secs > 0 ? { id, type, level: 0, x, y, ...staff, construction: { toLevel: 1, startedAt: now, endsAt: now + secs * 1000 } } : { id, type, level: 1, x, y, ...staff });
+}
+
 export function place(state: GameState, type: BuildingType, x: number, y: number, now: number): Result {
-  const def = BUILDINGS[type];
   const s = advance(state, now);
   const err = checkPlacement(s, type, x, y);
   if (err) return { ok: false, error: err };
-  const cost = type === "road" ? roadCostOn(terrainAt(terrainOf(s), x, y)) : upgradeCost(type, 1);
-  if (!canAfford(s.resources, cost)) return { ok: false, error: "Not enough resources" };
-  const secs = buildTime(s, type, 1);
-  if (secs > 0 && analyze(s).buildersBusy >= buildersOf(s)) return { ok: false, error: "All builders are busy" };
+  if (!canAfford(s.resources, placeCost(s, type, x, y))) return { ok: false, error: "Not enough resources" };
+  if (buildTime(s, type, 1) > 0 && analyze(s).buildersBusy >= buildersOf(s)) return { ok: false, error: "All builders are busy" };
   const next = structuredClone(s);
-  pay(next, cost);
-  const id = next.nextId++;
-  const staff = def.workers ? { workers: 0 } : {};
-  next.buildings.push(
-    secs > 0
-      ? { id, type, level: 0, x, y, ...staff, construction: { toLevel: 1, startedAt: now, endsAt: now + secs * 1000 } }
-      : { id, type, level: 1, x, y, ...staff },
-  );
+  breakGround(next, type, x, y, now);
   return { ok: true, state: next };
 }
 

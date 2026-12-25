@@ -603,6 +603,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **Looks** (`src/game/looks.ts`, `src/components/looks.tsx`, models in `scripts/props/edenbridge_looks.py`): `Building.dress` holds a roof colour, a banner and a doorstep; `Building.form` says which statue, fountain or ornament stands there. Colours are not baked: `repaint` in `render/sprites.ts` finds the baked roof colour a sprite has most of and turns it, keeping its light and shade. Banners are modelled in the red of the roofs so that the same code dyes them. A new roof must use one of the `BAKED` colours to be paintable.
 
+- **Town plans** (`src/game/plans.ts`, `src/components/plans.tsx`): `state.plans` is an ordered list of buildings drawn but not begun. `workPlans` starts them from inside `advance`, at every event and at its end, so they go on while the player is away; `nextPlan` adds a look every ten minutes of town time. `place` and the plans share `breakGround` and `placeCost`: change the price of a building there, not in one of them.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -933,6 +935,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **The town dressed to taste.** Roofs in ten colours, three kinds of banner and five doorsteps, for one building, its street or every building of a kind; three more statues and three more fountains; a new Ornament with ten forms, one that changes with the season and three won in the scenarios. 27 new models. It costs coins and gives no more than 2 beauty.
 
+- **Town plans.** From Town Hall 2 the build bar has a switch, Now or Plan. Planned streets stand on the map see-through, the card in Notices shows the whole cost and what is still missing, and the builders raise them in order as goods and builders come free, also while the game is closed.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1188,6 +1192,9 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 
 - Red roofs are at hue 340 to 9 and timber at 16 to 24. Widen the red in `BAKED` and every beam in town is painted too.
 - Scenario stars live in the browser, not in the town's save, so the page hands the prizes in (`keepPrizes`). The server's `setForm` therefore refuses prize ornaments until stars are kept there.
+
+- **A list that skips what it cannot afford starves the dear things**, as cheap ones keep spending the coins. The plans wait for the first one, and the card says what for; a kind of building can be sent to the front.
+- The dotted veil in screenshots of a freshly loaded town is `drawIntro`, held back because the hidden pane draws few frames. It is not a fault.
 
 ## 8. How things are verified
 
@@ -1638,6 +1645,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - `delve.test.ts` plays 150 careful and 150 bold trips: the careful party always walks home. Trip at Town Hall 5: about 320 coins played safe, 520 played well. One trip a day adds 1,500 to 3,400 coins to a ten-day town. Balance sums after: TH 43, people 1430, coins/h 11026 (the jobs drawn have changed with the new kind).
 
 - `looks.test.ts` (4 tests). Seen in a town of 23 dressed buildings by day and by night, on desktop and on a phone; a street of six painted from the panel for 225 coins.
+
+- `plans.test.ts` (6 tests), among them a week away in one step. Seen on desktop and phone: a street of eight road tiles, seven cottages and a fountain, paid for tile by tile from 20 coins.
 
 ## 9. Outstanding
 

@@ -6,7 +6,7 @@ import {
   ANIMALS, BASKETS, FINDS, WORKS, STAGE_HOURS, buildPen, doFavour, findsOpen, giveToWork, pickFind, refuseFavour, isWork, buyFromShip, loadCrate, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
-  dressUp, setForm, keepPrizes, delveBlocker, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
+  PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, delveBlocker, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
 import { personAt, placeOf } from "@/render/folk";
@@ -18,6 +18,7 @@ import type { ColonyOrder } from "./colony";
 import { HoldingVisit } from "./holding";
 import { PastimeView } from "./pastimes";
 import { DelveView } from "./delve";
+import { PlanSwitch, PlansCard } from "./plans";
 import { Openings } from "./hints";
 import { ScenarioCard, ScenarioEnd, ScenarioPicker, prizesWon, keepStars, scenarioKey } from "./scenarios";
 import { ArmyPanel, BattleView } from "./army";
@@ -62,7 +63,7 @@ const narrow = isPhone;
 /** Where a save that would not load is kept, so it is never overwritten by a new town. */
 const RESCUE_PREFIX = "edenbridge.save.rescue.";
 
-type Loaded = { state: GameState; away: { seconds: number; gains: ResourceBag } | null } | { broken: string };
+type Loaded = { state: GameState; away: { seconds: number; gains: ResourceBag; begun?: number } | null } | { broken: string };
 
 function load(): Loaded {
   const now = Date.now();
@@ -75,7 +76,7 @@ function load(): Loaded {
         const seconds = (now - saved.time) / 1000;
         const gains: ResourceBag = {};
         for (const r of RESOURCES) gains[r] = state.resources[r] - saved.resources[r];
-        return { state, away: seconds > 60 ? { seconds, gains } : null };
+        return { state, away: seconds > 60 ? { seconds, gains, begun: (state.planned ?? 0) - (saved.planned ?? 0) } : null };
       }
     }
   } catch (e) {
@@ -162,7 +163,9 @@ function Town() {
   const [state, setState] = useState<GameState | null>(null);
   /** The raw save, when it would not load: nothing is saved until the player chooses. */
   const [broken, setBroken] = useState<string | null>(null);
-  const [away, setAway] = useState<{ seconds: number; gains: ResourceBag } | null>(null);
+  /** Buildings are drawn as plans, not begun at once (plans.ts). */
+  const [planOn, setPlanning] = useState(false);
+  const [away, setAway] = useState<{ seconds: number; gains: ResourceBag; begun?: number } | null>(null);
   const [mode, setMode] = useState<Mode>({ kind: "none" });
   const [newCity, setNewCity] = useState(false);
   const [daughter, setDaughter] = useState(false);
@@ -211,6 +214,8 @@ function Town() {
   // How far down (world units) the camera still has to glide.
   const glide = useRef(0);
   const [suggest, setSuggest] = useState<{ x: number; y: number; size: number; type: BuildingType; near?: number } | null>(null);
+  // Only while the hall allows it: a new town starts with the plain way of building.
+  const planning = planOn && (state?.buildings.find((b) => b.type === "townhall")?.level ?? 0) >= PLANS_TOWNHALL;
   const shownSuggest = suggest && mode.kind === "build" && mode.type === suggest.type ? suggest : null;
   useEffect(() => { if (CLOUD) catchInvite(); }, []);
   // Installable and offline-capable in production builds (public/sw.js). Not in dev: it would cache hot-reloaded files.
@@ -731,6 +736,7 @@ function Town() {
     const g = shownSuggest;
     if (g && mode.kind === "build" && hover.x >= g.x && hover.x < g.x + g.size && hover.y >= g.y && hover.y < g.y + g.size) { x = g.x; y = g.y; }
     let valid: boolean;
+    if (mode.kind === "build" && planning) return { type, x, y, valid: planBlocker(state, type, x, y) === null, plan: true };
     if (mode.kind === "move") {
       const without = { ...state, buildings: state.buildings.filter((b) => b.id !== mode.id) };
       valid = checkPlacement(without, type, x, y) === null;
@@ -738,7 +744,7 @@ function Town() {
       valid = checkPlacement(state, type, x, y) === null && canAfford(state.resources, upgradeCost(type, 1));
     }
     return { type, x, y, valid };
-  }, [state, mode, shownSuggest]);
+  }, [state, mode, shownSuggest, planning]);
   const ghost = useMemo(() => ghostAt(hover), [ghostAt, hover]);
 
   // The timelapse steps through the town's buildings in build order, then holds the full town for a moment.
@@ -814,7 +820,7 @@ function Town() {
     const type = mode.kind === "build" && PAINTED.has(mode.type) ? mode.type : "road";
     setState((s) => {
       if (!s) return s;
-      const r = place(s, type, x, y, Date.now());
+      const r = planning ? planAt(s, type, x, y, Date.now()) : place(s, type, x, y, Date.now());
       return r.ok ? r.state : s;
     });
   };
@@ -940,6 +946,13 @@ function Town() {
     const t = tileAt(e);
     // Use the release point, not the hover state: a tap on a touchscreen has no hover.
     const ghost = ghostAt(t);
+    if (mode.kind === "build" && ghost && planning) {
+      // Tapping a plan of the same kind rubs it out.
+      const old = plansOf(state).find((p) => p.type === mode.type && t.x >= p.x && t.y >= p.y && t.x < p.x + BUILDINGS[p.type].size && t.y < p.y + BUILDINGS[p.type].size);
+      if (old) { if (apply(rubOut(state, old.id, null, Date.now()))) sound.play("click"); }
+      else if (apply(planAt(state, mode.type, ghost.x, ghost.y, Date.now()))) { sound.play("place"); setUndo({ before: state, label: `the plan for a ${BUILDINGS[mode.type].name.toLowerCase()}`, at: Date.now() }); }
+      return;
+    }
     if (mode.kind === "build" && ghost) {
       // Build mode stays on after placing, so repeats are one click each.
       const r = place(state, mode.type, ghost.x, ghost.y, Date.now());
@@ -1083,6 +1096,8 @@ function Town() {
   /** Parts of the interface come in one by one in a new town (game/opening.ts). */
   const show = (f: Feature) => !state || !analysis || opened(state, analysis.townhallLevel, f);
 
+  const drawPlans = () => { setPlanning(true); setSelectedId(null); setMenuOpen(false); if (phone) setLeft(null); setPref({ buildHidden: false }); setMode({ kind: "build", type: mode.kind === "build" ? mode.type : "road" }); };
+  const canPlan = !!analysis && analysis.townhallLevel >= PLANS_TOWNHALL;
   // The menu: a list on the desktop, a grid in groups on a phone. Choosing anything closes it.
   const pickMenu = (i: MenuItem) => { setMenuOpen(false); if (phone) setLeft(null); i.run(); };
   const orderColony = (o: ColonyOrder) => {
@@ -1110,6 +1125,7 @@ function Town() {
     ...(CLOUD && cloud?.signedIn ? [{ group: "world", tone: "amber", icon: "🏘️", label: "Neighbours", hint: "Other players' towns, guilds and the market", run: () => toggleLeft("neighbours") } as MenuItem] : []),
     { needs: "world", group: "world", tone: "amber", icon: "🧭", label: "World map", hint: "Every town on the continent", rail: true, short: "Map", run: () => setWorldOpen(true) },
     ...(state?.colony ? [{ group: "world", tone: "amber", icon: "🏘️", label: state.colony.name, hint: "Go to your settlement and build there", short: "Settlement", run: () => { setSelectedId(null); setMode({ kind: "none" }); setAtHolding(true); } } as MenuItem] : []),
+    ...(canPlan ? [{ group: "town", tone: "sky", icon: "📐", label: "Town plans", hint: "Draw a street now, and let the builders raise it as goods come in", short: "Plans", run: drawPlans } as MenuItem] : []),
     ...(state && analysis && !state.challenge && !delveBlocker(state, analysis) ? [{ group: "town", tone: "amber", icon: "⛏️", label: "The old mine", hint: "A party, twelve lamps, and what is down there", short: "Old mine", run: () => { setMenuOpen(false); setLeft(null); setMine(true); } } as MenuItem] : []),
     ...(state && !state.challenge && PASTIME_IDS.some((g) => state.buildings.some((b) => b.type === PASTIMES[g].building && b.level >= 1)) ? [{ group: "town", tone: "emerald", icon: "🎯", label: "Games", hint: "Fish, shoot and steer for small prizes", run: () => setGame({ id: null }) } as MenuItem] : []),
     { needs: "world", group: "world", tone: "amber", icon: "🗺️", label: "Buy land", hint: "Make the town's land bigger", run: () => { setSelectedId(null); setMode({ kind: "land" }); } },
@@ -1155,6 +1171,8 @@ function Town() {
   const plight = !!state?.challenge?.scenario;
   const cards = ready && (
     <>
+              <PlansCard state={state} analysis={analysis} onDraw={drawPlans} onPause={(on) => { apply(pausePlans(state, on, Date.now())); }}
+                onRub={(type) => { if (apply(rubOut(state, 0, type, Date.now()))) { sound.play("click"); setUndo({ before: state, label: "rubbing out", at: Date.now() }); } }} onFirst={(type) => { apply(planFirst(state, type, Date.now())); }} />
               <ScenarioCard state={state} analysis={analysis} now={now} onLeave={leaveChallenge} />
               {show("advice") && <AdvisorCard advice={advice} onFix={showFix} />}
               <LordCard state={state} analysis={analysis} now={now}
@@ -1399,7 +1417,8 @@ function Town() {
   );
   const modeHint = state && (
     <>
-                    {mode.kind === "build"
+                    {mode.kind === "build" && planning ? (PAINTED.has(mode.type) ? `Drag to plan ${mode.type === "road" ? "roads" : BUILDINGS[mode.type].name.toLowerCase()}` : `Planning: tap to draw a ${BUILDINGS[mode.type].name.toLowerCase()}, tap it again to rub it out`)
+                      : mode.kind === "build"
                       ? mode.type === "road" ? "Drag to paint roads" : mode.type === "bridge" ? "Drag from the bank across the water" : mode.type === "aqueduct" ? "Drag from the water across the town" : mode.type === "wall" ? "Drag to build a run of wall · gates go on roads (tap a road)" : `Placing ${BUILDINGS[mode.type].name} — tap to build`
                       : mode.kind === "land" ? "Tap a glowing plot to buy it, or your own marsh to drain it"
                       : mode.kind === "explore" ? (state.scouting ? `Scouts are out: back in ${fmtTime((state.scouting.back - now) / 1000)}` : `Tap a blue plot to scout it (${scoutCost(state).coins} coins, ${scoutCost(state).bread} bread)`)
@@ -1473,7 +1492,7 @@ function Town() {
           </div>
           {left === null && !selected && undoButton}
           {mode.kind === "build" ? (
-            <PlacingBar state={state} type={mode.type} details={!infoHidden} onDetails={() => setInfoHidden((v) => !v)} onDone={() => setMode({ kind: "none" })} />
+            <PlacingBar plan={canPlan ? <PlanSwitch on={planning} onChange={setPlanning} /> : null} state={state} type={mode.type} details={!infoHidden} onDetails={() => setInfoHidden((v) => !v)} onDone={() => setMode({ kind: "none" })} />
           ) : mode.kind !== "none" ? (
             <div className="pointer-events-auto flex w-full items-center justify-between gap-2 rounded-2xl bg-slate-950/80 px-3 py-2 text-xs text-stone-200 shadow-2xl backdrop-blur-md">
               <span>{modeHint}</span>
@@ -1516,6 +1535,7 @@ function Town() {
               {undoButton}
               {mode.kind !== "none" && (
                 <div className="pointer-events-auto flex items-center gap-2 rounded-full bg-slate-950/80 py-1 pl-4 pr-1 text-sm text-stone-200 backdrop-blur">
+                  {mode.kind === "build" && canPlan && <PlanSwitch on={planning} onChange={setPlanning} />}
                   <span>{modeHint}<span className="text-stone-400"> · Esc or right-click to stop</span></span>
                   <button onClick={() => setMode({ kind: "none" })}
                     className="rounded-full bg-white/10 px-3 py-1 text-stone-100 hover:bg-white/20">Done</button>
@@ -1602,7 +1622,7 @@ function Town() {
       {visiting && <VisitModal owner={visiting} onClose={() => setVisiting(null)} onHelp={(o) => void helpRef.current?.(o)} />}
       {CLOUD && cloud?.signedIn && <InviteCatcher apply={applyWith} flash={flash} />}
       {CLOUD && <CloudSync state={state?.challenge ? null : state} replace={setState} flash={flash} onStatus={setCloud} />}
-      {away && <AwayModal seconds={away.seconds} gains={away.gains} onClose={() => setAway(null)} />}
+      {away && <AwayModal seconds={away.seconds} gains={away.gains} begun={away.begun} onClose={() => setAway(null)} />}
     </div>
   );
 }
