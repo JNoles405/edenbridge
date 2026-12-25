@@ -1018,6 +1018,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Accounts made ready to switch on** (the owner chose Neon and Clerk over AWS, 2026-12-25). The proxy runs on `/api/` only; one cloud save at a time; six missing town commands added to the server's list.
 
+- **Accounts switched on, 2026-12-25.** The owner made the Neon database and the Clerk app and put the keys in Vercel; the live site was redeployed with them. Clerk runs on test keys (a `vercel.app` address cannot use live ones). Sign-in: email and password, or Discord, Facebook or Google.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1825,6 +1827,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - Built and opened with made-up Clerk keys on a host that does not exist (`clerk.edenbridge.invalid`): the page opens (200) and plays, More shows the sign-in button at 375 px, and GET and PUT `/api/city` answer 401 to anybody signed out. No real sign-in, and no query on a real database, has been tried.
 
+- Live: the page answers 200, `/api/city` answers 401 to anybody signed out (503 before). The Clerk window opened over the game at 375 px on a local build with the public key.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -1906,6 +1910,9 @@ The current notifications come from the open page. For "your building finished" 
 - Not tried by hand: the phone's own share sheet for the newspaper.
 
 - The snowball medals (50, 100, 150) and the balloon's pay (240 coins for each Town Hall level, every three hours) were set by one scripted hand: tune them once people have played.
+
+- Accounts: nobody has been seen to sign in yet, so the secret key and the tables from db/schema.sql and db/social.sql are unproven. Watch for the first real save, then a second browser, then a stale save.
+- `CLERK_SECRET_KEY` is set for Production only, so a preview deployment shows the sign-in button but cannot save to the cloud.
 
 ## 10. Code conventions
 
