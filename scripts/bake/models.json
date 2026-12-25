@@ -130,7 +130,22 @@
     "lighthouse_2",
     "lighthouse_3",
     "lighthouse_4",
-    "lighthouse_5"
+    "lighthouse_5",
+    "vhall_1",
+    "vhall_2",
+    "vhall_3",
+    "vcottage",
+    "vgarden",
+    "vgreen",
+    "vlookout",
+    "vjetty",
+    "vsalt",
+    "vkiln",
+    "vboats",
+    "vgoats",
+    "vadit",
+    "vinn",
+    "vmules"
   ],
   "sprites": {
     "townhall": {
@@ -4932,6 +4947,81 @@
     },
     "lighthouse_5": {
       "file": "blender/lighthouse_5.glb",
+      "k": 1,
+      "origin": true
+    },
+    "vhall_1": {
+      "file": "blender/vhall_1.glb",
+      "k": 1,
+      "origin": true
+    },
+    "vhall_2": {
+      "file": "blender/vhall_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "vhall_3": {
+      "file": "blender/vhall_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "vcottage": {
+      "file": "blender/vcottage.glb",
+      "k": 1,
+      "origin": true
+    },
+    "vgarden": {
+      "file": "blender/vgarden.glb",
+      "k": 1,
+      "origin": true
+    },
+    "vgreen": {
+      "file": "blender/vgreen.glb",
+      "k": 1,
+      "origin": true
+    },
+    "vlookout": {
+      "file": "blender/vlookout.glb",
+      "k": 1,
+      "origin": true
+    },
+    "vjetty": {
+      "file": "blender/vjetty.glb",
+      "k": 1,
+      "origin": true
+    },
+    "vsalt": {
+      "file": "blender/vsalt.glb",
+      "k": 1,
+      "origin": true
+    },
+    "vkiln": {
+      "file": "blender/vkiln.glb",
+      "k": 1,
+      "origin": true
+    },
+    "vboats": {
+      "file": "blender/vboats.glb",
+      "k": 1,
+      "origin": true
+    },
+    "vgoats": {
+      "file": "blender/vgoats.glb",
+      "k": 1,
+      "origin": true
+    },
+    "vadit": {
+      "file": "blender/vadit.glb",
+      "k": 1,
+      "origin": true
+    },
+    "vinn": {
+      "file": "blender/vinn.glb",
+      "k": 1,
+      "origin": true
+    },
+    "vmules": {
+      "file": "blender/vmules.glb",
       "k": 1,
       "origin": true
     }

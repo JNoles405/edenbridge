@@ -584,6 +584,9 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **The balance bot's late game** (`src/sim/bot.ts`, `city()`): from Town Hall 5 it raises homes and workshops, takes up every trade, staffs its warehouses, drains marsh, and builds the great works. `BALANCE_KEEP=folder npm run balance` keeps the towns as they end and `BALANCE_FROM=folder` goes on from them, so late levels can be measured without playing the first ten days again.
 
+- **The second settlement can be visited** (`src/game/holding.ts`, `src/components/holding.tsx`). `colony.town` holds a site (coast or mountain, chosen once), buildings and paths. `holdingView(state)` turns it into a small synthetic `GameState`, so the town's own renderer draws it (`drawFrame` with `settlers: true`: no fog, marsh, explorers' signs or coin pop-ups). The 12 `v*` building types are in `BUILDINGS` with `unlockAt: 99`, so the town's menu never offers them; their costs and effects are in `HOLDINGS`. `holdingNext` is the one line of advice on that screen and must always name something that can be done.
+- While the visit is open the town's canvas does not draw (`elsewhere` in Game.tsx): the renderer keeps its walkers and clocks in module memory, so two canvases must never draw at once.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -898,6 +901,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **The late game, played (2026-12-25):** land now gets dearer gently after the sixth plot (the thirtieth costs about 125,000 coins, not 28 million). `suggestSpot` no longer picks undrained marsh. `checkPlacement` no longer calls `analyze()`, which made looking for a spot 3 to 4 times faster.
 
+- **A settlement to go to**: choose the coast or the mountains, then build it tile by tile. Six or seven kinds of building each (four shared), three levels, a path to the meeting house, better spots, one crew (two at town size). They add people, bread, mood, fighters and goods to the wagon that already came home every three hours; no new goods. Models in `scripts/props/edenbridge_holding.py` (`bash scripts/props/holding.sh`, then `npm run bake` with `?only=v`).
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1135,6 +1140,9 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - **Do not call `analyze()` per tile.** `checkPlacement` did, and half of a balance run was spent there.
 - **A timid bot hides the late game.** The old one left every building at level 1, so 'store too small' looked like a balance fault for weeks when it was the bot.
 - **An allowance nobody can pay for is a wall.** Land allowed 30 plots, but 1.45ⁿ made more than about 15 impossible, and workshops and great works had nowhere to stand.
+
+- Anything the renderer works out from the seed alone (marsh, explorers' sites) also appears on the synthetic settlement state. Guard new ones with `f.settlers`.
+- `holdingNext` first advised raising a building already being raised once there were two crews: advice must skip whatever has `construction`.
 
 ## 8. How things are verified
 
@@ -1570,6 +1578,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - **Endgame systems:** 491 tests pass. Balance, six towns over ten days, with against without finds, favours and park: Town Hall sum 46 against 42, people 420 against 423, net coins/h 3299 against 3128. Finds paid about 30,000 coins a town over ten days, to a bot that looks every hour day and night. Seen in the browser: picking up a find, giving goods, the town board on desktop and phone, building a pen, the park with six kinds, finished cathedral and palace, giving a stage its materials, chapter 6's card and its Expeditions button.
 
 - **Late game (six towns, bot playing every hour, 24 days):** Town Hall 10 on day 10 to 23; every town started great works, four finished at least one within 24 days, and one finished all three by day 20. People 323 to 367, land 38 to 43 plots. The slowest two waited longest for wood (21,360 for level 10).
+
+- Settlement: 11 tests in `holding.test.ts` (a joined-up spot for every building on both sites over 12 seeds; one long step equals many short ones). Balance over 10 days with the bot following the advice: Town Hall sum 52 (was 51), people 1435 (1484), net coins/h 10590 (10580). A full settlement sends about 1,375 coins and 330 goods every three hours. Looked at in the browser on both sites, 1280 wide and phone size, autumn and winter.
 
 ## 9. Outstanding
 

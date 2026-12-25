@@ -8,7 +8,7 @@
 import { isWay } from "./config";
 import { roll } from "./fire";
 import { advance, analyze, newGame, type Analysis, type GameState } from "./sim";
-import { ISLANDS, type Island } from "./terrain";
+import { ISLANDS, type HomeIsland } from "./terrain";
 import { weekEndsAt, weekOf } from "./weekly";
 
 export type ChallengeGoal = "residents" | "townhall" | "coins" | "buildings";
@@ -20,7 +20,7 @@ export const CHALLENGE_GOALS: Record<ChallengeGoal, { icon: string; text: string
   buildings: { icon: "🏗️", text: "Put up 20 buildings (not roads)", target: 20, have: (s) => s.buildings.filter((b) => !isWay(b.type) && b.type !== "townhall" && b.level >= 1).length },
 };
 const GOAL_IDS = Object.keys(CHALLENGE_GOALS) as ChallengeGoal[];
-const ISLAND_IDS = Object.keys(ISLANDS) as Island[];
+const ISLAND_IDS = Object.keys(ISLANDS) as HomeIsland[];
 
 /** What every challenge town starts with on top of a new town's goods. */
 export const CHALLENGE_PURSE = { coins: 2500, wood: 600, stone: 300, planks: 150, bread: 200 } as const;

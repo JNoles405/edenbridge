@@ -27,7 +27,7 @@ export function ValeCard({ state, now, onAnswer, onMap }: { state: GameState; no
         <span className="text-sm font-semibold text-stone-100">⚔️ Bandits near {c.name}</span>
         <span className="shrink-0 text-[11px] tabular-nums text-stone-300">{fmtTime((v.band.at - now) / 1000)}</span>
       </div>
-      <p className="mt-1 text-xs text-stone-300">{v.band.strength} of them, and {valeMilitia(c)} of its people will fight. {v.guard ? `${sizeOf(v.guard.force)} soldiers are ${v.guard.arrives > now ? "on their way" : "standing guard"}.` : "No soldiers are there."}</p>
+      <p className="mt-1 text-xs text-stone-300">{v.band.strength} of them, and {valeMilitia(state, c)} of its people will fight. {v.guard ? `${sizeOf(v.guard.force)} soldiers are ${v.guard.arrives > now ? "on their way" : "standing guard"}.` : "No soldiers are there."}</p>
       <button onClick={onMap} className="mt-2 block w-full rounded-lg bg-rose-400/25 px-2.5 py-1.5 text-xs font-semibold text-stone-100 hover:bg-rose-400/35">{v.guard ? "See it on the map" : "Send soldiers"}</button>
     </div>
   );
@@ -61,7 +61,7 @@ export function ValeLines({ state, now, onOrder }: { state: GameState; now: numb
           </span>
         ) : (
           <span className="flex items-center justify-between gap-2">
-            <span>{valeMilitia(c)} of its own people</span>
+            <span>{valeMilitia(state, c)} of its own people</span>
             {soldiersOf(state) > 0 ? <button onClick={() => setPlanning(!planning)} className="rounded-lg bg-white/10 px-2 py-1 font-semibold hover:bg-white/20">{planning ? "Back" : "⚔️ Send soldiers"}</button> : <span className="text-stone-400">you have no soldiers</span>}
           </span>
         )}
@@ -69,7 +69,7 @@ export function ValeLines({ state, now, onOrder }: { state: GameState; now: numb
       {planning && !v.guard && (
         <div className="my-2 space-y-2 rounded-lg bg-white/5 p-2">
           {foe ? <FoeLine foe={foe} known hint="" /> : <p className="text-xs text-stone-300">Nobody is on the road now. This is the most that would come.</p>}
-          <Planner state={state} foe={valeThreat(state)} known={!!foe} support={valeMilitia(c)} go="Stand guard" stop={(send) => sendBlocker(state, send)} onGo={(send, tactic) => { onOrder({ do: "guard", send, tactic }); setPlanning(false); }} />
+          <Planner state={state} foe={valeThreat(state)} known={!!foe} support={valeMilitia(state, c)} go="Stand guard" stop={(send) => sendBlocker(state, send)} onGo={(send, tactic) => { onOrder({ do: "guard", send, tactic }); setPlanning(false); }} />
           <p className="text-[11px] text-stone-400">They march for 45 minutes, stay until called home, and cannot defend the town meanwhile.</p>
         </div>
       )}

@@ -177,13 +177,13 @@ type View = { cx: number; cy: number; scale: number };
 /** `w` and `h` are a town's picture on screen: its half width, and its height above and depth below the spot. */
 type Drawn = { p: Place; x: number; y: number; w: number; up: number; down: number } | { cluster: Place[]; x: number; y: number };
 
-export function WorldMap({ state, analysis, townhall, now, others, me, halls, convoys, weatherFx = true, focus, onPlace, onExplore, onMarch, onOutpost, onColony, onClose }: {
+export function WorldMap({ state, analysis, townhall, now, others, me, halls, convoys, weatherFx = true, focus, onPlace, onExplore, onMarch, onOutpost, onColony, onVisit, onClose }: {
   state: GameState; analysis: Analysis; townhall: number; now: number;
   /** Clouds, rain and snow (a setting). */
   weatherFx?: boolean;
   /** The place to open the map on, by key. */
   focus?: string;
-  onExplore: (id: number) => void; onMarch: (id: number, send: Force, tactic: Tactic, catapults: number) => void; onOutpost: (kind: OutpostKind) => void; onColony: (o: ColonyOrder) => void;
+  onExplore: (id: number) => void; onMarch: (id: number, send: Force, tactic: Tactic, catapults: number) => void; onOutpost: (kind: OutpostKind) => void; onColony: (o: ColonyOrder) => void; /** Go to the second settlement. */ onVisit: () => void;
   others: OtherTown[]; me: string | null;
   /** Guild halls and player caravans (convoys.ts): only with accounts. */
   halls?: Place[]; convoys?: Pick<Convoy, "id" | "sender" | "recipient" | "sentAt" | "arriveAt" | "good">[];
@@ -590,7 +590,7 @@ export function WorldMap({ state, analysis, townhall, now, others, me, halls, co
               <button onClick={() => setPicked(null)} className="text-stone-400 hover:text-stone-100" aria-label="Close">✕</button>
             </div>
             {wild && <VentureCard key={picked.key} place={picked} state={state} analysis={analysis} now={now} onExplore={onExplore} onMarch={onMarch} onOutpost={onOutpost} onPort={() => onPlace(picked)} />}
-            {settled && <ColonyCard state={state} analysis={analysis} now={now} onOrder={onColony} />}
+            {settled && <ColonyCard state={state} analysis={analysis} now={now} onOrder={onColony} onVisit={onVisit} />}
             {!wild && !settled && picked.kind !== "home" && !picked.locked && (
               <button onClick={() => onPlace(picked)} className="mt-2 w-full rounded-lg bg-amber-400 py-1.5 font-semibold text-slate-950 hover:bg-amber-300">
                 {picked.kind === "player" ? "Visit" : picked.kind === "market" ? "Send a caravan" : "Trade"}

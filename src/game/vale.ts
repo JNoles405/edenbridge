@@ -12,6 +12,7 @@ import type { Colony } from "./colony";
 import { canAfford, pay, type Result } from "./commands";
 import type { ResourceBag } from "./config";
 import { roll } from "./fire";
+import { holdingSum } from "./holding";
 import { sendBlocker } from "./muster";
 import { advance, type Analysis, type GameState } from "./sim";
 import { gain } from "./wilds";
@@ -63,7 +64,7 @@ export interface Vale {
 
 export const taxOf = (s: GameState): ValeTax => s.vale?.tax ?? "fair";
 export const valeMult = (s: GameState) => valeMoodOf(s.vale?.mood ?? VALE_START).mult;
-export const valeMilitia = (c: Pick<Colony, "folk">) => Math.round(c.folk * VALE_MILITIA);
+export const valeMilitia = (s: GameState, c: Pick<Colony, "folk">) => Math.round(c.folk * VALE_MILITIA) + holdingSum(s).arms;
 export const valeFoe = (s: GameState): Foe | null => (s.vale?.band ? foeOf(s.seed, 11_000 + s.vale.band.id, s.vale.band.strength) : null);
 /** The band to plan a guard against: the one on the road, or the most that would come. */
 export const valeThreat = (s: GameState): Foe => valeFoe(s) ?? foeOf(s.seed, 11_000, Math.round(VALE_BANDS[s.colony?.tier ?? 1] * 1.2));
@@ -73,8 +74,10 @@ const please = (v: Vale, by: number) => { v.mood = Math.max(0, Math.min(100, v.m
 export function valeRound(s: GameState) {
   const v = s.vale;
   if (!v) return;
-  if (v.tax === "fair") v.mood += Math.sign(VALE_START - v.mood) * Math.min(2, Math.abs(VALE_START - v.mood));
-  else please(v, VALE_TAXES[v.tax].drift);
+  // With a village green they settle at something better.
+  const rest = Math.min(90, VALE_START + holdingSum(s).mood);
+  if (v.tax === "fair") v.mood += Math.sign(rest - v.mood) * Math.min(2, Math.abs(rest - v.mood));
+  else please(v, VALE_TAXES[v.tax].drift + (v.tax === "heavy" && rest > VALE_START ? 1 : 0));
 }
 
 const HELP: { icon: string; title: string; text: string; cost: ResourceBag; give: string; done: string }[] = [
@@ -130,7 +133,7 @@ export function resolveVale(s: GameState, a: Pick<Analysis, "storage">, t: numbe
   if (v.ask && v.ask.until <= t) settle(s, valeOptions(s, v.ask).length - 1, v.ask.until);
   if (v.band && v.band.at <= t) {
     const foe = valeFoe(s)!, at = v.band.at, g = v.guard && v.guard.arrives <= at ? v.guard : null;
-    const b = fight(s, at, foe, "vale", { ...(g?.force ?? noForce()) }, valeMilitia(c), g?.tactic ?? "hold", g ? { force: g.force, home: at } : undefined);
+    const b = fight(s, at, foe, "vale", { ...(g?.force ?? noForce()) }, valeMilitia(s, c), g?.tactic ?? "hold", g ? { force: g.force, home: at } : undefined);
     b.where = c.tier;
     delete v.band;
     v.fought = at;

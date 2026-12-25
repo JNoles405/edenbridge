@@ -36,8 +36,10 @@ export type TerrainMap = Terrain[]; // index y * MAP_SIZE + x
 const cache = new Map<string, TerrainMap>();
 
 /** The kinds of island a new town can be founded on. */
-export type Island = "river" | "wildwood" | "highlands" | "lakeland";
-export const ISLANDS: Record<Island, { icon: string; name: string; blurb: string; forest: number; rock: number; rockAnywhere: boolean; ponds: number }> = {
+export type HomeIsland = "river" | "wildwood" | "highlands" | "lakeland";
+/** Those, and the two kinds of land a second settlement can have (holding.ts). */
+export type Island = HomeIsland | "coast" | "mountain";
+export const ISLANDS: Record<HomeIsland, { icon: string; name: string; blurb: string; forest: number; rock: number; rockAnywhere: boolean; ponds: number }> = {
   river: { icon: "🏞️", name: "River valley", blurb: "Balanced: a river, woods, some rock and a pond.", forest: 0.62, rock: 0.7, rockAnywhere: false, ponds: 1 },
   wildwood: { icon: "🌲", name: "Wildwood", blurb: "Deep forest all around: wood is easy, open ground and stone are scarce.", forest: 0.5, rock: 0.78, rockAnywhere: false, ponds: 1 },
   highlands: { icon: "⛰️", name: "Highlands", blurb: "Rocky hills on both banks: stone and iron come easily, farmland is short.", forest: 0.68, rock: 0.6, rockAnywhere: true, ponds: 0 },
@@ -48,6 +50,11 @@ export function generateTerrain(seed: number, island: Island = "river"): Terrain
   const key = `${seed}:${island}`;
   const hit = cache.get(key);
   if (hit) return hit;
+  if (island === "coast" || island === "mountain") {
+    const map = settlersLand(seed, island);
+    cache.set(key, map);
+    return map;
+  }
   const kind = ISLANDS[island] ?? ISLANDS.river;
   const n = MAP_SIZE;
   const forest = valueNoise(seed ^ 0x1234, n, 7);
@@ -77,6 +84,29 @@ export function generateTerrain(seed: number, island: Island = "river"): Terrain
         if (((x - px) / 4.2) ** 2 + ((y - py) / 3.2) ** 2 <= 1) map[y * n + x] = "water";
       }
   cache.set(key, map);
+  return map;
+}
+
+/** The coast: the sea along the front right, a bay in the middle of it, woods behind. The mountains: crags along the back and both sides, a high meadow and a tarn. */
+function settlersLand(seed: number, kind: "coast" | "mountain"): TerrainMap {
+  const n = MAP_SIZE, forest = valueNoise(seed ^ 0x1234, n, 6), rocks = valueNoise(seed ^ 0x9876, n, 5), wobble = valueNoise(seed ^ 0x5555, n, 8), map: TerrainMap = new Array(n * n).fill("grass"), mid = CENTER + 1;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const i = y * n + x, dc = Math.max(Math.abs(x - mid), Math.abs(y - mid)), w = wobble(x, y) - 0.5;
+    if (kind === "coast") {
+      const shore = 36 + w * 6 - 3 * Math.exp(-(((y - mid) / 7) ** 2));
+      if (x > shore) map[i] = "water";
+      else if (dc <= CLEAR_RADIUS + 1 || x > shore - 4) map[i] = "grass";
+      else if (forest(x, y) > (x < 12 ? 0.42 : 0.62)) map[i] = "forest";
+      else if (rocks(x, y) > 0.8) map[i] = "rock";
+    } else {
+      const wall = Math.min(x, y) + w * 9;
+      if (((x - 38) / 4.6) ** 2 + ((y - 33 - w * 3) / 3.6) ** 2 <= 1) map[i] = "water";
+      else if (wall < 8) map[i] = "rock";
+      else if (dc <= CLEAR_RADIUS) map[i] = "grass";
+      else if (rocks(x, y) > 0.68) map[i] = "rock";
+      else if (forest(x, y) > 0.6) map[i] = "forest";
+    }
+  }
   return map;
 }
 

@@ -219,6 +219,9 @@ export function spawnPopups(state: GameState, a: Analysis, t: number) {
   }
 }
 
+/** Another town is drawn now: the last one's numbers do not belong to it. */
+export const dropPopups = () => { popups.length = 0; lastPopup.clear(); };
+
 export function drawPopups(ctx: Ctx, dt: number, zoom: number) {
   if (popups.length && goods === undefined) {
     goods = null;

@@ -13,6 +13,7 @@ import { findAt } from "@/render/ages";
 import { campSpot } from "@/render/siege";
 import { LordCard } from "./lord";
 import type { ColonyOrder } from "./colony";
+import { HoldingVisit } from "./holding";
 import { ArmyPanel, BattleView } from "./army";
 import { InsideView } from "./inside";
 import { PersonCard } from "./person";
@@ -240,6 +241,10 @@ function Town() {
   const [peek, setPeek] = useState<BuildingType | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [worldOpen, setWorldOpen] = useState(false);
+  /** At the second settlement: the town's own canvas rests meanwhile. */
+  const [atHolding, setAtHolding] = useState(false);
+  const elsewhere = useRef(false);
+  useEffect(() => { elsewhere.current = atHolding; }, [atHolding]);
   const [worldAt, setWorldAt] = useState<string | undefined>();
   /** Photo mode: no interface, a time-of-day slider, and a button to save the picture. */
   const [photo, setPhoto] = useState(false);
@@ -735,7 +740,7 @@ function Town() {
         const at = placeOf(f.person), k = 0.08, sheet = canvas.clientWidth < 640 ? canvas.clientHeight * 0.2 / camera.current.zoom : 0;
         if (at) { camera.current.x += (at[0] - camera.current.x) * k; camera.current.y += (at[1] + sheet - camera.current.y) * k; }
       }
-      if (f.state && f.analysis && f.terrain) {
+      if (f.state && f.analysis && f.terrain && !elsewhere.current) {
         drawFrame(ctx, {
           state: f.state, analysis: f.analysis, terrain: f.terrain, now: Date.now(), camera: camera.current,
           hover: f.hover, ghost: f.ghost, selectedId: f.selectedId, movingId: f.movingId, landMode: f.landMode, exploreMode: f.exploreMode, suggest: f.suggest, person: f.person, weatherFx: f.prefs.weatherFx, colourBlind: f.prefs.colourBlind, villagers: f.prefs.villagers,
@@ -1022,6 +1027,12 @@ function Town() {
 
   // The menu: a list on the desktop, a grid in groups on a phone. Choosing anything closes it.
   const pickMenu = (i: MenuItem) => { setMenuOpen(false); if (phone) setLeft(null); i.run(); };
+  const orderColony = (o: ColonyOrder) => {
+    if (!state) return;
+    const at = Date.now();
+    if (!apply(o.do === "found" ? foundColony(state, o.name, o.trade, at) : o.do === "supply" ? supplyColony(state, at) : o.do === "grow" ? growColony(state, at) : o.do === "tax" ? taxVale(state, o.tax, at) : o.do === "guard" ? guardVale(state, o.send, o.tactic, at) : o.do === "recall" ? recallVale(state, at) : retrainColony(state, o.trade, at))) return;
+    sound.play(o.do === "guard" || o.do === "recall" ? "horn" : o.do === "found" || o.do === "grow" ? "fanfare" : "coin");
+  };
   const hasArmy = !!state && (soldiersOf(state) > 0 || bedsOf(state) > 0);
   const menuItems: MenuItem[] = [
     { group: "game", tone: "sky", icon: "⚙️", label: `Settings${audio && !audio.music && !audio.sound ? " (muted)" : ""}`, hint: "Sound, text size, save files", run: () => setSettingsOpen(true) },
@@ -1038,6 +1049,7 @@ function Town() {
     { group: "world", tone: "amber", icon: "🌉", label: "Trade", hint: "Neighbour towns, bridges and caravans", rail: true, run: () => toggleLeft("bridges") },
     ...(CLOUD && cloud?.signedIn ? [{ group: "world", tone: "amber", icon: "🏘️", label: "Neighbours", hint: "Other players' towns, guilds and the market", run: () => toggleLeft("neighbours") } as MenuItem] : []),
     { group: "world", tone: "amber", icon: "🧭", label: "World map", hint: "Every town on the continent", rail: true, short: "Map", run: () => setWorldOpen(true) },
+    ...(state?.colony ? [{ group: "world", tone: "amber", icon: "🏘️", label: state.colony.name, hint: "Go to your settlement and build there", short: "Settlement", run: () => { setSelectedId(null); setMode({ kind: "none" }); setAtHolding(true); } } as MenuItem] : []),
     { group: "world", tone: "amber", icon: "🗺️", label: "Buy land", hint: "Make the town's land bigger", run: () => { setSelectedId(null); setMode({ kind: "land" }); } },
     { group: "world", tone: "amber", icon: "🔭", label: "Explore land", hint: "Send scouts beyond the borders", short: "Explore", run: () => { setSelectedId(null); setMode({ kind: "explore" }); } },
     ...(!state?.challenge ? [{ group: "game", tone: "rose", icon: "🏗️", label: "Start a new city", hint: "Leaves this one behind", short: "New city", run: () => setNewCity(true) } as MenuItem] : []),
@@ -1445,8 +1457,10 @@ function Town() {
         </div>
       )}
 
+      {atHolding && state?.colony && analysis && <HoldingVisit state={state} analysis={analysis} now={now} apply={apply} say={flash} sound={(n) => sound.play(n)} onColony={orderColony} onClose={() => setAtHolding(false)} weatherFx={prefs.weatherFx} villagers={prefs.villagers} colourBlind={prefs.colourBlind} />}
+
       {toast && (
-        <div className={`pointer-events-none absolute left-1/2 top-12 w-max max-w-[90vw] -translate-x-1/2 rounded-full text-center sm:top-20 px-4 py-2 text-sm font-medium text-white shadow-lg ${toast.good ? "bg-emerald-600/90" : "bg-rose-600/90"}`}>
+        <div className={`pointer-events-none z-40 absolute left-1/2 top-12 w-max max-w-[90vw] -translate-x-1/2 rounded-full text-center sm:top-20 px-4 py-2 text-sm font-medium text-white shadow-lg ${toast.good ? "bg-emerald-600/90" : "bg-rose-600/90"}`}>
           {toast.msg}
         </div>
       )}
@@ -1457,11 +1471,8 @@ function Town() {
           onExplore: (id: number) => { if (apply(explorePlace(state, id, Date.now()))) sound.play("coin"); },
           onMarch: (id: number, send: Force, tactic: Tactic, cats: number) => { if (apply(marchOnPlace(state, id, send, tactic, Date.now(), cats))) { sound.play("horn"); flash("⚔️ The army marches", true); } },
           onOutpost: (kind: OutpostKind) => { if (apply(growOutpost(state, kind, Date.now()))) sound.play("fanfare"); },
-          onColony: (o: ColonyOrder) => {
-            const at = Date.now();
-            if (!apply(o.do === "found" ? foundColony(state, o.name, o.trade, at) : o.do === "supply" ? supplyColony(state, at) : o.do === "grow" ? growColony(state, at) : o.do === "tax" ? taxVale(state, o.tax, at) : o.do === "guard" ? guardVale(state, o.send, o.tactic, at) : o.do === "recall" ? recallVale(state, at) : retrainColony(state, o.trade, at))) return;
-            sound.play(o.do === "guard" || o.do === "recall" ? "horn" : o.do === "found" || o.do === "grow" ? "fanfare" : "coin");
-          },
+          onVisit: () => { setWorldOpen(false); setWorldAt(undefined); setSelectedId(null); setMode({ kind: "none" }); setAtHolding(true); },
+          onColony: orderColony,
           focus: worldAt,
           onClose: () => { setWorldOpen(false); setWorldAt(undefined); },
           onPlace: (p: Place) => {

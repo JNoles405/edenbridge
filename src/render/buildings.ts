@@ -3,7 +3,7 @@
 // moves or shines: smoke, flames, sparks, glows, water. Until a sprite has
 // arrived its building shows as a bare plot: there is no drawn stand-in.
 
-import { BUILDINGS, WORK_TOP, isWork, specOf, type Building } from "@/game";
+import { BUILDINGS, WORK_TOP, isHolding, isWork, specOf, type Building } from "@/game";
 import { P, TH, TW, castShadow, hash, line, poly, tileDiamond, type Ctx, type Pt } from "./draw";
 import { drawHeading } from "./horses";
 import { drawSprite, drawSpriteAt, hasSprite, spriteHeight } from "./sprites";
@@ -320,6 +320,7 @@ export function spriteKey(b: Pick<Building, "id" | "type" | "level">): string | 
 function baseKey(b: Pick<Building, "id" | "type" | "level">): string | null {
   // A great work has a model for every stage.
   if (isWork(b.type)) return `${b.type}_${Math.min(WORK_TOP, Math.max(1, b.level))}`;
+  if (isHolding(b.type)) return b.type;
   switch (b.type) {
     case "house": return hash(b.id, 17) > 0.5 ? "house_b" : "house_a";
     case "townhouse": return hash(b.id, 17) > 0.5 ? "townhouse_b" : "townhouse_a";
@@ -529,7 +530,7 @@ function drawSpriteBuilding(ctx: Ctx, b: Building, key: string, L: Look): Light[
 }
 
 export function drawBuilding(ctx: Ctx, b: Building, L: Look): Light[] {
-  const key = spriteKey(b);
+  const key = b.look ?? spriteKey(b);
   const lights = key ? drawSpriteBuilding(ctx, b, key, L) : drawBuildingBody(ctx, b, L);
   if (L.midwinter && b.level >= 1 && (isHome(b) || b.type === "townhall")) lanterns(ctx, b, L.t, L.glow, lights);
   const sp = specOf(b);

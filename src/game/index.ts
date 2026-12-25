@@ -28,6 +28,7 @@ export * from "./watch";
 export * from "./theatre";
 export * from "./engines";
 export * from "./colony";
+export * from "./holding";
 export * from "./health";
 export * from "./smugglers";
 export * from "./visitors";

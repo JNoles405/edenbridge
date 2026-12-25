@@ -9,6 +9,7 @@
 import { chronicle } from "./chronicle";
 import { canAfford, nameProblem, pay, type Result } from "./commands";
 import type { Resource, ResourceBag } from "./config";
+import { holdingStaffed, holdingSum, type Holding } from "./holding";
 import { haulBonus, wagonMult } from "./research";
 import { advance, analyze, type Analysis, type GameState } from "./sim";
 import { haulMult } from "./stables";
@@ -40,16 +41,21 @@ export const COLONY_TAX = 3;
 /** What a change of trade costs. */
 export const RETRAIN: ResourceBag = { coins: 600, tools: 5 };
 
-export interface Colony { name: string; trade: ColonyTrade; tier: number; folk: number; larder: number; since: number; next: number }
+export interface Colony { name: string; trade: ColonyTrade; tier: number; folk: number; larder: number; since: number; next: number; /** Its buildings, once it has been visited (holding.ts). */ town?: Holding }
 
 export const colonyEats = (folk: number) => Math.ceil(folk / COLONY_FEEDS);
 export const larderRoom = (c: Pick<Colony, "tier">) => COLONY_ROUNDS * colonyEats(COLONY_TIERS[c.tier].cap);
 /** Enough bread for the next round? */
 export const colonyFed = (c: Colony) => c.larder >= colonyEats(c.folk);
+/** How many people fit: what its size allows, and its cottages (holding.ts). */
+export const colonyCap = (s: GameState, c: Colony) => COLONY_TIERS[c.tier].cap + holdingSum(s).folk;
 /** What the next wagon carries: half without bread, and less when they are cross (vale.ts). */
 export function colonyLoad(s: GameState, c: Colony, horses: number): ResourceBag {
   const t = COLONY_TRADES[c.trade], fed = (colonyFed(c) ? 1 : 0.5) * valeMult(s);
-  return { [t.good]: Math.round((t.load * c.folk * fed / 40) * haulMult(horses, haulBonus(s)) * wagonMult(s)), coins: Math.round(COLONY_TAX * c.folk * fed * VALE_TAXES[taxOf(s)].coins) };
+  const own = holdingSum(s), haul = haulMult(horses, haulBonus(s)) * wagonMult(s) * (1 + own.haul), work = fed * holdingStaffed(c, own), bag: ResourceBag = { [t.good]: (t.load * c.folk * fed / 40) * haul };
+  for (const [r, v] of Object.entries(own.makes) as [Resource, number][]) bag[r] = (bag[r] ?? 0) + v * work * (r === "coins" ? 1 : haul);
+  bag.coins = (bag.coins ?? 0) + COLONY_TAX * c.folk * fed * VALE_TAXES[taxOf(s)].coins;
+  return Object.fromEntries(Object.entries(bag).map(([r, v]) => [r, Math.round(v as number)])) as ResourceBag;
 }
 
 /** Why it cannot be founded, or built up a size, or null (the cost is checked by the command). */
@@ -112,17 +118,19 @@ export const nextColony = (s: GameState, t: number) => (s.colony && s.colony.nex
 export function resolveColony(s: GameState, a: Pick<Analysis, "horses" | "storage">, t: number) {
   const c = s.colony;
   while (c && c.next <= t) {
-    const cap = COLONY_TIERS[c.tier].cap, eats = colonyEats(c.folk), fed = colonyFed(c);
+    const base = COLONY_TIERS[c.tier].cap, cap = colonyCap(s, c), eats = colonyEats(c.folk), fed = colonyFed(c);
     gain(s, colonyLoad(s, c, a.horses), a.storage);
     if (fed) {
       c.larder -= eats;
-      const full = c.folk >= cap;
+      const full = c.folk >= base;
       c.folk = Math.min(cap, c.folk + Math.ceil(c.folk * 0.12));
-      if (!full && c.folk >= cap && c.tier < COLONY_TOP) chronicle(s, c.next, `${c.name} is full: ${cap} people live there, and more would come.`);
+      if (!full && c.folk >= base && c.tier < COLONY_TOP) chronicle(s, c.next, `${c.name} is full: ${c.folk} people live there, and more would come.`);
     } else {
       c.larder = 0;
       c.folk = Math.max(COLONY_START / 2, Math.floor(c.folk * 0.9));
     }
+    // What their gardens grew goes in after the meal.
+    c.larder = Math.max(c.larder, Math.min(larderRoom(c), c.larder + Math.round(holdingSum(s).bread * holdingStaffed(c, holdingSum(s)))));
     valeRound(s);
     c.next += COLONY_MS;
   }

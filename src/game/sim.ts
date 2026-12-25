@@ -33,6 +33,7 @@ import { feedHerds, hayNeed, keepHerds, resolveStock } from "./livestock";
 import { PLAYS, nextCurtain, resolveShow, type Theatre } from "./theatre";
 import { nextVale, resolveVale, type Vale } from "./vale";
 import { nextColony, resolveColony, type Colony } from "./colony";
+import { nextHolding, resolveHolding } from "./holding";
 import { nextEngine, resolveEngines, type Engines } from "./engines";
 import { nextTheftTick, resolveThefts, type Theft } from "./watch";
 import { resolveFestival, type Festival, type FestivalResult } from "./festival";
@@ -107,6 +108,8 @@ export interface Building {
   pace?: Pace;
   /** A specialisation chosen from level 5 (see specs.ts). */
   spec?: string;
+  /** The sprite it is drawn with, in place of its type's own (holding.ts). */
+  look?: string;
 }
 
 export interface GameState {
@@ -728,7 +731,7 @@ export function advance(state: GameState, now: number): GameState {
     if (s.dilemma && s.dilemma.until > t) nextEvent = Math.min(nextEvent, s.dilemma.until);
     for (const m of s.modifiers ?? []) if (m.until > t) nextEvent = Math.min(nextEvent, m.until);
     // Bandits may be sighted on a raid tick, and fight when they arrive.
-    nextEvent = Math.min(nextEvent, nextRaidTick(s, t), nextTheftTick(s, t), nextCurtain(s, t), nextEngine(s, t), nextColony(s, t), nextWeds(s, t), nextWoods(s, t), nextVale(s, t));
+    nextEvent = Math.min(nextEvent, nextRaidTick(s, t), nextTheftTick(s, t), nextCurtain(s, t), nextEngine(s, t), nextColony(s, t), nextHolding(s, t), nextWeds(s, t), nextWoods(s, t), nextVale(s, t));
     if (s.raid && s.raid.at > t) nextEvent = Math.min(nextEvent, s.raid.at);
     // The weather changes output, and a storm may strike as it begins.
     nextEvent = Math.min(nextEvent, nextWeatherChange(s, t));
@@ -814,6 +817,7 @@ export function advance(state: GameState, now: number): GameState {
       : `Bandits, ${fought.strength} strong, overran ${fought.defence} defenders and made off with ${Object.values(fought.lost ?? {}).reduce((x, y) => x + (y ?? 0), 0).toLocaleString("en")} goods.`);
     if (s.raid && s.raid.at === t + RAID_WARN_MS) chronicle(s, t, `Bandits were sighted on the road, ${s.raid.strength} strong.`);
     resolveEngines(s, t);
+    resolveHolding(s, t);
     if (s.colony && s.colony.next <= t) resolveColony(s, analyze(s), t);
     if (s.colony) resolveVale(s, analyze(s), t);
     resolveWoods(s, analyze(s).townhallLevel, t, (s.heroes ?? []).some((h) => h.id === "ranger"));

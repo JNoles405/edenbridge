@@ -32,7 +32,7 @@ import { drawSeasonFall, drawSeasonGround, seasonGrade, setScene } from "./seaso
 import { P, TH, TW, hash, poly, tileDiamond, type Ctx } from "./draw";
 import {
   completionBurst, drawCloudBodies, drawCloudShadows, drawIntro, drawParticles, drawPopups,
-  bush, drawWalker, stump, dustBurst, rock, spawnPopups, tree, treeShadow, updateWalkers, walkerPos, walkers,
+  bush, drawWalker, stump, dustBurst, rock, spawnPopups, dropPopups, tree, treeShadow, updateWalkers, walkerPos, walkers,
 } from "./effects";
 import { ORIGIN_X, PAD_TOP, drawWater, groundCanvas } from "./terrainArt";
 import { drawPlotShade } from "./plotShade";
@@ -64,6 +64,8 @@ export interface FrameInput {
   villagers?: boolean;
   /** The person being looked at (folk.ts). */
   person?: Who | null;
+  /** The second settlement (holding.ts): the land round it is only dimmed, not lost in fog. */
+  settlers?: boolean;
   /** The steward's suggested spot for "Show me" (guide.ts), drawn as a pulsing outline. */
   suggest?: { x: number; y: number; size: number } | null;
 }
@@ -95,6 +97,7 @@ function trackChanges(state: GameState, t: number) {
   const first = seenSeed !== state.seed;
   if (first) {
     seenSeed = state.seed;
+    dropPopups();
     prevLevels.clear();
     forestTiles = [];
   }
@@ -178,7 +181,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     const sale = f.landMode ? new Set(buyablePlots(f.state)) : null;
     const seen = seenPlots(f.state), scouts = f.exploreMode ? new Set(scoutable(f.state)) : null;
     // Land nobody has scouted lies under a thicker fog (explore.ts). Its edges are soft.
-    drawPlotShade(ctx, "fog", "8,12,22", 0.35, (p) => (own.has(p) || sale?.has(p) || scouts?.has(p) ? 0 : seen.has(p) ? 0.34 : 0.62));
+    drawPlotShade(ctx, "fog", "8,12,22", 0.35, (p) => f.settlers ? (own.has(p) ? 0 : 0.16) : (own.has(p) || sale?.has(p) || scouts?.has(p) ? 0 : seen.has(p) ? 0.34 : 0.62));
     for (let p = 0; p < PLOTS * PLOTS; p++) {
       if (own.has(p)) continue;
       const { px, py } = plotXY(p);
@@ -194,7 +197,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   const drainTags: [number, number][] = [];
   {
     const own = new Set(landOf(f.state));
-    const marsh = new Set(wetPlots(f.state));
+    const marsh = new Set(f.settlers ? [] : wetPlots(f.state));
     if (marsh.size) drawPlotShade(ctx, "marsh", "70,78,40", 0.8, (p) => (marsh.has(p) ? 0.46 : 0));
     for (const p of marsh) {
       const { px, py } = plotXY(p);
@@ -569,7 +572,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     drawCamp(ctx, cx0, cy0, t, c.id);
   }
   // Known sites (explore.ts): a marker at the plot's centre.
-  for (const k of knownSites(f.state)) {
+  for (const k of f.settlers ? [] : knownSites(f.state)) {
     const { px, py } = plotXY(k.plot);
     const [cx, cy] = P(px * PLOT + PLOT / 2, py * PLOT + PLOT / 2, 30);
     if (!visible(cx, cy)) continue;
@@ -645,7 +648,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
 
   drawCloudBodies(ctx, z, day.strength);
   drawBirds(ctx, t, dt, view, day.sun);
-  spawnPopups(f.state, f.analysis, t);
+  if (!f.settlers) spawnPopups(f.state, f.analysis, t);
   drawPopups(ctx, dt, z);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   drawSeasonFall(ctx, w, h, dt, t, midwinter);

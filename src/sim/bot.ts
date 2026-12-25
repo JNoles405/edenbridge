@@ -7,7 +7,7 @@
 import {
   BUILDINGS, CENTER, MAP_SIZE, PLOTS, buyLand, buyablePlots, RESOURCES, advance, analyze, assignWorkers, checkPlacement, claimGoal, claimJob, currentGoal,
   pave, MERCHANT_GOODS, buyMaterials, merchantBlocker, merchantLot, TECHS, fulfilOrder, openStudies, scholarsFree, startResearch, jobsAt, netRates, upgradeCost, place, settleStrike, upgrade, upgradeBlocker,
-  COLONY_TOP, TROOP_META, answerAsk, answerVale, armyPower, askOptions, bedsOf, colonyBlocker, COLONY_TIERS, foundColony, gameShare, growColony, guardVale, planOf, readyForce, recallVale, setHunt, sizeOf, soldiersOf, supplyColony, supplyOf, trainBlocker, trainTroops, valeMilitia, valeOptions, valeThreat,
+  COLONY_TOP, chooseSite, holdingNext, holdingSpot, holdingCost, joinHolding, raiseHolding, buildHolding, TROOP_META, answerAsk, answerVale, armyPower, askOptions, bedsOf, colonyBlocker, COLONY_TIERS, foundColony, gameShare, growColony, guardVale, planOf, readyForce, recallVale, setHunt, sizeOf, soldiersOf, supplyColony, supplyOf, trainBlocker, trainTroops, valeMilitia, valeOptions, valeThreat,
   loadCrate, packetIn, upgradeWithKeystone, pickFind, doFavour, favourMet, startExpedition, returnExpedition, expeditionBlocker, buildPen, homeless, penBlocker, rescued, ANIMALS, EXPEDITIONS, suggestSpot,
   wetPlots, landOf, drainMarsh, drainCost, WORK_TYPES, stillWanted, giveToWork, buildersOf,
   type Analysis, type BuildingType, type GameState, type HuntPlan, type Resource, type ResourceBag,
@@ -175,7 +175,7 @@ export function hallWait(s: GameState): string {
 }
 
 /** Which of the later features to leave alone, to measure what they do, and a book of what they cost and brought. */
-export interface BotOptions { skip?: ("lodge" | "chapel" | "colony" | "guard" | "packet" | "jobs" | "finds" | "favours" | "park")[]; plan?: HuntPlan; book?: Record<string, number> }
+export interface BotOptions { skip?: ("lodge" | "chapel" | "colony" | "holding" | "guard" | "packet" | "jobs" | "finds" | "favours" | "park")[]; plan?: HuntPlan; book?: Record<string, number> }
 
 /** The woods, the families and the settlement: once an hour, like everything else. */
 function abroad(s: GameState, now: number, o: BotOptions): GameState {
@@ -219,6 +219,17 @@ function abroad(s: GameState, now: number, o: BotOptions): GameState {
     return s;
   }
   if (c.tier < COLONY_TOP && !colonyBlocker(s, th) && easy(COLONY_TIERS[c.tier + 1].cost)) s = ok(growColony(s, now), s);
+  // The place itself: do whatever its steward says is next.
+  if (!o.skip?.includes("holding")) {
+    if (!c.town) s = ok(chooseSite(s, s.seed % 2 ? "coast" : "mountain", now), s);
+    for (let k = 0; k < 3; k++) {
+      const next = holdingNext(s, th);
+      if (next?.do === "lane") s = ok(joinHolding(s, next.id, now), s);
+      else if (next?.do === "raise" && easy(holdingCost(next.type, 2))) s = ok(raiseHolding(s, next.id, now), s);
+      else if (next?.do === "build" && easy(holdingCost(next.type, 1))) { const at = holdingSpot(s, next.type); if (at) { s = ok(buildHolding(s, next.type, at.x, at.y, now), s); note("settlement buildings"); } }
+      else break;
+    }
+  }
   if (supplyOf(s) > 0 && s.resources.bread > 200) s = ok(supplyColony(s, now), s);
   if (s.vale?.ask) {
     const list = valeOptions(s, s.vale.ask), i = list.findIndex((x) => easy(x.cost)), r = answerVale(s, i < 0 ? list.length - 1 : i, now);
@@ -226,7 +237,7 @@ function abroad(s: GameState, now: number, o: BotOptions): GameState {
   }
   if (o.skip?.includes("guard") || !s.vale) return s;
   // Enough spears for the worst band that comes, and a guard only while one is on the road.
-  const foe = valeThreat(s), force = readyForce(s), short = armyPower(s, force, "hold", foe) + valeMilitia(s.colony!) < foe.strength;
+  const foe = valeThreat(s), force = readyForce(s), short = armyPower(s, force, "hold", foe) + valeMilitia(s, s.colony!) < foe.strength;
   if (s.vale.band && !s.vale.guard && sizeOf(force)) { const r = guardVale(s, force, "hold", now); if (r.ok) { s = r.state; note("guards sent"); } }
   else if (!s.vale.band && s.vale.guard) s = ok(recallVale(s, now), s);
   else if (short && soldiersOf(s) < bedsOf(s)) {

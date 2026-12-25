@@ -96,7 +96,9 @@ export type BuildingType =
   | "park"
   | "cathedral"
   | "palace"
-  | "lighthouse";
+  | "lighthouse"
+  // The second settlement's own (holding.ts); never offered in the town.
+  | "vcottage" | "vgarden" | "vgreen" | "vlookout" | "vjetty" | "vsalt" | "vkiln" | "vboats" | "vgoats" | "vadit" | "vinn" | "vmules";
 
 /** Per-hour rates at level 1; scaled by `levelScale(level)`. */
 export interface BuildingDef {
@@ -450,6 +452,19 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     size: 1, maxLevel: 1, unlockAt: 1, cost: { coins: 40, stone: 30 }, buildSeconds: 15,
     holds: 3, needsRoad: false,
   },
+  // The second settlement's own buildings: what they cost and do is in holding.ts. `unlockAt` keeps them out of the town.
+  vcottage: { type: "vcottage", name: "Settler's cottage", blurb: "Homes for a dozen settlers. A few more squeeze in when the village green is near.", size: 2, maxLevel: 3, unlockAt: 99, cost: {}, buildSeconds: 0, needsRoad: true, residents: 6 },
+  vgarden: { type: "vgarden", name: "Kitchen garden", blurb: "Beans, leeks and bread ovens: every meal takes less from what you send.", size: 2, maxLevel: 3, unlockAt: 99, cost: {}, buildSeconds: 0, needsRoad: true, workers: 2 },
+  vgreen: { type: "vgreen", name: "Village green", blurb: "A maypole and benches under the trees. They think better of the town, and bear heavy taxes a little longer.", size: 2, maxLevel: 3, unlockAt: 99, cost: {}, buildSeconds: 0, needsRoad: true },
+  vlookout: { type: "vlookout", name: "Watch-post", blurb: "A bell and a ladder. More of the settlers take up arms when bandits come.", size: 1, maxLevel: 3, unlockAt: 99, cost: {}, buildSeconds: 0, needsRoad: true, workers: 1 },
+  vjetty: { type: "vjetty", name: "Fishing jetty", blurb: "Boats go out every morning. Jetties crowded together share the same fish.", size: 2, maxLevel: 3, unlockAt: 99, cost: {}, buildSeconds: 0, needsRoad: true, onWater: true, workers: 2 },
+  vsalt: { type: "vsalt", name: "Salt pans", blurb: "The sun dries the sea to salt, and salt sells anywhere.", size: 3, maxLevel: 3, unlockAt: 99, cost: {}, buildSeconds: 0, needsRoad: true, workers: 2 },
+  vkiln: { type: "vkiln", name: "Sand kiln", blurb: "Clean beach sand and driftwood ash make good clear glass.", size: 2, maxLevel: 3, unlockAt: 99, cost: {}, buildSeconds: 0, needsRoad: true, workers: 2 },
+  vboats: { type: "vboats", name: "Boat shed", blurb: "Goods go home by water, a tenth more on every load.", size: 2, maxLevel: 3, unlockAt: 99, cost: {}, buildSeconds: 0, needsRoad: true, onWater: true, workers: 1 },
+  vgoats: { type: "vgoats", name: "Goat shed", blurb: "Goats climb where cows will not. More open grass around them means more cheese.", size: 2, maxLevel: 3, unlockAt: 99, cost: {}, buildSeconds: 0, needsRoad: true, workers: 2 },
+  vadit: { type: "vadit", name: "Iron adit", blurb: "A level driven straight into the hill. The closer the rock, the more iron.", size: 2, maxLevel: 3, unlockAt: 99, cost: {}, buildSeconds: 0, needsRoad: true, workers: 2 },
+  vinn: { type: "vinn", name: "Pass inn", blurb: "The last warm bed before the pass. Travellers pay in coins.", size: 2, maxLevel: 3, unlockAt: 99, cost: {}, buildSeconds: 0, needsRoad: true, workers: 2 },
+  vmules: { type: "vmules", name: "Mule yard", blurb: "Sure-footed mules carry a tenth more on every load.", size: 2, maxLevel: 3, unlockAt: 99, cost: {}, buildSeconds: 0, needsRoad: true, workers: 1 },
 };
 
 export const BUILD_ORDER: BuildingType[] = [

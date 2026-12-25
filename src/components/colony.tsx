@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 import {
-  COLONY_START, COLONY_TIERS, COLONY_TOP, COLONY_TRADES, COLONY_TRADE_ORDER, RETRAIN, canAfford, colonyBlocker, colonyEats, colonyFed, colonyLoad, larderRoom, nameProblem, supplyOf,
+  COLONY_START, COLONY_TIERS, COLONY_TOP, COLONY_TRADES, COLONY_TRADE_ORDER, RETRAIN, canAfford, colonyBlocker, colonyCap, colonyEats, colonyFed, colonyLoad, larderRoom, nameProblem, supplyOf,
   type Analysis, type ColonyTrade, type GameState,
 } from "@/game";
 import { ValeLines, type ValeOrder } from "./vale";
@@ -26,7 +26,7 @@ function Trades({ value, onPick }: { value: ColonyTrade; onPick: (t: ColonyTrade
   );
 }
 
-export function ColonyCard({ state, analysis, now, onOrder }: { state: GameState; analysis: Analysis; now: number; onOrder: (o: ColonyOrder) => void }) {
+export function ColonyCard({ state, analysis, now, onOrder, onVisit }: { state: GameState; analysis: Analysis; now: number; onOrder: (o: ColonyOrder) => void; /** Go there (holding.tsx). */ onVisit?: () => void }) {
   const c = state.colony;
   const [name, setName] = useState(""), [trade, setTrade] = useState<ColonyTrade>("weavers"), [changing, setChanging] = useState(false);
   const why = colonyBlocker(state, analysis.townhallLevel);
@@ -46,11 +46,12 @@ export function ColonyCard({ state, analysis, now, onOrder }: { state: GameState
       </>
     );
   }
-  const d = COLONY_TIERS[c.tier], up = COLONY_TIERS[c.tier + 1], room = larderRoom(c), eats = colonyEats(c.folk), fed = colonyFed(c), send = supplyOf(state), poor = !!up && !canAfford(state.resources, up.cost);
+  const up = COLONY_TIERS[c.tier + 1], room = larderRoom(c), eats = colonyEats(c.folk), fed = colonyFed(c), send = supplyOf(state), poor = !!up && !canAfford(state.resources, up.cost);
   return (
     <>
+      {onVisit && <button onClick={onVisit} className={DO}>{c.town ? `Go to ${c.name}` : `Go there and build ${c.name}`}</button>}
       <ValeLines state={state} now={now} onOrder={onOrder} />
-      <Line label="People"><b className="tabular-nums">{c.folk} of {d.cap}</b> <span className={fed ? "text-emerald-200" : "text-rose-200"}>{!fed ? "· hungry, and leaving" : c.folk < d.cap ? "· growing" : "· full"}</span></Line>
+      <Line label="People"><b className="tabular-nums">{c.folk} of {colonyCap(state, c)}</b> <span className={fed ? "text-emerald-200" : "text-rose-200"}>{!fed ? "· hungry, and leaving" : c.folk < colonyCap(state, c) ? "· growing" : "· full"}</span></Line>
       <Line label="Wagon"><Goods bag={colonyLoad(state, c, analysis.horses)} /><span className="mt-0.5 block text-stone-300">home in <span className="tabular-nums">{fmtTime((c.next - now) / 1000)}</span>, then every three hours</span></Line>
       <Line label="Larder">
         <span className="tabular-nums">{c.larder} of {room} bread</span> <span className="text-stone-300">· {fed ? `lasts about ${Math.floor(c.larder / eats) * 3} h` : "not enough for the next meal"}</span>

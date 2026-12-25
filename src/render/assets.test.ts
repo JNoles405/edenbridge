@@ -43,6 +43,7 @@ describe("loading art", () => {
 describe("baked sprites", () => {
   it("has every sprite the game asks for by name", () => {
     const wanted = new Set<string>();
+    for (const tier of [1, 2, 3]) wanted.add(`vhall_${tier}`); // the settlement's meeting house (holding.ts)
     for (const type of Object.keys(BUILDINGS) as BuildingType[]) for (let id = 0; id < 20; id++) for (const level of [1, 2, 3, 4, 5, 8]) { const k = spriteKey({ id, type, level }); if (k) wanted.add(k); }
     for (const file of ["buildings", "effects", "carts", "life", "renderer"]) {
       const code = readFileSync(`src/render/${file}.ts`, "utf8");

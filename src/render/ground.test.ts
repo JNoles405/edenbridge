@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { ISLANDS, MAP_SIZE, generateTerrain, type Island } from "@/game";
+import { ISLANDS, MAP_SIZE, generateTerrain, type HomeIsland } from "@/game";
 import { RES, bankOf, fieldsOf, paintGround, wetAt } from "./ground";
 import { terrainInfo } from "./terrainArt";
 
 const N = MAP_SIZE;
 
 describe("smooth ground", () => {
-  it.each(Object.keys(ISLANDS) as Island[])("agrees with the tiles about what is wet (%s)", (island) => {
+  it.each(Object.keys(ISLANDS) as HomeIsland[])("agrees with the tiles about what is wet (%s)", (island) => {
     for (const seed of [7, 42]) {
       const t = generateTerrain(seed, island), f = fieldsOf(t, terrainInfo(seed, t).depth);
       for (let y = 0; y < N; y++)
