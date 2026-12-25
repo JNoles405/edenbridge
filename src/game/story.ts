@@ -89,7 +89,7 @@ export const CHAPTERS: Chapter[] = [
   },
   {
     id: "fever", title: "The Fever Year", icon: "🤒", townhall: 4,
-    intro: "A sweating sickness has come up the river from the south. Towns downstream have closed their gates. Edenbridge must be ready before it arrives.",
+    intro: "A sweating sickness has come up the river from the south. Towns downstream have closed their gates. The town must be ready before it arrives.",
     stages: [
       { text: "Old remedies first: someone must know the herbs, and have a place to nurse the sick.", task: "Have a herbalist in the town", steps: (s, a) => [buildStep(s, a, "herbalist")] },
       { text: "The herbalist says the fever follows foul water. Clean wells and covered drains will keep it out.", task: "Have two wells and a drain", steps: (s, a) => [buildStep(s, a, "well", 2), buildStep(s, a, "drain")] },

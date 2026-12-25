@@ -630,14 +630,14 @@ function Workers({ building, jobs, staffed, striking, idle, onAssign }: {
   );
 }
 
-export function AwayModal({ seconds, gains, begun, news, onShow, onClose }: { news: AwayNews[]; onShow: (id: number) => void; seconds: number; gains: ResourceBag; /** Buildings begun from the town plans meanwhile. */ begun?: number; onClose: () => void }) {
+export function AwayModal({ town, seconds, gains, begun, news, onShow, onClose }: { town: string; news: AwayNews[]; onShow: (id: number) => void; seconds: number; gains: ResourceBag; /** Buildings begun from the town plans meanwhile. */ begun?: number; onClose: () => void }) {
   const items = (Object.entries(gains) as [Resource, number][]).filter(([, v]) => Math.abs(v) >= 1);
   const [all, setAll] = useState(false), shown = all ? news : news.slice(0, 5);
   return (
     <div className="pointer-events-auto fixed inset-0 z-20 grid place-items-center bg-black/50 backdrop-blur-sm">
       <div className="max-h-[calc(100dvh-2rem)] w-[min(24rem,calc(100vw-2rem))] overflow-y-auto rounded-3xl border border-white/10 bg-slate-900/95 p-6 text-stone-200 shadow-2xl">
         <h2 className="font-display text-3xl text-amber-100">Welcome back</h2>
-        <p className="mt-1 text-sm text-stone-400">Edenbridge kept working for {fmtTime(seconds)} while you were away.</p>
+        <p className="mt-1 text-sm text-stone-400">{town} kept working for {fmtTime(seconds)} while you were away.</p>
         {shown.length > 0 ? (
           <ul className="mt-3 space-y-1.5 text-sm">
             {shown.map((n) => (

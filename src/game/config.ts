@@ -141,7 +141,7 @@ export interface BuildingDef {
 
 export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   townhall: {
-    type: "townhall", name: "Town Hall", blurb: "Heart of Edenbridge. Its level unlocks new buildings and raises storage.",
+    type: "townhall", name: "Town Hall", blurb: "Heart of the town. Its level unlocks new buildings and raises storage.",
     size: 3, maxLevel: 10, unlockAt: 0, cost: { coins: 400, wood: 300, stone: 250 }, buildSeconds: 120,
     produces: { coins: 20 }, storage: 1000, residents: 4, needsRoad: false, limit: 1,
   },

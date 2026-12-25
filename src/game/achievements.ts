@@ -90,7 +90,7 @@ export function resolveHonours(s: GameState, a: Analysis, t: number): { title?: 
   if (title > (s.title ?? 0)) {
     for (let i = (s.title ?? 0) + 1; i <= title; i++) {
       s.resources.coins += TITLES[i].purse;
-      chronicle(s, t, `Edenbridge was named a ${TITLES[i].name.toLowerCase()}, and the crown sent a purse of ${TITLES[i].purse.toLocaleString("en")} coins.`);
+      chronicle(s, t, `${s.name ?? "Edenbridge"} was named a ${TITLES[i].name.toLowerCase()}, and the crown sent a purse of ${TITLES[i].purse.toLocaleString("en")} coins.`);
     }
     s.title = title;
     gained.title = title;

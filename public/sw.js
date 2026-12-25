@@ -14,6 +14,13 @@ self.addEventListener("activate", (e) => {
   );
 });
 
+// The first visit's program files arrive before this worker does: the page says which, and they are kept too.
+self.addEventListener("message", (e) => {
+  const keep = e.data?.keep;
+  if (!Array.isArray(keep)) return;
+  e.waitUntil(caches.open(CACHE).then((c) => Promise.all(keep.filter((u) => typeof u === "string" && u.startsWith("/_next/static/")).map(async (u) => { if (!(await c.match(u))) await c.add(u).catch(() => {}); }))));
+});
+
 /** Packs the new list no longer names are of no more use. */
 async function dropOldPacks(list) {
   const { packs } = await list.json(), named = new Set(packs.map((p) => "/packs/" + p.file)), c = await caches.open(CACHE);

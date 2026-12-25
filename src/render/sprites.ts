@@ -58,6 +58,19 @@ export const spriteBox = (key: string) => {
   return m && images.has(key) ? { w: m.w / spr, h: m.h / spr, ax: m.ax / spr, ay: m.ay / spr } : null;
 };
 
+let probe: CanvasRenderingContext2D | null = null;
+/** Whether a sprite has a solid pixel this far (in world pixels) from its footprint centre. */
+export function spriteSolid(key: string, dx: number, dy: number) {
+  const img = images.get(key), m = metas[key];
+  if (!img || !m) return false;
+  const x = Math.round(m.ax + dx * spr), y = Math.round(m.ay + dy * spr);
+  if (x < 0 || y < 0 || x >= m.w || y >= m.h) return false;
+  if (!probe) { const c = document.createElement("canvas"); c.width = c.height = 1; probe = c.getContext("2d", { willReadFrequently: true })!; }
+  probe.clearRect(0, 0, 1, 1);
+  probe.drawImage(img, -x, -y, m.w, m.h);
+  return probe.getImageData(0, 0, 1, 1).data[3] > 100;
+}
+
 /** Height of a sprite's model in screen pixels (for cast shadows and labels). */
 export const spriteHeight = (key: string) => (metas[key]?.height ?? 1) * Z_PER_TILE;
 

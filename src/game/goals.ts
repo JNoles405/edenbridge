@@ -2,14 +2,16 @@
 // The town works on one goal at a time; when it is met the player claims a
 // small reward and the next goal appears. Pure: goals only read the state.
 
-import { type BuildingType, type ResourceBag } from "./config";
+import { BUILDINGS, type BuildingType, type ResourceBag } from "./config";
 import { floodRisk } from "./floods";
 import { contentmentOf } from "./mood";
 import type { PastimeId } from "./pastimes";
 import { seasonAt } from "./seasons";
-import type { Analysis, GameState } from "./sim";
+import { jobsAt, type Analysis, type GameState } from "./sim";
 
 export interface Goal {
+  /** How many of the building it shows the town needs for this: with that many standing, no more are offered. */
+  of?: number;
   title: string;
   /** One line on why it matters: the lesson. */
   hint: string;
@@ -40,15 +42,15 @@ const staffedOf = (s: GameState, a: Analysis, type: BuildingType) =>
 const count = (n: number, want: number): [number, number] => [Math.min(n, want), want];
 
 export const GOALS: Goal[] = [
-  { title: "Build 2 cottages", show: { build: "house" }, hint: "Cottages house the residents who work and pay taxes. Build them beside a road.",
+  { title: "Build 2 cottages", of: 2, show: { build: "house" }, hint: "Cottages house the residents who work and pay taxes. Build them beside a road.",
     reward: { coins: 100, wood: 60 }, progress: (s, a) => count(working(s, a, "house"), 2) },
-  { title: "Feed the cottages", show: { build: "fishery" }, hint: "Cottages eat fish or bread, and bread needs a bakery (Town Hall 2). A fishery on the riverbank feeds them now.",
+  { title: "Feed the cottages", of: 1, show: { build: "fishery" }, hint: "Cottages eat fish or bread, and bread needs a bakery (Town Hall 2). A fishery on the riverbank feeds them now.",
     reward: { coins: 120, wood: 60 }, progress: (s, a) => count(working(s, a, "fishery"), 1) },
-  { title: "Staff a woodcutter", show: { build: "woodcutter" }, hint: "Workplaces need residents. A woodcutter by the forest cuts more.",
+  { title: "Staff a woodcutter", of: 1, show: { build: "woodcutter" }, hint: "Workplaces need residents. A woodcutter by the forest cuts more.",
     reward: { coins: 80, stone: 30 }, progress: (s, a) => count(staffedOf(s, a, "woodcutter"), 2) },
-  { title: "Open a quarry", show: { build: "quarry" }, hint: "Stone builds bigger things. Quarries cut more beside rocks.",
+  { title: "Open a quarry", of: 1, show: { build: "quarry" }, hint: "Stone builds bigger things. Quarries cut more beside rocks.",
     reward: { coins: 100, wood: 40 }, progress: (s, a) => count(working(s, a, "quarry"), 1) },
-  { title: "Plant a farm", show: { build: "farm" }, hint: "Grain is for later: at Town Hall 2 a bakery turns it into bread. Farms grow more beside water.",
+  { title: "Plant a farm", of: 1, show: { build: "farm" }, hint: "Grain is for later: at Town Hall 2 a bakery turns it into bread. Farms grow more beside water.",
     reward: { coins: 100, bread: 30 }, progress: (s, a) => count(working(s, a, "farm"), 1) },
   { title: "Deliver an order", show: { panel: "orders" }, hint: "The 📜 Orders board pays coins and reputation for goods. Press Deliver on one you have the goods for.",
     reward: { coins: 120 }, progress: (s) => count(s.filled ?? 0, 1) },
@@ -56,19 +58,19 @@ export const GOALS: Goal[] = [
     reward: { wood: 80, stone: 70 }, progress: (_s, a) => count(a.residents, 28) },
   { title: "Begin a study", show: { panel: "research" }, hint: "📚 Research changes the rules: faster farms, longer reach, warmer homes. Pick any study and press it: it runs by itself.",
     reward: { coins: 150, wood: 60, stone: 40 }, progress: (s) => count(s.research?.current || s.research?.done.length ? 1 : 0, 1) },
-  { title: "Plant 2 gardens by the homes", show: { build: "garden" }, hint: "🌷 Pretty things nearby make a cottage pay more. A garden reaches 2 tiles, so put each one between homes.",
+  { title: "Plant 2 gardens by the homes", of: 2, show: { build: "garden" }, hint: "🌷 Pretty things nearby make a cottage pay more. A garden reaches 2 tiles, so put each one between homes.",
     reward: { coins: 100, wood: 80, stone: 50 }, progress: (s) => count(s.buildings.filter((b) => b.type === "garden" && b.level >= 1).length, 2) },
   { title: "Catch your own supper", show: { game: "fish" }, hint: "🎣 Some places can be played by hand. Cast a line at the fishery: three prizes a day.",
     reward: { coins: 80, wood: 80, stone: 50 }, progress: (s) => count(s.pastimes?.best.fish === undefined ? 0 : 1, 1) },
-  { title: "Put 8 people in the quarries", show: { build: "quarry" }, hint: "The Town Hall needs a lot of stone. Open a second quarry, then tap each one and press + for more workers.",
+  { title: "Put 8 people in the quarries", of: 2, show: { build: "quarry" }, hint: "The Town Hall needs a lot of stone. Open a second quarry, then tap each one and press + for more workers.",
     reward: { coins: 120, wood: 100, stone: 70 }, progress: (s, a) => count(staffedOf(s, a, "quarry"), 8) },
   { title: "Fill 3 orders", show: { panel: "orders" }, hint: "📜 Each order says what it wants. Short of something? Send more people to the place that makes it, or turn the order down for a new one.",
     reward: { wood: 150, stone: 40 }, progress: (s) => count(s.filled ?? 0, 3) },
   { title: "Raise the Town Hall to level 2", show: { select: "townhall" }, hint: "A bigger Town Hall unlocks the bakery, the sawmill, expeditions and the world map. Tap it and press Upgrade.",
     reward: { coins: 200, wood: 150, stone: 60 }, progress: (_s, a) => count(a.townhallLevel, 2) },
-  { title: "Bake bread", show: { build: "bakery" }, hint: "A bakery turns grain into bread. Hungry cottages pay half and grow unhappy.",
+  { title: "Bake bread", of: 1, show: { build: "bakery" }, hint: "A bakery turns grain into bread. Hungry cottages pay half and grow unhappy.",
     reward: { coins: 120, grain: 60 }, progress: (s, a) => count(working(s, a, "bakery"), 1) },
-  { title: "Dig a well", show: { build: "well" }, hint: "Summer sets wooden buildings on fire. A well puts out fires within 3 tiles.",
+  { title: "Dig a well", of: 1, show: { build: "well" }, hint: "Summer sets wooden buildings on fire. A well puts out fires within 3 tiles.",
     reward: { coins: 80, stone: 30 }, progress: (s, a) => count(working(s, a, "well"), 1) },
   { title: "Raise a cottage to level 2", show: { select: "house" }, hint: "A bigger cottage holds more people on the same ground. Tap one and press Upgrade.",
     reward: { coins: 150, bread: 30 }, progress: (s) => count(s.buildings.filter((b) => b.type === "house" && b.level >= 2).length, 1) },
@@ -84,6 +86,22 @@ export const GOALS: Goal[] = [
 
 export const goalIndex = (s: GameState) => s.goal ?? 0;
 export const currentGoal = (s: GameState): Goal | undefined => GOALS[goalIndex(s)];
+
+export interface Shown { show: GoalShow; /** What to say with it. */ say?: string; /** How many more to build. */ left?: number }
+/** What "Show me" should do for a goal now: see to what already stands before offering another. */
+export function showFor(s: GameState, a: Analysis, g: Goal): Shown | null {
+  if (!g.show) return null;
+  if (!("build" in g.show)) return { show: g.show };
+  const type = g.show.build, def = BUILDINGS[type], mine = s.buildings.filter((b) => b.type === type), name = def.name.toLowerCase();
+  const lost = def.needsRoad ? mine.find((b) => a.reports.get(b.id)?.connected === false) : undefined;
+  if (lost) return { show: { id: lost.id }, say: `This ${name} has no road to the town: press “Lay a road to town”` };
+  if (g.of === undefined || mine.length < g.of) return { show: g.show, left: g.of === undefined ? undefined : g.of - mine.length };
+  const going = mine.find((b) => b.construction);
+  if (going) return { show: { id: going.id }, say: `The ${name} is being built: ${Math.max(1, Math.ceil((going.construction!.endsAt - s.time) / 1000))} seconds left` };
+  const short = def.workers ? mine.find((b) => (b.workers ?? 0) < jobsAt(type, b.level)) : undefined;
+  if (short) return { show: { id: short.id }, say: a.idle > 0 ? `Press + to send people to this ${name}` : `This ${name} wants more people, and nobody is free: build another cottage` };
+  return { show: { id: mine[0].id } };
+}
 
 export function goalMet(s: GameState, a: Analysis) {
   const g = currentGoal(s);

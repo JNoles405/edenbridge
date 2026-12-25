@@ -3,7 +3,7 @@
 import { CrestDesigner } from "./crest";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
-  ANIMALS, BASKETS, FINDS, WORKS, STAGE_HOURS, buildPen, doFavour, findsOpen, giveToWork, pickFind, refuseFavour, isWork, buyFromShip, loadCrate, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
+  ANIMALS, showFor, BASKETS, FINDS, WORKS, STAGE_HOURS, buildPen, doFavour, findsOpen, giveToWork, pickFind, refuseFavour, isWork, buyFromShip, loadCrate, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   judge, freshPaper, openPaper, type Paper, feedStray, adoptStray, takeFind, fightFire, chainBlocker, awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
   dayOf, PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, delveBlocker, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
@@ -12,6 +12,7 @@ import {
   SHAPE_TOWNHALL, shapeBlocker, shapeLand, stopGround, type Tool,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
+import { buildingAt } from "@/render/pick";
 import { personAt, placeOf } from "@/render/folk";
 import { petAt, strokePet } from "@/render/critters";
 import { findAt } from "@/render/ages";
@@ -189,7 +190,7 @@ function Town() {
   const [daughter, setDaughter] = useState(false);
   const [mine, setMine] = useState(false);
   /** "Show me" from a goal or the advisor: open a panel, select a building, or start placing one. */
-  const showFix = (f: AdviceFix) => {
+  const showFix = (f: AdviceFix, more?: number) => {
     if (!state) return;
     if ("panel" in f) { if (left !== f.panel) toggleLeft(f.panel); return; }
     if (narrow()) setLeft(null);
@@ -202,13 +203,13 @@ function Town() {
     }
     setSelectedId(null); setInfoHidden(narrow()); setMode({ kind: "build", type: f.build });
     const near = "near" in f ? f.near : undefined, spot = suggestSpot(state, f.build, near);
-    setSuggest(spot && { x: spot.x, y: spot.y, size: BUILDINGS[f.build].size, type: f.build, near });
+    setSuggest(spot && { x: spot.x, y: spot.y, size: BUILDINGS[f.build].size, type: f.build, near, more });
     if (spot) {
       const c = centerOn(spot.x + BUILDINGS[f.build].size / 2, spot.y + BUILDINGS[f.build].size / 2);
       panTo.current = c;
     }
     const name = BUILDINGS[f.build].name.toLowerCase();
-    flash(spot ? (spot.road ? `The gold mark is a good spot for the ${name}: tap it to build` : `The gold mark is a good spot for the ${name}. It needs a road: pick Road and drag one out from the town`) : `Tap a green spot to place the ${name}`, true);
+    flash(spot ? (spot.road ? `The gold mark is a good spot for the ${name}: tap it to build` : `The gold mark is a good spot for the ${name}: tap it, and a road is laid to it as well`) : `Tap a green spot to place the ${name}`, true);
   };
   /** Bring a tile to the middle of the screen. */
   const lookAt = (x: number, y: number) => {
@@ -239,14 +240,18 @@ function Town() {
   const panTo = useRef<{ x: number; y: number } | null>(null);
   // How far down (world units) the camera still has to glide.
   const glide = useRef(0);
-  const [suggest, setSuggest] = useState<{ x: number; y: number; size: number; type: BuildingType; near?: number } | null>(null);
+  const [suggest, setSuggest] = useState<{ x: number; y: number; size: number; type: BuildingType; near?: number; /** How many are wanted; undefined: no end to it. */ more?: number } | null>(null);
   // Only while the hall allows it: a new town starts with the plain way of building.
   const planning = planOn && (state?.buildings.find((b) => b.type === "townhall")?.level ?? 0) >= PLANS_TOWNHALL;
   const shownSuggest = suggest && mode.kind === "build" && mode.type === suggest.type ? suggest : null;
   useEffect(() => { if (CLOUD) catchInvite(); }, []);
   // Installable and offline-capable in production builds (public/sw.js). Not in dev: it would cache hot-reloaded files.
   useEffect(() => {
-    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+    if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.register("/sw.js").then(() => navigator.serviceWorker.ready).then((reg) => {
+      const keep = performance.getEntriesByType("resource").map((r) => new URL(r.name)).filter((u) => u.origin === location.origin && u.pathname.startsWith("/_next/static/")).map((u) => u.pathname + u.search);
+      reg.active?.postMessage({ keep: [...new Set(keep)] });
+    }).catch(() => {});
   }, []);
   const [hover, setHover] = useState<{ x: number; y: number } | null>(null);
   const [toast, setToast] = useState<{ msg: string; good: boolean } | null>(null);
@@ -411,7 +416,8 @@ function Town() {
     sound.play(good ? "chime" : "error");
     const t = { msg, good };
     setToast(t);
-    setTimeout(() => setToast((m) => (m === t ? null : m)), 2200);
+    // Long enough to be read.
+    setTimeout(() => setToast((m) => (m === t ? null : m)), Math.min(7000, Math.max(2200, msg.length * 60)));
   }, []);
   // A challenge met: keep the best time for the week.
   const challengeDone = state?.challenge?.doneAt;
@@ -544,7 +550,7 @@ function Town() {
     if (!before) return;
     if (now.title > before.title) {
       sound.play("fanfare");
-      flash(`🏰 Edenbridge is now a ${TITLES[now.title].name}! The crown sends ${TITLES[now.title].purse.toLocaleString("en")} coins.`, true);
+      flash(`🏰 ${state.name ?? "Edenbridge"} is now a ${TITLES[now.title].name}! The crown sends ${TITLES[now.title].purse.toLocaleString("en")} coins.`, true);
     } else if (now.got > before.got) {
       const a = ACHIEVEMENTS.find((x) => x.id === state.achievements![now.got - 1]);
       sound.play("fanfare");
@@ -1044,14 +1050,21 @@ function Town() {
     }
     if (mode.kind === "build" && ghost) {
       // Build mode stays on after placing, so repeats are one click each.
-      const r = place(state, mode.type, ghost.x, ghost.y, Date.now());
+      const put = place(state, mode.type, ghost.x, ghost.y, Date.now());
+      // The steward's own spot gets its road with it.
+      const g = shownSuggest, marked = !!g && ghost.x === g.x && ghost.y === g.y, lane = marked && put.ok && BUILDINGS[mode.type].needsRoad ? layLane(put.state, put.state.buildings.at(-1)!.id, Date.now()) : null;
+      const r = lane?.ok ? lane : put;
       if (apply(r)) {
         setUndo({ before: state, label: BUILDINGS[mode.type].name, at: Date.now() });
         // The gold mark moves on to the next good spot, if the steward was showing one.
         if (shownSuggest && r.ok) {
           // Something a neighbour asked for is wanted once: no second mark.
-          const next = shownSuggest.near === undefined ? suggestSpot(r.state, mode.type) : null;
-          setSuggest(next && { x: next.x, y: next.y, size: BUILDINGS[mode.type].size, type: mode.type });
+          const more = shownSuggest.more === undefined ? undefined : shownSuggest.more - 1;
+          const next = shownSuggest.near === undefined && more !== 0 ? suggestSpot(r.state, mode.type) : null;
+          setSuggest(next && { x: next.x, y: next.y, size: BUILDINGS[mode.type].size, type: mode.type, more });
+          if (more === 0) setMode({ kind: "none" });
+          if (lane?.ok) flash("🛤️ Built, with a road to the town", true);
+          else if (lane?.error === "Not enough resources") flash("It still needs a road, once there are coins for one");
         }
       }
       return;
@@ -1116,7 +1129,8 @@ function Town() {
         return;
       }
     }
-    const id = inside ? analysis.occupancy[t.y * MAP_SIZE + t.x] : 0;
+    const view = canvasRef.current!.getBoundingClientRect(), eye = camera.current;
+    const id = buildingAt(state.buildings, inside ? analysis.occupancy[t.y * MAP_SIZE + t.x] : 0, (e.clientX - view.left - view.width / 2) / eye.zoom + eye.x, (e.clientY - view.top - view.height / 2) / eye.zoom + eye.y);
     setSelectedId(id || null);
     setMenuOpen(false);
     if (narrow()) {
@@ -1385,7 +1399,7 @@ function Town() {
     goal: (
               <GoalCard state={state} analysis={analysis} now={now}
                 onClaim={() => { const g = currentGoal(state); if (g && apply(claimGoal(state, Date.now()))) flash(`🎯 Goal done: ${g.title}. Reward collected!`, true); }}
-                onShow={(show) => showFix(show)} />
+                onShow={(show) => { const g = currentGoal(state), now = g && showFor(state, analysis, g); showFix(now?.show ?? show, now?.left); if (now?.say) flash(now.say, true); }} />
     ),
     jobs: (
               <JobsCard state={state} analysis={analysis} onShow={showFix}
@@ -1741,7 +1755,7 @@ function Town() {
       {atHolding && state?.colony && analysis && <HoldingVisit state={state} analysis={analysis} now={now} apply={apply} say={flash} sound={(n) => sound.play(n)} onColony={orderColony} onClose={() => setAtHolding(false)} weatherFx={prefs.weatherFx} villagers={prefs.villagers} colourBlind={prefs.colourBlind} />}
 
       {toast && !photo && (
-        <div className={`pointer-events-none z-40 absolute left-1/2 top-12 w-max max-w-[90vw] -translate-x-1/2 rounded-full text-center sm:top-20 px-4 py-2 text-sm font-medium text-white shadow-lg ${toast.good ? "bg-emerald-600/90" : "bg-rose-600/90"}`}>
+        <div className={`pointer-events-none z-40 absolute left-1/2 top-12 w-max max-w-[90vw] -translate-x-1/2 rounded-2xl text-center sm:top-20 sm:max-w-[min(34rem,42vw)] px-4 py-2 text-sm font-medium text-white shadow-lg ${toast.good ? "bg-emerald-600/90" : "bg-rose-600/90"}`}>
           {toast.msg}
         </div>
       )}
@@ -1798,7 +1812,7 @@ function Town() {
       {visiting && <VisitModal owner={visiting} onClose={() => setVisiting(null)} onHelp={(o) => void helpRef.current?.(o)} />}
       {CLOUD && cloud?.signedIn && <InviteCatcher apply={applyWith} flash={flash} />}
       {CLOUD && <CloudSync state={state?.challenge ? null : state} replace={setState} flash={flash} onStatus={setCloud} />}
-      {away && <AwayModal seconds={away.seconds} gains={away.gains} begun={away.begun} news={away.news} onShow={(id) => { setAway(null); goTo(id); }} onClose={() => setAway(null)} />}
+      {away && <AwayModal town={state?.name ?? "Edenbridge"} seconds={away.seconds} gains={away.gains} begun={away.begun} news={away.news} onShow={(id) => { setAway(null); goTo(id); }} onClose={() => setAway(null)} />}
     </div>
   );
 }
