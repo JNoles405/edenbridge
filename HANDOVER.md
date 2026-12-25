@@ -621,6 +621,10 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **The mystery of the season** (`src/game/mystery.ts`, `components/mystery.tsx`): ten minutes into a season, from Town Hall 3, something goes missing from one of the town's rooms. Three rooms hide one clue each; five people at work can be asked. Three of the innocent differ from the thief in one trait each and the fourth in two, so all three clues are needed and nobody has to guess. Names, jobs and places are stored in `state.mystery` when it begins, because `personOf` changes as people change jobs. `mysteryStep` is the only place that decides what comes next: the card, the notebook and the tests all use it.
 
+
+- **The player who tries everything** (`src/sim/fuzz.ts`): random commands with real ids in small towns, scenario towns and grown ones (one of everything), burned, emptied, struck and left alone. `faults(s)` is what must never be true of a state, `stuck(s)` is what must always be possible. Add to those two when a new kind of bug turns up. `fuzz.test.ts` plays three towns on every test run; `node scripts/fuzz.mjs [seed] [towns] [steps]` plays as many as you like and prints which commands never worked.
+- **What went wrong while away** (`away.ts`): `awayNews(before, after)` compares the save as it was left with the town now. Nothing is stored; a new kind of trouble that should be told of needs a line there.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -974,6 +978,9 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Workers left behind by a fire**: a burned building lost a level (and its jobs) but kept its workers, and `assignWorkers` then refused every lower number above the job count ("Only 4 jobs here"). `trimCrew` now sends the extra people home after a fire, `migrate` puts old saves right, and taking people off always works.
 
+- **A bug hunt**: over 150 towns played at random by the test player found no new fault after the woodcutter one. With that bug put back, it is found within a few steps.
+- **Welcome back says what went wrong**: fires, strikes, floods, burned levels, thefts, raids, lost mood and sickness, worst first, each with Show me.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1249,6 +1256,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 
 
 - Anything that lowers a building's level must call `trimCrew`: `workers` over `jobsAt` hides idle people, since `analyze` counts them as assigned.
+
+- A test player that finds nothing may simply be blind. Put a known bug back in a copy and see that it is caught, and read the list of commands that never worked: half the kinds of building were missing from the grown towns until they bought land first.
 
 ## 8. How things are verified
 
@@ -1714,6 +1723,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 
 - `crew.test.ts` (3 tests), and an overfull woodcutter opened and emptied by one in the browser.
+
+- `fuzz.test.ts` (4), `away.test.ts` (3); the report and its Show me button seen at phone size with one burned building and two on fire.
 
 ## 9. Outstanding
 

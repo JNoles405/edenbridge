@@ -4,7 +4,7 @@ import { CrestDesigner } from "./crest";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   ANIMALS, BASKETS, FINDS, WORKS, STAGE_HOURS, buildPen, doFavour, findsOpen, giveToWork, pickFind, refuseFavour, isWork, buyFromShip, loadCrate, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
-  searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
+  awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
   dayOf, PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, delveBlocker, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
   inbox, asking, favoursReady, todayShare,
@@ -72,7 +72,8 @@ const narrow = isPhone;
 /** Where a save that would not load is kept, so it is never overwritten by a new town. */
 const RESCUE_PREFIX = "edenbridge.save.rescue.";
 
-type Loaded = { state: GameState; away: { seconds: number; gains: ResourceBag; begun?: number } | null } | { broken: string };
+type Away = { seconds: number; gains: ResourceBag; begun?: number; news: AwayNews[] };
+type Loaded = { state: GameState; away: Away | null } | { broken: string };
 
 function load(): Loaded {
   const now = Date.now();
@@ -85,7 +86,7 @@ function load(): Loaded {
         const seconds = (now - saved.time) / 1000;
         const gains: ResourceBag = {};
         for (const r of RESOURCES) gains[r] = state.resources[r] - saved.resources[r];
-        return { state, away: seconds > 60 ? { seconds, gains, begun: (state.planned ?? 0) - (saved.planned ?? 0) } : null };
+        return { state, away: seconds > 60 ? { seconds, gains, begun: (state.planned ?? 0) - (saved.planned ?? 0), news: awayNews(migrate(saved), state) } : null };
       }
     }
   } catch (e) {
@@ -179,7 +180,7 @@ function Town() {
   const [broken, setBroken] = useState<string | null>(null);
   /** Buildings are drawn as plans, not begun at once (plans.ts). */
   const [planOn, setPlanning] = useState(false);
-  const [away, setAway] = useState<{ seconds: number; gains: ResourceBag; begun?: number } | null>(null);
+  const [away, setAway] = useState<Away | null>(null);
   const [mode, setMode] = useState<Mode>({ kind: "none" });
   const [newCity, setNewCity] = useState(false);
   const [daughter, setDaughter] = useState(false);
@@ -1762,7 +1763,7 @@ function Town() {
       {visiting && <VisitModal owner={visiting} onClose={() => setVisiting(null)} onHelp={(o) => void helpRef.current?.(o)} />}
       {CLOUD && cloud?.signedIn && <InviteCatcher apply={applyWith} flash={flash} />}
       {CLOUD && <CloudSync state={state?.challenge ? null : state} replace={setState} flash={flash} onStatus={setCloud} />}
-      {away && <AwayModal seconds={away.seconds} gains={away.gains} begun={away.begun} onClose={() => setAway(null)} />}
+      {away && <AwayModal seconds={away.seconds} gains={away.gains} begun={away.begun} news={away.news} onShow={(id) => { setAway(null); goTo(id); }} onClose={() => setAway(null)} />}
     </div>
   );
 }

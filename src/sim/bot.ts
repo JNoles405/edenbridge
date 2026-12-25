@@ -52,7 +52,7 @@ export function findSpot(s: GameState, type: BuildingType): { x: number; y: numb
 }
 
 /** Lay one road tile reaching away from the middle, to open new frontage. */
-function extendRoad(s: GameState, now: number): GameState {
+export function extendRoad(s: GameState, now: number): GameState {
   const a = analyze(s), mid = MAP_SIZE / 2;
   const options: { x: number; y: number; d: number }[] = [];
   for (const [rx, ry] of roadTiles(s, a)) {

@@ -15,7 +15,7 @@ import { HuntView } from "./hunting";
 import { ParkView, WorkView } from "./great";
 import { BuildingThumb } from "./thumb";
 import {
-  nameProblem, NAME_MAX, LEGACY_CAP, LEGACY_COINS, LEGACY_OUTPUT, HEIRLOOMS, heirloomChoices, heirloomsOf, type HeirloomId,
+  type AwayNews, nameProblem, NAME_MAX, LEGACY_CAP, LEGACY_COINS, LEGACY_OUTPUT, HEIRLOOMS, heirloomChoices, heirloomsOf, type HeirloomId,
   PATHS,
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCE_META, buildTime, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoosts, hasTech, TECHS,
@@ -627,13 +627,25 @@ function Workers({ building, jobs, staffed, striking, idle, onAssign }: {
   );
 }
 
-export function AwayModal({ seconds, gains, begun, onClose }: { seconds: number; gains: ResourceBag; /** Buildings begun from the town plans meanwhile. */ begun?: number; onClose: () => void }) {
+export function AwayModal({ seconds, gains, begun, news, onShow, onClose }: { news: AwayNews[]; onShow: (id: number) => void; seconds: number; gains: ResourceBag; /** Buildings begun from the town plans meanwhile. */ begun?: number; onClose: () => void }) {
   const items = (Object.entries(gains) as [Resource, number][]).filter(([, v]) => Math.abs(v) >= 1);
+  const [all, setAll] = useState(false), shown = all ? news : news.slice(0, 5);
   return (
     <div className="pointer-events-auto fixed inset-0 z-20 grid place-items-center bg-black/50 backdrop-blur-sm">
-      <div className="w-[min(24rem,calc(100vw-2rem))] rounded-3xl border border-white/10 bg-slate-900/95 p-6 text-stone-200 shadow-2xl">
+      <div className="max-h-[calc(100dvh-2rem)] w-[min(24rem,calc(100vw-2rem))] overflow-y-auto rounded-3xl border border-white/10 bg-slate-900/95 p-6 text-stone-200 shadow-2xl">
         <h2 className="font-display text-3xl text-amber-100">Welcome back</h2>
         <p className="mt-1 text-sm text-stone-400">Edenbridge kept working for {fmtTime(seconds)} while you were away.</p>
+        {shown.length > 0 ? (
+          <ul className="mt-3 space-y-1.5 text-sm">
+            {shown.map((n) => (
+              <li key={n.text} className={`flex min-h-10 items-center gap-2 rounded-xl px-3 py-1.5 ${n.bad ? "bg-rose-500/15 text-rose-50" : "bg-emerald-500/10 text-emerald-50"}`}>
+                <span aria-hidden>{n.icon}</span><span className="min-w-0 flex-1">{n.text}</span>
+                {n.id !== undefined && <button onClick={() => onShow(n.id!)} className="min-h-8 shrink-0 rounded-lg bg-white/10 px-2.5 text-xs hover:bg-white/20">Show me</button>}
+              </li>
+            ))}
+            {news.length > shown.length && <li><button onClick={() => setAll(true)} className="w-full rounded-lg py-1 text-xs text-stone-300 hover:bg-white/10">{news.length - shown.length} more</button></li>}
+          </ul>
+        ) : <p className="mt-2 text-sm text-emerald-300">All was quiet. Nothing went wrong.</p>}
         <div className="mt-4 grid grid-cols-2 gap-2">
           {!!begun && <p className="col-span-2 rounded-xl bg-sky-400/15 px-3 py-2 text-sm text-sky-100">📐 The builders began {begun} {begun === 1 ? "building" : "buildings"} from your plans.</p>}
           {items.length === 0 && !begun && <p className="col-span-2 text-sm text-stone-400">Nothing changed.</p>}

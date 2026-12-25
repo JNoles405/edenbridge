@@ -1,0 +1,255 @@
+// A player that tries everything, sensible or not: every command the server
+// takes, in towns that are robbed, burned, flooded and left alone for days.
+// After each step it checks what must always be true of a town, so a state
+// nobody can get out of is found here and not by a player. Pure: no clock.
+
+import {
+  ANIMALS, BUILDINGS, CENTER, COLONY_TRADES, DELVE_LEADS, ENGINES, EXPEDITIONS, FEST, FOLK, HEROES, HOLDING_SITES, HUNT_PLANS, LAWS, MAP_SIZE, MERCHANT_GOODS, OUTPOSTS, PARTS, PASTIMES, PLAYS, PREPS,
+  RESOURCES, SCOPES, SEATS, SIEGE_PREPS, SKILLS, STOCK, TACTICS, TECHS, TOOLS, TRADES, TROOPS, VALE_TAXES,
+  buyLand, CHALLENGES, HUES, FLAGS, STEPS, answerAsk, answerDilemma, answerVale, checkPlacement, layLane, settleStrike, MARKETS, PORTS, SPECS, FORMS, DESIGN_SIDE, neighbourTowns, campsAt, LOST_PLACES, buyablePlots, wetPlots, holdingSpot, WORK_TYPES, isHome,
+  advance, advise, analyze, assignWorkers, footprint, inbox, insideOf, isWay, jobsAt, jobsReady, migrate, mysteryStep, netRates, newGame, newScenarioTown, onlyOne,
+  type BuildingType, type GameState, type Result,
+} from "@/game";
+import { COMMANDS } from "@/server/commands";
+import { extendRoad, findSpot } from "./bot";
+
+export const FUZZ_T0 = 1_760_000_000_000;
+const MIN = 60_000, HOUR = 60 * MIN;
+
+/** mulberry32: a run is the same every time for the same seed. */
+function dice(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** So that anything which changes the town it was given, and not a copy, fails at once. */
+function freeze<T>(o: T): T {
+  if (o && typeof o === "object" && !Object.isFrozen(o)) { Object.freeze(o); for (const v of Object.values(o)) freeze(v); }
+  return o;
+}
+
+/** Everything wrong with a town, in words. */
+export function faults(s: GameState): string[] {
+  const out: string[] = [];
+  const walk = (v: unknown, path: string) => {
+    if (typeof v === "number") { if (!Number.isFinite(v)) out.push(`${path} is ${v}`); }
+    else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) walk(x, `${path}.${k.replace(/^\d+$/, "#")}`);
+  };
+  walk(s, "s");
+  for (const r of RESOURCES) if (s.resources[r] < -1e-6) out.push(`less than no ${r}`);
+  if (s.contentment !== undefined && (s.contentment < 0 || s.contentment > 100)) out.push("mood out of bounds");
+  if ((s.sick ?? 0) < 0 || (s.reputation ?? 0) < 0 || (s.keystones ?? 0) < 0 || (s.settlers ?? 0) < 0) out.push("a count below zero");
+  const ids = new Set<number>(), tiles = new Map<number, BuildingType>(), t = s.time;
+  for (const b of s.buildings) {
+    if (ids.has(b.id)) out.push("two buildings with one id");
+    ids.add(b.id);
+    if (b.id >= s.nextId) out.push("the next id is taken");
+    if (b.type !== "wall" && b.level > BUILDINGS[b.type].maxLevel) out.push(`${b.type} above its top level`);
+    if (b.level < 1 && !b.construction) out.push(`${b.type} at level ${b.level} that nobody is building`);
+    if (b.workers !== undefined && (!Number.isInteger(b.workers) || b.workers < 0 || b.workers > jobsAt(b.type, b.level))) out.push(`${b.type} has ${b.workers} workers for ${jobsAt(b.type, b.level)} jobs`);
+    if (b.construction && b.construction.endsAt <= t) out.push(`${b.type} never finished`);
+    if (b.fire && b.fire.endsAt <= t) out.push(`${b.type} burns for ever`);
+    if (b.flood && b.flood.endsAt <= t) out.push(`${b.type} is flooded for ever`);
+    for (const [x, y] of footprint(b)) {
+      const i = y * MAP_SIZE + x;
+      if (x < 0 || y < 0 || x >= MAP_SIZE || y >= MAP_SIZE) out.push(`${b.type} is off the map`);
+      if (tiles.has(i)) out.push(`${b.type} stands on ${tiles.get(i)}`);
+      tiles.set(i, b.type);
+    }
+  }
+  for (const [name, n] of Object.entries(s.army ?? {})) if (typeof n === "number" && n < 0) out.push(`army ${name} below zero`);
+  if (s.raid && s.raid.at <= t) out.push("a raid that never comes");
+  if (s.visitor && s.visitor.leavesAt <= t) out.push("a visitor who never leaves");
+  if (s.dilemma && s.dilemma.until <= t) out.push("a choice that never lapses");
+  if (s.ground && s.ground.until <= t) out.push("labourers who never finish");
+  return out;
+}
+
+/** Things a player must always be able to do or see. */
+export function stuck(s: GameState): string[] {
+  const out: string[] = [], a = analyze(s), t = s.time;
+  // A dozen of them each time, not the same ones.
+  const crewed = s.buildings.filter((b) => b.workers), from = Math.floor(t / MIN) % Math.max(1, crewed.length);
+  for (const b of [...crewed.slice(from), ...crewed.slice(0, from)].slice(0, 6)) {
+    for (const n of [b.workers! - 1, 0]) { const r = assignWorkers(s, b.id, n, t); if (!r.ok) out.push(`cannot take workers off a ${b.type}: ${r.error}`); }
+  }
+  // Whoever is asking for something can be answered, by a town with enough of everything.
+  const rich = { ...s, resources: Object.fromEntries(RESOURCES.map((k) => [k, 1e7])) as GameState["resources"] };
+  for (const b of s.buildings) if (b.strike) { const g = settleStrike(rich, b.id, t); if (!g.ok) out.push(`a strike nobody can settle: ${g.error}`); }
+  const any = (what: string, f: (i: number) => Result) => { const g = [0, 1, 2, 3].map(f); if (!g.some((x) => x.ok)) out.push(`${what} that nobody can answer: ${g.map((x) => (x.ok ? "" : x.error)).join(" / ")}`); };
+  if (s.dilemma) any("a choice", (i) => answerDilemma(rich, i, t));
+  if (s.weds?.ask && t < s.weds.ask.until) any("an invitation", (i) => answerAsk(rich, i, t));
+  if (s.vale?.ask && t < s.vale.ask.until) any("a message from the settlement", (i) => answerVale(rich, i, t));
+  const m = s.mystery;
+  if (m && !m.over) { const step = mysteryStep(s, m); if (step.do === "name" && step.who === null && onlyOne(m) === null) out.push("a mystery nobody can solve"); }
+  inbox(s, a, advise(s, a, netRates(s, a)), t);
+  jobsReady(s, a);
+  for (const b of s.buildings.filter((x) => !isWay(x.type)).slice(0, 12)) insideOf(s, a, b, t);
+  const saved = migrate(JSON.parse(JSON.stringify(s)) as GameState);
+  if (JSON.stringify(saved) !== JSON.stringify(s)) out.push("changes when it is saved and opened");
+  return out;
+}
+
+/** A town of a high level with one of everything it can stand, built in a moment. */
+export function grown(seed: number, level: number, start: GameState): GameState {
+  let s = structuredClone(start);
+  const r = dice(seed ^ 0x5eed), hall = () => s.buildings.find((b) => b.type === "townhall")!;
+  hall().level = level;
+  const types = (Object.keys(BUILDINGS) as BuildingType[]).filter((t) => !isWay(t) && t !== "townhall" && t !== "wall" && BUILDINGS[t].unlockAt <= level && !["fence", "levee"].includes(t));
+  const list = [...Array(10).fill("house"), ...types.map((t) => [r(), t] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1])] as BuildingType[];
+  // Room for all of it.
+  for (const k of RESOURCES) s.resources[k] = 1e6;
+  for (let i = 0; i < 24; i++) { const p = buyablePlots(s), got = p.length ? buyLand(s, p[Math.floor(r() * p.length)], s.time) : null; if (got?.ok) s = structuredClone(got.state); }
+  for (const t of list) {
+    for (const k of RESOURCES) s.resources[k] = 1e6;
+    let at = findSpot(s, t);
+    for (let i = 0; i < 5 && !at; i++) { s = structuredClone(extendRoad(s, s.time)); for (const b of s.buildings) if (b.construction && b.type === "road") { b.level = 1; delete b.construction; } at = findSpot(s, t); }
+    // By the water, or wherever there is room, with a lane of its own to the Town Hall.
+    for (let i = 0; i < 400 && !at; i++) { const x = Math.floor(r() * MAP_SIZE), y = Math.floor(r() * MAP_SIZE); if (!checkPlacement(s, t, x, y)) at = { x, y }; }
+    const got = at && COMMANDS.place.run(s, [t, at.x, at.y] as never[], s.time);
+    if (!got || !got.ok) continue;
+    s = structuredClone(got.state);
+    const b = s.buildings.at(-1)!;
+    b.level = 1 + Math.floor(r() * Math.min(level, BUILDINGS[t].maxLevel));
+    delete b.construction;
+    if (!analyze(s).reports.get(b.id)?.connected) { const lane = layLane(s, b.id, s.time); if (lane.ok) s = structuredClone(lane.state); }
+    if (BUILDINGS[t].workers) s.buildings.find((x) => x.id === b.id)!.workers = Math.min(analyze(s).idle, jobsAt(t, b.level));
+  }
+  const room = analyze(s).storage;
+  for (const k of RESOURCES) s.resources[k] = room;
+  return s;
+}
+
+export interface Find { seed: number; step: number; after: string; fault: string }
+export interface FuzzReport { finds: Find[]; ok: Record<string, number>; tried: Record<string, number>; errors: Record<string, Record<string, number>>; end: GameState }
+
+const keys = (o: object) => Object.keys(o);
+const SCENES = ["siege", "drowned", "hunger", "fire", "plague", "rival"] as const;
+
+export function fuzz(seed: number, steps: number, stopAt = 5): FuzzReport {
+  const r = dice(seed), pick = <T,>(l: readonly T[]): T => l[Math.floor(r() * l.length)], int = (n: number) => Math.floor(r() * n);
+  let s = seed % 4 === 3 ? newScenarioTown(pick(SCENES), FUZZ_T0) : newGame(seed, FUZZ_T0, { island: pick(["river", "coast", "highlands"]) as never, difficulty: pick(["easy", "normal", "hard"]) as never });
+  if (seed % 8 === 3) delete s.challenge; // half of them as towns of their own
+  if (seed % 3 && !s.challenge) s = grown(seed, 4 + (seed % 7), s);
+  const report: FuzzReport = { finds: [], ok: {}, tried: {}, errors: {}, end: s }, seen = new Set<string>();
+  const note = (step: number, after: string, list: string[]) => { for (const fault of list) if (!seen.has(fault)) { seen.add(fault); report.finds.push({ seed, step, after, fault }); } };
+
+  const arg = (name: string, kind: string, i: number): unknown => {
+    switch (kind) {
+      case "building": return pick(keys(BUILDINGS));
+      case "kind": return r() < 0.3 ? null : pick(keys(BUILDINGS));
+      case "int": {
+        const b = pick(s.buildings), roll = r();
+        const from: Record<string, () => number[]> = {
+          buildBridge: () => neighbourTowns(s.seed).map((n) => n.id), signAlliance: () => neighbourTowns(s.seed).map((n) => n.id), declareRivalry: () => neighbourTowns(s.seed).map((n) => n.id), holdContest: () => neighbourTowns(s.seed).map((n) => n.id),
+          makePeace: () => neighbourTowns(s.seed).map((n) => n.id), setRoute: () => neighbourTowns(s.seed).map((n) => n.id), fulfilQuest: () => neighbourTowns(s.seed).map((n) => n.id),
+          attackCamp: () => campsAt(s, s.time).map((c) => c.id), marchOnCamp: () => campsAt(s, s.time).map((c) => c.id), marchOnPlace: () => LOST_PLACES.map((p) => p.id), explorePlace: () => LOST_PLACES.map((p) => p.id),
+          sendCaravan: () => MARKETS.map((m) => m.id), escortCaravan: () => MARKETS.map((m) => m.id), sendBoat: () => (s.fleet ?? []).map((f) => f.id), buyLand: () => buyablePlots(s), drainMarsh: () => wetPlots(s),
+          giveToWork: () => s.buildings.filter((x) => (WORK_TYPES as readonly string[]).includes(x.type)).map((x) => x.id), specialise: () => s.buildings.filter((x) => SPECS[x.type]).map((x) => x.id), setForm: () => s.buildings.filter((x) => FORMS[x.type]).map((x) => x.id),
+          settleStrike: () => s.buildings.filter((x) => x.strike).map((x) => x.id), dressUp: () => s.buildings.filter((x) => isHome(x.type)).map((x) => x.id),
+        };
+        if (i === 0 && from[name] && roll < 0.95) { const l = from[name](); if (l.length) return pick(l); }
+        if (name === "sendBoat" && i === 1) return pick(PORTS).id;
+        if (i > 0 && (name.startsWith("march") || name === "guardVale")) return int(8);
+        if (/Hold|Site|holding/i.test(name) && s.colony) { const h = (s.colony as unknown as { buildings?: { id: number }[] }).buildings; if (i === 0 && h?.length) return pick(h).id; return int(24); }
+        if (name === "place" || name === "planAt" || name === "stampDesign" || name === "shapeLand" || (name === "move" && i > 0)) return CENTER - 14 + int(32);
+        if (i === 0 && ["upgrade", "demolish", "move", "assignWorkers", "settleStrike", "layLane", "rubOut", "dressUp", "setForm", "pave", "toggleGate", "specialise", "setPace", "setShift", "upgradeWithKeystone", "searchRoom", "setRoute"].includes(name) && roll < 0.95) {
+          const good = s.buildings.filter((x) => (isWay(x.type) ? ["demolish", "pave", "toggleGate"].includes(name) : true));
+          return good.length ? pick(good).id : b.id;
+        }
+        return roll < 0.75 ? int(6) : roll < 0.9 ? int(60) : roll < 0.96 ? -int(4) : int(100_000);
+      }
+      case "bool": return r() < 0.5;
+      case "name": return name === "setForm" ? pick(["rider", "lion", "bench", "arch", "dolphins", "plain"]) : pick(["Ashford", "", "  ", "<b>x</b>"]);
+      case "dress": return { roof: pick(keys(HUES)), flag: pick(keys(FLAGS)), hue: pick(keys(HUES)), step: pick(keys(STEPS)) };
+      case "design": return { name: "Row", w: Math.min(3, DESIGN_SIDE), h: 3, parts: [["road", 0, 0], ["road", 1, 0], ["flowerbed", 0, 1]] };
+      case "fest": return pick(keys(FEST[(["food", "music", "games"] as const)[i]]));
+      case "pace": return pick([null, "rush", "careful"]);
+      case "path": return pick(["trade", "craft", "faith"]);
+      case "councillor": return r() < 0.1 ? null : pick(keys(SKILLS));
+      case "spec": return pick(Object.values(SPECS).flatMap((o) => keys(o!)));
+      case "good": case "resource": return pick(kind === "good" ? RESOURCES : RESOURCES.filter((x) => x !== "coins"));
+      case "weekly": return pick(keys(CHALLENGES));
+      case "holding": return pick(["road", ...keys(BUILDINGS).filter((k) => /^v[a-z]+$/.test(k) && BUILDINGS[k as BuildingType].unlockAt === 99)]);
+      case "part": return pick(PARTS);
+      case "scope": return pick(SCOPES);
+      case "troop": return pick(TROOPS);
+      case "tactic": return pick(TACTICS);
+    }
+    const maps: Record<string, object> = { animal: ANIMALS, craft: COLONY_TRADES, lead: DELVE_LEADS, engine: ENGINES, expedition: EXPEDITIONS, folk: FOLK, hero: HEROES, site: HOLDING_SITES, hunt: HUNT_PLANS, law: LAWS, material: MERCHANT_GOODS, outpost: OUTPOSTS, pastime: PASTIMES, play: PLAYS, prep: PREPS, seat: SEATS, siege: SIEGE_PREPS, stock: STOCK, tech: TECHS, tool: TOOLS, trade: TRADES, levy: VALE_TAXES };
+    return pick(keys(maps[kind]));
+  };
+
+  const names = keys(COMMANDS).filter((n) => n !== "foundDaughterTown" && n !== "demolish");
+  for (let step = 0; step < steps && report.finds.length < stopAt; step++) {
+    let after = "";
+    try {
+      // Now and then the town is rich, or poor, or something is set alight.
+      const roll = r();
+      if (roll < 0.6) { s = structuredClone(s); const room = analyze(s).storage; for (const k of RESOURCES) s.resources[k] = Math.max(s.resources[k], room); s.resources.coins += 50_000;
+        if (r() < 0.3) { s.army = { ...s.army, ready: { spear: 12, bow: 12, horse: 12 } }; s.keystones = 2; s.reputation = 500; s.friendship = Object.fromEntries(neighbourTowns(s.seed).map((n) => [n.id, 8])); }
+        after = "given goods"; }
+      else if (roll < 0.62) { s = structuredClone(s); for (const k of RESOURCES) s.resources[k] = 0; after = "left with nothing"; }
+      else if (roll < 0.65) {
+        s = structuredClone(s);
+        for (const b of s.buildings) if (!isWay(b.type) && b.level >= 1 && !b.fire && r() < 0.2) b.fire = { since: s.time, endsAt: s.time + 5 * MIN, doused: r() < 0.2 };
+        after = "set alight";
+      }
+      // Everyone who can be is put to work, so that every kind of place is open some of the time.
+      let filled = 0;
+      if (r() < 0.7) for (const b of [...s.buildings].sort(() => r() - 0.5)) {
+        const want = BUILDINGS[b.type].workers && b.level >= 1 ? jobsAt(b.type, b.level) - (b.workers ?? 0) : 0;
+        if (want <= 0) continue;
+        const idle = analyze(s).idle;
+        if (!idle) break;
+        const got = assignWorkers(s, b.id, (b.workers ?? 0) + Math.min(idle, want, 3), s.time);
+        if (got.ok) s = got.state;
+        if (++filled > 8) break;
+      }
+      freeze(s);
+      // A step of building in earnest, so that the town grows.
+      const tries: [string, unknown[]][] = [];
+      const hall = s.buildings.find((b) => b.type === "townhall")!;
+      if (r() < 0.6) tries.push(["upgrade", [hall.id]]);
+      for (let i = 0; i < 2; i++) {
+        const type = pick(keys(BUILDINGS).filter((k) => BUILDINGS[k as BuildingType].unlockAt <= hall.level)) as BuildingType, at = findSpot(s, type);
+        if (at) tries.push(["place", [type, at.x, at.y]]);
+      }
+      if (s.colony) { const t = pick(keys(BUILDINGS).filter((k) => BUILDINGS[k as BuildingType].unlockAt === 99)), at = holdingSpot(s, t as never); if (at) tries.push(["buildHolding", [t, at.x, at.y]]); }
+      for (let i = 0; i < 45; i++) { const n = r() < 0.02 ? "demolish" : pick(names); tries.push([n, COMMANDS[n].args.map((k, j) => arg(n, k, j))]); }
+      for (const [n, args] of tries) {
+        after = `${n}(${JSON.stringify(args).slice(1, -1)})`;
+        report.tried[n] = (report.tried[n] ?? 0) + 1;
+        const got: Result = COMMANDS[n].run(s, args as never[], s.time);
+        if (!got.ok) { const e = (report.errors[n] ??= {}); e[got.error] = (e[got.error] ?? 0) + 1; continue; }
+        report.ok[n] = (report.ok[n] ?? 0) + 1;
+        s = freeze(got.state);
+        note(step, after, faults(s));
+      }
+      note(step, after, stuck(s));
+      if (r() < 0.15) {
+        // Watched or not, the same things must happen to the buildings and the people.
+        const span = 5 * HOUR, look = (x: GameState) => JSON.stringify(x.buildings.map((b) => [b.id, b.level, b.workers ?? 0, !!b.fire, !!b.flood])), whole = advance(s, s.time + span);
+        let bit = s;
+        for (let i = 1; i <= 7; i++) bit = advance(bit, s.time + (span * i) / 7);
+        if (look(bit) !== look(whole)) note(step, after, ["a town left alone differs from one that was watched"]);
+      }
+      const wait = pick([MIN, 7 * MIN, 25 * MIN, HOUR, 3 * HOUR, 9 * HOUR, ...(s.buildings.length < 250 ? [30 * HOUR] : [])]);
+      after = `waiting ${wait / MIN} minutes`;
+      s = freeze(advance(s, s.time + wait));
+      note(step, after, faults(s));
+      note(step, after, stuck(s));
+    } catch (e) {
+      const err = e as Error;
+      note(step, after, [`throws: ${err.message} ${(err.stack ?? "").split("\n").slice(1, 3).map((l) => l.trim()).join(" ")}`]);
+      break;
+    }
+  }
+  report.end = s;
+  return report;
+}
