@@ -18,7 +18,9 @@ import { plansOf } from "./plans";
 import { rulesOf, scenarioOf } from "./scenarios";
 import { firewoodNeed } from "./seasons";
 import { SMUGGLER_TOWNHALL, isNight } from "./smugglers";
-import { openChapter, stageBlocker } from "./story";
+import { openChapter, stageBlocker, storyOf } from "./story";
+import { bountyBack } from "./bounties";
+import { wagerText } from "./wager";
 import { FOLK, folkBlocker, folkWaiting } from "./townsfolk";
 import { valeText } from "./vale";
 import { VISITOR_META } from "./visitors";
@@ -37,7 +39,7 @@ import { askText } from "./weddings";
 
 export type InboxId =
   | "scenario" | "raid" | "lord" | "vale" | "advice" | "goal" | "visitor" | "dilemma" | "family" | "path" | "expeditions" | "daily"
-  | "midwinter" | "story" | "folk" | "jobs" | "challenge" | "camps" | "plans" | "night" | "mystery" | "fire" | "pets" | "kitchen" | "apprentice" | "bloom" | "snow" | "balloon" | "capsule" | "paper";
+  | "midwinter" | "story" | "folk" | "jobs" | "challenge" | "camps" | "plans" | "night" | "mystery" | "fire" | "pets" | "kitchen" | "apprentice" | "bloom" | "snow" | "balloon" | "capsule" | "paper" | "bounty" | "wager";
 
 export interface InboxItem {
   id: InboxId;
@@ -94,8 +96,11 @@ export function inbox(s: GameState, a: Analysis = analyze(s), advice: Advice[] =
   }
   if (!plight && show("world")) {
     const c = openChapter(s, a), who = folkWaiting(s, now)[0];
-    if (c) { const ready = !stageBlocker(s, a); add("story", c.icon, c.title, ready ? 6 : 3, ready); }
-    if (who) { const ready = !folkBlocker(s, who, now); add("folk", FOLK[who].icon, `${FOLK[who].name} asks a favour`, ready ? 6 : 3, ready); }
+    // Until they can be finished they are in the quest log (questlog.ts), not here.
+    if (c && (!stageBlocker(s, a) || !c.stages[storyOf(s).stage])) add("story", c.icon, c.title, 6, true);
+    if (who && !folkBlocker(s, who, now)) add("folk", FOLK[who].icon, `${FOLK[who].name} asks a favour`, 6, true);
+    if (bountyBack(s, now)) add("bounty", "🎒", "The bounty party is back", 7, true);
+    if (s.wager?.state === "offered") add("wager", "🎲", `${wagerText(s, s.wager).lord} bets against you`, 4, true);
   }
   const paper = freshPaper(s);
   if (paper) add("paper", "📰", `The paper: ${paper.lead.head}`, 5, true);

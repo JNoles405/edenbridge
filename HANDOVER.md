@@ -656,6 +656,13 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **The look lives in `src/app/globals.css`**: near-black, antique gold and crimson, after a picture the owner chose. The Tailwind palette itself is remapped there (slate, stone, amber, rose, emerald, sky), so ordinary classes come out in the right colour. Named styles: `frame` (panel with gold corners), `card` (notice), `bar` (thin phone bars), `tile`, `btn-main` (the one crimson button), `btn-gold`, `btn-plain`, `chosen` (what is picked), `sect` (section heading), `rule` (line under a title). Use these for anything new. Main menu icons are line drawings in `components/glyph.tsx`.
 
+
+- **The quest log** (`src/game/questlog.ts`, panel `src/components/questlog.tsx`): one list of what there is to do. It holds no state: `questLog(s, a, now)` reads the goals, story, lord, folk, favours, neighbours, jobs, wager, bounty and weekly challenges and gives each a grade, steps, reward and what its button does (`QuestAct`). `Game.tsx` runs every one of them through `did.*` and `doQuest`, the same handlers the notice cards use. A new kind of quest needs an entry there, not a new panel. Story and folk cards come up in the notices only when they can be finished.
+- **The steward** (`steward.ts`): the experience is worked out from the save (`stewardXp`), only the picked perks are kept (`s.steward`). So an old town opens with levels already earned, and changing `XP_FOR` changes everybody's level. Level 20 at most, 11 perks of 3 ranks, three offered at a time. The effects are small hooks (`stewardPay`, `stewardTax`, `stewardRoom`, …) called where the number is made.
+- **The bounty board** (`bounties.ts`, from Town Hall 3): three jobs a day, Simple, Perilous and Dire (85, 55 and 30 in 100; 20, 45 and 90 minutes), one party at a time. Bread, planks or two soldiers raise the odds, never past `ODDS_MOST`. How it ends is fixed by the seed and the number of the job, so reloading does not change it.
+- **The trophy hall** (`trophies.ts`, building `trophyhall`): twelve trophies worked out from what was won, half a point of mood each while the hall stands. The room is one shell sprite with no front layer (`LAYERS` 0 in `src/render/inside.ts`), and each trophy is a sprite of its own placed by `TROPHY_AT`, sorted by depth with the people. The places must match `scripts/props/edenbridge_trophies.py`.
+- **The rival's challenge** (`wager.ts`): once a season a neighbouring lord offers a bet of 150 coins for each Town Hall level. `resolveWager` runs in `advance`. A bet always leaves 75 minutes, so one that comes late in a season runs into the next.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1028,6 +1035,9 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **New interface style** across every panel, button, bar, notice and dialog, on desktop and phone. Sizes and layout did not change; the phone bars have no corner ornaments, to stay minimal.
 
+
+- The quest log, steward levels, bounty board, trophy hall, rival's challenge, and gold line icons for the menu, the phone's More sheet and the build tabs. "Show me" now also moves the map to a building that is already there. A building with five prices keeps its name on its card in the build bar.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1346,6 +1356,9 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 
 - The gold frame is a `border-image` whose width is separate from the border's: it takes no room, and does not scroll away as a `::before` would in a panel that scrolls. Its drawings sit in `src/app/ui/` and not in `public/`, so they are bundled under `/_next/static` and kept for offline play.
 - `bg-white/10` looks grey on this background: use `bg-veil/10`.
+
+
+- A name exported from one file of `src/game/` clashes with the same name in another through `index.ts` (`GRADES` in walls, `rivalOf` in diplomacy). Search before naming.
 
 ## 8. How things are verified
 
@@ -1850,6 +1863,9 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - New look, seen at 375 px and 1280 px. On the phone, 14 panels opened by script: no button text overflows, none is within 5 px of a button's edge, and no page is wider than the screen. Contrast by calculation: body text 9 to 15, faint text 4.3 to 5, crimson button 8.6 or more.
 
+
+- Quest log features: 18 tests in `questlog.test.ts` (the odds of each bounty measured over 600 runs). Three test-player towns of 150 steps, no faults, all four new commands worked. Balance over six towns of ten days, with the bot now sending bounties, picking perks and taking every bet it can cover (`skip: ["quests"]` leaves that out): 47 Town Hall levels in all against 43 without, bounties 13,000 to 32,000 coins a town (favours 34,000 to 67,000), about four bets in ten won by a bot that does not try to win them. Seen at 1280×800 and 375×812, muted.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -1934,6 +1950,10 @@ The current notifications come from the open page. For "your building finished" 
 
 - Accounts: still to be seen are a second browser loading the cloud town, a stale save being refused, and the neighbours, market and guild actions with two accounts.
 - `CLERK_SECRET_KEY` is set for Production only, so a preview deployment shows the sign-in button but cannot save to the cloud.
+
+
+- Quest log, bounties and wagers: no person has played them for days yet. The wagers a player tries to win are untuned, and the bot cannot tell.
+- The cards in the notices list still use colour emoji; the menus, More sheet, tabs and build groups have the gold line icons.
 
 ## 10. Code conventions
 

@@ -9,7 +9,7 @@ import { hash, homeWants, householdOf, memberRole } from "./families";
 import { personOf, thoughtOf } from "./people";
 import type { Analysis, Building, GameState } from "./sim";
 
-export type RoomId = "tavern" | "smithy" | "bakery" | "home" | "school" | "townhall" | "chapel";
+export type RoomId = "tavern" | "smithy" | "bakery" | "home" | "school" | "townhall" | "chapel" | "trophyhall";
 export type RoomPart = "work" | "guest" | "child" | "elder" | "head";
 
 export interface Occupant {
@@ -23,11 +23,11 @@ export interface Occupant {
   look: number;
 }
 
-const ROOMS: Partial<Record<BuildingType, RoomId>> = { tavern: "tavern", smithy: "smithy", bakery: "bakery", school: "school", townhall: "townhall", chapel: "chapel" };
+const ROOMS: Partial<Record<BuildingType, RoomId>> = { tavern: "tavern", smithy: "smithy", bakery: "bakery", school: "school", townhall: "townhall", chapel: "chapel", trophyhall: "trophyhall" };
 /** The room behind this building's door, if it can be looked into: it must be finished. */
 export const interiorOf = (b: Building): RoomId | null => (b.level < 1 ? null : isHome(b.type) ? "home" : ROOMS[b.type] ?? null);
 
-const GUESTS: Partial<Record<RoomId, number>> = { tavern: 5, bakery: 2, townhall: 2, chapel: 4 };
+const GUESTS: Partial<Record<RoomId, number>> = { tavern: 5, bakery: 2, townhall: 2, chapel: 4, trophyhall: 3 };
 const PUPILS = 6;
 
 const lookOf = (s: GameState, name: string) => hash(s.seed, 53, ...[...name].map((c) => c.charCodeAt(0)));

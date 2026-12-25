@@ -11,6 +11,7 @@ import { soldiersOf } from "./army";
 import { neighbourTowns } from "./bridges";
 import { GOALS, goalIndex, type GoalShow } from "./goals";
 import { defenceOf } from "./raids";
+import { stewardBoons } from "./steward";
 import { lordPerks } from "./warlord";
 import { WONDERS } from "./wonders";
 import { advance, analyze, type Analysis, type GameState } from "./sim";
@@ -293,7 +294,7 @@ export function chooseEnding(state: GameState, pick: number, now: number): Resul
 }
 
 /** The perks of every ending chosen so far, the rival lord's (warlord.ts) included. */
-export const storyPerks = (s: GameState): Perk[] => storyOf(s).endings.map((e, i) => CHAPTERS[i]?.endings[e]?.perk).filter((p): p is Perk => !!p).concat(lordPerks(s));
+export const storyPerks = (s: GameState): Perk[] => storyOf(s).endings.map((e, i) => CHAPTERS[i]?.endings[e]?.perk).filter((p): p is Perk => !!p).concat(lordPerks(s), stewardBoons(s));
 
 /** Output multiplier from a list of perks, for one building type (workplaces only). Also used by heirlooms. */
 export function perksOutputMult(perks: Perk[], type: BuildingType): number {

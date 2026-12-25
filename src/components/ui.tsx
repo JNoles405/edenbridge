@@ -3,6 +3,7 @@
 import { createContext, useEffect, useMemo, useRef, useState } from "react";
 import { FestivalCard } from "./festival";
 import { ChainButton } from "./buckets";
+import { Glyph } from "./glyph";
 import { ResIcon } from "./goods";
 import { EnginesView } from "./engines";
 import { StreetView } from "./streets";
@@ -154,7 +155,7 @@ export function BuildMenu({ state, analysis, active, onPick, onPeek, onHide }: {
           <button key={g.id} onClick={() => { setTab(g.id); if (active && !g.types.includes(active)) onPick(null); }}
             aria-pressed={g.id === shown} title={g.name}
             className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium transition ${g.id === shown ? "chosen" : "text-stone-300 hover:bg-veil/10"}`}>
-            {g.icon}<span className={`ml-1 ${g.id === shown ? "" : "hidden sm:inline"}`}>{g.name}</span>
+            <span className="inline-flex items-center gap-1.5"><Glyph id={GROUP_GLYPH[g.id] ?? g.id} fallback={g.icon} size={17} /><span className={g.id === shown ? "" : "hidden sm:inline"}>{g.name}</span></span>
           </button>
         ))}
         {onHide && <button onClick={onHide} title="Hide the build bar (B)" className="ml-auto shrink-0 rounded-lg px-2.5 py-1 text-xs text-stone-400 hover:bg-veil/10 hover:text-stone-100">Hide ▾</button>}
@@ -173,8 +174,9 @@ export function BuildMenu({ state, analysis, active, onPick, onPeek, onHide }: {
             className={`flex h-[8rem] w-32 shrink-0 flex-col rounded-xl border px-2 pb-1.5 pt-1 text-left transition
               ${sel ? "border-amber-300 chosen" : "border-veil/5 tile hover:border-veil/20 hover:bg-veil/10"}
               ${locked ? "cursor-not-allowed" : ""}`}>
-            <BuildingThumb type={t} w={110} h={60} className={`mx-auto ${locked ? "opacity-35 grayscale" : ""}`} />
-            <span className={`mt-0.5 w-full truncate text-xs font-semibold tracking-tight ${locked ? "text-stone-500" : "text-stone-100"}`}>{def.name}</span>
+            {/* Five prices take three lines: the picture gives way, so that the name stays. */}
+            <BuildingThumb type={t} w={110} h={Object.keys(cost).length > 4 && !locked ? 40 : 60} className={`mx-auto ${locked ? "opacity-35 grayscale" : ""}`} />
+            <span className={`mt-0.5 w-full shrink-0 truncate text-xs font-semibold tracking-tight ${locked ? "text-stone-500" : "text-stone-100"}`}>{def.name}</span>
             {locked ? <span className="mt-0.5 text-[11px] text-stone-400">🔒 {barred ?? `Town Hall level ${def.unlockAt}`}</span> : (
               <div className={`mt-0.5 ${afford ? "" : "opacity-80"}`}><Cost cost={cost} have={state.resources} size={16} /></div>
             )}
@@ -187,8 +189,10 @@ export function BuildMenu({ state, analysis, active, onPick, onPeek, onHide }: {
   );
 }
 
+const GROUP_GLYPH: Record<string, string> = { homes: "home", production: "axe", food: "wheat", crafts: "spool", iron: "anvil", safety: "care", decor: "flower", wonders: "council" };
+
 /** Buildings with a panel of their own (places.tsx). */
-export type PlacePanel = "research" | "stables" | "tavern" | "harbour" | "shipyard" | "museum" | "army" | "packet" | "favours" | "finds" | "expeditions";
+export type PlacePanel = "research" | "stables" | "tavern" | "harbour" | "shipyard" | "museum" | "army" | "packet" | "favours" | "finds" | "expeditions" | "quests" | "bounties" | "steward";
 const PLACES: Partial<Record<BuildingType, { panel: PlacePanel; label: string }>> = {
   stables: { panel: "stables", label: "🏇 Horses and the race" },
   landing: { panel: "packet", label: "🛶 The river barge" },

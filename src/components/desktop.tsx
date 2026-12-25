@@ -181,7 +181,7 @@ export function MenuPanel({ items: all, show, account, saved, onPick, onClose }:
           <h3 className="mb-1 text-xs sect">{g.label}</h3>
           {items.filter((i) => i.group === g.id && !i.rail).map((i) => (
             <button key={i.label} onClick={() => onPick(i)} className={`flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-veil/10 ${i.tone === "rose" ? "text-rose-200" : "text-stone-100"}`}>
-              <span className="tile grid size-8 shrink-0 place-items-center rounded-md text-base leading-none">{i.icon}</span>
+              <span className="tile grid size-8 shrink-0 place-items-center rounded-md text-base leading-none"><Glyph id={i.glyph ?? ""} fallback={i.icon} size={20} /></span>
               <span className="min-w-0"><span className="block text-sm leading-tight">{i.label}</span>{i.hint && <span className="block text-[11px] leading-tight text-stone-400">{i.hint}</span>}</span>
             </button>
           ))}

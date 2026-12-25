@@ -25,7 +25,7 @@ const watch = (f: () => void) => {
 };
 export const usePhone = () => useSyncExternalStore(watch, isPhone, () => false);
 
-export type MenuItem = { /** Shown once this part of the game is open (opening.ts). */ needs?: Feature; group: "town" | "world" | "game"; icon: string; label: string; /** A shorter label for the phone's grid. */ short?: string; /** What it is for, in the desktop menu. */ hint?: string; /** Already in the desktop side menu. */ rail?: boolean; tone: "sky" | "amber" | "emerald" | "rose"; run: () => void };
+export type MenuItem = { /** Shown once this part of the game is open (opening.ts). */ needs?: Feature; group: "town" | "world" | "game"; icon: string; /** Its line drawing (glyph.tsx). */ glyph?: string; label: string; /** A shorter label for the phone's grid. */ short?: string; /** What it is for, in the desktop menu. */ hint?: string; /** Already in the desktop side menu. */ rail?: boolean; tone: "sky" | "amber" | "emerald" | "rose"; run: () => void };
 export type PhoneTab = "build" | "orders" | "notices" | "town" | "more";
 
 /** Shorter than fmt: the strip has about 45 px for each number. */
@@ -144,7 +144,7 @@ export function MoreSheet({ items: all, show, onPick, account, onZoom, onClose }
           <div className="grid grid-cols-5 gap-1.5">
             {items.filter((i) => i.group === g.id).map((i) => (
               <button key={i.label} onClick={() => onPick(i)} className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-center text-[11px] leading-tight ${i.tone === "rose" ? "bg-rose-500/15 text-rose-200" : "tile text-stone-200"}`}>
-                <span className="text-lg leading-none">{i.icon}</span>{i.short ?? i.label}
+                <span className="text-lg leading-none"><Glyph id={i.glyph ?? ""} fallback={i.icon} size={20} /></span>{i.short ?? i.label}
               </button>
             ))}
           </div>

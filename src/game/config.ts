@@ -91,6 +91,7 @@ export type BuildingType =
   | "harbour"
   | "shipyard"
   | "museum"
+  | "trophyhall"
   | "university"
   | "orchard"
   | "apiary"
@@ -324,6 +325,11 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     size: 3, maxLevel: 10, unlockAt: 3, cost: { coins: 600, stone: 180, planks: 60 }, buildSeconds: 150,
     produces: { coins: 25 }, workers: 2, needsRoad: true, limit: 1, beauty: 2,
   },
+  trophyhall: {
+    type: "trophyhall", name: "Trophy Hall", blurb: "Where the town hangs what it has won: bounties, wagers, races and marches. Each trophy on the wall lifts the mood by half a point for good. Tap it and look inside.",
+    size: 2, maxLevel: 1, unlockAt: 3, cost: { coins: 500, stone: 80, planks: 80 }, buildSeconds: 120,
+    needsRoad: true, limit: 1, beauty: 2,
+  },
   university: {
     type: "university", name: "University", blurb: "Lecture halls and a library for the town's scholars. While it has staff, a second study can run beside the Town Hall's, and every level makes all studies 4% faster. Students pay for their lessons.",
     size: 3, maxLevel: 10, unlockAt: 5, cost: { coins: 1500, stone: 300, planks: 160 }, buildSeconds: 240,
@@ -482,7 +488,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
 export const BUILD_ORDER: BuildingType[] = [
   "road", "bridge", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery", "flowerbed", "banner", "ornament", "statue", "tradepost",
   "townhouse", "lodge", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "school", "watchtower", "watchhouse", "chapel", "theatre", "barracks", "range", "siege", "wall", "drain", "aqueduct", "bathhouse", "gardens", "colossus", "observatory",
-  "glassworks", "jeweller", "printer", "midwinter", "manor", "orchard", "apiary", "stables", "tavern", "harbour", "shipyard", "museum", "university", "watermill", "landing", "dairy", "balloon",
+  "glassworks", "jeweller", "printer", "midwinter", "manor", "orchard", "apiary", "stables", "tavern", "harbour", "shipyard", "museum", "trophyhall", "university", "watermill", "landing", "dairy", "balloon",
   "park", "cathedral", "palace", "lighthouse",
 ];
 
@@ -496,7 +502,7 @@ export const BUILD_GROUPS: { id: string; icon: string; name: string; types: Buil
   { id: "food", icon: "🌾", name: "Food", types: ["farm", "bakery", "fishery", "lodge", "dairy", "orchard", "apiary", "tavern"] },
   { id: "crafts", icon: "🧶", name: "Crafts", types: ["sheepfarm", "weaver", "hopfarm", "brewery"] },
   { id: "iron", icon: "⚒️", name: "Iron & fine crafts", types: ["mine", "smithy", "glassworks", "jeweller", "printer"] },
-  { id: "safety", icon: "🏥", name: "Care & school", types: ["well", "drain", "aqueduct", "bathhouse", "herbalist", "levee", "chapel", "school", "university", "museum", "theatre"] },
+  { id: "safety", icon: "🏥", name: "Care & school", types: ["well", "drain", "aqueduct", "bathhouse", "herbalist", "levee", "chapel", "school", "university", "museum", "trophyhall", "theatre"] },
   { id: "army", icon: "🛡️", name: "Defence", types: ["watchtower", "watchhouse", "wall", "barracks", "range", "siege"] },
   { id: "decor", icon: "🌷", name: "Decor", types: ["flowerbed", "garden", "banner", "ornament", "fountain", "statue", "midwinter", "park", "balloon"] },
   { id: "wonders", icon: "🏛️", name: "Wonders", types: ["gardens", "colossus", "observatory", "cathedral", "palace", "lighthouse"] },

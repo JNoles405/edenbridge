@@ -27,6 +27,7 @@ import { militiaCost, militiaSize } from "./raids";
 import { seasonAt } from "./seasons";
 import { printStudyMult, wonderStudyMult } from "./wonders";
 import { isWork } from "./works";
+import { stewardStudy } from "./steward";
 import { landBlocker, landCost, landOf, plotOf } from "./land";
 import { caravanBlocker, guardCost, marketById, marketPrice, tripTime } from "./caravans";
 import { keystoneCost, packetIn } from "./packet";
@@ -359,7 +360,7 @@ export function holdFestival(state: GameState, now: number, plan: FestPlan = PLA
 
 /** How long a study takes this town now, in ms. */
 export const studyTime = (s: GameState, id: TechId) =>
-  Math.round(TECHS[id].minutes * 60_000 * wonderStudyMult(s) * printStudyMult(s) * universityStudyMult(s) * (heroHere(s, "mage", s.time) ? HERO_STUDY : 1));
+  Math.round(TECHS[id].minutes * 60_000 * wonderStudyMult(s) * printStudyMult(s) * universityStudyMult(s) * stewardStudy(s) * (heroHere(s, "mage", s.time) ? HERO_STUDY : 1));
 
 /** Begin a study at the Town Hall: pays its cost now; it finishes on its own. */
 export function startResearch(state: GameState, id: TechId, now: number): Result {

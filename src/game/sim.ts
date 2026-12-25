@@ -72,6 +72,9 @@ import type { TownPath } from "./paths";
 import { resolveQuests, type QuestSlot } from "./quests";
 import { resolveJobs, type Jobs } from "./jobs";
 import { resolveFavours, type Favours } from "./favours";
+import { stewardTax, type StewardPerk } from "./steward";
+import { resolveWager, type Wager, type WagerTally } from "./wager";
+import type { Bounties } from "./bounties";
 import { resolveFinds, type Finds } from "./finds";
 import { parkMult, type Park } from "./animals";
 import { isWork, workFinished, worksTaxMult, type Work } from "./works";
@@ -241,6 +244,13 @@ export interface GameState {
   jobs?: Jobs;
   /** What the neighbours ask for, and who remembers it (favours.ts). */
   favours?: Favours;
+  /** The perks the steward has picked, one a level (steward.ts). */
+  steward?: StewardPerk[];
+  /** Parties sent on bounties, and what they won (bounties.ts). */
+  bounties?: Bounties;
+  /** This season's bet with a neighbouring lord, and how the others went (wager.ts). */
+  wager?: Wager;
+  wagers?: WagerTally;
   /** The four seasonal baskets (finds.ts). */
   finds?: Finds;
   /** Rescued animals and their homes (animals.ts). */
@@ -933,6 +943,7 @@ export function advance(state: GameState, now: number): GameState {
   resolveFinds(s, now);
   resolveFavours(s, now);
   resolveJobs(s);
+  resolveWager(s, now);
   workPlans(s, now);
   return s;
 }
@@ -961,7 +972,7 @@ export function migrate(state: GameState): GameState {
 
 /** Net per-hour rates at full supply, for the HUD. */
 /** Every town-wide multiplier on home taxes: wonders, the guild, laws, the council and the mayor. */
-export const taxMult = (state: GameState) => wonderTaxMult(state) * guildTaxMult(state) * lawTaxMult(state) * councilTaxMult(state) * mayorTaxMult(state) * relicTaxMult(state) * techTaxMult(state) * worksTaxMult(state);
+export const taxMult = (state: GameState) => wonderTaxMult(state) * guildTaxMult(state) * lawTaxMult(state) * councilTaxMult(state) * mayorTaxMult(state) * relicTaxMult(state) * techTaxMult(state) * worksTaxMult(state) * stewardTax(state);
 
 export function netRates(state: GameState, a: Analysis = analyze(state)) {
   const net = Object.fromEntries(RESOURCES.map((r) => [r, 0])) as Record<Resource, number>;

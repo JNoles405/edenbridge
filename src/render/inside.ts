@@ -4,7 +4,7 @@
 // in the model's own units and axes (x to the lower right, y to the upper
 // right), so they can be read straight off the model script.
 
-import { type Occupant, type RoomId, type RoomPart } from "@/game";
+import { TROPHY_IDS, type Occupant, type RoomId, type RoomPart, type TrophyId } from "@/game";
 import { drawCharacter, wantCharacter, type Anim } from "./people";
 import type { Ctx } from "./draw";
 import { daylight } from "./daylight";
@@ -74,8 +74,29 @@ const ROOMS: Record<RoomId, Room> = {
     ],
     lights: [{ x: -0.62, y: -0.55, z: 0.36, r: 110 }, { x: -0.62, y: -0.15, z: 0.36, r: 110 }, { x: 0.88, y: 0.04, z: 0.36, r: 110 }],
   },
+  trophyhall: {
+    spots: [[0.55, -0.05, -1, 0, "idle", 0, "guest"], [-0.35, -0.85, 1, 0, "cheer", 0, "guest"], [0.55, -0.95, 0, 1, "idle", 0, "guest"]],
+    lights: [{ x: -1.17, y: 0.05, z: 0.06, r: 230, flame: 26 }, { x: 0.15, y: -0.42, z: 0.4, r: 150 }],
+  },
 };
-const LAYERS: Partial<Record<RoomId, 2>> = { bakery: 2, school: 2, chapel: 2 };
+const LAYERS: Partial<Record<RoomId, 0 | 2>> = { bakery: 2, school: 2, chapel: 2, trophyhall: 0 };
+
+/** Where each trophy goes in the trophy hall: its middle on a wall, its foot on a plinth, the bell's crown under its beam. And how big it is to tap. */
+const TROPHY_AT: Record<TrophyId, { at: [number, number, number]; mid: number; r: number }> = {
+  boar: { at: [-0.92, 1.25, 0.68], mid: 0, r: 24 }, antlers: { at: [-0.3, 1.25, 0.68], mid: 0.1, r: 26 }, pike: { at: [0.34, 1.25, 0.68], mid: 0, r: 30 }, shield: { at: [0.98, 1.25, 0.68], mid: 0, r: 24 },
+  club: { at: [-1.25, 0.72, 0.66], mid: 0, r: 26 }, banner: { at: [-1.25, -0.62, 0.66], mid: 0, r: 26 },
+  crown: { at: [-0.55, 0.2, 0.3], mid: 0.08, r: 20 }, cup: { at: [0.05, 0.45, 0.3], mid: 0.12, r: 20 }, lantern: { at: [-0.75, -0.55, 0.3], mid: 0.12, r: 20 }, purse: { at: [0.75, 0.5, 0.3], mid: 0.08, r: 20 },
+  skull: { at: [0.15, -0.42, 0.11], mid: 0.18, r: 34 }, bell: { at: [0.98, -0.5, 0.6], mid: -0.18, r: 24 },
+};
+/** The trophy at this point of the picture. */
+export function hitTrophy(have: TrophyId[], px: number, py: number): TrophyId | null {
+  let best: TrophyId | null = null, d = 1;
+  for (const id of TROPHY_IDS) {
+    const t = TROPHY_AT[id], [x, y] = at(t.at[0], t.at[1], t.at[2] + t.mid), q = Math.hypot(px - x, py - y) / t.r;
+    if (have.includes(id) && q < d) { d = q; best = id; }
+  }
+  return best;
+}
 
 const FIGURES = ["in_a", "in_b", "in_c", "in_d", "in_e", "in_f"];
 export interface Placed { who: Occupant; spot: Spot; figure: string }
@@ -109,9 +130,12 @@ export function hitRoom(cast: Placed[], px: number, py: number) {
 }
 
 /** Draw the room into a space ROOM_W by ROOM_H. `t` in ms drives the people; `now` the time of day. */
-export function drawRoom(ctx: Ctx, room: RoomId, cast: Placed[], picked: string | null, t: number, now: number) {
+export function drawRoom(ctx: Ctx, room: RoomId, cast: Placed[], picked: string | null, t: number, now: number, trophies: TrophyId[] = []) {
   const { lights } = ROOMS[room], layers = LAYERS[room] ?? 1, base = `room_${room}`;
-  const keys = [base, `${base}_front`, ...(layers === 2 ? [`${base}_front2`] : [])];
+  const keys = [base, ...(layers ? [`${base}_front`] : []), ...(layers === 2 ? [`${base}_front2`] : [])];
+  const held = trophies.map((id) => ({ id, key: `trophy_${id}`, d: TROPHY_AT[id].at[0] - TROPHY_AT[id].at[1] })).filter((x) => wantSprite(x.key)).sort((a, b) => a.d - b.d);
+  /** The trophies that stand behind this depth and are not drawn yet. */
+  const upTo = (d: number) => { while (held.length && held[0].d <= d) { const x = held.shift()!, [px, py] = at(...TROPHY_AT[x.id].at); drawSpriteAt(ctx, x.key, px, py); } };
   if (!keys.map(wantSprite).every(Boolean)) return false;
   const [ox, oy] = at(0, 0);
   drawSpriteAt(ctx, base, ox, oy);
@@ -120,6 +144,7 @@ export function drawRoom(ctx: Ctx, room: RoomId, cast: Placed[], picked: string 
     if (layer) drawSpriteAt(ctx, keys[layer], ox, oy);
     for (const { who, spot: [x, y, fx, fy, anim, l], figure } of cast) {
       if (l !== layer || !wantCharacter(figure)) continue;
+      upTo(x - y);
       const [px, py] = at(x, y);
       ctx.save();
       ctx.translate(px, py);
@@ -132,6 +157,7 @@ export function drawRoom(ctx: Ctx, room: RoomId, cast: Placed[], picked: string 
       ctx.restore();
     }
   }
+  upTo(Infinity);
   // Sparks off the anvil as the hammer lands.
   if (room === "smithy" && cast.some((c) => c.spot[4] === "chop")) {
     const smith = cast.find((c) => c.spot[4] === "chop")!, beat = (((t + smith.who.look * 5000) / 1000) * 9) % 8 - 5, [x, y] = at(0, 0.02, 0.32);

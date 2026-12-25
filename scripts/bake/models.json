@@ -41,6 +41,7 @@
     "apiary_bare",
     "shipyard",
     "museum",
+    "trophyhall",
     "map_home_1",
     "map_home_2",
     "map_home_3",
@@ -1100,6 +1101,76 @@
     "chapel_3": {
       "file": "blender/chapel_3.glb",
       "k": 1,
+      "origin": true
+    },
+    "trophyhall": {
+      "file": "blender/trophyhall.glb",
+      "k": 1,
+      "origin": true
+    },
+    "room_trophyhall": {
+      "file": "blender/room_trophyhall.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "trophy_boar": {
+      "file": "blender/trophy_boar.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "trophy_antlers": {
+      "file": "blender/trophy_antlers.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "trophy_pike": {
+      "file": "blender/trophy_pike.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "trophy_shield": {
+      "file": "blender/trophy_shield.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "trophy_club": {
+      "file": "blender/trophy_club.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "trophy_banner": {
+      "file": "blender/trophy_banner.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "trophy_skull": {
+      "file": "blender/trophy_skull.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "trophy_bell": {
+      "file": "blender/trophy_bell.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "trophy_crown": {
+      "file": "blender/trophy_crown.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "trophy_cup": {
+      "file": "blender/trophy_cup.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "trophy_lantern": {
+      "file": "blender/trophy_lantern.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "trophy_purse": {
+      "file": "blender/trophy_purse.glb",
+      "k": 2.85,
       "origin": true
     },
     "room_chapel": {

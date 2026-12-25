@@ -327,7 +327,7 @@ function baseKey(b: Pick<Building, "id" | "type" | "level" | "form">): string | 
     case "weaver": case "brewery": case "mine": case "smithy": case "school": case "watchtower": case "gardens": case "colossus": case "observatory": return b.type;
     case "balloon": return "balloon_field";
     // Made in Blender (scripts/blender/edenbridge_models.py).
-    case "manor": case "glassworks": case "jeweller": case "printer": case "stables": case "tavern": case "harbour": case "shipyard": case "museum": case "university": case "watermill": case "landing": case "barracks": case "range": case "dairy": case "watchhouse": case "theatre": case "siege": case "bathhouse": case "chapel": case "lodge": case "park": return b.type;
+    case "manor": case "glassworks": case "jeweller": case "printer": case "stables": case "tavern": case "harbour": case "shipyard": case "museum": case "university": case "watermill": case "landing": case "barracks": case "range": case "dairy": case "watchhouse": case "theatre": case "siege": case "bathhouse": case "chapel": case "lodge": case "park": case "trophyhall": return b.type;
     case "bridge": return "bridge_x";
     case "fountain": return formOf(b)!.form.key;
     case "townhall": case "woodcutter": case "quarry": case "bakery":

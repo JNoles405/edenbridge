@@ -1,5 +1,7 @@
 import { heirloomMood, heirloomOutputMult } from "./heirlooms";
+import { stewardMood } from "./steward";
 import { storyMood, storyOutputMult } from "./story";
+import { trophyMood } from "./trophies";
 import { marshMult } from "./marsh";
 import { findsMood, findsMult } from "./finds";
 import { friendsMood } from "./favours";
@@ -99,6 +101,8 @@ export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, w
   if (weddingMood(s, t)) out.push({ label: "A wedding today", value: weddingMood(s, t) });
   if (springMood(s)) out.push({ label: "Hot springs", value: springMood(s) });
   if (storyMood(s)) out.push({ label: "The town's story", value: storyMood(s) });
+  if (stewardMood(s)) out.push({ label: "The steward's open door", value: stewardMood(s) });
+  if (trophyMood(s)) out.push({ label: "Pride in the trophy hall", value: trophyMood(s) });
   if (worksMood(s)) out.push({ label: "The cathedral", value: worksMood(s) });
   // An idle park (no road to it, say) cheers nobody.
   const park = s.buildings.find((b) => b.type === "park"), pleased = park && a.reports.get(park.id)?.connected ? parkMood(s) : 0;

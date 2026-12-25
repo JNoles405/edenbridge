@@ -8,7 +8,7 @@ import {
   BUILDINGS, CENTER, MAP_SIZE, PLOTS, buyLand, buyablePlots, RESOURCES, advance, analyze, assignWorkers, checkPlacement, claimGoal, playPastime, startDelve, delveGo, delveDo, delveHome, delveChoices, delveBlocker, tripsLeft, climb, TRIPS_A_DAY, claimJob, currentGoal,
   pave, MERCHANT_GOODS, buyMaterials, merchantBlocker, merchantLot, TECHS, fulfilOrder, openStudies, scholarsFree, startResearch, jobsAt, netRates, upgradeCost, place, settleStrike, upgrade, upgradeBlocker,
   COLONY_TOP, chooseSite, holdingNext, holdingSpot, holdingCost, joinHolding, raiseHolding, buildHolding, TROOP_META, answerAsk, answerVale, armyPower, askOptions, bedsOf, colonyBlocker, COLONY_TIERS, foundColony, gameShare, growColony, guardVale, planOf, readyForce, recallVale, setHunt, sizeOf, soldiersOf, supplyColony, supplyOf, trainBlocker, trainTroops, valeMilitia, valeOptions, valeThreat,
-  loadCrate, packetIn, upgradeWithKeystone, pickFind, doFavour, favourMet, startExpedition, returnExpedition, expeditionBlocker, buildPen, homeless, penBlocker, rescued, ANIMALS, EXPEDITIONS, suggestSpot,
+  takeBounty, hearBounty, bountyBlocker, perkOffers, perksToPick, pickPerk, answerWager, loadCrate, packetIn, upgradeWithKeystone, pickFind, doFavour, favourMet, startExpedition, returnExpedition, expeditionBlocker, buildPen, homeless, penBlocker, rescued, ANIMALS, EXPEDITIONS, suggestSpot,
   wetPlots, landOf, drainMarsh, drainCost, WORK_TYPES, stillWanted, giveToWork, buildersOf,
   type Analysis, type BuildingType, type GameState, type HuntPlan, type Resource, type ResourceBag,
 } from "@/game";
@@ -175,7 +175,7 @@ export function hallWait(s: GameState): string {
 }
 
 /** Which of the later features to leave alone, to measure what they do, and a book of what they cost and brought. */
-export interface BotOptions { skip?: ("lodge" | "chapel" | "colony" | "holding" | "guard" | "packet" | "jobs" | "finds" | "favours" | "park")[]; plan?: HuntPlan; book?: Record<string, number> }
+export interface BotOptions { skip?: ("lodge" | "chapel" | "colony" | "holding" | "guard" | "packet" | "quests" | "jobs" | "finds" | "favours" | "park")[]; plan?: HuntPlan; book?: Record<string, number> }
 
 /** The woods, the families and the settlement: once an hour, like everything else. */
 function abroad(s: GameState, now: number, o: BotOptions): GameState {
@@ -201,6 +201,15 @@ function abroad(s: GameState, now: number, o: BotOptions): GameState {
     if (!f || !favourMet(s, f) || (f.kind === "goods" && (s.resources[f.good!] < 2 * f.amount! || (keep[f.good!] ?? 0) > s.resources[f.good!] - f.amount!))) continue;
     const r = doFavour(s, i, now);
     if (r.ok) { s = r.state; note("favours"); note("favour coins", s.resources.coins - before); if (r.friends) note("friends"); }
+  }
+  // The quest log's jobs: the hardest it can send first, a perk as it comes, and every wager it can cover twice.
+  if (!o.skip?.includes("quests")) {
+    if (s.bounties?.out) { const r = hearBounty(s, now); if (r.ok) { note("bounty coins", r.state.resources.coins - s.resources.coins); note(r.tale!.won ? "bounties won" : "bounties lost"); s = r.state; } }
+    if (!s.bounties?.out) for (const g of [2, 1, 0]) if (!bountyBlocker(s, g, [], now)) { s = ok(takeBounty(s, g, [], now), s); break; }
+    while (perksToPick(s) > 0 && perkOffers(s).length) { s = ok(pickPerk(s, perkOffers(s)[0], now), s); note("perks"); }
+    const w = s.wager;
+    if (w?.state === "offered" && s.resources.coins > 2 * w.stake) { s = ok(answerWager(s, true, now), s); note("wagers"); }
+    if (w && (w.state === "won" || w.state === "lost") && !w.read) { note("wagers " + w.state); s = ok(answerWager(s, true, now), s); }
   }
   if (!o.skip?.includes("park") && analyze(s).townhallLevel >= 4) {
     if (s.expedition && now >= s.expedition.back) { s = ok(returnExpedition(s, now), s); if (o.book) o.book.rescued = rescued(s); }

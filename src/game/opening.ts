@@ -20,7 +20,7 @@ const OPENS: Record<Feature, { goal?: string; hall: number; icon: string; text: 
   orders: { goal: "Deliver an order", hall: 2, icon: "📜", text: "The Orders board is open: goods for coins" },
   research: { goal: "Begin a study", hall: 2, icon: "📚", text: "Research is open: pick a first study" },
   season: { goal: "Plant 2 gardens by the homes", hall: 2, icon: "🎄", text: "A festival is on: see the Notices" },
-  town: { hall: 2, icon: "🏅", text: "Honours, the chronicle and the town board are in the menu" },
+  town: { hall: 2, icon: "📖", text: "The quest log is open: everything you are asked to do, in one place" },
   world: { hall: 2, icon: "🧭", text: "The world map is open, and scouts can explore the land around" },
   more: { hall: 2, icon: "⭐", text: "Scenarios, the town of the day and the weekly challenge are in the menu" },
   council: { hall: COUNCIL_TOWNHALL, icon: "🏛️", text: "Trade, laws and the council are open" },

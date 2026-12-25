@@ -5,10 +5,11 @@
 
 import { useEffect, useRef } from "react";
 import {
-  BASKETS, FAVOURS_TOWNHALL, FINDS, FINDS_OUT, FINDS_TOWNHALL, FRIEND_AT, FRIEND_MOOD, FRIEND_MOOD_CAP, GOLD_EACH, SEASONS, SEASON_META, favourCoins, favourMet, favourText, favoursOpen, favoursReady, findsOf, findsOpen, foundEver, friendsMood, friendsOf, heartsOf, seasonAt,
+  BASKETS, FAVOURS_TOWNHALL, FINDS, FINDS_OUT, FINDS_TOWNHALL, FRIEND_AT, FRIEND_MOOD, FRIEND_MOOD_CAP, GOLD_EACH, SEASONS, SEASON_META, favourCoins, favourMet, favourText, favoursOpen, findsOf, findsOpen, foundEver, friendsMood, friendsOf, heartsOf, seasonAt,
   type Analysis, type FindId, type GameState, type GoalShow,
 } from "@/game";
 import { drawSpriteAt, spriteBox } from "@/render/sprites";
+import { Glyph } from "./glyph";
 import { ResIcon } from "./goods";
 import { GO, PanelHead } from "./places";
 import { Cost, PANEL, fmt, fmtTime } from "./ui";
@@ -148,15 +149,15 @@ export function BoardPanel({ state, analysis, now, tab, onTab, onDo, onRefuse, o
   );
 }
 
-/** Two buttons under the steward's jobs: how many favours can be done, and how full the season's basket is. */
-export function BoardLine({ state, analysis, now, onOpen }: { state: GameState; analysis: Analysis; now: number; onOpen: (t: BoardTab) => void }) {
-  const th = analysis.townhallLevel, ready = favoursReady(state), { season } = seasonAt(state, now), out = state.finds?.out.length ?? 0;
-  if (!findsOpen(state, th)) return null;
+/** Two buttons under the steward's jobs: the quest log, and how full the season's basket is. */
+export function BoardLine({ state, analysis, now, quests, onOpen }: { state: GameState; analysis: Analysis; now: number; /** Waiting in the quest log, or null while it is not open. */ quests: number | null; onOpen: (t: "quests" | "finds") => void }) {
+  const th = analysis.townhallLevel, { season } = seasonAt(state, now), out = state.finds?.out.length ?? 0;
+  if (quests === null) return null;
   const btn = "pointer-events-auto flex min-w-0 flex-1 items-center justify-between gap-1 rounded-xl border border-amber-300/40 card px-3 py-2 text-xs text-stone-100 shadow-xl backdrop-blur-md hover:bg-slate-900";
   return (
     <div className="flex w-full gap-1.5 sm:w-72">
-      {favoursOpen(state, th) && <button onClick={() => onOpen("favours")} className={btn}><span className="whitespace-nowrap">🤝 Favours</span>{ready > 0 ? <span className="rounded-full bg-emerald-500 px-1.5 text-[10px] font-bold text-white" title="Favours you can do now">{ready}</span> : <span className="text-stone-500">›</span>}</button>}
-      <button onClick={() => onOpen("finds")} className={btn}><span className="whitespace-nowrap">🧺 Basket {findsOf(season).filter((x) => foundEver(state, x)).length}/4</span>{out > 0 ? <span className="rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-white" title="Lying about the town, waiting to be picked up">{out}</span> : <span className="text-stone-500">›</span>}</button>
+      <button onClick={() => onOpen("quests")} className={btn}><span className="flex items-center gap-1.5 whitespace-nowrap"><Glyph id="quests" fallback="" size={16} />Quests</span>{quests > 0 ? <span className="rounded-full bg-emerald-500 px-1.5 text-[10px] font-bold text-white" title="Waiting for you">{quests}</span> : <span aria-hidden className="text-stone-500">›</span>}</button>
+      {findsOpen(state, th) && <button onClick={() => onOpen("finds")} className={btn}><span className="whitespace-nowrap">🧺 Basket {findsOf(season).filter((x) => foundEver(state, x)).length}/4</span>{out > 0 ? <span className="rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-white" title="Lying about the town, waiting to be picked up">{out}</span> : <span className="text-stone-500">›</span>}</button>}
     </div>
   );
 }

@@ -6,7 +6,7 @@
 import {
   ANIMALS, siteMarks, BUILDINGS, CENTER, COLONY_TRADES, DELVE_LEADS, ENGINES, EXPEDITIONS, FEST, FOLK, HEROES, HOLDING_SITES, HUNT_PLANS, LAWS, MAP_SIZE, MERCHANT_GOODS, OUTPOSTS, PARTS, PASTIMES, PLAYS, PREPS,
   RESOURCES, SCOPES, SEATS, SIEGE_PREPS, SKILLS, STOCK, TACTICS, TECHS, TOOLS, TRADES, TROOPS, VALE_TAXES,
-  buyLand, CHALLENGES, HUES, FLAGS, STEPS, answerAsk, answerDilemma, answerVale, checkPlacement, layLane, settleStrike, MARKETS, PORTS, SPECS, FORMS, DESIGN_SIDE, neighbourTowns, campsAt, LOST_PLACES, buyablePlots, wetPlots, holdingSpot, WORK_TYPES, isHome,
+  bountyBack, perksToPick, perkOffers, STEWARD_PERK_IDS, KITS, buyLand, CHALLENGES, HUES, FLAGS, STEPS, answerAsk, answerDilemma, answerVale, checkPlacement, layLane, settleStrike, MARKETS, PORTS, SPECS, FORMS, DESIGN_SIDE, neighbourTowns, campsAt, LOST_PLACES, buyablePlots, wetPlots, holdingSpot, WORK_TYPES, isHome,
   advance, advise, analyze, assignWorkers, footprint, inbox, insideOf, isWay, jobsAt, jobsReady, migrate, awaitsJudging, mysteryStep, needsChain, takers, ALL_POTS, DISHES, LARDER, kitchenNews, apprenticeNews, showNews, capsuleNews, KEEPSAKE_IDS, rideBlocker, SPY_IDS, snowCalls, CROP_IDS, hopefuls, openTrades, BENTS, netRates, newGame, newScenarioTown, onlyOne,
   type BuildingType, type GameState, type Result,
 } from "@/game";
@@ -127,6 +127,9 @@ export function grown(seed: number, level: number, start: GameState): GameState 
 
 /** What a player who reads the notices would do next about a mystery, a pet or a fire. */
 function asked(s: GameState, r: () => number): [string, unknown[]] | null {
+  if (r() < 0.5 && bountyBack(s, s.time)) return ["hearBounty", []];
+  if (r() < 0.3 && s.wager && !s.wager.read && s.wager.state !== "on" && s.wager.state !== "refused") return ["answerWager", [r() < 0.8]];
+  if (r() < 0.3 && perksToPick(s)) return ["pickPerk", [perkOffers(s)[0]]];
   const m = s.mystery, p = s.pets, dug = p?.kept.findIndex((k) => k.find !== undefined) ?? -1, burning = needsChain(s, s.time);
   if (burning) return ["fightFire", [burning.id, r() < 0.5 ? 100 : Math.floor(r() * 100)]];
   if (dug >= 0) return ["takeFind", [dug]];
@@ -211,6 +214,8 @@ export function fuzz(seed: number, steps: number, stopAt = 5): FuzzReport {
       case "dish": return pick(keys(DISHES));
       case "troop": return pick(TROOPS);
       case "tactic": return pick(TACTICS);
+      case "perk": { const o = perkOffers(s); return o.length && r() < 0.9 ? pick(o) : pick(STEWARD_PERK_IDS); }
+      case "kits": return KITS.filter(() => r() < 0.3);
     }
     const maps: Record<string, object> = { animal: ANIMALS, craft: COLONY_TRADES, lead: DELVE_LEADS, engine: ENGINES, expedition: EXPEDITIONS, folk: FOLK, hero: HEROES, site: HOLDING_SITES, hunt: HUNT_PLANS, law: LAWS, material: MERCHANT_GOODS, outpost: OUTPOSTS, pastime: PASTIMES, play: PLAYS, prep: PREPS, seat: SEATS, siege: SIEGE_PREPS, stock: STOCK, tech: TECHS, tool: TOOLS, trade: TRADES, levy: VALE_TAXES };
     return pick(keys(maps[kind]));

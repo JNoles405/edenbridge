@@ -14,6 +14,7 @@ import type { GoalShow } from "./goals";
 import { NEAR, suggestSpot } from "./guide";
 import { seasonAt } from "./seasons";
 import { advance, analyze, netRates, type Analysis, type Building, type GameState } from "./sim";
+import { stewardThanks } from "./steward";
 import { makerOf } from "./story";
 
 export const FAVOURS_TOWNHALL = 3;
@@ -139,7 +140,7 @@ export const favoursReady = (s: GameState) => (s.favours?.slots ?? []).filter((x
 /** Coins they press into your hand: more from friends. */
 export function favourCoins(s: GameState, f: Favour, th: number) {
   const worth = f.kind === "goods" ? f.amount! * (ORDER_VALUE[f.good!] ?? 1) * 1.3 : f.kind === "near" ? (BUILDINGS[f.type!].cost.coins ?? 0) * 1.2 + 15 * th : 25 * th;
-  return Math.round((worth + 10 * th) * (heartsOf(s, f.home) >= FRIEND_AT ? 1.25 : 1));
+  return Math.round((worth + 10 * th) * (heartsOf(s, f.home) >= FRIEND_AT ? 1.25 : 1) * stewardThanks(s));
 }
 
 export interface FavourText { says: string; task: string; past?: string; show?: GoalShow; label?: string; cost?: ResourceBag }
