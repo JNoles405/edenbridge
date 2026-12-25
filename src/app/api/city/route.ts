@@ -31,7 +31,8 @@ export async function PUT(request: Request) {
   const social = socialStore();
   if (r.ok && social) {
     const s = JSON.parse(body.state);
-    await updateProfile(social, owner, s, typeof s.name === "string" ? s.name : null, Date.now()).catch(() => {});
+    await updateProfile(social, owner, s, typeof s.name === "string" ? s.name : null, Date.now())
+      .catch((e) => console.error("The public profile was not saved:", e instanceof Error ? e.message : "unknown"));
   }
   return Response.json(r, { status: r.ok ? 200 : "conflict" in r ? 409 : 400 });
 }

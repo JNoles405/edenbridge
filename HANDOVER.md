@@ -1332,6 +1332,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - Two cloud saves at once (the 30-second one and the one on hiding the tab) name the same version, so the second is refused as if from another device and the town is rolled back. `saving` in cloud.tsx allows one at a time.
 - `fetch` with `keepalive` fails above 64 KB; a Town Hall 8 town is already 44 KB as sent. Larger ones are sent without it, so the very last save may be lost when the tab closes (the browser's copy is not).
 
+- A cloud save also writes the public profile (db/social.sql), and a fault there does not fail the save. It was silent; it now logs `The public profile was not saved:`. Look for that line first if a town does not show up on others' maps.
+
 ## 8. How things are verified
 
 - Server groundwork (2026-12-21). Tests: real saves accepted; bad JSON, an unknown version, a save an hour in the future, negative coins, an unknown building type and an oversized save refused; versions 1 then 2, a stale version-1 save refused with the current version returned, a second first-upload refused, accounts kept apart; the Postgres store issues an insert-if-absent for a first save, an update guarded by `version = expected` after, and reads the row on a conflict; a command over the network gives exactly the browser's result; unknown commands, `toString`, `__proto__`, fractional, missing and huge arguments refused without throwing; every building type passes the argument check; the five sign-in cases. On the dev server: GET and PUT /api/city both answer 503 "Cloud saves are not set up yet". **Not tested**: the SQL against a real Neon database.
@@ -1829,6 +1831,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - Live: the page answers 200, `/api/city` answers 401 to anybody signed out (503 before). The Clerk window opened over the game at 375 px on a local build with the public key.
 
+- First real sign-in and cloud save, by the owner on the live site, 2026-12-25: the menu said Saved, which it does only once the `cities` row has come back from Neon with its version. No runtime errors in the two hours around it.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -1911,7 +1915,7 @@ The current notifications come from the open page. For "your building finished" 
 
 - The snowball medals (50, 100, 150) and the balloon's pay (240 coins for each Town Hall level, every three hours) were set by one scripted hand: tune them once people have played.
 
-- Accounts: nobody has been seen to sign in yet, so the secret key and the tables from db/schema.sql and db/social.sql are unproven. Watch for the first real save, then a second browser, then a stale save.
+- Accounts: still to be seen are a second browser loading the cloud town, a stale save being refused, and the neighbours, market and guild actions with two accounts.
 - `CLERK_SECRET_KEY` is set for Production only, so a preview deployment shows the sign-in button but cannot save to the cloud.
 
 ## 10. Code conventions
