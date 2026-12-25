@@ -6,7 +6,7 @@ import {
   netRates, nextLevelCost, ACHIEVEMENTS, MARKETS, maxCaravans, caravanBlocker, caravanLoad, tripTime, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, STEWARD, type GoalShow, type Advice, type AdviceFix, FOLK, folkBlocker, folkStep, folkWaiting, type FolkId, EXPEDITIONS, EXPEDITION_TOWNHALL, FRAGMENTS_FOR_RUIN, expeditionBlocker, type ExpeditionKind, goalMet, hasTech, researchBlocker, seasonAdvice,
   RESOURCES, DILEMMA_META, FINE_VALUE, PATHS, PATH_TOWNHALL, type TownPath, questsOf, friendshipOf, MAX_FRIENDSHIP, FRIEND_ROUTE_BONUS, canChoose, type Option, type Resource, type Analysis, type GameState, type TechId,
   weeklyChallenges, weeklyReward, weekEndsAt, type Metric, LAWS, LAW_IDS, lawBlocker, lawsOf, nextLawAt, type LawId,
-  BOUNTY, mostRobbers, readyForce, sendBlocker, sizeOf, type Force, type Tactic, armyDefence, raidFoe, campsAt, attackForce, CAMP_RAID, gazetteYears, gazetteFor, buildingTally, SEASON_META, SEASONS, type Sample,
+  BOUNTY, mostRobbers, readyForce, sendBlocker, sizeOf, type Force, type Tactic, armyDefence, raidFoe, campsAt, attackForce, CAMP_RAID, paperFor, paperSeasons, gazetteYears, gazetteFor, buildingTally, SEASON_META, SEASONS, type Sample,
   isAlly, rivalOf, rivalScore, allyCost, peaceCost, allyDefence, ALLY_AT, ALLY_DEFENCE, CONTEST_MS,
   SEATS, SEAT_IDS, COUNCIL_TOWNHALL, RANKS, rankOf, skillOf, servedHours, hoursToNextRank, COUNCIL_WAGE, eligible, councillorName, councillorIcon, councilWage, type Seat, type Councillor,
   wallDefence, ballistaDefence, isNight, nightLots, dealsTonight, catchChance, nightEdge, smuggleBlocker, SMUGGLER_TOWNHALL, CAUGHT_REPUTATION, factionFavour, frontRunner, FACTIONS, FACTION_IDS, backBlocker, backingCost, BACKING_FAVOUR, seasonAt, type Faction,
@@ -14,6 +14,8 @@ import {
 } from "@/game";
 import { Planner } from "./army";
 import { ResIcon } from "./goods";
+import { PaperPage, paperMessage, paperName } from "./paper";
+import { ShareButton } from "./share";
 import { Cost, PANEL, Unfolded, fmt, fmtTime } from "./ui";
 
 /** Shows a reward or gift without marking anything as unaffordable. */
@@ -428,13 +430,21 @@ function HistoryChart({ samples, pick, label, format = (v) => fmt(v) }: {
 }
 
 function GazetteView({ state }: { state: GameState }) {
-  const years = gazetteYears(state);
+  const years = gazetteYears(state), papers = paperSeasons(state);
   const [pick, setPick] = useState<number | null>(null);
+  const [season, setSeason] = useState<number | null>(papers[0] ?? null);
   const year = pick ?? years[0];
-  const g = year ? gazetteFor(state, year) : null;
-  if (!g) return <p className="mt-3 text-sm text-stone-400">The first gazette is printed when the town&apos;s first full year is over (a year is four seasons).</p>;
+  const g = year ? gazetteFor(state, year) : null, page = season === null ? null : paperFor(state, season);
+  const chip = (on: boolean) => `min-h-8 rounded-lg px-2 py-0.5 text-xs ${on ? "bg-amber-300/30 text-amber-100" : "bg-white/5 text-stone-300 hover:bg-white/10"}`;
+  const shelf = papers.length > 0 && <div className="mt-3 flex flex-wrap gap-1">
+    {papers.map((k) => <button key={k} onClick={() => setSeason(k)} aria-pressed={k === season} className={chip(k === season)}>{paperName(k)}</button>)}
+    {g && <button onClick={() => setSeason(null)} aria-pressed={season === null} className={chip(season === null)}>The year in review</button>}
+  </div>;
+  if (page) return <>{shelf}<div className="mt-2"><PaperPage paper={page} /></div><ShareButton text={paperMessage(page)} label="Send it to a friend" /></>;
+  if (!g) return <p className="mt-3 text-sm text-stone-400">The first paper is printed when the town&apos;s first season is over.</p>;
   return (
     <div className="mt-3">
+      {shelf && <div className="mb-2">{shelf}</div>}
       {years.length > 1 && (
         <div className="mb-2 flex flex-wrap gap-1">
           {years.map((y) => (

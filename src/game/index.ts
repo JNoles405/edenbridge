@@ -111,3 +111,4 @@ export * from "./mystery";
 export * from "./away";
 export * from "./buckets";
 export * from "./pets";
+export * from "./paper";

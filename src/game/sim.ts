@@ -284,6 +284,8 @@ export interface GameState {
   /** Squares of ground the labourers have changed, and what they still have to do; `until` is when the first is done (shape.ts). */
   shaped?: import("./terrain").Shaped;
   ground?: { jobs: import("./shape").Groundwork[]; until: number };
+  /** The season of the last newspaper read (paper.ts), counted from the first spring. */
+  paperRead?: number;
   /** The stray about town, and the pets families have taken in (pets.ts). */
   pets?: import("./pets").TownPets;
   /** What is missing this season, what went missing last, and how many have been solved (mystery.ts). */

@@ -24,13 +24,14 @@ import { valeText } from "./vale";
 import { VISITOR_META } from "./visitors";
 import { BUILDINGS } from "./config";
 import { needsChain } from "./buckets";
+import { freshPaper } from "./paper";
 import { petNews } from "./pets";
 import { LORD, LORD_CHAPTERS } from "./warlord";
 import { askText } from "./weddings";
 
 export type InboxId =
   | "scenario" | "raid" | "lord" | "vale" | "advice" | "goal" | "visitor" | "dilemma" | "family" | "path" | "expeditions" | "daily"
-  | "midwinter" | "story" | "folk" | "jobs" | "challenge" | "camps" | "plans" | "night" | "mystery" | "fire" | "pets";
+  | "midwinter" | "story" | "folk" | "jobs" | "challenge" | "camps" | "plans" | "night" | "mystery" | "fire" | "pets" | "paper";
 
 export interface InboxItem {
   id: InboxId;
@@ -90,6 +91,8 @@ export function inbox(s: GameState, a: Analysis = analyze(s), advice: Advice[] =
     if (c) { const ready = !stageBlocker(s, a); add("story", c.icon, c.title, ready ? 6 : 3, ready); }
     if (who) { const ready = !folkBlocker(s, who, now); add("folk", FOLK[who].icon, `${FOLK[who].name} asks a favour`, ready ? 6 : 3, ready); }
   }
+  const paper = freshPaper(s);
+  if (paper) add("paper", "📰", `The paper: ${paper.lead.head}`, 5, true);
   const pet = petNews(s);
   if (pet) add("pets", pet.icon, pet.title, 6, true);
   if (s.mystery && !s.mystery.over) add("mystery", "🔎", `Missing: ${THINGS[s.mystery.thing].name}`, 5, true);
