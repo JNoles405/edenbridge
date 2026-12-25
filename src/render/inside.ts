@@ -17,7 +17,9 @@ const X = 32 * K, Y = 16 * K, Z = 39.2 * K;
 export const ROOM_W = 512, ROOM_H = 396;
 /** The floor's middle, from the top left of the picture. */
 const OX = 256, OY = 250;
-const at = (x: number, y: number, z = 0): [number, number] => [OX + (x + y) * X, OY + (x - y) * Y - z * Z];
+export const roomAt = (x: number, y: number, z = 0): [number, number] => [OX + (x + y) * X, OY + (x - y) * Y - z * Z];
+
+const at = roomAt;
 
 /** x, y, way they face (x, y), what they do, how many front layers are behind them, and who the place is for. */
 type Spot = [number, number, number, number, Anim, 0 | 1 | 2, RoomPart];

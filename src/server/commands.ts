@@ -5,6 +5,7 @@
 
 import {
   BUILDINGS, TECHS, acceptVisitor, assignWorkers, buildBridge, cancelResearch, claimGoal, declineOrder, deliverFair,
+  DELVE_LEADS, startDelve, delveGo, delveDo, delveHome, type DelveLead,
   VALE_TAXES, answerVale, taxVale, guardVale, recallVale, type ValeTax, HUNT_PLANS, setHunt, type HuntPlan, answerAsk, pave, MERCHANT_GOODS, buyMaterials, type MerchantGood, COLONY_TRADES, layLane, PASTIMES, playPastime, type PastimeId, HOLDING_SITES, isHolding, chooseSite, buildHolding, joinHolding, raiseHolding, moveHolding, clearHolding, type HoldingSite, type HoldingType, foundColony, growColony, supplyColony, retrainColony, type ColonyTrade, ENGINES, makeEngine, strengthenWalls, toggleGate, STOCK, tradeStock, PLAYS, putOn, type Engine, type Stock, type PlayId,
   TACTICS, TROOPS, dismissTroops, escortCaravan, marchOnCamp, marchOnPlace, setTactic, trainTroops, type Tactic, type Troop,
   answerEnvoy, accuse, searchTown, prepareSiege, meetLord, endLord, SIEGE_PREPS, type SiegePrep, FEST, FEST_PARTS, type FestFood, type FestGame, type FestMusic, demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, prepareRace, explorePlace, growOutpost, OUTPOSTS, type OutpostKind, buildBoat, sendBoat, buyFromShip, loadShip, welcomeSettlers, hireHero, HEROES, type HeroId, PREPS, type Prep, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, foundDaughterTown, helpFolk, FOLK, type FolkId, startExpedition, returnExpedition, EXPEDITIONS, type ExpeditionKind, CHALLENGES, claimWeekly, type Metric, LAWS, passLaw, type LawId, specialise, SEATS, SKILLS, appoint, type Seat, type Councillor, scout, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, type TownPath, settleStrike, startResearch, upgrade,
@@ -12,7 +13,7 @@ import {
   type BuildingType, type GameState, type Result, type TechId,
 } from "../game";
 
-type Arg = "pastime" | "site" | "holding" | "animal" | "good" | "levy" | "hunt" | "material" | "craft" | "engine" | "stock" | "play" | "troop" | "tactic" | "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path" | "name" | "folk" | "expedition" | "weekly" | "law" | "spec" | "seat" | "councillor" | "prep" | "hero" | "outpost" | "fest" | "siege";
+type Arg = "lead" | "pastime" | "site" | "holding" | "animal" | "good" | "levy" | "hunt" | "material" | "craft" | "engine" | "stock" | "play" | "troop" | "tactic" | "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path" | "name" | "folk" | "expedition" | "weekly" | "law" | "spec" | "seat" | "councillor" | "prep" | "hero" | "outpost" | "fest" | "siege";
 interface Spec {
   args: Arg[];
   run: (s: GameState, a: never[], now: number) => Result;
@@ -52,6 +53,7 @@ const check: Record<Arg, (v: unknown) => boolean> = {
   fest: (v) => typeof v === "string" && FEST_PARTS.some((k) => Object.hasOwn(FEST[k], v)),
   hero: (v) => typeof v === "string" && Object.hasOwn(HEROES, v),
   folk: (v) => typeof v === "string" && Object.hasOwn(FOLK, v),
+  lead: (v) => typeof v === "string" && Object.hasOwn(DELVE_LEADS, v),
   pastime: (v) => typeof v === "string" && Object.hasOwn(PASTIMES, v),
   site: (v) => typeof v === "string" && Object.hasOwn(HOLDING_SITES, v),
   holding: (v) => typeof v === "string" && (v === "road" || isHolding(v)),
@@ -109,6 +111,10 @@ export const COMMANDS: Record<string, Spec> = {
   growColony: spec<[]>([], (s, _, n) => growColony(s, n)),
   layLane: spec<[number]>(["int"], (s, [id], n) => layLane(s, id, n)),
   playPastime: spec<[PastimeId, number]>(["pastime", "int"], (s, [g, score], n) => playPastime(s, g, score, n)),
+  startDelve: spec<[DelveLead]>(["lead"], (s, [l], n) => startDelve(s, l, n)),
+  delveGo: spec<[number]>(["int"], (s, [w], n) => delveGo(s, w, n)),
+  delveDo: spec<[number]>(["int"], (s, [c], n) => delveDo(s, c, n)),
+  delveHome: spec<[]>([], (s, _, n) => delveHome(s, n)),
   chooseSite: spec<[HoldingSite]>(["site"], (s, [k], n) => chooseSite(s, k, n)),
   buildHolding: spec<[HoldingType | "road", number, number]>(["holding", "int", "int"], (s, [t, x, y], n) => buildHolding(s, t, x, y, n)),
   joinHolding: spec<[number]>(["int"], (s, [id], n) => joinHolding(s, id, n)),

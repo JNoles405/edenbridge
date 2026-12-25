@@ -5146,6 +5146,91 @@
       "k": 1,
       "origin": true,
       "rotate": 90
+    },
+    "room_delve_fork": {
+      "file": "blender/room_delve_fork.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_delve_seam": {
+      "file": "blender/room_delve_seam.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_delve_gems": {
+      "file": "blender/room_delve_gems.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_delve_fall": {
+      "file": "blender/room_delve_fall.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_delve_lair": {
+      "file": "blender/room_delve_lair.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_delve_pool": {
+      "file": "blender/room_delve_pool.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_delve_store": {
+      "file": "blender/room_delve_store.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_delve_hall": {
+      "file": "blender/room_delve_hall.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_delve_stair": {
+      "file": "blender/room_delve_stair.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_delve_x_bat": {
+      "file": "blender/room_delve_x_bat.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_delve_x_bat2": {
+      "file": "blender/room_delve_x_bat2.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_delve_x_mole": {
+      "file": "blender/room_delve_x_mole.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_delve_x_troll": {
+      "file": "blender/room_delve_x_troll.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_delve_x_glow": {
+      "file": "blender/room_delve_x_glow.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_delve_x_crab": {
+      "file": "blender/room_delve_x_crab.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_delve_x_chest": {
+      "file": "blender/room_delve_x_chest.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "room_delve_x_chest2": {
+      "file": "blender/room_delve_x_chest2.glb",
+      "k": 2.85,
+      "origin": true
     }
   }
 }

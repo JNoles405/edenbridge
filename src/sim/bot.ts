@@ -5,7 +5,7 @@
 // it reports are what a new player could expect. Pure: no clock, no DOM.
 
 import {
-  BUILDINGS, CENTER, MAP_SIZE, PLOTS, buyLand, buyablePlots, RESOURCES, advance, analyze, assignWorkers, checkPlacement, claimGoal, playPastime, claimJob, currentGoal,
+  BUILDINGS, CENTER, MAP_SIZE, PLOTS, buyLand, buyablePlots, RESOURCES, advance, analyze, assignWorkers, checkPlacement, claimGoal, playPastime, startDelve, delveGo, delveDo, delveHome, delveChoices, delveBlocker, tripsLeft, climb, TRIPS_A_DAY, claimJob, currentGoal,
   pave, MERCHANT_GOODS, buyMaterials, merchantBlocker, merchantLot, TECHS, fulfilOrder, openStudies, scholarsFree, startResearch, jobsAt, netRates, upgradeCost, place, settleStrike, upgrade, upgradeBlocker,
   COLONY_TOP, chooseSite, holdingNext, holdingSpot, holdingCost, joinHolding, raiseHolding, buildHolding, TROOP_META, answerAsk, answerVale, armyPower, askOptions, bedsOf, colonyBlocker, COLONY_TIERS, foundColony, gameShare, growColony, guardVale, planOf, readyForce, recallVale, setHunt, sizeOf, soldiersOf, supplyColony, supplyOf, trainBlocker, trainTroops, valeMilitia, valeOptions, valeThreat,
   loadCrate, packetIn, upgradeWithKeystone, pickFind, doFavour, favourMet, startExpedition, returnExpedition, expeditionBlocker, buildPen, homeless, penBlocker, rescued, ANIMALS, EXPEDITIONS, suggestSpot,
@@ -320,6 +320,7 @@ const EXTRAS: BuildingType[] = ["chapel", "fountain", "museum", "herbalist", "wa
 export function botHour(s0: GameState, now: number, o: BotOptions = {}): GameState {
   const extras = EXTRAS.filter((t) => !(t === "chapel" && o.skip?.includes("chapel")));
   let s = advance(s0, now);
+  s = mineTrip(s, now, (k, n = 1) => { if (o.book) o.book[k] = (o.book[k] ?? 0) + n; });
   // The hands-on games: one cast a day, a middling one.
   { const r = playPastime(s, "fish", 30, now); if (r.ok && !(s.pastimes?.best.fish)) s = r.state; }
   for (let i = 0; i < 3 && currentGoal(s); i++) { const r = claimGoal(s, now); if (!r.ok) break; s = r.state; }
@@ -386,5 +387,20 @@ export function botHour(s0: GameState, now: number, o: BotOptions = {}): GameSta
     if (cand) s = ok(upgrade(s, cand.id, now), s);
     else break;
   }
+  return s;
+}
+
+/** One careful trip a day down the old mine: safe choices, home with two lamps to spare. */
+function mineTrip(s: GameState, now: number, note: (k: string, n?: number) => void): GameState {
+  if (tripsLeft(s, now) < TRIPS_A_DAY || delveBlocker(s, analyze(s))) return s;
+  const go = (r: ReturnType<typeof delveHome>) => { if (!r.ok) throw new Error(r.error); s = r.state; };
+  go(startDelve(s, "digger", now));
+  for (let r = s.delve!.run!; !r.end; r = s.delve!.run!) {
+    if (r.ways) { if (r.lamps <= climb(r) + 2) go(delveHome(s, now)); else { const d = r.ways.findIndex((w) => w.room === "stair"); go(delveGo(s, d >= 0 && r.here >= 2 ? d : r.step % 3, now)); } continue; }
+    const c = delveChoices(r), k = c.findIndex((x) => !x.risk && !x.bread && (x.lamps ?? 0) <= r.lamps);
+    go(delveDo(s, k, now));
+  }
+  note("mine trips");
+  note("mine coins", s.delve!.run!.bag.coins ?? 0);
   return s;
 }

@@ -26,7 +26,7 @@ export const GOAL_SET = 2;
 const MOVED = [0, 1, 2, 3, 4, 5, 6, 13, 14, 7, 17, 18, 19];
 export const goalsNow = (goal: number) => (goal >= MOVED.length ? GOALS.length : MOVED[goal]);
 
-export type GoalShow = { /** A hands-on game (pastimes.ts). */ game: PastimeId } | { build: BuildingType; /** A home it should stand close to. */ near?: number } | { select: BuildingType } | { id: number } | { panel: "orders" | "research" | "mood" | "bridges" | "laws" | "stores" | "army" | "favours" | "finds" | "expeditions" };
+export type GoalShow = { /** A hands-on game (pastimes.ts), or the old mine (delve.ts). */ game: PastimeId | "mine" } | { build: BuildingType; /** A home it should stand close to. */ near?: number } | { select: BuildingType } | { id: number } | { panel: "orders" | "research" | "mood" | "bridges" | "laws" | "stores" | "army" | "favours" | "finds" | "expeditions" };
 
 /** The steward who guides a new town through its first goals. */
 export const STEWARD = { name: "Steward Hale", icon: "🧑‍🌾" };

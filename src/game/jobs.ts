@@ -11,6 +11,7 @@ import { roll } from "./fire";
 import { GOALS, goalIndex, type GoalShow } from "./goals";
 import { homeless, parkOf, pensAt } from "./animals";
 import { foundInAll } from "./finds";
+import { delveBlocker } from "./delve";
 import { suggestSpot } from "./guide";
 import { WORK_TOP, WORK_TYPES, WORKS_TOWNHALL, isWork } from "./works";
 import { LAW_IDS, lawBlocker, nextLawAt } from "./laws";
@@ -20,7 +21,7 @@ import { openStudies, studiesOf } from "./research";
 import { advance, analyze, netRates, type Analysis, type GameState } from "./sim";
 import { metrics } from "./weekly";
 
-export type JobKind = "orders" | "study" | "bridge" | "law" | "store" | "new" | "raise" | "people" | "hall" | "levels" | "mood" | "favour" | "find" | "pen" | "work";
+export type JobKind = "orders" | "study" | "bridge" | "law" | "store" | "new" | "raise" | "people" | "hall" | "levels" | "mood" | "favour" | "find" | "mine" | "pen" | "work";
 export interface Job {
   kind: JobKind;
   /** Where the count stood when the job was given, and where it must get to. */
@@ -40,7 +41,7 @@ export interface Jobs {
 }
 
 /** What each slot may ask for: something small, something to build, something bigger. */
-export const JOB_SLOTS: JobKind[][] = [["orders", "study", "bridge", "law", "favour", "find"], ["new", "raise", "pen"], ["hall", "levels", "people", "mood", "work"]];
+export const JOB_SLOTS: JobKind[][] = [["orders", "study", "bridge", "law", "favour", "find", "mine"], ["new", "raise", "pen"], ["hall", "levels", "people", "mood", "work"]];
 /** From this Town Hall level the jobs open even if a guided goal is still waiting. */
 export const JOBS_TOWNHALL = 4;
 /** Every tenth job earns a keystone (packet.ts). */
@@ -72,6 +73,7 @@ function countOf(s: GameState, a: Analysis, j: Pick<Job, "kind" | "type" | "id" 
     case "mood": return Math.floor(contentmentOf(s));
     case "favour": return s.favours?.done ?? 0;
     case "find": return foundInAll(s);
+    case "mine": return s.delve?.n ?? 0;
     case "pen": return s.park?.homes.length ?? 0;
     case "work": return s.buildings.reduce((n, b) => n + (isWork(b.type) ? b.level : 0), 0);
   }
@@ -96,6 +98,7 @@ function offer(s: GameState, a: Analysis, kind: JobKind, seq: number): Job | nul
     case "mood": return now < 75 ? { kind, from: now, want: Math.min(80, now + 5) } : null;
     case "favour": return s.favours ? more(2) : null;
     case "find": return s.finds ? more(4) : null;
+    case "mine": return delveBlocker(s, a) ? null : more(1);
     // An animal waits, and there is a pen for it.
     case "pen": return homeless(s).length && now < pensAt(parkOf(s)?.level ?? 0) ? more(1) : null;
     // The first stage of a new one, or the next stage of one that stands.
@@ -183,6 +186,7 @@ export function jobText(s: GameState, a: Analysis, j: Job): JobText {
     case "levels": return { icon: "🔨", title: `Raise buildings by ${add} levels in all`, hint: "Tap any building and press Upgrade. A new building counts as one level." };
     case "mood": return { icon: "😊", title: `Lift the town's mood to ${j.want}`, hint: `It is ${Math.floor(contentmentOf(s))} now. The Mood panel lists what pleases people and what does not.`, show: { panel: "mood" } };
     case "favour": return { icon: "🤝", title: `Do ${add} favours for the neighbours`, hint: "Three neighbours at a time ask for something small. They remember who helped.", show: { panel: "favours" } };
+    case "mine": return { icon: "⛏️", title: "Send a party down the old mine", hint: "Three people, twelve lamps, and a way down behind the quarry. Turn back before the lamps run out.", show: { game: "mine" } };
     case "find": return { icon: "🌼", title: `Pick up ${add} finds about the town`, hint: "Flowers, finds and leaping fish turn up in the grass and by the bank. Tap one to pick it up. A new one comes every quarter of an hour.", show: { panel: "finds" } };
     case "pen": return { icon: "🦌", title: "Give a rescued animal a home", hint: "One is waiting at the animal park. Pick it in the park's panel and press “Build a home”.", show: { select: "park" } };
     case "work": {

@@ -599,6 +599,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 - **What a new town shows** (`src/game/opening.ts`): menu entries, side buttons, cards and building groups come in as the goals reach them (`opened(state, townhall, feature)`), and all of it from Town Hall 3 or in a challenge or scenario. Give a new `MenuItem` or `RailItem` a `needs` if a beginner has no use for it yet. The filtering is done inside the menus, not in `Game.tsx`: filtering an array of handlers there makes the React compiler's lint think they run during render.
 - **The list of goals has a version** (`GOAL_SET`, `goalsNow` in `goals.ts`): a save counts its goal by index, so inserting one means a new version and a new `MOVED` table.
 
+- **The old mine** (`src/game/delve.ts`, `src/render/delve.ts`, `src/components/delve.tsx`, models in `scripts/props/edenbridge_delve.py`): one trip is a `DelveRun` in the save, moved by `delveGo` (a tunnel), `delveDo` (a choice in a room) and `delveHome`. What is down there comes from the seed and the trip's number, so opening an old save changes nothing. The rooms are baked with the prefix `room_` so that they load only when first looked at.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -925,6 +927,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **The first hour rewritten.** Twenty goals instead of thirteen, each naming the button to press; the Town Hall goal says what is still short and for how long.
 
+- **A mine to explore.** From Town Hall 3 with a quarry: pick who leads, read three tunnels at each fork, dig, rescue miners, climb down, and turn back before the lamps run out. Nine rooms, five creatures and a chest, all modelled in Blender. Three full trips a day. It is in the menu, on the quarry and the iron mine, and among the steward's jobs.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1174,6 +1178,9 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - **A player who followed the goals waited three hours at minute 4**: the second Town Hall needed 438 stone at 73 an hour and nothing filled the gap. Nobody saw it, because the balance bot builds what it likes. `src/sim/learner.ts` does only what the goals say.
 - "Deliver an order" was met without an order: it counted reputation, which an honour gives. It counts `state.filled` now.
 - A goal the balance bot cannot do stops every goal after it: teach `bot.ts` each new kind.
+
+- **Running until the lamps died paid best** when a party in the dark kept 60% of its bag (560 coins against 517 for good play): it keeps 40% now, and 25% when carried out. Measure greedy play whenever a game asks when to stop.
+- The people seen indoors (`in_*`) have no walking frames. Do not slide them about: a new room comes up from black instead.
 
 ## 8. How things are verified
 
@@ -1620,6 +1627,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - `window.edenPets` lists the pets on screen with their pixel positions, for tapping one in a browser test.
 
 - `learner.test.ts`: Town Hall 2 in under 22 minutes and no wait over two minutes in the first ten goals, on two seeds. Measured: 11 and 18 minutes. Balance sums after: TH 49, people 1483, coins/h 10115 (before 50, 1496, 11284).
+
+- `delve.test.ts` plays 150 careful and 150 bold trips: the careful party always walks home. Trip at Town Hall 5: about 320 coins played safe, 520 played well. One trip a day adds 1,500 to 3,400 coins to a ten-day town. Balance sums after: TH 43, people 1430, coins/h 11026 (the jobs drawn have changed with the new kind).
 
 ## 9. Outstanding
 

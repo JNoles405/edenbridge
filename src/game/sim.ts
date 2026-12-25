@@ -10,6 +10,7 @@ import { breadMult, firewoodNeed, nextSeasonChange, seasonAt } from "./seasons";
 import { nextShip, resolveShips, settlerRoom, type Ship } from "./ships";
 import { GOAL_SET, goalsNow } from "./goals";
 import type { Pastimes } from "./pastimes";
+import type { Delve } from "./delve";
 import { nextPacket, resolvePacket, type Packet } from "./packet";
 import { RELIC_COINS, addRelic, keepsakeOf, relicTaxMult, type RelicId } from "./relics";
 import { nextWilds, resolveWilds, type Outpost, type Survey, type SurveyResult } from "./wilds";
@@ -245,6 +246,8 @@ export interface GameState {
   colony?: Colony;
   /** The hands-on games played today, and the best scores (pastimes.ts). */
   pastimes?: Pastimes;
+  /** The old mine: trips made, and the party below (delve.ts). */
+  delve?: Delve;
   /** Weddings and the families followed (weddings.ts). */
   weds?: Weds;
   /** How the second settlement fares (vale.ts). */

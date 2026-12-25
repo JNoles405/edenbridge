@@ -47,7 +47,7 @@ export function firstHour(start: GameState, minutes = 60): { s: GameState; steps
       const i = (s.orders ?? []).findIndex((o) => o.order && canAfford(s.resources, o.order.wants));
       if (i < 0 || !go(fulfilOrder(s, i, now))) { wait("goods for an order"); const o = (s.orders ?? []).findIndex((x) => x.order); if (o >= 0 && idle % 300 === 0) go(declineOrder(s, o, now)); }
     } else if ("game" in show) {
-      go(playPastime(s, show.game, 20, now));
+      if (show.game !== "mine") go(playPastime(s, show.game, 20, now));
     } else if ("panel" in show && show.panel === "research") {
       if (!Object.keys(TECHS).some((t) => go(startResearch(s, t as keyof typeof TECHS, now)))) wait("research");
     } else if ("panel" in show && show.panel === "expeditions") {
