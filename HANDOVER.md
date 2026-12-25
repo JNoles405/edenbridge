@@ -617,6 +617,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **Street designs** (`src/game/designs.ts`, `components/designs.tsx`, `components/codes.ts`): kinds and places counted from the design's corner, kept in `state.designs` (12 at most, carried to a daughter town). Drawing one makes town plans, roads first, leaving out what does not fit. Codes (`STREET1.…`) are found inside any pasted text; `/?street=CODE` opens the drawer with the design in it. Everything from outside goes through `checkDesign`.
 
+- **Scenarios made by players** (`src/game/made.ts`, `components/maker.tsx`): scenario id `made`, its rules carried in `ScenarioRun.made`. Every part is a choice from a list or a number in bounds (`checkMade`), so a stranger's code can only be a town of this game. `troubleOf(run)` says which kind of trouble comes, and `resolveScenario` goes by that, not by the scenario's id. Kept on this device under `edenbridge.made` with the best stars; codes are `TOWN1.…`, links `/?scenario=CODE`.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -963,6 +965,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Street designs**: drag a box round a street to copy it, name it, turn it, draw it elsewhere as a plan, or send it as a link. Two to begin with. Town menu, from Town Hall 2.
 
+- **Make your own scenario**: land, season, length, starting town, stores, one trouble (floods, bandits, sparks, fever carts) with how often and how bad, what is not allowed, and three stars. Play it, change it, send it as a link.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1231,6 +1235,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - Anything that reads the terrain and means *the river* must use `naturalOf(terrain)`, or a dug pond near the town will bend the boats' course.
 
 - `Game.tsx` hands `drawFrame` its fields one by one, and the `frame` ref is typed by its first value: a new thing to draw must be added in all three places (ref, effect, call) or it silently does not show.
+
+- `check.sh` and the test-site build both write `.next`: never run them at the same time, or the site on 3005 does not start.
 
 ## 8. How things are verified
 
@@ -1690,6 +1696,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - Street designs: 8 tests (starters sound, copy equals original, built as goods come, turning, bridges, broken codes refused). Seen in the browser: copied, named and drawn with a mouse; a friend's link opened and a street held over the map on a phone.
 
+- Made scenarios: 4 tests (all 25 mixes of land and trouble run to their end, seasons and bans, worse trouble is worse, broken codes refused). Seen on a phone: made, played, left, carried on and ended.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -1763,6 +1771,8 @@ The current notifications come from the open page. For "your building finished" 
 
 - Scenario stars, the prizes and the run of daily towns are kept only in the browser (`edenbridge.scenario.stars`, `edenbridge.today`); they should go into the account once there is a server.
 - No person has played the new scenarios from start to finish yet: the balance is the test player's.
+
+- Made scenarios are kept on the device only, like the scenario stars: move both to the account once accounts are on.
 
 ## 10. Code conventions
 

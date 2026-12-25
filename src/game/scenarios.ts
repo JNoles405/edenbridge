@@ -11,10 +11,11 @@ import { townHealth } from "./health";
 import { floodRisk } from "./floods";
 import { flammable, ignite, roll } from "./fire";
 import { careCapacity } from "./sickness";
+import { madeBand, madeFever, madeRules, madeSparks, madeTide, type Made, type MadeTrouble } from "./made";
 import { MARK_MINUTES, TODAY_MINUTES, todayRules } from "./today";
 import type { Analysis, Building, GameState } from "./sim";
 
-export type ScenarioId = "drowned" | "siege" | "hunger" | "fire" | "plague" | "rival" | "daily";
+export type ScenarioId = "drowned" | "siege" | "hunger" | "fire" | "plague" | "rival" | "daily" | "made";
 /** The ones to pick from. The town of the day (today.ts) stands apart: it is another one every day. */
 export const SCENARIO_IDS: ScenarioId[] = ["fire", "plague", "rival", "drowned", "siege", "hunger"];
 const MIN = 60_000;
@@ -23,6 +24,8 @@ export interface ScenarioRun {
   id: ScenarioId;
   /** The town of the day: which day. */
   day?: number;
+  /** One that a player made: its rules (made.ts). */
+  made?: Made;
   /** The last thing that happened, for the card. */
   news?: string;
   /** The town of the day: the stars it had at each of MARK_MINUTES. */
@@ -142,6 +145,7 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
       { text: "Ahead at every count", met: (r) => r.come >= 5 && r.lost === 0 },
     ],
   },
+  made: { name: "A scenario of your own", icon: "✏️", minutes: 30, ban: [], story: "", task: "", tips: [], stars: [] },
   daily: { name: "The town of the day", icon: "⏳", minutes: TODAY_MINUTES, ban: [], story: "", task: "", tips: [], stars: [] },
   hunger: {
     name: "A winter without fields", icon: "❄️", minutes: 150, ban: ["farm", "orchard", "dairy", "hopfarm", "apiary"], why: "Nothing grows in this rock",
@@ -158,8 +162,14 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
 };
 
 export const scenarioOf = (s: Pick<GameState, "challenge">) => s.challenge?.scenario;
-/** The rules of the town: for the town of the day, that day's. */
-export const rulesOf = (r: ScenarioRun): Scenario => (r.id === "daily" ? todayRules(r.day ?? 0) : SCENARIOS[r.id]);
+/** The rules of the town: for the town of the day, that day's; for one a player made, theirs. */
+export const rulesOf = (r: ScenarioRun): Scenario => (r.id === "daily" ? todayRules(r.day ?? 0) : r.made ? rulesMade(r.made) : SCENARIOS[r.id]);
+// Asked for on every frame, so made once for each.
+const made = new WeakMap<Made, Scenario>();
+const rulesMade = (m: Made) => { let c = made.get(m); if (!c) made.set(m, (c = madeRules(m))); return c; };
+const TROUBLE: Partial<Record<ScenarioId, MadeTrouble>> = { drowned: "water", siege: "bands", fire: "sparks", daily: "sparks", plague: "carts" };
+/** The kind of trouble that comes here. */
+export const troubleOf = (r: ScenarioRun): MadeTrouble => r.made?.trouble ?? TROUBLE[r.id] ?? "none";
 const started = (s: GameState) => s.challenge!.startedAt;
 export const scenarioEnds = (s: GameState) => started(s) + rulesOf(scenarioOf(s)!).minutes * MIN;
 /** When the next flood or band comes, or null when no more will. */
@@ -184,7 +194,7 @@ export function scenarioBan(s: GameState, type: BuildingType): string | null {
 /** Which stars the town would have if it ended now. */
 export const starsNow = (s: GameState, a: Analysis) => { const r = scenarioOf(s)!; return rulesOf(r).stars.map((x) => x.met(r, a, s)); };
 /** The strength of band `n`, and when it comes: the one on the road is always known. */
-export const bandAt = (s: GameState, n: number) => ({ at: started(s) + SCENARIOS.siege.trouble!.at[n] * MIN, strength: SIEGE_BANDS[n] });
+export const bandAt = (s: GameState, n: number) => { const r = scenarioOf(s)!; return { at: started(s) + rulesOf(r).trouble!.at[n] * MIN, strength: r.made ? madeBand(r.made, n) : SIEGE_BANDS[n] }; };
 
 const tell = (s: GameState, r: ScenarioRun, t: number, text: string) => { r.news = text; chronicle(s, t, text); };
 
@@ -203,25 +213,25 @@ function sparks(s: GameState, t: number, n: number) {
 export function resolveScenario(s: GameState, a: Analysis, t: number, held?: boolean) {
   const r = scenarioOf(s);
   if (!r || r.over) return;
-  if (r.id === "siege" && held !== undefined) {
+  const kind = troubleOf(r), rules = rulesOf(r);
+  if (kind === "bands" && held !== undefined) {
     r.come++;
     if (!held) r.lost++;
-    if (r.come < SIEGE_BANDS.length && r.lost < SIEGE_FALLS) s.raid = bandAt(s, r.come);
+    if (r.come < rules.trouble!.at.length && r.lost < SIEGE_FALLS) s.raid = bandAt(s, r.come);
   }
-  if (r.id === "drowned") while ((nextTrouble(s) ?? Infinity) <= t) {
+  if (kind === "water") while ((nextTrouble(s) ?? Infinity) <= t) {
     r.come++;
     const under = s.buildings.filter((b) => b.level >= 1 && !b.flood && floodRisk(s, b));
-    for (const b of under) b.flood = { since: t, endsAt: t + TIDE_MINUTES * MIN };
+    for (const b of under) b.flood = { since: t, endsAt: t + (r.made ? madeTide(r.made) : TIDE_MINUTES) * MIN };
     r.lost += under.length;
     chronicle(s, t, under.length ? `The water rose over ${under.length === 1 ? "one building" : `${under.length} buildings`}.` : "The water rose, and the levees held.");
   }
-  if (r.id === "fire") while ((nextTrouble(s) ?? Infinity) <= t) sparks(s, t, SPARKS[r.come++] ?? 0);
+  if (kind === "sparks") while ((nextTrouble(s) ?? Infinity) <= t) { const n = r.come++; sparks(s, t, r.made ? madeSparks(r.made, n) : r.id === "daily" ? 2 : SPARKS[n] ?? 0); }
   while (nextMark(s, r) <= t) r.marks = [...(r.marks ?? []), starsNow(s, a).filter(Boolean).length];
-  if (r.id === "daily") while ((nextTrouble(s) ?? Infinity) <= t) { r.come++; sparks(s, t, 2); }
-  if (r.id === "plague") while ((nextTrouble(s) ?? Infinity) <= t) {
+  if (kind === "carts") while ((nextTrouble(s) ?? Infinity) <= t) {
     // The cart finds the last lot's sick: those no herbalist could tend are counted.
     const risk = townHealth(s).risk, [clean, foul] = PLAGUE_SHARE, sick = Math.min(a.residents, s.sick ?? 0);
-    const fresh = Math.ceil((a.residents - sick) * (clean + (foul - clean) * risk)), care = Math.floor(careCapacity(s, a)), left = Math.max(0, sick + fresh - care);
+    const fresh = Math.ceil((a.residents - sick) * (clean + (foul - clean) * risk) * (r.made ? madeFever(r.made) : 1)), care = Math.floor(careCapacity(s, a)), left = Math.max(0, sick + fresh - care);
     r.come++;
     r.lost += left;
     s.sick = sick + fresh;
@@ -235,7 +245,7 @@ export function resolveScenario(s: GameState, a: Analysis, t: number, held?: boo
     else r.lost++;
     tell(s, r, t, r.ahead ? `The clerk counted ${a.residents} here and ${theirs} in Highmoor. The purse is ours.` : `The clerk counted ${a.residents} here and ${theirs} in Highmoor. They took the purse.`);
   }
-  const fallen = r.id === "siege" && r.lost >= SIEGE_FALLS;
+  const fallen = kind === "bands" && r.lost >= SIEGE_FALLS;
   if (!fallen && t < scenarioEnds(s)) return;
   const met = starsNow(s, a), stars = met.filter(Boolean).length;
   r.over = { at: t, stars, how: fallen ? "The third band broke the gates, and the town fell." : stars === 3 ? "They will tell this one for years." : stars ? "It is over, and the town is still here." : "It is over, but not the way anyone hoped." };

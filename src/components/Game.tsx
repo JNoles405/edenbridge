@@ -8,7 +8,7 @@ import {
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
   dayOf, PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, delveBlocker, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
   inbox, asking, favoursReady, todayShare,
-  COPY_SIDE, DESIGN_PARTS, copyStreet, designsOf, dropDesign, fitDesign, keepDesign, stampCorner, stampDesign, turned, type Design,
+  type Made, COPY_SIDE, DESIGN_PARTS, copyStreet, designsOf, dropDesign, fitDesign, keepDesign, stampCorner, stampDesign, turned, type Design,
   SHAPE_TOWNHALL, shapeBlocker, shapeLand, stopGround, type Tool,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
@@ -41,7 +41,8 @@ import { FirstHint } from "./hints";
 import { MenuPanel, PeoplePanel, SeasonPanel, SideMenu, StoresPanel, TopBar, type RailItem } from "./desktop";
 import { Inbox, type InboxCards } from "./inbox";
 import { ShapeBar } from "./shape";
-import { readDesign } from "./codes";
+import { readDesign, readMade } from "./codes";
+import { madeStars, putOnShelf } from "./maker";
 import { DesignsSheet, StampBar } from "./designs";
 import { MoreSheet, PhoneStrip, PhoneTabs, PlacingBar, TownSheet, isPhone, usePhone, type MenuItem, type PhoneTab } from "./phone";
 import { sendNotices } from "./notify";
@@ -344,7 +345,7 @@ function Town() {
     seenTown.current = key;
   }, [state]);
 
-  const [scenarios, setScenarios] = useState(false);
+  const [scenarios, setScenarios] = useState(false), [sent, setSent] = useState<Made | "bad" | null>(null);
   // Street designs: the drawer, one that is not kept yet, and the corner a box is being dragged from.
   const [designs, setDesigns] = useState(false), [draft, setDraft] = useState<Design | null>(null), [corner, setCorner] = useState<{ x: number; y: number } | null>(null);
   // Load once on the client (localStorage is not available during SSR).
@@ -357,6 +358,8 @@ function Town() {
     setNow(Date.now());
     // A friend's result links to the town of the day.
     if (new URLSearchParams(location.search).has("today")) { setScenarios(true); history.replaceState(null, "", location.pathname); }
+    const town = new URLSearchParams(location.search).get("scenario");
+    if (town) { const m = readMade(town); if (m) putOnShelf(m, false); setSent(m ?? "bad"); setScenarios(true); history.replaceState(null, "", location.pathname); }
     const street = new URLSearchParams(location.search).get("street");
     if (street) { setDraft(readDesign(street)); setDesigns(true); history.replaceState(null, "", location.pathname); }
     /* eslint-enable react-hooks/set-state-in-effect */
@@ -422,7 +425,7 @@ function Town() {
     if (!r.over) { scenarioWatched.current = r.id; return; }
     if (scenarioWatched.current !== r.id) return; // it was over already when the town was opened
     scenarioWatched.current = null;
-    setEnding({ best: keepStars(r.id, r.over.stars, r.day, (run) => todayShare(state, analyze(state), run, todayLink())) });
+    setEnding({ best: r.made ? madeStars(r.made, r.over.stars) : keepStars(r.id, r.over.stars, r.day, (run) => todayShare(state, analyze(state), run, todayLink())) });
     sound.play(r.over.stars ? "fanfare" : "error");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state?.challenge?.scenario?.id, state?.challenge?.startedAt, scenarioOver]);
@@ -432,7 +435,7 @@ function Town() {
     if (news && !scenarioOver) flash(news, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [news]);
-  const enterScenario = (id: ScenarioId, afresh: boolean) => {
+  const enterScenario = (id: ScenarioId, afresh: boolean, made?: Made) => {
     const t = Date.now();
     let town: GameState | null = null;
     if (!afresh) try {
@@ -448,9 +451,12 @@ function Town() {
     if (prefs.cardsHidden) setPref({ cardsHidden: false });
     setMode({ kind: "none" });
     if (state?.challenge?.scenario?.id === id) scenarioWatched.current = id;
-    setState(town ?? newScenarioTown(id, t));
+    // One a friend made is kept from the moment it is played.
+    if (made) putOnShelf(made, false);
+    if (id === "made" && !town && !made) return;
+    setState(town ?? newScenarioTown(id, t, made));
     panTo.current = centerOn(CENTER + 1.5, CENTER + 1.5);
-    flash(`${SCENARIOS[id].icon} ${SCENARIOS[id].name}`, true);
+    flash(`${SCENARIOS[id].icon} ${made?.name ?? town?.name ?? SCENARIOS[id].name}`, true);
   };
   const leaveChallenge = () => {
     setEnding(null);
@@ -1662,8 +1668,8 @@ function Town() {
         onKeep={(d) => { if (apply(keepDesign(state, d, Date.now()))) { setDraft(null); sound.play("place"); } }}
         onDrop={(n) => { if (apply(dropDesign(state, n, Date.now()))) setUndo({ before: state, label: "throwing it away", at: Date.now() }); }}
         onUse={(design) => { setDesigns(false); setDraft(null); setHover(null); setMode({ kind: "stamp", design, at: null }); }} />}
-      {scenarios && state && <ScenarioPicker here={state.challenge?.scenario?.id ?? null} onStart={(id) => enterScenario(id, true)} onResume={(id) => enterScenario(id, false)} onClose={() => setScenarios(false)} />}
-      {ending && state && analysis && <ScenarioEnd state={state} analysis={analysis} best={ending.best} onAgain={() => { const r = state.challenge?.scenario; if (r) enterScenario(r.id, true); }} onLeave={leaveChallenge} onClose={() => setEnding(null)} />}
+      {scenarios && state && <ScenarioPicker here={state.challenge?.scenario?.id ?? null} hereMade={state.challenge?.scenario?.made} sent={sent} onStart={(id, m) => { setSent(null); enterScenario(id, true, m); }} onResume={(id) => enterScenario(id, false)} onClose={() => { setScenarios(false); setSent(null); }} />}
+      {ending && state && analysis && <ScenarioEnd state={state} analysis={analysis} best={ending.best} onAgain={() => { const r = state.challenge?.scenario; if (r) enterScenario(r.id, true, r.made); }} onLeave={leaveChallenge} onClose={() => setEnding(null)} />}
       {mine && state && <DelveView state={state} now={now} onClose={() => setMine(false)} onStart={(l) => { if (apply(startDelve(state, l, Date.now()))) sound.play("horn"); }}
         onGo={(i) => { const r = delveGo(state, i, Date.now()); if (apply(r)) sound.play(r.ok && r.state.delve?.run?.end ? "error" : "click"); }}
         onDo={(i) => { const r = delveDo(state, i, Date.now()); if (apply(r) && r.ok) { const l = r.state.delve?.run?.luck ?? 0; sound.play(l < 0 ? "error" : l > 0 ? "coin" : "click"); } }}

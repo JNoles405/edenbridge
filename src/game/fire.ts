@@ -68,7 +68,7 @@ export function fireChance(s: GameState, b: Building) {
 }
 
 /** In the great fire (scenarios.ts) and on a day of sparks fires are quick, wells reach less far, and a building at level 1 is lost. */
-const blazing = (s: GameState) => { const r = s.challenge?.scenario; return r?.id === "fire" || r?.id === "daily"; };
+const blazing = (s: GameState) => { const r = s.challenge?.scenario; return r?.id === "fire" || r?.id === "daily" || r?.made?.trouble === "sparks"; };
 export const wellReach = (s: GameState, type: Building["type"]) => BUILDINGS[type].douses! + wellBonus(s) - (s.challenge?.scenario?.id === "fire" ? 1 : 0);
 
 /** How long a fire lasts once there is water on it: less beside running water. */

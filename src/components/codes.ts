@@ -2,7 +2,7 @@
 // text, or the end of a link. The code is found inside whatever is pasted, so
 // the whole message will do.
 
-import { checkDesign, type BuildingType, type Design } from "@/game";
+import { checkDesign, checkMade, type BuildingType, type Design, type Made } from "@/game";
 import { fromBase64Url, toBase64Url } from "./transfer";
 
 export function toCode(prefix: string, value: unknown): string {
@@ -32,3 +32,13 @@ export function readDesign(text: string): Design | null {
   return checkDesign({ name: v[0], w: v[1], h: v[2], parts });
 }
 export const designLink = (d: Design) => `${location.origin}/?street=${designCode(d)}`;
+
+const TOWN = "TOWN1";
+export const madeCode = (m: Made) => toCode(TOWN, [m.name, m.story, m.seed, m.land, m.season, m.minutes, m.town, m.hall, m.stores, m.trouble, m.every, m.force, m.bans, m.stars]);
+export function readMade(text: string): Made | null {
+  const v = fromCode(TOWN, text);
+  if (!Array.isArray(v)) return null;
+  const [name, story, seed, land, season, minutes, town, hall, stores, trouble, every, force, bans, stars] = v as unknown[];
+  return checkMade({ name, story, seed, land, season, minutes, town, hall, stores, trouble, every, force, bans, stars });
+}
+export const madeLink = (m: Made) => `${location.origin}/?scenario=${madeCode(m)}`;

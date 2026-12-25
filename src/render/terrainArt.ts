@@ -19,7 +19,7 @@ interface TerrainInfo {
   falls: { x: number; y: number; side: "left" | "right" }[];
 }
 
-const infoCache = new Map<TerrainMap, TerrainInfo>();
+const infoCache = new WeakMap<TerrainMap, TerrainInfo>();
 
 export function terrainInfo(seed: number, t: TerrainMap): TerrainInfo {
   const hit = infoCache.get(t);
@@ -150,6 +150,14 @@ function layLand(ctx: CanvasRenderingContext2D, seed: number, t: TerrainMap, box
       }
     }
   ctx.restore();
+}
+
+/** The whole land as a flat square, for a small picture of it. */
+export function groundPicture(seed: number, t: TerrainMap): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = c.height = MAP_SIZE * RES;
+  c.getContext("2d")!.putImageData(new ImageData(paintGround(fieldsOf(t, terrainInfo(seed, t).depth)), c.width, c.height), 0, 0);
+  return c;
 }
 
 /** Animated water details: moving glints, bobbing shoreline foam, waterfalls. */

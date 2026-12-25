@@ -4,9 +4,11 @@
 // scenario town, and how it ended.
 
 import { useEffect, useState } from "react";
-import { ALL_STARS, DAY_MS, FORMS, SCENARIOS, SCENARIO_IDS, dayOf, rulesOf, todayRules, type Scenario, nextTrouble, scenarioEnds, scenarioOf, starsNow, todayShare, type Analysis, type GameState, type ScenarioId } from "@/game";
+import { madeRules, sameMade, TROUBLES, type Made, ALL_STARS, DAY_MS, FORMS, SCENARIOS, SCENARIO_IDS, dayOf, rulesOf, todayRules, type Scenario, nextTrouble, scenarioEnds, scenarioOf, starsNow, todayShare, type Analysis, type GameState, type ScenarioId } from "@/game";
 import { fmtTime } from "./ui";
 import { ShareButton } from "./share";
+import { madeLink, readMade } from "./codes";
+import { Maker, putOnShelf, shelf, takeOffShelf } from "./maker";
 import { SpriteThumb } from "./thumb";
 import { DO } from "./ventures";
 
@@ -61,7 +63,7 @@ export function Sheet({ label, onClose, children }: { label: string; onClose: ()
 }
 
 /** One of them, to start or to go back to. */
-function Choice({ id, c, stars, sub, on, here, onStart, onResume, lit, share }: { id: ScenarioId; c: Scenario; stars: number; sub: string; on: boolean; here: boolean; onStart: (id: ScenarioId) => void; onResume: (id: ScenarioId) => void; lit?: boolean; share?: string }) {
+function Choice({ id, c, stars, sub, on, here, onStart, onResume, lit, share, shareLabel, extra }: { shareLabel?: string; extra?: React.ReactNode; id: ScenarioId; c: Scenario; stars: number; sub: string; on: boolean; here: boolean; onStart: (id: ScenarioId) => void; onResume: (id: ScenarioId) => void; lit?: boolean; share?: string }) {
   const prize = Object.values(FORMS.ornament!).find((f) => f.prize === id);
   return (
             <li className={`rounded-xl border p-3 ${lit ? "border-amber-300/50 bg-amber-300/10" : "border-white/10 bg-white/5"}`}>
@@ -80,14 +82,23 @@ function Choice({ id, c, stars, sub, on, here, onStart, onResume, lit, share }: 
                 {on && <button onClick={() => onResume(id)} className={DO}>Carry on</button>}
                 <button onClick={() => onStart(id)} className={on ? "mt-2 w-full rounded-lg bg-white/10 py-1.5 text-sm hover:bg-white/20" : DO}>{on || here ? "Start over" : stars && lit ? "Play it again" : "Start"}</button>
               </div>
-              {share && <ShareButton text={share} label="📣 Share today's result" quiet />}
+              {share && <ShareButton text={share} label={shareLabel ?? "📣 Share today's result"} quiet />}
+              {extra}
             </li>
   );
 }
 
-export function ScenarioPicker({ here, onStart, onResume, onClose }: { here: ScenarioId | null; onStart: (id: ScenarioId) => void; onResume: (id: ScenarioId) => void; onClose: () => void }) {
+export function ScenarioPicker({ here, hereMade, sent, onStart, onResume, onClose }: { here: ScenarioId | null; /** The made one being played. */ hereMade?: Made; /** One a friend's link opened, or "bad" if it could not be read. */ sent?: Made | "bad" | null; onStart: (id: ScenarioId, made?: Made) => void; onResume: (id: ScenarioId) => void; onClose: () => void }) {
   const [opened] = useState(() => Date.now()), today = dayOf(opened), rec = todayRecord(), run = runOn(rec, today);
+  const [view, setView] = useState<"list" | "make">("list"), [change, setChange] = useState<Made | null>(null);
   const won = starsWon(), total = SCENARIO_IDS.reduce((n, id) => n + (won[id] ?? 0), 0);
+  const shelfHere = <Shelf here={hereMade} sent={sent} onStart={(m) => onStart("made", m)} onResume={() => onResume("made")} onMake={(m) => { setChange(m); setView("make"); }} />;
+  if (view === "make") return (
+    <Sheet label="Make a scenario" onClose={onClose}>
+      <h2 className="mb-3 font-display text-2xl text-amber-100">Make a scenario</h2>
+      <Maker from={change} onBack={() => setView("list")} onDone={(m, play) => { putOnShelf(m, true, change ?? undefined); setView("list"); if (play) onStart("made", m); }} />
+    </Sheet>
+  );
   return (
     <Sheet label="Scenarios" onClose={onClose}>
       <div className="flex items-center gap-3">
@@ -96,6 +107,7 @@ export function ScenarioPicker({ here, onStart, onResume, onClose }: { here: Sce
         <button onClick={onClose} aria-label="Close" className="ml-auto h-9 w-9 rounded-lg text-stone-300 hover:bg-white/10">✕</button>
       </div>
       <p className="mt-1 text-sm text-stone-300">Another town, one great trouble, and an ending. Your own town is left as it is. The clock stops when you leave.</p>
+      {sent ? shelfHere : <button onClick={() => { setChange(null); setView("make"); }} className="mt-2 rounded-lg bg-white/10 px-3 py-1.5 text-sm hover:bg-white/20">✏️ Make your own</button>}
       <ul className="mt-3 space-y-3">
         <Choice id="daily" c={{ ...todayRules(today), name: "The town of the day" }} stars={rec?.day === today ? rec.stars : 0} lit
           sub={`Lasts 15 min. A new one in ${fmtTime(((today + 1) * DAY_MS - opened) / 1000)}${run > 1 ? `. ${run} days in a row` : ""}`} on={here !== "daily" && underWay("daily", today)} here={here === "daily"} share={rec?.day === today ? rec.share : undefined} onStart={onStart} onResume={onResume} />
@@ -106,7 +118,34 @@ export function ScenarioPicker({ here, onStart, onResume, onClose }: { here: Sce
           );
         })}
       </ul>
+      {!sent && shelfHere}
     </Sheet>
+  );
+}
+
+/** The ones players made: yours, and what friends sent. */
+function Shelf({ here, sent, onStart, onResume, onMake }: { here?: Made; sent?: Made | "bad" | null; onStart: (m: Made) => void; onResume: () => void; onMake: (m: Made | null) => void }) {
+  const [all, setAll] = useState(shelf), [paste, setPaste] = useState(""), [bad, setBad] = useState(sent === "bad");
+  const [playing] = useState(() => { try { const r = scenarioOf(JSON.parse(localStorage.getItem(scenarioKey("made")) ?? "{}") as GameState); return r && !r.over ? r.made : undefined; } catch { return undefined; } });
+  const take = () => { const m = readMade(paste); if (!m) return setBad(true); putOnShelf(m, false); setAll(shelf()); setPaste(""); setBad(false); };
+  return (
+    <section className="mt-4">
+      <h3 className="text-sm font-semibold text-amber-100">Made by you and your friends</h3>
+      <button onClick={() => onMake(null)} className={DO}>✏️ Make a scenario</button>
+      <div className="mt-2 flex gap-2">
+        <input value={paste} onChange={(e) => { setPaste(e.target.value); setBad(false); }} placeholder="Or paste what a friend sent" aria-label="Paste a scenario a friend sent" className="min-w-0 flex-1 rounded-lg bg-black/40 px-2 py-1.5 text-sm text-stone-100" />
+        <button disabled={!paste.trim()} onClick={take} className="rounded-lg bg-white/10 px-3 text-sm hover:bg-white/20 disabled:opacity-40">Add</button>
+      </div>
+      {bad && <p role="alert" className="mt-1 text-xs text-rose-200">There is no scenario in that. Ask for the whole message again.</p>}
+      <ul className="mt-3 space-y-3">
+        {all.map(({ m, stars, mine }) => (
+          <Choice key={JSON.stringify(m)} id="made" c={madeRules(m)} stars={stars} lit={!!sent && sent !== "bad" && sameMade(sent, m)} here={!!here && sameMade(here, m)} on={!!playing && !here && sameMade(playing, m)}
+            sub={`Lasts ${lasts(m.minutes)}. ${m.trouble === "none" ? "No trouble" : TROUBLES[m.trouble].name}. ${mine ? "Yours" : "From a friend"}`} onStart={() => onStart(m)} onResume={onResume}
+            share={`I made a town for you in Edenbridge: ${m.name}${stars ? `\nI won ${"⭐".repeat(stars)}. Can you?` : ""}\n${madeLink(m)}`} shareLabel="📣 Send it to a friend"
+            extra={<div className="flex gap-2 text-xs">{mine && <button onClick={() => onMake(m)} className="mt-2 rounded-lg px-2 py-1.5 text-stone-300 hover:bg-white/10">✏️ Change it</button>}<button onClick={() => { takeOffShelf(m); setAll(shelf()); }} className="mt-2 rounded-lg px-2 py-1.5 text-stone-300 hover:bg-white/10">✕ Throw it away</button></div>} />
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -136,7 +175,7 @@ export function ScenarioCard({ state, analysis, now, onLeave }: { state: GameSta
 export function ScenarioEnd({ state, analysis, best, onAgain, onLeave, onClose }: { state: GameState; analysis: Analysis; best: boolean; onAgain: () => void; onLeave: () => void; onClose: () => void }) {
   const r = scenarioOf(state);
   // Written once: the town lives on behind this sheet.
-  const [share] = useState(() => (r?.over && r.id === "daily" ? todayShare(state, analysis, runOn(todayRecord(), r.day ?? 0), todayLink()) : null));
+  const [share] = useState(() => (r?.over && r.id === "daily" ? todayShare(state, analysis, runOn(todayRecord(), r.day ?? 0), todayLink()) : r?.over && r.made ? `Edenbridge: ${r.made.name}\n${r.over.stars ? `I won ${"⭐".repeat(r.over.stars)}` : "It beat me"}. Can you do better?\n${madeLink(r.made)}` : null));
   if (!r?.over) return null;
   const c = rulesOf(r), met = starsNow(state, analysis);
   return (
