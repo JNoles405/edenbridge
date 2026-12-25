@@ -4,12 +4,12 @@ Written by `npm run balance` (src/sim/bot.ts plays; 10 days each). The bot is st
 
 | Run | TH reached (day) | Pop at end | Coins at end | Net coins/h at end | Hours with no food | Studies | Hours with a strike | What the next Town Hall waited for (hours) | Events (chronicle) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| seed 7, normal | 1: 0, 2: 0.4, 3: 1.4, 4: 4.3, 5: 4.9, 6: 5.8, 7: 7.4, 8: 9.4 | 217 | 14080 | 1714 | 0 | 28 | 0 | store too small 90, ready 44, wood 36, stone 34, planks 18, coins 11, tools 7 | flood 5, raid 10, fire 6 |
-| seed 42, normal | 1: 0, 2: 0.4, 3: 1.5, 4: 4.6, 5: 4.9, 6: 5.9, 7: 10 | 266 | 2857 | 2059 | 0 | 26 | 0 | wood 151, ready 46, stone 16, coins 10, planks 10, tools 6, store too small 1 | fire 11, flood 4, raid 11 |
-| seed 7, easy | 1: 0, 2: 0.8, 3: 1.9, 4: 5, 5: 5.3, 6: 6, 7: 8.3, 8: 8.7 | 254 | 17103 | 1642 | 0 | 28 | 0 | ready 73, wood 51, coins 47, stone 27, tools 23, planks 17, store too small 2 | flood 5, fire 3, raid 3 |
-| seed 7, hard | 1: 0, 2: 0.5, 3: 2.8, 4: 4.4, 5: 5, 6: 7.4, 7: 8.4 | 193 | 12471 | 1340 | 0 | 24 | 0 | wood 85, coins 55, ready 46, stone 29, planks 18, tools 6, store too small 1 | flood 5, raid 12, fire 4 |
-| seed 99, normal | 1: 0, 2: 0.3, 3: 2.8, 4: 4.6, 5: 7.1 | 244 | 11888 | 1740 | 0 | 19 | 0 | ready 132, wood 69, stone 31, coins 6, planks 2 | raid 17, flood 4, fire 12 |
-| seed 1234, normal | 1: 0, 2: 0.8, 3: 1.9, 4: 2.6, 5: 3.2, 6: 3.8, 7: 5.8, 8: 7.7 | 256 | 18417 | 2531 | 0 | 35 | 0 | stone 71, wood 59, coins 56, store too small 24, ready 19, tools 7, planks 4 | raid 20, flood 7, fire 1 |
+| seed 7, normal | 1: 0, 2: 0.4, 3: 1.4, 4: 4.3, 5: 4.9, 6: 5.8, 7: 7.4, 8: 9.4 | 217 | 14080 | 1714 | 0 | 28 | 0 | store too small 90, ready 44, wood 36, stone 34, planks 18, coins 11, tools 7 | raid 10, flood 4, fire 6 |
+| seed 42, normal | 1: 0, 2: 0.4, 3: 1.5, 4: 4.6, 5: 4.9, 6: 5.9, 7: 10 | 266 | 2857 | 2059 | 0 | 26 | 0 | wood 151, ready 46, stone 16, coins 10, planks 10, tools 6, store too small 1 | fire 9, raid 11, flood 2 |
+| seed 7, easy | 1: 0, 2: 0.8, 3: 1.9, 4: 5, 5: 5.3, 6: 6, 7: 8.3, 8: 8.7 | 254 | 17103 | 1642 | 0 | 28 | 0 | ready 73, wood 51, coins 47, stone 27, tools 23, planks 17, store too small 2 | fire 3, raid 3, flood 4 |
+| seed 7, hard | 1: 0, 2: 0.5, 3: 2.8, 4: 4.4, 5: 5, 6: 7.4, 7: 8.4 | 193 | 12471 | 1340 | 0 | 24 | 0 | wood 85, coins 55, ready 46, stone 29, planks 18, tools 6, store too small 1 | raid 12, flood 4, fire 4 |
+| seed 99, normal | 1: 0, 2: 0.3, 3: 2.8, 4: 4.6, 5: 7.1 | 244 | 11888 | 1740 | 0 | 19 | 0 | ready 132, wood 69, stone 31, coins 6, planks 2 | raid 14, flood 2, fire 10 |
+| seed 1234, normal | 1: 0, 2: 0.8, 3: 1.9, 4: 2.6, 5: 3.2, 6: 3.8, 7: 5.8, 8: 7.7 | 256 | 18417 | 2531 | 0 | 35 | 0 | stone 71, wood 59, coins 56, store too small 24, ready 19, tools 7, planks 4 | raid 15, fire 1, flood 6 |
 
 ## seed 7, normal
 
