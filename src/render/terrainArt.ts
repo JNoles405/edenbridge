@@ -4,7 +4,7 @@
 
 import { MAP_SIZE, type TerrainMap } from "@/game";
 import { P, TH, TW, hash, line, poly, shade, type Ctx } from "./draw";
-import { RES, bankOf, fieldsOf, paintGround, sample, wetAt, type BankBit } from "./ground";
+import { RES, WHOLE, bankOf, changedBox, fieldsOf, paintGround, sample, wetAt, type BankBit, type Box } from "./ground";
 
 export const ORIGIN_X = (MAP_SIZE * TW) / 2;
 export const PAD_TOP = 40;
@@ -69,12 +69,17 @@ export function terrainInfo(seed: number, t: TerrainMap): TerrainInfo {
 
 let cache: { key: string; canvas: HTMLCanvasElement; scale: number; t: TerrainMap } | null = null;
 
-/** Textured ground for the whole map, drawn once per seed. */
+/** Textured ground for the whole map, drawn once per seed; when labourers change a square, only the ground around it is painted again. */
 export function groundCanvas(seed: number, t: TerrainMap) {
   const scale = typeof window !== "undefined" && window.devicePixelRatio >= 2 ? 1.5 : 1;
   const key = `${seed}:${scale}`;
   if (cache?.key === key && cache.t === t) return cache;
-  const info = terrainInfo(seed, t);
+  if (cache?.key === key) {
+    const box = changedBox(cache.t, t);
+    if (box) layLand(cache.canvas.getContext("2d")!, seed, t, box);
+    cache.t = t;
+    return cache;
+  }
   const n = MAP_SIZE;
   const c = document.createElement("canvas");
   c.width = Math.ceil(n * TW * scale);
@@ -99,20 +104,33 @@ export function groundCanvas(seed: number, t: TerrainMap) {
     line(ctx, [x, y], [x + (hash(i, i) - 0.5) * 4, y + len], "rgba(60,90,30,0.6)", 1);
   }
 
-  // The land itself: painted flat, one square texture, and laid down in perspective.
-  const f = fieldsOf(t, info.depth), size = n * RES;
+  layLand(ctx, seed, t, WHOLE);
+  cache = { key, canvas: c, scale, t };
+  return cache;
+}
+
+/** The land itself, or a part of it: painted flat, as one texture, and laid down in perspective. */
+function layLand(ctx: CanvasRenderingContext2D, seed: number, t: TerrainMap, box: Box) {
+  const n = MAP_SIZE, f = fieldsOf(t, terrainInfo(seed, t).depth), w = (box.x1 - box.x0) * RES, h = (box.y1 - box.y0) * RES;
+  ctx.save();
+  if (box !== WHOLE) {
+    ctx.beginPath();
+    for (const [x, y] of [[box.x0, box.y0], [box.x1, box.y0], [box.x1, box.y1], [box.x0, box.y1]]) ctx.lineTo(...P(x, y));
+    ctx.clip();
+  }
   const tex = document.createElement("canvas");
-  tex.width = tex.height = size;
-  tex.getContext("2d")!.putImageData(new ImageData(paintGround(f), size, size), 0, 0);
+  tex.width = w;
+  tex.height = h;
+  tex.getContext("2d")!.putImageData(new ImageData(paintGround(f, box), w, h), 0, 0);
   ctx.save();
   ctx.imageSmoothingQuality = "high";
   ctx.transform(TW / 2 / RES, TH / 2 / RES, -TW / 2 / RES, TH / 2 / RES, 0, 0);
-  ctx.drawImage(tex, 0, 0);
+  ctx.drawImage(tex, box.x0 * RES, box.y0 * RES);
   ctx.restore();
 
   // Blades of grass, pebbles and wildflowers, each fitting the ground it stands on.
-  for (let y = 0; y < n; y++)
-    for (let x = 0; x < n; x++) {
+  for (let y = box.y0; y < box.y1; y++)
+    for (let x = box.x0; x < box.x1; x++) {
       for (let k = 0; k < 5; k++) {
         const tx = x + hash(x * 3 + k, y), ty = y + hash(x, y * 3 + k);
         if (wetAt(f, tx, ty) > 0.42) continue;
@@ -131,9 +149,7 @@ export function groundCanvas(seed: number, t: TerrainMap) {
         for (let k = 0; k < 4; k++) ctx.fillRect(px + (hash(k, y) - 0.5) * 16, py + (hash(x, k) - 0.5) * 8, 1.6, 1.6);
       }
     }
-
-  cache = { key, canvas: c, scale, t };
-  return cache;
+  ctx.restore();
 }
 
 /** Animated water details: moving glints, bobbing shoreline foam, waterfalls. */

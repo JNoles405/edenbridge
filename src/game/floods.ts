@@ -1,7 +1,7 @@
 import { BUILDINGS, FIRE_TICK_MS, FLOOD_CHANCE, FLOOD_MS, SEASON_MS, isWay, type BuildingType } from "./config";
 import { gap, roll } from "./fire";
 import { seasonAt, seasonEpoch } from "./seasons";
-import { terrainOf, terrainAt } from "./terrain";
+import { naturalOf, terrainOf, terrainAt } from "./terrain";
 // Types only: sim imports this module, so a runtime import back would be circular.
 import type { Building, GameState } from "./sim";
 import { leveeBonus } from "./research";
@@ -20,17 +20,17 @@ export const RIVER_EAST = 23;
 /** Buildings that work with the river itself: a lake will not do. */
 export const RIVER_ONLY: BuildingType[] = ["harbour", "shipyard", "landing", "watermill"];
 
-/** Water within one tile of the footprint. Roads, levees and what is built to stand in the river never flood. */
+/** River or lake within one tile of the footprint (dug water keeps to its banks). Roads, levees and what is built to stand in the river never flood. */
 export function riverside(s: GameState, b: Building) {
   if (isWay(b.type) || b.type === "harbour" || b.type === "shipyard" || b.type === "landing" || b.type === "watermill" || BUILDINGS[b.type].holds) return false;
   return nearWater(s, b);
 }
 
 /** May this stand here as far as water goes? Ships reach a harbour only by the river. */
-export const onBank = (s: GameState, b: Building) => nearWater(s, b, RIVER_ONLY.includes(b.type) ? RIVER_EAST : undefined);
+export const onBank = (s: GameState, b: Building) => (RIVER_ONLY.includes(b.type) ? nearWater(s, b, RIVER_EAST) : nearWater(s, b, undefined, true));
 
-function nearWater(s: GameState, b: Building, east = Infinity) {
-  const terrain = terrainOf(s);
+function nearWater(s: GameState, b: Building, east = Infinity, dug = false) {
+  const land = terrainOf(s), terrain = dug ? land : naturalOf(land);
   const size = BUILDINGS[b.type].size;
   for (let y = b.y - 1; y <= b.y + size; y++)
     for (let x = b.x - 1; x <= Math.min(b.x + size, east - 1); x++) if (terrainAt(terrain, x, y) === "water") return true;

@@ -4,7 +4,7 @@
 // stored and nothing touches the game state. None of it in winter, except the
 // fireworks.
 
-import { BUILDINGS, MAP_SIZE, RIVER_EAST, type GameState, type TerrainMap } from "@/game";
+import { BUILDINGS, MAP_SIZE, RIVER_EAST, naturalOf, type GameState, type TerrainMap } from "@/game";
 import { P, hash, type Ctx } from "./draw";
 import { drawSpriteAt } from "./sprites";
 
@@ -21,7 +21,8 @@ type Obj = { depth: number; draw: () => void };
 
 /** The river's middle per map row (x), or null where the row has no river water. Cached per map. */
 const rivers = new WeakMap<TerrainMap, (number | null)[]>();
-export function riverLine(terrain: TerrainMap) {
+export function riverLine(land: TerrainMap) {
+  const terrain = naturalOf(land);
   let line = rivers.get(terrain);
   if (line) return line;
   line = [];

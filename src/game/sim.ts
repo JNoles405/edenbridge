@@ -49,6 +49,7 @@ import { resolveFamilies } from "./families";
 import { resolveCouncilXp } from "./council";
 import { resolveChallenge } from "./challenge";
 import { nextScenario, resolveScenario } from "./scenarios";
+import { nextGround, resolveGround } from "./shape";
 import { nextPlan, workPlans } from "./plans";
 import { mayorTaxMult, resolveElection, type Faction } from "./factions";
 import type { Daily } from "./daily";
@@ -276,6 +277,9 @@ export interface GameState {
   /** The town crest's six-character code (crest.ts); a crest from the seed when unset. */
   crest?: string;
   councilXp?: Partial<Record<import("./council").Councillor, number>>;
+  /** Squares of ground the labourers have changed, and what they still have to do; `until` is when the first is done (shape.ts). */
+  shaped?: import("./terrain").Shaped;
+  ground?: { jobs: import("./shape").Groundwork[]; until: number };
   /** Drawn on the ground and not yet begun, in order; whether the builders are told to wait; how many they have begun (plans.ts). */
   plans?: import("./plans").Plan[];
   plansPaused?: boolean;
@@ -756,7 +760,7 @@ export function advance(state: GameState, now: number): GameState {
     for (const m of s.modifiers ?? []) if (m.until > t) nextEvent = Math.min(nextEvent, m.until);
     // Bandits may be sighted on a raid tick, and fight when they arrive.
     nextEvent = Math.min(nextEvent, nextRaidTick(s, t), nextTheftTick(s, t), nextCurtain(s, t), nextEngine(s, t), nextColony(s, t), nextHolding(s, t), nextWeds(s, t), nextWoods(s, t), nextVale(s, t));
-    nextEvent = Math.min(nextEvent, nextScenario(s, t), nextPlan(s, t));
+    nextEvent = Math.min(nextEvent, nextScenario(s, t), nextPlan(s, t), nextGround(s, t));
     if (s.raid && s.raid.at > t) nextEvent = Math.min(nextEvent, s.raid.at);
     // The weather changes output, and a storm may strike as it begins.
     nextEvent = Math.min(nextEvent, nextWeatherChange(s, t));
@@ -837,6 +841,7 @@ export function advance(state: GameState, now: number): GameState {
     const choice = resolveDilemmas(s, analyze(s), t);
     if (choice) chronicle(s, t, `${choice} (No answer was given in time.)`);
     resolveArmy(s, t);
+    resolveGround(s, t);
     const fought = resolveRaids(s, analyze(s), t);
     if (fought) chronicle(s, t, fought.held
       ? `Bandits came, ${fought.strength} strong, and were driven off by ${fought.defence} defenders. The town paid a bounty of ${fought.bounty} coins.`

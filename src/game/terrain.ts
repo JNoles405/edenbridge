@@ -130,5 +130,31 @@ function settlersLand(seed: number, kind: "coast" | "mountain"): TerrainMap {
 export const terrainAt = (map: TerrainMap, x: number, y: number): Terrain | undefined =>
   x < 0 || y < 0 || x >= MAP_SIZE || y >= MAP_SIZE ? undefined : map[y * MAP_SIZE + x];
 
-/** The terrain of this town's island. */
-export const terrainOf = (s: { seed: number; island?: Island }) => generateTerrain(s.seed, s.island);
+/** Squares the town's labourers have changed (shape.ts), by y * MAP_SIZE + x. */
+export type Shaped = Record<number, Terrain>;
+// Kept twice: by the object, which is quick, and by what is in it, so that a copy of the state gets the very same map
+// (the ground is painted once for each map).
+const byObject = new WeakMap<Shaped, { key: string; map: TerrainMap }>(), byContent = new Map<string, TerrainMap>(), natural = new WeakMap<TerrainMap, TerrainMap>();
+const KEEP_MAPS = 12;
+
+/** The terrain of this town's island, as it is now. */
+export function terrainOf(s: { seed: number; island?: Island; shaped?: Shaped }): TerrainMap {
+  const base = generateTerrain(s.seed, s.island);
+  if (!s.shaped) return base;
+  const land = `${s.seed}:${s.island ?? "river"}`, hit = byObject.get(s.shaped);
+  if (hit?.key === land) return hit.map;
+  const key = land + JSON.stringify(s.shaped);
+  let map = byContent.get(key);
+  if (!map) {
+    map = [...base];
+    for (const [i, t] of Object.entries(s.shaped)) if (Number(i) < map.length) map[Number(i)] = t;
+    natural.set(map, base);
+    if (byContent.size >= KEEP_MAPS) byContent.delete(byContent.keys().next().value!);
+    byContent.set(key, map);
+  }
+  byObject.set(s.shaped, { key: land, map });
+  return map;
+}
+
+/** The same land before anybody dug in it. The river of a town is this one's: boats, wheels and floods keep to it. */
+export const naturalOf = (map: TerrainMap): TerrainMap => natural.get(map) ?? map;

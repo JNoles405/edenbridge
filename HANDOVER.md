@@ -613,6 +613,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **Sharing**: `ShareButton` in `src/components/share.tsx` (phone share sheet, else clipboard, else a box to copy from) is the one way to hand text to a friend. `/?today` opens the scenario list with the town of the day on top.
 
+- **Shaping the land** (`src/game/shape.ts`, `components/shape.tsx`, key G, Town Hall 3): a gang works through `ground.jobs` one square at a time; finished squares go into `shaped`, laid over the generated map by `terrainOf`. `terrainOf` must return the *same array* for the same content (it is remembered by object and by content), because the painted ground, herds, trails and barges are all cached by the array itself. `naturalOf(map)` is the land before anybody dug: the river's line, floods, harbours and waterwheels use it, so a pond never floods and never moves a boat. When a map differs from the last, `groundCanvas` paints only `changedBox` again.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -955,6 +957,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **The daily result can be shared**: score, stars, a square for every 3 minutes of the run (`ScenarioRun.marks`), days in a row and a link. Kept in `edenbridge.today` so it can be sent later from the list.
 
+- **Shape the land**: plant trees, clear trees and rock, dig ponds and canals, fill dug water in. Paid when marked, done in 20 to 75 seconds a square, also while away; work not begun can be called off and is paid back. Farms, fisheries, quarries and woodcutters count the new ground.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1219,6 +1223,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - Calling another state setter in `enterScenario` makes the React compiler's lint reject its `Date.now()`. Work such things out in render instead (see `undoFresh`).
 
 - The browser's resource timing list stops at 250 entries, so it under-counted the old start (237 of about 680).
+
+- Anything that reads the terrain and means *the river* must use `naturalOf(terrain)`, or a dug pond near the town will bend the boats' course.
 
 ## 8. How things are verified
 
@@ -1673,6 +1679,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - `plans.test.ts` (6 tests), among them a week away in one step. Seen on desktop and phone: a street of eight road tiles, seven cottages and a fountain, paid for tile by tile from 20 coins.
 
 - `src/sim/scenarios.test.ts`: the sensible player wins three stars in each new scenario when it looks in every minute and fewer when it looks in every ten; sitting still earns none. The town of the day: 9 days in the tests, all 3 stars played and 0 idle (24 days measured by hand). Seen in the browser: the fire on desktop, the plague and the race on the phone, and the daily town through to its end screen.
+
+- Shaping: 7 tests (time, long wait equals short steps, undoing leaves no trace, same map for a copy, no harbour or flood on a pond, refund, woodcutter faster). Seen in the browser: an eight-square pond dug, banks painted, labourers working; toolbar on desktop and phone.
 
 ## 9. Outstanding
 

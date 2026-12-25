@@ -101,14 +101,30 @@ const WATER = ["#8ad0e2", "#5ab4dc", "#469fcf", "#3a8cc0", "#2f7ab0"].map(hex);
 /** Texture pixels per tile. */
 export const RES = 16;
 
-/** The ground's colours in tile space: RES pixels a tile, RGBA, row by row. The caller lays it down in perspective. */
-export function paintGround(f: Fields): Uint8ClampedArray<ArrayBuffer> {
-  const W = N * RES, px = new Uint8ClampedArray(W * W * 4);
+/** Whole tiles, from (x0, y0) up to but not including (x1, y1). */
+export interface Box { x0: number; y0: number; x1: number; y1: number }
+export const WHOLE: Box = { x0: 0, y0: 0, x1: N, y1: N };
+
+/** The part of the map two maps differ in, with room for how far a change shows; null if they are the same. */
+export function changedBox(a: TerrainMap, b: TerrainMap): Box | null {
+  let x0 = N, y0 = N, x1 = -1, y1 = -1;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) {
+    const x = i % N, y = (i / N) | 0;
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+  }
+  // Depth is counted up to 4 tiles from a bank, and colours blend a tile further.
+  const FAR = 5;
+  return x1 < 0 ? null : { x0: Math.max(0, x0 - FAR), y0: Math.max(0, y0 - FAR), x1: Math.min(N, x1 + FAR + 1), y1: Math.min(N, y1 + FAR + 1) };
+}
+
+/** The ground's colours in tile space: RES pixels a tile, RGBA, row by row, for all of the map or a part of it. The caller lays it down in perspective. */
+export function paintGround(f: Fields, box: Box = WHOLE): Uint8ClampedArray<ArrayBuffer> {
+  const W = (box.x1 - box.x0) * RES, H = (box.y1 - box.y0) * RES, px = new Uint8ClampedArray(W * H * 4);
   const c = [0, 0, 0];
   const toward = (to: number[], k: number) => { for (let i = 0; i < 3; i++) c[i] += (to[i] - c[i]) * k; };
-  for (let j = 0; j < W; j++)
+  for (let j = 0; j < H; j++)
     for (let i = 0; i < W; i++) {
-      const x = (i + 0.5) / RES, y = (j + 0.5) / RES;
+      const x = box.x0 + (i + 0.5) / RES, y = box.y0 + (j + 0.5) / RES;
       const broad = noise(x * 0.35 + 5, y * 0.35), mid = noise(x * 1.1, y * 1.1 + 17), fine = noise(x * 6, y * 6);
       const wet = wetAt(f, x, y);
       if (wet < 0.58) {

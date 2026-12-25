@@ -5,7 +5,7 @@
 
 import {
   BUILDINGS, TECHS, acceptVisitor, assignWorkers, buildBridge, cancelResearch, claimGoal, declineOrder, deliverFair,
-  planAt, rubOut, planFirst, pausePlans, PARTS, SCOPES, dressUp, setForm, type Dress, type Part, type Scope, DELVE_LEADS, startDelve, delveGo, delveDo, delveHome, type DelveLead,
+  shapeLand, stopGround, TOOLS, type Tool, planAt, rubOut, planFirst, pausePlans, PARTS, SCOPES, dressUp, setForm, type Dress, type Part, type Scope, DELVE_LEADS, startDelve, delveGo, delveDo, delveHome, type DelveLead,
   VALE_TAXES, answerVale, taxVale, guardVale, recallVale, type ValeTax, HUNT_PLANS, setHunt, type HuntPlan, answerAsk, pave, MERCHANT_GOODS, buyMaterials, type MerchantGood, COLONY_TRADES, layLane, PASTIMES, playPastime, type PastimeId, HOLDING_SITES, isHolding, chooseSite, buildHolding, joinHolding, raiseHolding, moveHolding, clearHolding, type HoldingSite, type HoldingType, foundColony, growColony, supplyColony, retrainColony, type ColonyTrade, ENGINES, makeEngine, strengthenWalls, toggleGate, STOCK, tradeStock, PLAYS, putOn, type Engine, type Stock, type PlayId,
   TACTICS, TROOPS, dismissTroops, escortCaravan, marchOnCamp, marchOnPlace, setTactic, trainTroops, type Tactic, type Troop,
   answerEnvoy, accuse, searchTown, prepareSiege, meetLord, endLord, SIEGE_PREPS, type SiegePrep, FEST, FEST_PARTS, type FestFood, type FestGame, type FestMusic, demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, prepareRace, explorePlace, growOutpost, OUTPOSTS, type OutpostKind, buildBoat, sendBoat, buyFromShip, loadShip, welcomeSettlers, hireHero, HEROES, type HeroId, PREPS, type Prep, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, foundDaughterTown, helpFolk, FOLK, type FolkId, startExpedition, returnExpedition, EXPEDITIONS, type ExpeditionKind, CHALLENGES, claimWeekly, type Metric, LAWS, passLaw, type LawId, specialise, SEATS, SKILLS, appoint, type Seat, type Councillor, scout, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, type TownPath, settleStrike, startResearch, upgrade,
@@ -13,7 +13,7 @@ import {
   type BuildingType, type GameState, type Result, type TechId,
 } from "../game";
 
-type Arg = "kind" | "part" | "dress" | "scope" | "lead" | "pastime" | "site" | "holding" | "animal" | "good" | "levy" | "hunt" | "material" | "craft" | "engine" | "stock" | "play" | "troop" | "tactic" | "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path" | "name" | "folk" | "expedition" | "weekly" | "law" | "spec" | "seat" | "councillor" | "prep" | "hero" | "outpost" | "fest" | "siege";
+type Arg = "kind" | "part" | "dress" | "scope" | "tool" | "lead" | "pastime" | "site" | "holding" | "animal" | "good" | "levy" | "hunt" | "material" | "craft" | "engine" | "stock" | "play" | "troop" | "tactic" | "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path" | "name" | "folk" | "expedition" | "weekly" | "law" | "spec" | "seat" | "councillor" | "prep" | "hero" | "outpost" | "fest" | "siege";
 interface Spec {
   args: Arg[];
   run: (s: GameState, a: never[], now: number) => Result;
@@ -55,6 +55,7 @@ const check: Record<Arg, (v: unknown) => boolean> = {
   folk: (v) => typeof v === "string" && Object.hasOwn(FOLK, v),
   kind: (v) => v === null || (typeof v === "string" && Object.hasOwn(BUILDINGS, v)),
   part: (v) => PARTS.includes(v as Part),
+  tool: (v) => typeof v === "string" && Object.hasOwn(TOOLS, v),
   scope: (v) => SCOPES.includes(v as Scope),
   dress: (v) => !!v && typeof v === "object" && Object.entries(v).every(([k, x]) => ["roof", "flag", "hue", "step"].includes(k) && typeof x === "string" && x.length <= 16),
   lead: (v) => typeof v === "string" && Object.hasOwn(DELVE_LEADS, v),
@@ -117,6 +118,8 @@ export const COMMANDS: Record<string, Spec> = {
   playPastime: spec<[PastimeId, number]>(["pastime", "int"], (s, [g, score], n) => playPastime(s, g, score, n)),
   planAt: spec<[BuildingType, number, number]>(["building", "int", "int"], (s, [t, x, y], n) => planAt(s, t, x, y, n)),
   rubOut: spec<[number, BuildingType | null]>(["int", "kind"], (s, [id, t], n) => rubOut(s, id, t, n)),
+  shapeLand: spec<[Tool, number, number]>(["tool", "int", "int"], (s, [t, x, y], n) => shapeLand(s, t, x, y, n)),
+  stopGround: spec<[]>([], (s, _a, n) => stopGround(s, n)),
   planFirst: spec<[BuildingType]>(["building"], (s, [t], n) => planFirst(s, t, n)),
   pausePlans: spec<[boolean]>(["bool"], (s, [on], n) => pausePlans(s, on, n)),
   dressUp: spec<[number, Part, Dress, Scope]>(["int", "part", "dress", "scope"], (s, [id, p, d, w], n) => dressUp(s, id, p, d, w, n)),

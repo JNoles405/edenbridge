@@ -10,7 +10,7 @@ import { RIVER_EAST } from "./floods";
 import { HAULED } from "./stables";
 // Types only: sim imports this module, so a runtime import back would be circular.
 import type { Building, GameState } from "./sim";
-import { terrainAt, terrainOf, type TerrainMap } from "./terrain";
+import { naturalOf, terrainAt, terrainOf, type TerrainMap } from "./terrain";
 
 /** Workshops a watermill's shafts can drive, and how near they must stand. */
 export const MILLED: BuildingType[] = ["bakery", "sawmill", "weaver", "smithy", "printer"];
@@ -48,7 +48,8 @@ export function bargeMult(works: RiverWorks[], b: Building) {
  * is no river. The wheel sits by the front half of the building, where it can
  * be seen, so that is where the water has to be.
  */
-export function wheelSide(terrain: TerrainMap, x: number, y: number): -1 | 0 | 1 {
+export function wheelSide(land: TerrainMap, x: number, y: number): -1 | 0 | 1 {
+  const terrain = naturalOf(land); // a dug pond turns no wheel
   const n = BUILDINGS.watermill.size, row = y + n - 1;
   if (x + n < RIVER_EAST && terrainAt(terrain, x + n, row) === "water") return 1;
   return x - 1 < RIVER_EAST && terrainAt(terrain, x - 1, row) === "water" ? -1 : 0;

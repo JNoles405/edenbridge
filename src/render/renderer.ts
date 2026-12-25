@@ -6,10 +6,10 @@
 
 import { isMidwinter } from "../game/midwinter";
 import { drawFireworks, lifeDraws } from "./life";
-import { plansOf, isWork, pavedOf, waterworks, festivalOn, isWay, stockOf, watchReach, ballistaSpots, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type Season, type TerrainMap, type Who } from "@/game";
+import { groundOf, plansOf, isWork, pavedOf, waterworks, festivalOn, isWay, stockOf, watchReach, ballistaSpots, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type Season, type TerrainMap, type Who } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
 import { drawBirds, drawFireflies } from "./wings";
-import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
+import { drawCharacter, isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
 import { cartAt, cartRoutes, drawCart } from "./carts";
 import { drawShip, shipAt } from "./ships";
 import { drawFollowed } from "./folk";
@@ -339,6 +339,14 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     poly(ctx, tileDiamond(f.hover.x, f.hover.y), "rgba(255,255,255,0.14)", "rgba(255,255,255,0.6)", 1.5);
   }
 
+  // What the labourers have been told to do: marked squares, and one of the gang at the first.
+  const gang = f.photo ? [] : groundOf(f.state);
+  gang.forEach((j, i) => {
+    const x = j.n % MAP_SIZE, y = Math.floor(j.n / MAP_SIZE);
+    if (!visible(...P(x + 0.5, y + 0.5))) return;
+    const c = j.to === "water" ? "90,180,235" : j.to === "forest" ? "120,210,90" : "235,200,120";
+    poly(ctx, tileDiamond(x, y, 1, 0.06), `rgba(${c},${i ? 0.22 : 0.4})`, `rgba(${c},0.95)`, 1.25);
+  });
   // Town plans: blue chalk on the ground, and the building standing there like a ghost (below).
   const plans = f.photo ? [] : plansOf(f.state).filter((p) => visible(...P(p.x + 0.5, p.y + 0.5)));
   for (const p of plans) poly(ctx, tileDiamond(p.x, p.y, BUILDINGS[p.type].size, 0.05), "rgba(96,176,255,0.3)", "rgba(170,215,255,0.9)", 1.25);
@@ -522,6 +530,10 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     if (!visible(...P(x, y))) continue;
     objs.push({ depth: x + y + 0.02, draw: () => drawWalker(ctx, wk, t) });
     if (wk.lantern) lights.push([x, y, 10, 34]);
+  }
+  if (gang[0] && f.villagers !== false) {
+    const x = gang[0].n % MAP_SIZE, y = Math.floor(gang[0].n / MAP_SIZE), cutting = gang[0].to === "grass";
+    for (const [who, dx, dy, k] of [["woodcutter", 0.18, 0.86, 0], ["farmer", 0.9, 0.3, 260]] as const) if (visible(...P(x, y))) objs.push({ depth: x + y + 1.3, draw: () => drawCharacter(ctx, who, cutting ? "chop" : "tend", dx < 0.5 ? 0.4 : -0.6, dx < 0.5 ? -0.6 : 0.4, t + k, ...P(x + dx, y + dy)) });
   }
   for (const p of plans) if (p.type !== "road") {
     const s = BUILDINGS[p.type].size, fake: Building = { id: p.id, type: p.type, level: 1, x: p.x, y: p.y };

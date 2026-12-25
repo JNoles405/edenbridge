@@ -8,6 +8,7 @@ import {
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
   dayOf, PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, delveBlocker, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
   inbox, asking, favoursReady, todayShare,
+  SHAPE_TOWNHALL, shapeBlocker, shapeLand, stopGround, type Tool,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
 import { personAt, placeOf } from "@/render/folk";
@@ -38,6 +39,7 @@ import { WorldMap } from "./worldmap";
 import { FirstHint } from "./hints";
 import { MenuPanel, PeoplePanel, SeasonPanel, SideMenu, StoresPanel, TopBar, type RailItem } from "./desktop";
 import { Inbox, type InboxCards } from "./inbox";
+import { ShapeBar } from "./shape";
 import { MoreSheet, PhoneStrip, PhoneTabs, PlacingBar, TownSheet, isPhone, usePhone, type MenuItem, type PhoneTab } from "./phone";
 import { sendNotices } from "./notify";
 import { townHold, type Hold } from "./onetab";
@@ -124,7 +126,7 @@ function BrokenSave({ raw, onNew }: { raw: string; onNew: () => void }) {
 const WORKSHOPS: BuildingType[] = ["sawmill", "smithy", "weaver", "brewery", "bakery", "glassworks", "jeweller", "printer"];
 
 
-type Mode = { kind: "none" } | { kind: "build"; type: BuildingType } | { kind: "move"; id: number } | { kind: "land" } | { kind: "explore" };
+type Mode = { kind: "none" } | { kind: "build"; type: BuildingType } | { kind: "move"; id: number } | { kind: "land" } | { kind: "explore" } | { kind: "shape"; tool: Tool };
 
 /** Roads and walls are painted by dragging. */
 /** Buildings too low to hide anybody behind them. */
@@ -828,6 +830,11 @@ function Town() {
   };
 
   const paintRoad = (x: number, y: number) => {
+    if (mode.kind === "shape") {
+      const { tool } = mode;
+      setState((s) => { if (!s) return s; const r = shapeLand(s, tool, x, y, Date.now()); return r.ok ? r.state : s; });
+      return;
+    }
     const type = mode.kind === "build" && PAINTED.has(mode.type) ? mode.type : "road";
     setState((s) => {
       if (!s) return s;
@@ -873,11 +880,15 @@ function Town() {
       pinch.current = pointers.current.size === 2 ? twoFingers() : pinch.current;
       return;
     }
-    const painting = mode.kind === "build" && PAINTED.has(mode.type);
+    const painting = mode.kind === "shape" || (mode.kind === "build" && PAINTED.has(mode.type));
     const t = tileAt(e);
     setHover(t);
     drag.current = { sx: e.clientX, sy: e.clientY, cx: camera.current.x, cy: camera.current.y, moved: false, painting, last: `${t.x},${t.y}` };
-    if (painting) { if (state) setUndo({ before: state, label: mode.kind === "build" && mode.type === "wall" ? "the walls" : mode.type === "aqueduct" ? "the aqueduct" : mode.type === "bridge" ? "the bridge" : "the roads", at: Date.now() }); paintRoad(t.x, t.y); }
+    if (mode.kind === "shape") {
+      if (!state) return;
+      const why = shapeBlocker(state, mode.tool, t.x, t.y);
+      if (why) flash(why); else { setUndo({ before: state, label: "the marks", at: Date.now() }); sound.play("place"); paintRoad(t.x, t.y); }
+    } else if (painting) { if (state) setUndo({ before: state, label: mode.kind === "build" && mode.type === "wall" ? "the walls" : mode.type === "aqueduct" ? "the aqueduct" : mode.type === "bridge" ? "the bridge" : "the roads", at: Date.now() }); paintRoad(t.x, t.y); }
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
@@ -1089,6 +1100,7 @@ function Town() {
     else if (k === "r") { setSelectedId(null); setMode({ kind: "build", type: "road" }); }
     else if (k === "l") { setSelectedId(null); setMode({ kind: "land" }); }
     else if (k === "e") { setSelectedId(null); setMode({ kind: "explore" }); }
+    else if (k === "g" && state && !state.challenge && analysis && analysis.townhallLevel >= SHAPE_TOWNHALL) { setSelectedId(null); setMode({ kind: "shape", tool: "plant" }); }
     else if (k === "b") setPref({ buildHidden: !prefs.buildHidden });
     else if (k === "g") toggleLeft("stores");
     else if (k === "o") toggleLeft("orders");
@@ -1141,6 +1153,7 @@ function Town() {
     ...(state && analysis && !state.challenge && !delveBlocker(state, analysis) ? [{ group: "town", tone: "amber", icon: "⛏️", label: "The old mine", hint: "A party, twelve lamps, and what is down there", short: "Old mine", run: () => { setMenuOpen(false); setLeft(null); setMine(true); } } as MenuItem] : []),
     ...(state && !state.challenge && PASTIME_IDS.some((g) => state.buildings.some((b) => b.type === PASTIMES[g].building && b.level >= 1)) ? [{ group: "town", tone: "emerald", icon: "🎯", label: "Games", hint: "Fish, shoot and steer for small prizes", run: () => setGame({ id: null }) } as MenuItem] : []),
     { needs: "world", group: "world", tone: "amber", icon: "🗺️", label: "Buy land", hint: "Make the town's land bigger", run: () => { setSelectedId(null); setMode({ kind: "land" }); } },
+    ...(!state?.challenge && analysis && analysis.townhallLevel >= SHAPE_TOWNHALL ? [{ group: "world", tone: "amber", icon: "🌲", label: "Shape the land", hint: "Plant or fell trees, break rock, dig ponds and canals (G)", short: "Shape", run: () => { setSelectedId(null); setMode({ kind: "shape", tool: "plant" }); } } as MenuItem] : []),
     { needs: "world", group: "world", tone: "amber", icon: "🔭", label: "Explore land", hint: "Send scouts beyond the borders", short: "Explore", run: () => { setSelectedId(null); setMode({ kind: "explore" }); } },
     ...(!state?.challenge ? [{ group: "game", tone: "rose", icon: "🏗️", label: "Start a new city", hint: "Leaves this one behind", short: "New city", run: () => setNewCity(true) } as MenuItem] : []),
   ];
@@ -1460,6 +1473,10 @@ function Town() {
               )}
     </>
   );
+  const shapeBar = state && mode.kind === "shape" && (
+    <ShapeBar state={state} tool={mode.tool} now={now} onTool={(tool) => setMode({ kind: "shape", tool })} onDone={() => setMode({ kind: "none" })}
+      onStop={() => { if (apply(stopGround(state, Date.now()))) flash("👷 The labourers finish this square and go home. The rest is paid back", true); }} />
+  );
   const modeHint = state && (
     <>
                     {mode.kind === "build" && planning ? (PAINTED.has(mode.type) ? `Drag to plan ${mode.type === "road" ? "roads" : BUILDINGS[mode.type].name.toLowerCase()}` : `Planning: tap to draw a ${BUILDINGS[mode.type].name.toLowerCase()}, tap it again to rub it out`)
@@ -1537,7 +1554,7 @@ function Town() {
           {left === null && !selected && undoButton}
           {mode.kind === "build" ? (
             <PlacingBar plan={canPlan ? <PlanSwitch on={planning} onChange={setPlanning} /> : null} state={state} type={mode.type} details={!infoHidden} onDetails={() => setInfoHidden((v) => !v)} onDone={() => setMode({ kind: "none" })} />
-          ) : mode.kind !== "none" ? (
+          ) : mode.kind === "shape" ? shapeBar : mode.kind !== "none" ? (
             <div className="pointer-events-auto flex w-full items-center justify-between gap-2 rounded-2xl bg-slate-950/80 px-3 py-2 text-xs text-stone-200 shadow-2xl backdrop-blur-md">
               <span>{modeHint}</span>
               <button onClick={() => setMode({ kind: "none" })} className="h-8 shrink-0 rounded-lg bg-amber-400 px-3 text-xs font-semibold text-slate-950">Done</button>
@@ -1576,7 +1593,7 @@ function Town() {
           <div className="flex flex-col items-center gap-2">
             <div className="flex items-center gap-2">
               {undoButton}
-              {mode.kind !== "none" && (
+              {mode.kind === "shape" ? shapeBar : mode.kind !== "none" && (
                 <div className="pointer-events-auto flex items-center gap-2 rounded-full bg-slate-950/80 py-1 pl-4 pr-1 text-sm text-stone-200 backdrop-blur">
                   {mode.kind === "build" && canPlan && <PlanSwitch on={planning} onChange={setPlanning} />}
                   <span>{modeHint}<span className="text-stone-400"> · Esc or right-click to stop</span></span>
