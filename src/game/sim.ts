@@ -46,6 +46,7 @@ import { TRADES, resolveSchool, type School } from "./school";
 import { resolveFamilies } from "./families";
 import { resolveCouncilXp } from "./council";
 import { resolveChallenge } from "./challenge";
+import { nextScenario, resolveScenario } from "./scenarios";
 import { mayorTaxMult, resolveElection, type Faction } from "./factions";
 import type { Daily } from "./daily";
 import { wonderTaxMult } from "./wonders";
@@ -657,6 +658,7 @@ function step(state: GameState, a: Analysis, res: Record<Resource, number>, t: n
   res.fish -= ateFish;
   feedArmy(state, res, h);
   const fed = breadNeed > 0 ? (ateBread + ateFish) / breadNeed : 1;
+  if (state.challenge?.scenario && fed < 0.95) state.challenge.scenario.hungry += h * 3_600_000;
   if (breadNeed > 0) state.varied = ateBread > 0 && ateFish > 0;
   const factor = fed + (1 - fed) * UNFED_HOUSE_FACTOR;
   // Townhouses buy luxuries, shared evenly; each one supplied raises their taxes.
@@ -735,6 +737,7 @@ export function advance(state: GameState, now: number): GameState {
     for (const m of s.modifiers ?? []) if (m.until > t) nextEvent = Math.min(nextEvent, m.until);
     // Bandits may be sighted on a raid tick, and fight when they arrive.
     nextEvent = Math.min(nextEvent, nextRaidTick(s, t), nextTheftTick(s, t), nextCurtain(s, t), nextEngine(s, t), nextColony(s, t), nextHolding(s, t), nextWeds(s, t), nextWoods(s, t), nextVale(s, t));
+    nextEvent = Math.min(nextEvent, nextScenario(s, t));
     if (s.raid && s.raid.at > t) nextEvent = Math.min(nextEvent, s.raid.at);
     // The weather changes output, and a storm may strike as it begins.
     nextEvent = Math.min(nextEvent, nextWeatherChange(s, t));
@@ -818,6 +821,7 @@ export function advance(state: GameState, now: number): GameState {
     if (fought) chronicle(s, t, fought.held
       ? `Bandits came, ${fought.strength} strong, and were driven off by ${fought.defence} defenders. The town paid a bounty of ${fought.bounty} coins.`
       : `Bandits, ${fought.strength} strong, overran ${fought.defence} defenders and made off with ${Object.values(fought.lost ?? {}).reduce((x, y) => x + (y ?? 0), 0).toLocaleString("en")} goods.`);
+    if (s.challenge?.scenario) resolveScenario(s, analyze(s), t, fought?.held);
     if (s.raid && s.raid.at === t + RAID_WARN_MS) chronicle(s, t, `Bandits were sighted on the road, ${s.raid.strength} strong.`);
     resolveEngines(s, t);
     resolveHolding(s, t);

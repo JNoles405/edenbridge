@@ -19,7 +19,7 @@ import {
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCE_META, buildTime, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoosts, hasTech, TECHS,
   STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, type FestPlan, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
-  LANE_SHUT, roadLane, PASTIMES, PASTIME_IDS, type PastimeId, ISLANDS, type HomeIsland, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, KEYSTONE_OFF, nextLevelCost, upgradeBlocker, upgradeCost, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, interiorOf, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
+  scenarioBan, LANE_SHUT, roadLane, PASTIMES, PASTIME_IDS, type PastimeId, ISLANDS, type HomeIsland, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, KEYSTONE_OFF, nextLevelCost, upgradeBlocker, upgradeCost, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, interiorOf, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
   SMOKE, SMOKE_RADIUS, smokeMult, WORLD_EVENTS, worldEventAt,
   stockOf, type Stock, type PlayId, type Engine, GRADES, gradeOf, strengthenPlan, strengthenBlocker, shelterOf, MILL_RADIUS, LANDING_RADIUS, MILLED, HAULED, gap, type HuntPlan, type AnimalId, WORKS, isWork
@@ -78,6 +78,7 @@ export function BuildInfo({ state, analysis, type, peek, onClose }: {
     <span key={r} className="inline-flex items-center gap-1"><ResIcon r={r as Resource} />{sign}{fmt(v as number)}/h</span>
   ));
   const needs = [
+    scenarioBan(state, type),
     locked && `Town Hall level ${def.unlockAt}`,
     def.needsRoad && "a road beside it",
     type === "bridge" ? "water, starting from the bank" : def.onWater && "a spot on the riverbank",
@@ -155,7 +156,7 @@ export function BuildMenu({ state, analysis, active, onPick, onPeek, onHide }: {
       <div className="no-scrollbar flex max-w-full gap-2 overflow-x-auto" style={{ width: BAR_WIDTH }}>
       {BUILD_ORDER.filter((t) => group.types.includes(t)).map((t) => {
         const def = BUILDINGS[t];
-        const locked = analysis.townhallLevel < def.unlockAt;
+        const barred = scenarioBan(state, t), locked = !!barred || analysis.townhallLevel < def.unlockAt;
         const cost = upgradeCost(t, 1);
         const afford = canAfford(state.resources, cost);
         const sel = active === t;
@@ -168,7 +169,7 @@ export function BuildMenu({ state, analysis, active, onPick, onPeek, onHide }: {
               ${locked ? "cursor-not-allowed" : ""}`}>
             <BuildingThumb type={t} w={110} h={60} className={`mx-auto ${locked ? "opacity-35 grayscale" : ""}`} />
             <span className={`mt-0.5 w-full truncate text-xs font-semibold tracking-tight ${locked ? "text-stone-500" : "text-stone-100"}`}>{def.name}</span>
-            {locked ? <span className="mt-0.5 text-[11px] text-stone-400">🔒 Town Hall level {def.unlockAt}</span> : (
+            {locked ? <span className="mt-0.5 text-[11px] text-stone-400">🔒 {barred ?? `Town Hall level ${def.unlockAt}`}</span> : (
               <div className={`mt-0.5 ${afford ? "" : "opacity-80"}`}><Cost cost={cost} have={state.resources} size={16} /></div>
             )}
           </button>

@@ -6,7 +6,7 @@ import {
   ANIMALS, BASKETS, FINDS, WORKS, STAGE_HOURS, buildPen, doFavour, findsOpen, giveToWork, pickFind, refuseFavour, isWork, buyFromShip, loadCrate, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
-  layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
+  SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
 import { personAt, placeOf } from "@/render/folk";
@@ -16,6 +16,7 @@ import { LordCard } from "./lord";
 import type { ColonyOrder } from "./colony";
 import { HoldingVisit } from "./holding";
 import { PastimeView } from "./pastimes";
+import { ScenarioCard, ScenarioEnd, ScenarioPicker, keepStars, scenarioKey } from "./scenarios";
 import { ArmyPanel, BattleView } from "./army";
 import { InsideView } from "./inside";
 import { PersonCard } from "./person";
@@ -297,7 +298,7 @@ function Town() {
   const seenFloods = useRef<Set<string> | null>(null);
   const seenTown = useRef<string | null>(null);
   useEffect(() => {
-    const key = state ? `${state.seed}:${state.challenge?.week ?? "home"}` : null;
+    const key = state ? `${state.seed}:${state.challenge ? `${state.challenge.week}:${state.challenge.scenario ? state.challenge.scenario.id : ""}` : "home"}` : null;
     if (seenTown.current !== null && key !== seenTown.current) {
       noticed.current = null;
       seenLevels.current = null;
@@ -343,7 +344,7 @@ function Town() {
   useEffect(() => {
     // The key comes from the state itself, so a challenge town can never be written over the player's own town.
     // Asked before every save: another tab may have taken the town over (onetab.ts).
-    if (state && townHold().owns()) localStorage.setItem(state.challenge ? CHALLENGE_KEY : SAVE_KEY, JSON.stringify(state));
+    if (state && townHold().owns()) localStorage.setItem(state.challenge?.scenario ? scenarioKey(state.challenge.scenario.id) : state.challenge ? CHALLENGE_KEY : SAVE_KEY, JSON.stringify(state));
   }, [state]);
 
   const terrain = useMemo(() => (state ? terrainOf(state) : null), [state]);
@@ -380,7 +381,43 @@ function Town() {
     setState(town ?? newChallengeTown(t));
     flash(town ? "🏁 Back to the challenge town" : "🏁 A new challenge town: good luck!", true);
   };
+  // Scenarios: separate towns too, whose clock stops while the player is away.
+  const [scenarios, setScenarios] = useState(false);
+  /** Shown once when a scenario ends: whether it beat the best before it. */
+  const [ending, setEnding] = useState<{ best: boolean } | null>(null);
+  const scenarioOver = state?.challenge?.scenario?.over?.at;
+  const scenarioWatched = useRef<ScenarioId | null>(null);
+  useEffect(() => {
+    const r = state?.challenge?.scenario;
+    if (!r) { scenarioWatched.current = null; return; }
+    if (!r.over) { scenarioWatched.current = r.id; return; }
+    if (scenarioWatched.current !== r.id) return; // it was over already when the town was opened
+    scenarioWatched.current = null;
+    setEnding({ best: keepStars(r.id, r.over.stars) });
+    sound.play(r.over.stars ? "fanfare" : "error");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state?.challenge?.scenario?.id, state?.challenge?.startedAt, scenarioOver]);
+  const enterScenario = (id: ScenarioId, afresh: boolean) => {
+    const t = Date.now();
+    let town: GameState | null = null;
+    if (!afresh) try {
+      const raw = localStorage.getItem(scenarioKey(id));
+      if (raw) town = wake(migrate(JSON.parse(raw) as GameState), t);
+    } catch { /* a broken scenario town is simply started again */ }
+    setScenarios(false);
+    setEnding(null);
+    setSelectedId(null);
+    // The task is on the notices: show them.
+    setLeft(phone ? "notices" : null);
+    if (prefs.cardsHidden) setPref({ cardsHidden: false });
+    setMode({ kind: "none" });
+    if (state?.challenge?.scenario?.id === id) scenarioWatched.current = id;
+    setState(town ?? newScenarioTown(id, t));
+    panTo.current = centerOn(CENTER + 1.5, CENTER + 1.5);
+    flash(`${SCENARIOS[id].icon} ${SCENARIOS[id].name}`, true);
+  };
   const leaveChallenge = () => {
+    setEnding(null);
     const l = load();
     if ("state" in l) { setSelectedId(null); setMode({ kind: "none" }); setState(l.state); flash("🏠 Home again", true); }
   };
@@ -1041,6 +1078,7 @@ function Town() {
   const menuItems: MenuItem[] = [
     { group: "game", tone: "sky", icon: "⚙️", label: `Settings${audio && !audio.music && !audio.sound ? " (muted)" : ""}`, hint: "Sound, text size, save files", run: () => setSettingsOpen(true) },
     { group: "game", tone: "sky", icon: state?.challenge ? "🏠" : "🏁", label: state?.challenge ? "Back to my town" : "Weekly challenge town", hint: "A fresh town and a race against the clock", short: state?.challenge ? "Go home" : "Challenge", run: () => { if (state?.challenge) leaveChallenge(); else enterChallenge(); } },
+    { group: "game", tone: "sky", icon: "⭐", label: "Scenarios", hint: "Three towns in trouble, with up to three stars each", run: () => setScenarios(true) },
     ...(!state?.challenge && analysis && analysis.townhallLevel >= LEGACY_TOWNHALL ? [{ group: "game", tone: "emerald", icon: "🌱", label: "Found a daughter town", hint: "Start again, with lasting gifts from this town", short: "Daughter town", run: () => setDaughter(true) } as MenuItem] : []),
     { group: "town", tone: "amber", icon: "🛡️", label: "Town crest", hint: "Design the town's banner", short: "Crest", run: () => setCrestOpen(true) },
     { group: "town", tone: "amber", icon: "📖", label: "Town chronicle", hint: "The town's story so far, and its yearly figures", short: "Chronicle", run: () => toggleLeft("chronicle") },
@@ -1094,8 +1132,11 @@ function Town() {
                   flash(`${r.animal ? ANIMALS[r.animal].icon : "🗺️"} ${told}${r.animal && !state.buildings.some((b) => b.type === "park") ? " Build an animal park for it: it is under Decor." : ""}`, true);
                 }} />
   );
+  /** In a scenario only its own trouble is on the notices. */
+  const plight = !!state?.challenge?.scenario;
   const cards = ready && (
     <>
+              <ScenarioCard state={state} analysis={analysis} now={now} onLeave={leaveChallenge} />
               <AdvisorCard advice={advice} onFix={showFix} />
               <LordCard state={state} analysis={analysis} now={now}
                 onEnvoy={(give) => { if (apply(answerEnvoy(state, give, Date.now()))) flash(give ? "🦅 The envoy rides home with a full purse" : "🦅 The envoy rides home with empty hands", true); }}
@@ -1112,13 +1153,13 @@ function Town() {
                 }}
                 onEnd={(i) => { if (apply(endLord(state, i, Date.now()))) flash(`🦅 ${LORD_ENDINGS[i].perkText}`, true); }}
                 onLook={() => { const c = terrain && campSpot(state, analysis, terrain); if (c) lookAt(c.x + 2.5, c.y + 2.5); }} />
-              <FolkCard state={state} now={now} onShow={showFix} onHelp={(id) => {
+              {!plight && <FolkCard state={state} now={now} onShow={showFix} onHelp={(id) => {
                 if (apply(helpFolk(state, id, Date.now()))) {
                   const f = FOLK[id];
                   const last = (state.folk?.[id]?.step ?? 0) + 1 >= f.steps.length;
                   flash(last ? `${f.icon} ${f.perk.text}` : `${f.icon} ${f.name} thanks you`, true);
                 }
-              }} />
+              }} />}
               {left !== "expeditions" && expeditions(false)}
               <PathCard state={state} analysis={analysis}
                 onChoose={(p) => { if (apply(choosePath(state, p, Date.now()))) { sound.play("fanfare"); flash(`${PATHS[p].icon} The town takes the ${PATHS[p].name}`, true); } }} />
@@ -1152,15 +1193,15 @@ function Town() {
                   if (d.caught) { sound.play("error"); flash(`🚨 The watch caught the deal: the ${RESOURCE_META[d.res].label.toLowerCase()} were seized, and the town's name suffers`); }
                   else { sound.play("coin"); flash(`🌙 +${d.amount} ${RESOURCE_META[d.res].label.toLowerCase()} from the smuggler, and nobody saw`, true); }
                 }} />
-              <MidwinterCard state={state} now={now}
+              {!plight && <MidwinterCard state={state} now={now}
                 onGift={() => { if (apply(openMidwinterGift(state, Date.now()))) { sound.play("bells"); flash("🎁 A Midwinter gift!", true); } }}
-                onFeast={() => { if (apply(sendFeast(state, Date.now()))) { sound.play("bells"); flash("🍖 The feast is sent: songs in the hall tonight!", true); } }} />
-              <ChallengeCard state={state} analysis={analysis} now={now} best={state.challenge ? challengeBest(state.challenge.week) : null} onLeave={leaveChallenge} />
-              <StoryCard state={state} analysis={analysis} onShow={showFix}
+                onFeast={() => { if (apply(sendFeast(state, Date.now()))) { sound.play("bells"); flash("🍖 The feast is sent: songs in the hall tonight!", true); } }} />}
+              {!state.challenge?.scenario && <ChallengeCard state={state} analysis={analysis} now={now} best={state.challenge ? challengeBest(state.challenge.week) : null} onLeave={leaveChallenge} />}
+              {!plight && <StoryCard state={state} analysis={analysis} onShow={showFix}
                 onStage={() => { if (apply(completeStage(state, Date.now()))) { sound.play("place"); flash("📜 The story goes on…", true); } }}
-                onEnding={(i) => { const c = openChapter(state); if (c && apply(chooseEnding(state, i, Date.now()))) { sound.play("fanfare"); flash(`📜 ${c.title}: ${c.endings[i].perkText}`, true); } }} />
-              <DailyCard state={state} analysis={analysis} now={now}
-                onClaim={() => { const c = nextClaim(state, Date.now()); if (apply(claimDaily(state, Date.now()))) { sound.play("fanfare"); flash(c.index === 6 ? "👑 The crown's weekly gift! Seven days in a row." : `🎁 Day ${c.streak} gift collected`, true); } }} />
+                onEnding={(i) => { const c = openChapter(state); if (c && apply(chooseEnding(state, i, Date.now()))) { sound.play("fanfare"); flash(`📜 ${c.title}: ${c.endings[i].perkText}`, true); } }} />}
+              {!plight && <DailyCard state={state} analysis={analysis} now={now}
+                onClaim={() => { const c = nextClaim(state, Date.now()); if (apply(claimDaily(state, Date.now()))) { sound.play("fanfare"); flash(c.index === 6 ? "👑 The crown's weekly gift! Seven days in a row." : `🎁 Day ${c.streak} gift collected`, true); } }} />}
     </>
   );
   const goalCard = ready && (<>
@@ -1462,6 +1503,8 @@ function Town() {
         </div>
       )}
 
+      {scenarios && state && <ScenarioPicker here={state.challenge?.scenario?.id ?? null} onStart={(id) => enterScenario(id, true)} onResume={(id) => enterScenario(id, false)} onClose={() => setScenarios(false)} />}
+      {ending && state && analysis && <ScenarioEnd state={state} analysis={analysis} best={ending.best} onAgain={() => { const r = state.challenge?.scenario; if (r) enterScenario(r.id, true); }} onLeave={leaveChallenge} onClose={() => setEnding(null)} />}
       {game && state && analysis && <PastimeView state={state} analysis={analysis} now={now} id={game.id} onPick={(id) => setGame({ id })} onClose={() => setGame(null)}
         onHeard={(n) => sound.play(n === "good" ? "coin" : n === "bad" ? "error" : n === "bite" ? "chime" : n === "loose" ? "click" : n === "thud" ? "chop" : "place", 0.8)}
         onDone={(id, score) => { if (pastimeBlocker(state, id, Date.now())) return false; const r = playPastime(state, id, score, Date.now()); if (r.ok && medalOf(id, score) === 3) sound.play("fanfare"); return apply(r); }} />}

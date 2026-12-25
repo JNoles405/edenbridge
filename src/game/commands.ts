@@ -12,6 +12,7 @@ import { PLAIN_FESTIVAL, festivalCost, openFestival, validPlan, type FestPlan } 
 import { terrainOf, terrainAt } from "./terrain";
 import { RIVER_ONLY, onBank } from "./floods";
 import { bridgeBlocker, wheelSide } from "./river";
+import { scenarioBan } from "./scenarios";
 import { ROAD_CUT, roadCostOn } from "./roadcost";
 import { TECHS, buildTechMult, researchBlocker, studiesOf, universityStudyMult, type Study, type TechId } from "./research";
 import { currentGoal, goalMet } from "./goals";
@@ -55,6 +56,8 @@ export function checkPlacement(state: GameState, type: BuildingType, x: number, 
   if ((state.buildings.find((b) => b.type === "townhall")?.level ?? 0) < def.unlockAt) return `Needs Town Hall level ${def.unlockAt}`;
   if (def.limit && state.buildings.filter((b) => b.type === type).length >= def.limit) return "Limit reached";
   if (type === "midwinter" && !midwinterTreeAllowed(seasonAt(state, state.time).season === "winter", state.time)) return "Only in winter (or during the Midwinter festival): the midwinter tree goes up when the snow comes";
+  const barred = scenarioBan(state, type);
+  if (barred) return barred;
   const own = new Set(landOf(state));
   const wet = marshBlocker(state, footprint({ type, x, y }));
   if (wet) return wet;

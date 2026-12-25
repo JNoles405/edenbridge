@@ -9,6 +9,7 @@ import { isWay } from "./config";
 import { roll } from "./fire";
 import { advance, analyze, newGame, type Analysis, type GameState } from "./sim";
 import { ISLANDS, type HomeIsland } from "./terrain";
+import type { ScenarioRun } from "./scenarios";
 import { weekEndsAt, weekOf } from "./weekly";
 
 export type ChallengeGoal = "residents" | "townhall" | "coins" | "buildings";
@@ -26,8 +27,11 @@ const ISLAND_IDS = Object.keys(ISLANDS) as HomeIsland[];
 export const CHALLENGE_PURSE = { coins: 2500, wood: 600, stone: 300, planks: 150, bread: 200 } as const;
 
 export interface Challenge {
+  /** The week it belongs to; -1 for a scenario. */
   week: number;
   goal: ChallengeGoal;
+  /** This is not the week's challenge but a scenario (scenarios.ts). */
+  scenario?: ScenarioRun;
   startedAt: number;
   /** When the goal was first met (ms since epoch). */
   doneAt?: number;
@@ -68,7 +72,7 @@ export const challengeCurrent = (s: GameState | null, now: number) => !!s?.chall
 /** Mark the goal met the first time it is. Mutates; called at the end of advance(). */
 export function resolveChallenge(s: GameState, now: number) {
   const c = s.challenge;
-  if (!c || c.doneAt || c.week !== weekOf(c.startedAt)) return;
+  if (!c || c.scenario || c.doneAt || c.week !== weekOf(c.startedAt)) return;
   const [have, want] = challengeProgress(s);
   if (have >= want) s.challenge = { ...c, doneAt: now };
 }

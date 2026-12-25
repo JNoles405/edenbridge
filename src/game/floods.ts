@@ -62,7 +62,7 @@ export function resolveFloods(s: GameState, t: number): Building[] {
     if (b.silt !== undefined && b.silt <= t) delete b.silt;
   }
   const since = t - seasonEpoch(s);
-  if (since % FIRE_TICK_MS !== 0) return [];
+  if (since % FIRE_TICK_MS !== 0 || s.challenge?.scenario) return []; // a scenario has its own floods
   const season = seasonAt(s, t);
   if (season.season !== "spring" || !riverRises(s, since / FIRE_TICK_MS)) return [];
   const flooded: Building[] = [];

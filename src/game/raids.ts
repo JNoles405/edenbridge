@@ -88,7 +88,8 @@ export const defenceOf = (s: GameState, foe: Foe | null = raidFoe(s) ?? lordFoe(
 
 /** The band that comes on this tick, if any. */
 export function raidFor(s: GameState, a: Analysis, t: number): Raid | null {
-  if (a.townhallLevel < RAID_FROM_LEVEL || a.residents === 0) return null;
+  // A scenario's bands keep their own timetable (scenarios.ts).
+  if (s.challenge?.scenario || a.townhallLevel < RAID_FROM_LEVEL || a.residents === 0) return null;
   const slot = Math.round((t - seasonEpoch(s)) / RAID_TICK_MS);
   const d = DIFFICULTY[s.difficulty ?? "normal"];
   if (roll(s.seed, slot, 41) >= RAID_CHANCE * d.raids * campRaidMult(s, t)) return null;

@@ -37,8 +37,8 @@ const cache = new Map<string, TerrainMap>();
 
 /** The kinds of island a new town can be founded on. */
 export type HomeIsland = "river" | "wildwood" | "highlands" | "lakeland";
-/** Those, and the two kinds of land a second settlement can have (holding.ts). */
-export type Island = HomeIsland | "coast" | "mountain";
+/** Those, the two kinds of land a second settlement can have (holding.ts), and the drowned valley (scenarios.ts). */
+export type Island = HomeIsland | "coast" | "mountain" | "drowned";
 export const ISLANDS: Record<HomeIsland, { icon: string; name: string; blurb: string; forest: number; rock: number; rockAnywhere: boolean; ponds: number }> = {
   river: { icon: "🏞️", name: "River valley", blurb: "Balanced: a river, woods, some rock and a pond.", forest: 0.62, rock: 0.7, rockAnywhere: false, ponds: 1 },
   wildwood: { icon: "🌲", name: "Wildwood", blurb: "Deep forest all around: wood is easy, open ground and stone are scarce.", forest: 0.5, rock: 0.78, rockAnywhere: false, ponds: 1 },
@@ -52,6 +52,11 @@ export function generateTerrain(seed: number, island: Island = "river"): Terrain
   if (hit) return hit;
   if (island === "coast" || island === "mountain") {
     const map = settlersLand(seed, island);
+    cache.set(key, map);
+    return map;
+  }
+  if (island === "drowned") {
+    const map = drownedLand(seed);
     cache.set(key, map);
     return map;
   }
@@ -84,6 +89,18 @@ export function generateTerrain(seed: number, island: Island = "river"): Terrain
         if (((x - px) / 4.2) ** 2 + ((y - py) / 3.2) ** 2 <= 1) map[y * n + x] = "water";
       }
   cache.set(key, map);
+  return map;
+}
+
+/** Islands: a small dry rise in the middle, and more land beyond the water. */
+function drownedLand(seed: number): TerrainMap {
+  const n = MAP_SIZE, land = valueNoise(seed ^ 0x7777, n, 6), forest = valueNoise(seed ^ 0x1234, n, 5), rocks = valueNoise(seed ^ 0x9876, n, 4), wobble = valueNoise(seed ^ 0x5555, n, 5), map: TerrainMap = new Array(n * n).fill("water"), mid = CENTER + 1;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const i = y * n + x, far = Math.hypot(x - mid, y - mid) + (wobble(x, y) - 0.5) * 5;
+    // A ring of water round the rise, then islands wherever the land is high.
+    if (far < 7.5) map[i] = "grass";
+    else if (far > 9.5 && land(x, y) > 0.47) map[i] = forest(x, y) > 0.62 ? "forest" : rocks(x, y) > 0.72 ? "rock" : "grass";
+  }
   return map;
 }
 

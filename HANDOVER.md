@@ -591,6 +591,9 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 - **Roads cut through forest and rock** (`src/game/roadcost.ts`: 5 coins on grass, 20 through forest, 40 through rock). The terrain itself never changes: a way standing on a forest or rock tile means it was cleared, so the renderer skips its trees (`cutAt`) and `analyze` does not count it for woodcutters and quarries. Take the road up and the trees are back. The same rule holds in the settlement.
 - **`roadLane` (`src/game/lanes.ts`)** finds the cheapest road from a cut-off building to the Town Hall's streets, bridges included, reusing roads that already lie there. The building's panel offers it as one button.
 
+- **Scenarios** (`src/game/scenarios.ts` rules, `scenariostart.ts` how each town begins, `src/components/scenarios.tsx`). A scenario town is a challenge town with `challenge.scenario`, so every `!s.challenge` guard already keeps honours, favours, finds and the rival lord out. Each is saved at `edenbridge.scenario.<id>`, stars at `edenbridge.scenario.stars`; the save key is always worked out from the state itself, so the player's town cannot be overwritten. The ordinary raids and floods are off there: `nextScenario` / `resolveScenario` keep the timetable.
+- **`wake()` stops a scenario's clock while the player is away** by moving every number above 1e12 in the save (only moments are that large) on by the time missed. Never store a non-moment that large in a save.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -909,6 +912,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Buildings can no longer be cut off by trees and rock**: roads go through both, and a cut-off building's panel has "Lay a road to town" with its price. When marsh, water or land not owned shuts it in, the panel says so and what to do.
 - **Three hands-on games**: cast a line at the fishery, five arrows at the range, steer a barge down the river. From the building's panel, or Menu > Games. Ten new props modelled in Blender (`scripts/props/edenbridge_games.py`).
+
+- **Three scenarios** in the menu: the drowned valley (110 min), the long siege (75 min) and a winter without fields (150 min), up to three stars each. The drowned valley is a new kind of land (`island: "drowned"`).
 
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
@@ -1592,6 +1597,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - `lanes.test.ts`: in six towns with all land owned and dry, every sampled spot a house can stand on can be joined to the Town Hall. `pastimes.test.ts`: 30 runs of each game with a scripted thumb end in under 75 s and earn silver or better in the middle run; 300 barge runs all leave a way through.
 - Balance run after both: TH sum 50, people 1496, net coins/h 11284 (before 52 / 1435 / 10590).
+
+- `src/sim/hand.ts` plays the scenarios sensibly; `scenarios.test.ts` shows that three stars can be earned in each and that sitting still earns none. The marks were set from what that player reached (96 people in the valley, 148 in the winter, the last band beaten by a hair).
 
 ## 9. Outstanding
 
