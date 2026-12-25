@@ -971,6 +971,9 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Something goes missing each season**: look round the rooms for clues, talk to five named people, compare them in the notebook and say who it was. Every step names the building or person and has a button that goes there. Two wrong names and the trail is cold.
 
+
+- **Workers left behind by a fire**: a burned building lost a level (and its jobs) but kept its workers, and `assignWorkers` then refused every lower number above the job count ("Only 4 jobs here"). `trimCrew` now sends the extra people home after a fire, `migrate` puts old saves right, and taking people off always works.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1243,6 +1246,9 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - `check.sh` and the test-site build both write `.next`: never run them at the same time, or the site on 3005 does not start.
 
 - The desktop app's built-in browser will not register the service worker (`An unknown error occurred when fetching the script`) although `/sw.js` is served with 200: test offline play in a real browser.
+
+
+- Anything that lowers a building's level must call `trimCrew`: `workers` over `jobsAt` hides idle people, since `analyze` counts them as assigned.
 
 ## 8. How things are verified
 
@@ -1705,6 +1711,9 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Made scenarios: 4 tests (all 25 mixes of land and trouble run to their end, seasons and bans, worse trouble is worse, broken codes refused). Seen on a phone: made, played, left, carried on and ended.
 
 - Mystery: 5 tests; in 40 towns, doing only what the card says always ends at one person, the right one. Played from start to end in the browser at phone size, and the notebook seen on desktop.
+
+
+- `crew.test.ts` (3 tests), and an overfull woodcutter opened and emptied by one in the browser.
 
 ## 9. Outstanding
 

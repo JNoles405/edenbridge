@@ -172,6 +172,8 @@ export function assignWorkers(state: GameState, id: number, count: number, now: 
   if (!BUILDINGS[b.type].workers) return { ok: false, error: "Nobody works here" };
   if (!Number.isInteger(count) || count < 0) return { ok: false, error: "Invalid worker count" };
   const jobs = jobsAt(b.type, b.level);
+  // Sending people home always works, even from a place with more of them than jobs.
+  if (count < (b.workers ?? 0)) count = Math.min(count, jobs);
   if (count > jobs) return { ok: false, error: `Only ${jobs} jobs here` };
   const extra = count - (b.workers ?? 0);
   if (extra > analyze(s).idle) return { ok: false, error: "No idle residents: build cottages" };

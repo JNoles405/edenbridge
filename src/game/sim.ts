@@ -438,6 +438,11 @@ export const treatTax = (wants: Partial<Record<Treat, number>>, shares: Partial<
   1 + TREAT_TAX * (Object.keys(wants) as Treat[]).reduce((n, g) => n + (shares?.[g] ?? 0), 0);
 export const smokeMult = (smoke: number) => 1 - Math.min(SMOKE_TAX_CAP, smoke / 100);
 
+/** Sends home whoever has no job left at a workplace, as when a fire has cost it a level. */
+export function trimCrew(b: Building) {
+  if (b.workers && b.workers > jobsAt(b.type, b.level)) b.workers = jobsAt(b.type, b.level);
+}
+
 /** Jobs a building offers at a level (construction sites plan for level 1). */
 export function jobsAt(type: BuildingType, level: number) {
   return Math.round((BUILDINGS[type].workers ?? 0) * levelScale(Math.max(1, level)));
@@ -839,7 +844,10 @@ export function advance(state: GameState, now: number): GameState {
     for (const b of finished) if (b.type === "townhall") chronicle(s, t, `The Town Hall rose to level ${b.level}.`);
     const sz = seasonAt(s, t);
     if (sz.index === 0 && sz.startsAt === t && sz.year > 1) chronicle(s, t, `Spring came, and with it year ${sz.year}.`);
-    for (const b of resolveFires(s, t)) chronicle(s, t, `Fire! The ${BUILDINGS[b.type].name.toLowerCase()} burned and fell to level ${b.level}.`);
+    for (const b of resolveFires(s, t)) {
+      trimCrew(b);
+      chronicle(s, t, `Fire! The ${BUILDINGS[b.type].name.toLowerCase()} burned and fell to level ${b.level}.`);
+    }
     const flooded = resolveFloods(s, t);
     if (flooded.length) chronicle(s, t, `The river burst its banks and flooded ${flooded.length === 1 ? `the ${BUILDINGS[flooded[0].type].name.toLowerCase()}` : `${flooded.length} buildings`}.`);
     resolveSickness(s, analyze(s), t);
@@ -907,6 +915,8 @@ export function advance(state: GameState, now: number): GameState {
  * Pure; returns the input untouched when there is nothing to do.
  */
 export function migrate(state: GameState): GameState {
+  // Fires used to take a level and leave its workers behind.
+  if (state.buildings.some((b) => (b.workers ?? 0) > jobsAt(b.type, b.level))) { state = structuredClone(state); state.buildings.forEach(trimCrew); }
   if (state.goalSet !== GOAL_SET) state = { ...state, goalSet: GOAL_SET, ...(state.goal === undefined ? {} : { goal: goalsNow(state.goal) }) };
   const missing = RESOURCES.some((r) => state.resources[r] === undefined);
   if (!missing && !state.buildings.some((b) => BUILDINGS[b.type].workers && b.workers === undefined)) return state;
