@@ -5,7 +5,7 @@
 
 import {
   BUILDINGS, TECHS, acceptVisitor, assignWorkers, buildBridge, cancelResearch, claimGoal, declineOrder, deliverFair,
-  checkDesign, keepDesign, dropDesign, stampDesign, type Design, shapeLand, stopGround, TOOLS, type Tool, planAt, rubOut, planFirst, pausePlans, PARTS, SCOPES, dressUp, setForm, type Dress, type Part, type Scope, DELVE_LEADS, startDelve, delveGo, delveDo, delveHome, type DelveLead,
+  searchRoom, askPerson, nameThief, checkDesign, keepDesign, dropDesign, stampDesign, type Design, shapeLand, stopGround, TOOLS, type Tool, planAt, rubOut, planFirst, pausePlans, PARTS, SCOPES, dressUp, setForm, type Dress, type Part, type Scope, DELVE_LEADS, startDelve, delveGo, delveDo, delveHome, type DelveLead,
   VALE_TAXES, answerVale, taxVale, guardVale, recallVale, type ValeTax, HUNT_PLANS, setHunt, type HuntPlan, answerAsk, pave, MERCHANT_GOODS, buyMaterials, type MerchantGood, COLONY_TRADES, layLane, PASTIMES, playPastime, type PastimeId, HOLDING_SITES, isHolding, chooseSite, buildHolding, joinHolding, raiseHolding, moveHolding, clearHolding, type HoldingSite, type HoldingType, foundColony, growColony, supplyColony, retrainColony, type ColonyTrade, ENGINES, makeEngine, strengthenWalls, toggleGate, STOCK, tradeStock, PLAYS, putOn, type Engine, type Stock, type PlayId,
   TACTICS, TROOPS, dismissTroops, escortCaravan, marchOnCamp, marchOnPlace, setTactic, trainTroops, type Tactic, type Troop,
   answerEnvoy, accuse, searchTown, prepareSiege, meetLord, endLord, SIEGE_PREPS, type SiegePrep, FEST, FEST_PARTS, type FestFood, type FestGame, type FestMusic, demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, prepareRace, explorePlace, growOutpost, OUTPOSTS, type OutpostKind, buildBoat, sendBoat, buyFromShip, loadShip, welcomeSettlers, hireHero, HEROES, type HeroId, PREPS, type Prep, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, foundDaughterTown, helpFolk, FOLK, type FolkId, startExpedition, returnExpedition, EXPEDITIONS, type ExpeditionKind, CHALLENGES, claimWeekly, type Metric, LAWS, passLaw, type LawId, specialise, SEATS, SKILLS, appoint, type Seat, type Councillor, scout, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, type TownPath, settleStrike, startResearch, upgrade,
@@ -119,6 +119,9 @@ export const COMMANDS: Record<string, Spec> = {
   playPastime: spec<[PastimeId, number]>(["pastime", "int"], (s, [g, score], n) => playPastime(s, g, score, n)),
   planAt: spec<[BuildingType, number, number]>(["building", "int", "int"], (s, [t, x, y], n) => planAt(s, t, x, y, n)),
   rubOut: spec<[number, BuildingType | null]>(["int", "kind"], (s, [id, t], n) => rubOut(s, id, t, n)),
+  searchRoom: spec<[number]>(["int"], (s, [b], n) => searchRoom(s, b, n)),
+  askPerson: spec<[number]>(["int"], (s, [i], n) => askPerson(s, i, n)),
+  nameThief: spec<[number]>(["int"], (s, [i], n) => nameThief(s, i, n)),
   keepDesign: spec<[Design]>(["design"], (s, [d], n) => keepDesign(s, d, n)),
   dropDesign: spec<[string]>(["name"], (s, [d], n) => dropDesign(s, d, n)),
   stampDesign: spec<[Design, number, number]>(["design", "int", "int"], (s, [d, x, y], n) => stampDesign(s, d, x, y, n)),

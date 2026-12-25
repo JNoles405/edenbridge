@@ -3,11 +3,11 @@
 // Looking inside a building: its room, with the people who are in it. Tap one
 // to hear who they are.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BUILDINGS, insideOf, interiorOf, type Analysis, type Building, type GameState } from "@/game";
 import { ROOM_H, ROOM_W, drawRoom, hitRoom, idOf, seat } from "@/render/inside";
 
-export function InsideView({ state, analysis, building, now, onClose }: { state: GameState; analysis: Analysis; building: Building; now: number; onClose: () => void }) {
+export function InsideView({ state, analysis, building, now, onClose, children }: { /** What there is to do in here, over the talk. */ children?: ReactNode; state: GameState; analysis: Analysis; building: Building; now: number; onClose: () => void }) {
   const room = interiorOf(building);
   // The town ticks every second, but people keep their places while you look: who is in changes only with the minute.
   const minute = Math.floor(now / 60_000);
@@ -59,6 +59,7 @@ export function InsideView({ state, analysis, building, now, onClose }: { state:
           {!ready && <p className="absolute inset-0 grid place-items-center text-sm text-stone-400">Opening the door…</p>}
         </div>
         <div className="px-4 pb-4 pt-1">
+          {children}
           <div className="min-h-16 text-sm" aria-live="polite">
             {who ? (
               <><p><b className="text-amber-100">{who.name}</b> <span className="text-xs text-stone-400">{who.role}</span></p><p className="italic text-stone-200">“{who.says}”</p></>

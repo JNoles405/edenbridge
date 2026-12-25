@@ -107,3 +107,4 @@ export * from "./inbox";
 export * from "./shape";
 export * from "./designs";
 export * from "./made";
+export * from "./mystery";

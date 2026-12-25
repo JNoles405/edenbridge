@@ -4,7 +4,7 @@ import { CrestDesigner } from "./crest";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   ANIMALS, BASKETS, FINDS, WORKS, STAGE_HOURS, buildPen, doFavour, findsOpen, giveToWork, pickFind, refuseFavour, isWork, buyFromShip, loadCrate, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
-  explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
+  searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
   dayOf, PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, delveBlocker, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
   inbox, asking, favoursReady, todayShare,
@@ -26,6 +26,7 @@ import { Openings } from "./hints";
 import { ScenarioCard, ScenarioEnd, ScenarioPicker, prizesWon, keepStars, scenarioKey, todayLink } from "./scenarios";
 import { ArmyPanel, BattleView } from "./army";
 import { InsideView } from "./inside";
+import { MysteryBook, MysteryCard, RoomClue } from "./mystery";
 import { PersonCard } from "./person";
 import { MuseumPanel, ShipyardPanel } from "./ventures";
 import { PacketPanel } from "./packet";
@@ -255,6 +256,8 @@ function Town() {
   const [menuOpen, setMenuOpen] = useState(false);
   /** The building whose room is open. */
   const [insideId, setInsideId] = useState<number | null>(null);
+  /** The mystery's notebook: open, and whose answer is on the page. */
+  const [book, setBook] = useState<{ who: number | null } | null>(null);
   /** A battle being shown, and whether its outcome is news. */
   const [battle, setBattle] = useState<{ b: Battle; fresh: boolean } | null>(null);
   // The info card shown while placing a building; ✕ hides it until another building is picked.
@@ -1239,6 +1242,17 @@ function Town() {
                   flash(`${r.animal ? ANIMALS[r.animal].icon : "🗺️"} ${told}${r.animal && !state.buildings.some((b) => b.type === "park") ? " Build an animal park for it: it is under Decor." : ""}`, true);
                 }} />
   );
+  const talkTo = (i: number) => {
+    const m = state?.mystery;
+    if (!state || !m || !apply(askPerson(state, i, Date.now()))) return;
+    goTo(standsFor(state, m.cast[i].at).id);
+    setBook({ who: i });
+  };
+  const mysteryGo = (step: MysteryStep) => {
+    if (step.do === "search") { setBook(null); goTo(step.building.id); setInsideId(step.building.id); }
+    else if (step.do === "ask") talkTo(step.who);
+    else setBook({ who: null });
+  };
   const cards: InboxCards | false | null | undefined = ready && {
     expeditions: expeditions(false),
     plans: (
@@ -1268,6 +1282,7 @@ function Town() {
                 onEnd={(i) => { if (apply(endLord(state, i, Date.now()))) flash(`🦅 ${LORD_ENDINGS[i].perkText}`, true); }}
                 onLook={() => { const c = terrain && campSpot(state, analysis, terrain); if (c) lookAt(c.x + 2.5, c.y + 2.5); }} />
     ),
+    mystery: state && <MysteryCard state={state} onGo={mysteryGo} onBook={() => setBook({ who: null })} />,
     folk: (
               <FolkCard state={state} now={now} onShow={showFix} onHelp={(id) => {
                 if (apply(helpFolk(state, id, Date.now()))) {
@@ -1616,7 +1631,17 @@ function Town() {
         </div>
       )}
 
-      {roomBuilding && state && analysis && <InsideView key={roomBuilding.id} state={state} analysis={analysis} building={roomBuilding} now={now} onClose={() => setInsideId(null)} />}
+      {roomBuilding && state && analysis && <InsideView key={roomBuilding.id} state={state} analysis={analysis} building={roomBuilding} now={now} onClose={() => setInsideId(null)}>
+        <RoomClue state={state} building={roomBuilding.id} onSearch={() => { if (apply(searchRoom(state, roomBuilding.id, Date.now()))) sound.play("place"); }} onBook={() => { setInsideId(null); setBook({ who: null }); }} />
+      </InsideView>}
+      {book && state?.mystery && <MysteryBook state={state} talking={book.who} onGo={mysteryGo} onAsk={talkTo} onClose={() => setBook(null)}
+        onName={(i) => {
+          const r = nameThief(state, i, Date.now());
+          if (!apply(r) || !r.ok) return;
+          const got = r.state.mystery?.over === "solved";
+          sound.play(got ? "fanfare" : "thunder");
+          if (!got) flash(`${state.mystery!.cast[i].name} did not do it. People are upset`, false);
+        }} />}
       {battle && <BattleView key={battle.b.at} battle={battle.b} onOver={battle.fresh ? (won) => sound.play(won ? "fanfare" : "thunder") : undefined} onClose={() => setBattle(null)} />}
 
       {!phone && state && analysis && rates && !photo && (
