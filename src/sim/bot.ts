@@ -5,7 +5,7 @@
 // it reports are what a new player could expect. Pure: no clock, no DOM.
 
 import {
-  BUILDINGS, CENTER, MAP_SIZE, PLOTS, buyLand, buyablePlots, RESOURCES, advance, analyze, assignWorkers, checkPlacement, claimGoal, claimJob, currentGoal,
+  BUILDINGS, CENTER, MAP_SIZE, PLOTS, buyLand, buyablePlots, RESOURCES, advance, analyze, assignWorkers, checkPlacement, claimGoal, playPastime, claimJob, currentGoal,
   pave, MERCHANT_GOODS, buyMaterials, merchantBlocker, merchantLot, TECHS, fulfilOrder, openStudies, scholarsFree, startResearch, jobsAt, netRates, upgradeCost, place, settleStrike, upgrade, upgradeBlocker,
   COLONY_TOP, chooseSite, holdingNext, holdingSpot, holdingCost, joinHolding, raiseHolding, buildHolding, TROOP_META, answerAsk, answerVale, armyPower, askOptions, bedsOf, colonyBlocker, COLONY_TIERS, foundColony, gameShare, growColony, guardVale, planOf, readyForce, recallVale, setHunt, sizeOf, soldiersOf, supplyColony, supplyOf, trainBlocker, trainTroops, valeMilitia, valeOptions, valeThreat,
   loadCrate, packetIn, upgradeWithKeystone, pickFind, doFavour, favourMet, startExpedition, returnExpedition, expeditionBlocker, buildPen, homeless, penBlocker, rescued, ANIMALS, EXPEDITIONS, suggestSpot,
@@ -320,6 +320,8 @@ const EXTRAS: BuildingType[] = ["chapel", "fountain", "museum", "herbalist", "wa
 export function botHour(s0: GameState, now: number, o: BotOptions = {}): GameState {
   const extras = EXTRAS.filter((t) => !(t === "chapel" && o.skip?.includes("chapel")));
   let s = advance(s0, now);
+  // The hands-on games: one cast a day, a middling one.
+  { const r = playPastime(s, "fish", 30, now); if (r.ok && !(s.pastimes?.best.fish)) s = r.state; }
   for (let i = 0; i < 3 && currentGoal(s); i++) { const r = claimGoal(s, now); if (!r.ok) break; s = r.state; }
   if (!o.skip?.includes("jobs")) for (const i of [0, 1, 2]) { const r = claimJob(s, i, now); if (r.ok) { s = r.state; if (o.book) o.book.jobs = (o.book.jobs ?? 0) + 1; } }
   for (const b of s.buildings) if (b.strike) s = ok(settleStrike(s, b.id, now), s);

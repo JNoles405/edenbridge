@@ -19,7 +19,7 @@ import {
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCE_META, buildTime, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoosts, hasTech, TECHS,
   STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, type FestPlan, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
-  scenarioBan, LANE_SHUT, roadLane, PASTIMES, PASTIME_IDS, type PastimeId, ISLANDS, type HomeIsland, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, KEYSTONE_OFF, nextLevelCost, upgradeBlocker, upgradeCost, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, interiorOf, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
+  cardShown, scenarioBan, LANE_SHUT, roadLane, PASTIMES, PASTIME_IDS, type PastimeId, ISLANDS, type HomeIsland, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, KEYSTONE_OFF, nextLevelCost, upgradeBlocker, upgradeCost, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, interiorOf, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
   SMOKE, SMOKE_RADIUS, smokeMult, WORLD_EVENTS, worldEventAt,
   stockOf, type Stock, type PlayId, type Engine, GRADES, gradeOf, strengthenPlan, strengthenBlocker, shelterOf, MILL_RADIUS, LANDING_RADIUS, MILLED, HAULED, gap, type HuntPlan, type AnimalId, WORKS, isWork
@@ -141,10 +141,11 @@ export function BuildMenu({ state, analysis, active, onPick, onPeek, onHide }: {
   // Placing a building keeps its tab open (also when picked by a shortcut).
   const shown = active ? BUILD_GROUPS.find((g) => g.types.includes(active))!.id : tab;
   const group = BUILD_GROUPS.find((g) => g.id === shown)!;
+  const th = analysis.townhallLevel, held = group.types.filter((t) => !cardShown(th, t));
   return (
     <nav className="pointer-events-auto max-w-full rounded-2xl border border-white/10 bg-slate-950/70 p-2 shadow-2xl backdrop-blur-md">
       <div className="no-scrollbar mb-2 flex gap-1 overflow-x-auto">
-        {BUILD_GROUPS.map((g) => (
+        {BUILD_GROUPS.filter((g) => g.id === shown || g.types.some((t) => cardShown(th, t))).map((g) => (
           <button key={g.id} onClick={() => { setTab(g.id); if (active && !g.types.includes(active)) onPick(null); }}
             aria-pressed={g.id === shown} title={g.name}
             className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium transition ${g.id === shown ? "bg-amber-300/20 text-amber-100 ring-1 ring-amber-300/50" : "text-stone-300 hover:bg-white/10"}`}>
@@ -154,7 +155,7 @@ export function BuildMenu({ state, analysis, active, onPick, onPeek, onHide }: {
         {onHide && <button onClick={onHide} title="Hide the build bar (B)" className="ml-auto shrink-0 rounded-lg px-2.5 py-1 text-xs text-stone-400 hover:bg-white/10 hover:text-stone-100">Hide ▾</button>}
       </div>
       <div className="no-scrollbar flex max-w-full gap-2 overflow-x-auto" style={{ width: BAR_WIDTH }}>
-      {BUILD_ORDER.filter((t) => group.types.includes(t)).map((t) => {
+      {BUILD_ORDER.filter((t) => group.types.includes(t) && !held.includes(t)).map((t) => {
         const def = BUILDINGS[t];
         const barred = scenarioBan(state, t), locked = !!barred || analysis.townhallLevel < def.unlockAt;
         const cost = upgradeCost(t, 1);
@@ -175,6 +176,7 @@ export function BuildMenu({ state, analysis, active, onPick, onPeek, onHide }: {
           </button>
         );
       })}
+      {held.length > 0 && <p className="flex h-[8rem] w-32 shrink-0 items-center rounded-xl border border-dashed border-white/10 px-3 text-xs text-stone-400">{held.length} more as the Town Hall grows</p>}
       </div>
     </nav>
   );

@@ -12,6 +12,7 @@ export * from "./floods";
 export * from "./river";
 export * from "./research";
 export * from "./goals";
+export * from "./opening";
 export * from "./guide";
 export * from "./families";
 export * from "./people";

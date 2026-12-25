@@ -4,7 +4,8 @@
 // for. Each is shown once per browser (edenbridge.hints.v1), and Settings can
 // show them all again.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { FEATURES, featureNews, opened, type GameState } from "@/game";
 
 const KEY = "edenbridge.hints.v1";
 
@@ -46,4 +47,22 @@ export function FirstHint({ id }: { id: string | null }) {
       <button onClick={() => setShown(null)} className="mt-2 w-full rounded-lg bg-amber-400/90 py-1 text-xs font-semibold text-slate-950 hover:bg-amber-300">Got it</button>
     </div>
   );
+}
+
+/** Says what a new button is for when it comes in (game/opening.ts). */
+export function Openings({ state, townhall, onNews }: { state: GameState; townhall: number; onNews: (text: string) => void }) {
+  const list = FEATURES.filter((f) => opened(state, townhall, f)).join(), town = `${state.seed}:${state.challenge?.startedAt ?? "home"}`;
+  const before = useRef<{ town: string; list: string } | null>(null), say = useRef(onNews);
+  useEffect(() => { say.current = onNews; });
+  useEffect(() => {
+    const was = before.current;
+    before.current = { town, list };
+    if (!was || was.town !== town) return;
+    const news = FEATURES.filter((f) => list.split(",").includes(f) && !was.list.split(",").includes(f));
+    if (!news.length) return;
+    // After the word on the goal that brought it.
+    const id = setTimeout(() => say.current(news.map(featureNews).join(" · ")), 2600);
+    return () => clearTimeout(id);
+  }, [list, town]);
+  return null;
 }

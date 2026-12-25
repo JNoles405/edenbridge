@@ -9,7 +9,7 @@ import { createPortal } from "react-dom";
 import {
   BUILDINGS, DEFAULT_PINS, buildersOf, MAX_PINS, RESOURCE_META, SEASONS, SEASON_META, STORE_GROUPS, WEATHER_META, WORLD_EVENTS,
   classCounts, contentmentOf, crestOf, goodStatus, madeBy, seasonAt, titleOf, usedBy, weatherAt, worldEventAt,
-  type Analysis, type BuildingType, type GameState, type Resource,
+  type Analysis, type BuildingType, type Feature, type GameState, type Resource,
 } from "@/game";
 import { CrestBadge } from "./crest";
 import { ResIcon } from "./goods";
@@ -143,9 +143,10 @@ export function TopBar({ state, analysis, rates, now, pins, open, onOpen }: {
 
 // ------------------------------------------------------------------ side menu
 
-export interface RailItem { id: string; icon: string; label: string; tip: string; badge?: number; tone?: string; on: boolean; run: () => void }
+export interface RailItem { /** Shown once this part of the game is open (opening.ts). */ needs?: Feature; id: string; icon: string; label: string; tip: string; badge?: number; tone?: string; on: boolean; run: () => void }
 
-export function SideMenu({ items, onZoom }: { items: RailItem[]; onZoom: (factor: number) => void }) {
+export function SideMenu({ items: all, show, onZoom }: { show: (f: Feature) => boolean; items: RailItem[]; onZoom: (factor: number) => void }) {
+  const items = all.filter((i) => !i.needs || show(i.needs));
   return (
     <nav aria-label="Main" className="no-scrollbar pointer-events-auto flex max-h-full w-[4.5rem] shrink-0 flex-col gap-0.5 overflow-y-auto rounded-2xl border border-white/10 bg-slate-950/75 p-1 shadow-2xl backdrop-blur-md">
       {items.map((i) => (
@@ -169,11 +170,12 @@ export function SideMenu({ items, onZoom }: { items: RailItem[]; onZoom: (factor
 const GROUPS: { id: MenuItem["group"]; label: string }[] = [{ id: "town", label: "Town hall" }, { id: "world", label: "Beyond the walls" }, { id: "game", label: "Game" }];
 
 /** Everything else, each with a line saying what it is for. */
-export function MenuPanel({ items, account, saved, onPick, onClose }: { items: MenuItem[]; account: ReactNode; saved: string; onPick: (i: MenuItem) => void; onClose: () => void }) {
+export function MenuPanel({ items: all, show, account, saved, onPick, onClose }: { show: (f: Feature) => boolean; items: MenuItem[]; account: ReactNode; saved: string; onPick: (i: MenuItem) => void; onClose: () => void }) {
+  const items = all.filter((i) => !i.needs || show(i.needs));
   return (
     <aside className={PANEL}>
       <Head title="Menu" onClose={onClose} />
-      {GROUPS.map((g) => (
+      {GROUPS.filter((g) => items.some((i) => i.group === g.id)).map((g) => (
         <section key={g.id} className="mt-3">
           <h3 className="mb-1 text-xs font-semibold text-amber-200/80">{g.label}</h3>
           {items.filter((i) => i.group === g.id && !i.rail).map((i) => (

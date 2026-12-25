@@ -3,7 +3,7 @@
 import { useState } from "react";
 import {
   BUILDINGS, BRANCH_ORDER, TECH_BRANCHES, TECH_MOST, openStudies, studiesOf, studySlots, studyTime, type TechBranch,
-  ACHIEVEMENTS, MARKETS, maxCaravans, caravanBlocker, caravanLoad, tripTime, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, STEWARD, type GoalShow, type Advice, type AdviceFix, FOLK, folkBlocker, folkStep, folkWaiting, type FolkId, EXPEDITIONS, EXPEDITION_TOWNHALL, FRAGMENTS_FOR_RUIN, expeditionBlocker, type ExpeditionKind, goalMet, hasTech, researchBlocker, seasonAdvice,
+  netRates, nextLevelCost, ACHIEVEMENTS, MARKETS, maxCaravans, caravanBlocker, caravanLoad, tripTime, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, STEWARD, type GoalShow, type Advice, type AdviceFix, FOLK, folkBlocker, folkStep, folkWaiting, type FolkId, EXPEDITIONS, EXPEDITION_TOWNHALL, FRAGMENTS_FOR_RUIN, expeditionBlocker, type ExpeditionKind, goalMet, hasTech, researchBlocker, seasonAdvice,
   RESOURCES, DILEMMA_META, FINE_VALUE, PATHS, PATH_TOWNHALL, type TownPath, questsOf, friendshipOf, MAX_FRIENDSHIP, FRIEND_ROUTE_BONUS, canChoose, type Option, type Resource, type Analysis, type GameState, type TechId,
   weeklyChallenges, weeklyReward, weekEndsAt, type Metric, LAWS, LAW_IDS, lawBlocker, lawsOf, nextLawAt, type LawId,
   BOUNTY, mostRobbers, readyForce, sendBlocker, sizeOf, type Force, type Tactic, armyDefence, raidFoe, campsAt, attackForce, CAMP_RAID, gazetteYears, gazetteFor, buildingTally, SEASON_META, SEASONS, type Sample,
@@ -220,6 +220,19 @@ export function DailyCard({ state, analysis, now, onClaim }: {
   );
 }
 
+/** What a goal's upgrade still wants, and how long that takes at the present pace. */
+function stillNeeds(state: GameState, analysis: Analysis, show?: GoalShow): string | null {
+  if (!show || !("select" in show)) return null;
+  const b = state.buildings.find((x) => x.type === show.select);
+  if (!b) return null;
+  if (b.construction) return "The builders are on it.";
+  const rates = netRates(state, analysis), cost = nextLevelCost(state, b);
+  const lacks = (Object.entries(cost) as [Resource, number][]).filter(([r, v]) => state.resources[r] < v).map(([r, v]) => ({ r, n: Math.ceil(v - state.resources[r]), wait: rates[r] > 0 ? (v - state.resources[r]) / rates[r] : Infinity }));
+  if (!lacks.length) return "You have everything it costs.";
+  const wait = Math.max(...lacks.map((l) => l.wait));
+  return `Still needs ${lacks.map((l) => `${fmt(l.n)} ${RESOURCE_META[l.r].label.toLowerCase()}`).join(" and ")}${Number.isFinite(wait) ? `: about ${fmtTime(wait * 3600)} at this pace. Orders and more workers make it quicker.` : ": nothing in town makes it yet."}`;
+}
+
 export function GoalCard({ state, analysis, now, onClaim, onShow }: {
   state: GameState; analysis: Analysis; now: number; onClaim: () => void; onShow: (show: GoalShow) => void;
 }) {
@@ -229,6 +242,7 @@ export function GoalCard({ state, analysis, now, onClaim, onShow }: {
   if (!g && !advice) return null;
   const [have, want] = g ? g.progress(state, analysis) : [0, 1];
   const met = g ? goalMet(state, analysis) : false;
+  const short = g && !met ? stillNeeds(state, analysis, g.show) : null;
   return (
     <aside className="pointer-events-auto w-full max-w-full space-y-2 sm:w-72">
       {advice && (
@@ -249,6 +263,7 @@ export function GoalCard({ state, analysis, now, onClaim, onShow }: {
                 <p className="mt-1 text-[11px] text-stone-400">Drag to look around · scroll or pinch to zoom · tap a building to see what it needs · <b className="text-sky-200">👉 Show me</b> marks a good spot in gold.</p>
               )}
               <p className="mt-1 text-xs text-stone-300">{goalIndex(state) < 6 && <span className="text-amber-100/80">{STEWARD.icon} </span>}{g.hint}</p>
+              {short && <p className="mt-1 text-xs text-amber-200">{short}</p>}
               {g.show && !met && (
                 <button onClick={() => onShow(g.show!)} className="mt-1.5 rounded-lg bg-sky-400/20 px-2 py-0.5 text-[11px] text-sky-100 hover:bg-sky-400/30">👉 Show me</button>
               )}

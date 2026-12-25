@@ -7,6 +7,7 @@
 import { useSyncExternalStore, type ReactNode } from "react";
 import {
   BASIC_RESOURCES, BUILDINGS, buildersOf, studiesOf, RESOURCES, RESOURCE_META, SEASON_META, TECHS, WEATHER_META, contentmentOf, crestOf, currentGoal, favoursReady, goalMet, jobsReady, nextClaim, seasonAt, titleOf, upgradeCost, weatherAt,
+  opened, type Feature,
   type Analysis, type BuildingType, type GameState, type Resource,
 } from "@/game";
 import { CrestBadge } from "./crest";
@@ -23,7 +24,7 @@ const watch = (f: () => void) => {
 };
 export const usePhone = () => useSyncExternalStore(watch, isPhone, () => false);
 
-export type MenuItem = { group: "town" | "world" | "game"; icon: string; label: string; /** A shorter label for the phone's grid. */ short?: string; /** What it is for, in the desktop menu. */ hint?: string; /** Already in the desktop side menu. */ rail?: boolean; tone: "sky" | "amber" | "emerald" | "rose"; run: () => void };
+export type MenuItem = { /** Shown once this part of the game is open (opening.ts). */ needs?: Feature; group: "town" | "world" | "game"; icon: string; label: string; /** A shorter label for the phone's grid. */ short?: string; /** What it is for, in the desktop menu. */ hint?: string; /** Already in the desktop side menu. */ rail?: boolean; tone: "sky" | "amber" | "emerald" | "rose"; run: () => void };
 export type PhoneTab = "build" | "orders" | "notices" | "town" | "more";
 
 /** Shorter than fmt: the strip has about 45 px for each number. */
@@ -53,7 +54,7 @@ export function PhoneStrip({ state, analysis, rates, onOpen }: { state: GameStat
 /** How many notices want an answer: advice, someone at the gate, a choice, a raid, a gift or a reward to collect. */
 export const noticeCount = (state: GameState, analysis: Analysis, advice: number, now: number) =>
   advice + (state.visitor ? 1 : 0) + (state.dilemma ? 1 : 0) + (state.weds?.ask ? 1 : 0) + (state.vale?.ask || state.vale?.band ? 1 : 0) + (state.raid ? 1 : 0) + (state.lord && ["envoy", "spy", "march", "won"].includes(state.lord.stage) ? 1 : 0)
-  + (nextClaim(state, now).available ? 1 : 0) + (currentGoal(state) && goalMet(state, analysis) ? 1 : 0) + jobsReady(state, analysis) + favoursReady(state);
+  + (nextClaim(state, now).available && opened(state, analysis.townhallLevel, "daily") ? 1 : 0) + (currentGoal(state) && goalMet(state, analysis) ? 1 : 0) + jobsReady(state, analysis) + favoursReady(state);
 
 export function PhoneTabs({ state, analysis, advice, open, onTab, now }: {
   state: GameState; analysis: Analysis; advice: number; open: PhoneTab | null; onTab: (t: PhoneTab) => void; now: number;
@@ -61,7 +62,7 @@ export function PhoneTabs({ state, analysis, advice, open, onTab, now }: {
   const trouble = state.buildings.filter((b) => b.strike || b.fire || b.flood).length;
   const tabs: { id: PhoneTab; icon: string; label: string; badge?: number; tone?: string }[] = [
     { id: "build", icon: "🔨", label: "Build" },
-    { id: "orders", icon: state.fair?.order ? "🍂" : "📜", label: state.fair?.order ? "Fair" : "Orders", badge: ordersReady(state), tone: "bg-emerald-500" },
+    ...(!opened(state, analysis.townhallLevel, "orders") ? [] : [{ id: "orders" as const, icon: state.fair?.order ? "🍂" : "📜", label: state.fair?.order ? "Fair" : "Orders", badge: ordersReady(state), tone: "bg-emerald-500" }]),
     { id: "notices", icon: "📋", label: "Notices", badge: noticeCount(state, analysis, advice, now), tone: "bg-amber-500" },
     { id: "town", icon: moodFace(contentmentOf(state)), label: "Town", badge: trouble, tone: "bg-rose-500" },
     { id: "more", icon: "☰", label: "More" },
@@ -136,11 +137,12 @@ export function TownSheet({ state, analysis, rates, now, onMood, onResearch, onC
 const GROUPS: { id: MenuItem["group"]; label: string }[] = [{ id: "town", label: "Town hall" }, { id: "world", label: "Beyond the walls" }, { id: "game", label: "Game" }];
 
 /** The menu as a grid of icons, in groups. */
-export function MoreSheet({ items, onPick, account, onZoom, onClose }: { items: MenuItem[]; onPick: (i: MenuItem) => void; account: ReactNode; onZoom: (factor: number) => void; onClose: () => void }) {
+export function MoreSheet({ items: all, show, onPick, account, onZoom, onClose }: { show: (f: Feature) => boolean; items: MenuItem[]; onPick: (i: MenuItem) => void; account: ReactNode; onZoom: (factor: number) => void; onClose: () => void }) {
+  const items = all.filter((i) => !i.needs || show(i.needs));
   return (
     <aside className={PANEL}>
       <SheetHead title="More" onClose={onClose} />
-      {GROUPS.map((g) => (
+      {GROUPS.filter((g) => items.some((i) => i.group === g.id)).map((g) => (
         <section key={g.id} className="mb-2">
           <h3 className="mb-1 text-[11px] text-stone-400">{g.label}</h3>
           <div className="grid grid-cols-5 gap-1.5">

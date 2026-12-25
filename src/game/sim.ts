@@ -8,6 +8,7 @@ import type { FolkId, FolkState } from "./townsfolk";
 import type { Expedition } from "./expeditions";
 import { breadMult, firewoodNeed, nextSeasonChange, seasonAt } from "./seasons";
 import { nextShip, resolveShips, settlerRoom, type Ship } from "./ships";
+import { GOAL_SET, goalsNow } from "./goals";
 import type { Pastimes } from "./pastimes";
 import { nextPacket, resolvePacket, type Packet } from "./packet";
 import { RELIC_COINS, addRelic, keepsakeOf, relicTaxMult, type RelicId } from "./relics";
@@ -218,6 +219,10 @@ export interface GameState {
   visitor?: Visitor;
   /** Index of the guided goal the town is working on (see goals.ts); past the end when all are done. */
   goal?: number;
+  /** Which list of goals that counts in (goals.ts). */
+  goalSet?: number;
+  /** Orders delivered since the town was founded. */
+  filled?: number;
   /** The steward's three open jobs, which follow the guided goals (see jobs.ts). */
   jobs?: Jobs;
   /** What the neighbours ask for, and who remembers it (favours.ts). */
@@ -334,7 +339,7 @@ export function newGame(seed: number, now: number, opts: { island?: Island; diff
   }
   const k = DIFFICULTY[opts.difficulty ?? "normal"].start;
   const resources = Object.fromEntries(Object.entries(START_RESOURCES).map(([r, v]) => [r, Math.round(v * k)])) as GameState["resources"];
-  const s: GameState = { version: 1, seed, time: now, resources, buildings, nextId: id, contentment: CONTENTMENT_START, seasonEpoch: now };
+  const s: GameState = { version: 1, seed, time: now, resources, buildings, nextId: id, contentment: CONTENTMENT_START, seasonEpoch: now, goalSet: GOAL_SET };
   if (opts.island && opts.island !== "river") s.island = opts.island;
   if (opts.difficulty && opts.difficulty !== "normal") s.difficulty = opts.difficulty;
   refreshOrders(s, analyze(s), now);
@@ -873,6 +878,7 @@ export function advance(state: GameState, now: number): GameState {
  * Pure; returns the input untouched when there is nothing to do.
  */
 export function migrate(state: GameState): GameState {
+  if (state.goalSet !== GOAL_SET) state = { ...state, goalSet: GOAL_SET, ...(state.goal === undefined ? {} : { goal: goalsNow(state.goal) }) };
   const missing = RESOURCES.some((r) => state.resources[r] === undefined);
   if (!missing && !state.buildings.some((b) => BUILDINGS[b.type].workers && b.workers === undefined)) return state;
   const s = structuredClone(state);

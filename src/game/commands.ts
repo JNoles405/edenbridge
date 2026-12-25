@@ -292,6 +292,7 @@ export function fulfilOrder(state: GameState, slot: number, now: number): Result
   next.resources.coins += o.coins;
   next.reputation = (next.reputation ?? 0) + o.reputation;
   next.orders![slot] = { readyAt: now + ORDER_REFILL_MS };
+  next.filled = (next.filled ?? 0) + 1;
   return { ok: true, state: next };
 }
 
