@@ -25,7 +25,7 @@ hall, window, door, stack, banner, slats, finial, barrel, logs, H = T.hall, T.wi
 
 eb.PALETTE.update({
     "marble": "#ece6d8", "marble_b": "#d9d1bf", "marble_c": "#c4bca9", "copper": "#4fa58f", "copper_b": "#3f8d79",
-    "ginger": "#d98a3f", "ginger_b": "#b96d2a", "tabby": "#7d766c", "tabby_b": "#5a544c", "inkcat": "#2e2b30", "bib": "#f4eee2",
+    "ginger": "#d98a3f", "ginger_b": "#b96d2a", "cream": "#ead9b8", "cream_b": "#c49a63", "tabby": "#7d766c", "tabby_b": "#5a544c", "inkcat": "#2e2b30", "bib": "#f4eee2",
     "hound": "#b9824a", "hound_b": "#6f4a2b", "collie": "#35302e", "nose": "#231d1c",
     "deer": "#a9713f", "deer_b": "#7c4f2c", "belly_pale": "#e6d2b0", "antler": "#d9c49b", "fox": "#d5662a", "fox_b": "#3a2622",
     "old": "#9d9a8e", "old_b": "#86847a", "old_c": "#b4b0a2", "moss": "#7d9c4a", "ivy": "#4f8a3c", "ivy_b": "#66a048", "dark": "#1c1a20",
@@ -219,6 +219,8 @@ def beast(kind, pose):
             "cat_ginger": dict(l=0.1, w=0.042, z=0.105, leg=0.012, coat="ginger", dark="ginger_b", low="bib"),
             "cat_ink": dict(l=0.1, w=0.042, z=0.105, leg=0.012, coat="inkcat", dark="inkcat", low="bib"),
             "dog_hound": dict(l=0.125, w=0.058, z=0.16, leg=0.018, coat="hound", dark="hound_b", low="bib"),
+            "cat_tabby": dict(l=0.1, w=0.044, z=0.105, leg=0.012, coat="tabby", dark="tabby_b", low="bib"),
+            "dog_cream": dict(l=0.115, w=0.056, z=0.135, leg=0.017, coat="cream", dark="cream_b", low="bib"),
             "dog_collie": dict(l=0.13, w=0.062, z=0.16, leg=0.018, coat="collie", dark="collie", low="bib"),
             "fox": dict(l=0.13, w=0.05, z=0.14, leg=0.014, coat="fox", dark="fox_b", low="bib"),
             "wolf": dict(l=0.165, w=0.066, z=0.2, leg=0.018, coat="wolf", dark="wolf_b", low="wolf_c"),
@@ -761,7 +763,7 @@ for p in "abs":
 for t in (1, 2, 3):
     e = "" if t == 1 else f"_{t}"
     MODELS.update({f"shipyard{e}": shipyard(t), f"museum{e}": museum(t)})
-for kind in ("cat_ginger", "cat_ink", "dog_hound", "dog_collie", "fox", "deer", "stag"):
+for kind in ("cat_ginger", "cat_ink", "dog_hound", "dog_collie", "cat_tabby", "dog_cream", "fox", "deer", "stag"):
     for pose in "ab" if kind == "fox" else "abs":
         MODELS[f"{kind}_{pose}"] = beast(kind, pose)
 MODELS.update({f"lost_{k}": f for k, f in (("ruin", lost_ruin), ("tower", lost_tower), ("shrine", lost_shrine), ("stones", lost_stones), ("mine", lost_mine), ("cave", lost_cave))})

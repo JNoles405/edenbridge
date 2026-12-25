@@ -6,7 +6,7 @@
 
 import { isMidwinter } from "../game/midwinter";
 import { drawFireworks, lifeDraws } from "./life";
-import { isWork, pavedOf, waterworks, festivalOn, isWay, stockOf, watchReach, ballistaSpots, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap, type Who } from "@/game";
+import { isWork, pavedOf, waterworks, festivalOn, isWay, stockOf, watchReach, ballistaSpots, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type Season, type TerrainMap, type Who } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
 import { drawBirds, drawFireflies } from "./wings";
 import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
@@ -16,7 +16,7 @@ import { drawFollowed } from "./folk";
 import { drawBarges, drawBridges, drawPacket, packetAt } from "./river";
 import { drawHorse, heroDraws, riderDraws } from "./horses";
 import { drawBuilding, drawCamp, drawGate, drawReeds, drawLamp, drawRoads, drawPaving, drawStreetLamp, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
-import { critterDraws } from "./critters";
+import { critterDraws, petsAbout } from "./critters";
 import { herdDraws, penCount } from "./herd";
 import { findDraws, parkDraws } from "./ages";
 import { HELD_MS, patrolDraws } from "./patrol";
@@ -66,6 +66,8 @@ export interface FrameInput {
   person?: Who | null;
   /** The second settlement (holding.ts): the land round it is only dimmed, not lost in fog. */
   settlers?: boolean;
+  /** Photo mode: no marks over the town, and the season to show it in (null: as it is). */
+  photo?: { season: Season | null } | null;
   /** The steward's suggested spot for "Show me" (guide.ts), drawn as a pulsing outline. */
   suggest?: { x: number; y: number; size: number } | null;
 }
@@ -151,8 +153,10 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   const glow = day.lights;
 
   trackChanges(f.state, t);
-  const season = seasonAt(f.state, f.now);
-  setScene(season.season, f.now - season.startsAt);
+  const real = seasonAt(f.state, f.now), posed = f.photo?.season ?? null, season = posed ? { ...real, season: posed } : real;
+  setScene(season.season, posed ? Infinity : f.now - real.startsAt);
+  /** Bars, badges and bubbles over the buildings: not in a photo. */
+  const marks = !f.photo;
 
   // Sky.
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -438,13 +442,15 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
             // A great work's own model shows its scaffolding.
             : isWork(b.type) ? Math.min(1, Math.max(0, (f.now - b.construction.startedAt) / (b.construction.endsAt - b.construction.startedAt)))
             : scaffolding(ctx, b, f.now);
-          progressBar(ctx, P(b.x + s / 2, b.y + s / 2, 34 + s * 12), p);
+          if (marks) progressBar(ctx, P(b.x + s / 2, b.y + s / 2, 34 + s * 12), p);
           // Occasional dust from the work site.
           const slot = Math.floor((t + hash(b.id, 9) * 1300) / 1300);
           if (hash(b.id, slot) > 0.5 && popAt.get(-b.id) !== slot) {
             popAt.set(-b.id, slot);
             dustBurst(b.x + 0.2 + hash(slot, b.id) * (s - 0.4), b.y + s - 0.2, 2);
           }
+        } else if (!marks) {
+          // Nothing over the roofs.
         } else if (rep && !rep.connected) {
           warnBadge(ctx, P(b.x + s / 2, b.y + s / 2, 34 + s * 10), t);
         } else if (b.strike) {
@@ -567,6 +573,11 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     const p = ctx.getTransform().transformPoint({ x, y });
     return { ...c, screen: [Math.round(p.x / devicePixelRatio), Math.round(p.y / devicePixelRatio)] };
   });
+  // The same for the pets.
+  (window as { edenPets?: unknown }).edenPets = petsAbout().map((c) => {
+    const p = ctx.getTransform().transformPoint({ x: c.px, y: c.py - 5 });
+    return { name: c.name, coat: c.coat, home: c.home, x: c.x, y: c.y, screen: [Math.round(p.x / devicePixelRatio), Math.round(p.y / devicePixelRatio)] };
+  });
   for (const c of camps) {
     const { px, py } = plotXY(c.plot);
     const cx0 = px * PLOT + PLOT / 2, cy0 = py * PLOT + PLOT / 2;
@@ -574,7 +585,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     drawCamp(ctx, cx0, cy0, t, c.id);
   }
   // Known sites (explore.ts): a marker at the plot's centre.
-  for (const k of f.settlers ? [] : knownSites(f.state)) {
+  for (const k of f.settlers || !marks ? [] : knownSites(f.state)) {
     const { px, py } = plotXY(k.plot);
     const [cx, cy] = P(px * PLOT + PLOT / 2, py * PLOT + PLOT / 2, 30);
     if (!visible(cx, cy)) continue;
@@ -650,13 +661,16 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
 
   drawCloudBodies(ctx, z, day.strength);
   drawBirds(ctx, t, dt, view, day.sun);
-  if (!f.settlers) spawnPopups(f.state, f.analysis, t);
-  drawPopups(ctx, dt, z);
+  if (marks) {
+    if (!f.settlers) spawnPopups(f.state, f.analysis, t);
+    drawPopups(ctx, dt, z);
+  }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  drawSeasonFall(ctx, w, h, dt, t, midwinter);
-  if (f.weatherFx !== false) {
+  drawSeasonFall(ctx, w, h, dt, t, midwinter && (!posed || posed === "winter"));
+  // A season chosen for a photo comes with a clear sky: today's rain may not belong to it.
+  if (f.weatherFx !== false && !posed) {
     const kind = weatherAt(f.state, f.now).kind;
-    drawWeather(ctx, w, h, dt, t, kind, f.state.lightning?.at, f.now, fogAt(day.phase, seasonAt(f.state, f.now).season, kind));
+    drawWeather(ctx, w, h, dt, t, kind, f.state.lightning?.at, f.now, fogAt(day.phase, season.season, kind));
   }
 
   // Vignette.

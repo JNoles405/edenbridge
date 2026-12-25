@@ -5,11 +5,14 @@
 
 import { gameRoom, isWay, MAP_SIZE, isHome, type Analysis, type GameState, type TerrainMap } from "@/game";
 import { P, hash, type Ctx } from "./draw";
+import { emojiBubble } from "./buildings";
 import { drawHeading } from "./horses";
 
 type Obj = { depth: number; draw: () => void };
-export const PETS = ["cat_ginger", "dog_hound", "cat_ink", "dog_collie"];
-const MAX_PETS = 7;
+export const PETS = ["cat_ginger", "dog_hound", "cat_ink", "dog_collie", "cat_tabby", "dog_cream"];
+const MAX_PETS = 10;
+const NAMES = ["Biscuit", "Pepper", "Moss", "Button", "Clover", "Smudge", "Barley", "Nettle", "Pip", "Acorn", "Tansy", "Crumb", "Bramble", "Soot", "Honey", "Thistle"];
+const COATS: Record<string, string> = { cat_ginger: "ginger cat", dog_hound: "hound", cat_ink: "black cat", dog_collie: "collie", cat_tabby: "grey cat", dog_cream: "cream dog" };
 /** One pet to this many homes. */
 const HOMES_PER_PET = 3;
 
@@ -57,6 +60,35 @@ export function outing(len: number, speed: number, rest: number, seconds: number
   return { at: 0, way: -1, resting: true };
 }
 
+/** Where on its path a pet walks: along one side of the road, corners joined, so it never jumps when it turns or turns back. */
+export function petSpot(path: [number, number][], at: number): [number, number] {
+  const last = path.length - 1, i = Math.min(last - 1, Math.floor(at)), f = at - i, SIDE = 0.32;
+  const normal = (k: number) => [-(path[k + 1][1] - path[k][1]), path[k + 1][0] - path[k][0]];
+  const corner = (k: number): [number, number] => {
+    const a = normal(Math.max(0, k - 1)), b = normal(Math.min(last - 1, k)), straight = a[0] === b[0] && a[1] === b[1];
+    return [path[k][0] + 0.5 + (straight ? a[0] : a[0] + b[0]) * SIDE, path[k][1] + 0.5 + (straight ? a[1] : a[1] + b[1]) * SIDE];
+  };
+  const p = corner(i), q = corner(i + 1);
+  return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f];
+}
+
+export interface Pet { home: number; name: string; coat: string; cat: boolean }
+/** The pets on the last frame, for a tap; and which one was petted, and when. */
+let about: (Pet & { px: number; py: number; x: number; y: number })[] = [], petted: { home: number; at: number } | null = null;
+const PETTED_MS = 3500;
+
+/** The pet at a point on the map (world pixels), if one can be seen there. */
+export function petAt(wx: number, wy: number, slack: number, hidden: (x: number, y: number) => boolean): Pet | null {
+  let best: Pet | null = null, near = Infinity;
+  for (const p of about) {
+    const d = Math.hypot(wx - p.px, wy - (p.py - 5));
+    if (d < 9 + slack && d < near && !hidden(p.x, p.y)) { near = d; best = p; }
+  }
+  return best;
+}
+export const petsAbout = () => about;
+export const strokePet = (p: Pet) => { petted = { home: p.home, at: performance.now() }; };
+
 function animal(ctx: Ctx, key: string, x: number, y: number, dx: number, dy: number, w: number) {
   const [px, py] = P(x, y);
   ctx.fillStyle = "rgba(20,30,20,0.2)";
@@ -100,16 +132,18 @@ function wildTrails(s: GameState, a: Analysis, terrain: TerrainMap): Trail[] {
 /** Every animal in view, for the depth sort. `sun` is 0 at night: the dogs go in, and the foxes come out. */
 export function critterDraws(ctx: Ctx, s: GameState, a: Analysis, terrain: TerrainMap, t: number, sun: number, visible: (x: number, y: number) => boolean): Obj[] {
   const out: Obj[] = [], night = sun < 0.05;
+  about = [];
   for (const { path, kind, seed } of petWalks(s, a)) {
     const cat = kind.startsWith("cat");
     if (night && !cat) continue;
     const len = path.length - 1, o = outing(len, cat ? 0.5 : 0.75, cat ? 14 : 7, t / 1000 + seed * 13);
-    const i = Math.min(len - 1, Math.floor(o.at)), f = o.at - i, [x0, y0] = path[i], [x1, y1] = path[i + 1];
-    const dx = (x1 - x0) * o.way, dy = (y1 - y0) * o.way, side = 0.32;
-    const x = x0 + (x1 - x0) * f + 0.5 - dy * side, y = y0 + (y1 - y0) * f + 0.5 + dx * side;
-    if (!visible(...P(x, y))) continue;
+    const i = Math.min(len - 1, Math.floor(o.at)), [x0, y0] = path[i], [x1, y1] = path[i + 1];
+    const dx = (x1 - x0) * o.way, dy = (y1 - y0) * o.way, [x, y] = petSpot(path, o.at), [px, py] = P(x, y);
+    if (!visible(px, py)) continue;
+    about.push({ home: seed, name: NAMES[Math.floor(hash(seed, 17) * NAMES.length)], coat: COATS[kind], cat, px, py, x, y });
+    const loved = petted?.home === seed && t - petted.at < PETTED_MS;
     const pose = o.resting ? "s" : Math.floor(t / (cat ? 230 : 190) + seed) % 2 ? "a" : "b";
-    out.push({ depth: x + y + 0.03, draw: () => animal(ctx, `${kind}_${pose}`, x, y, dx, dy, cat ? 5 : 6.5) });
+    out.push({ depth: x + y + 0.03, draw: () => { animal(ctx, `${kind}_${pose}`, x, y, dx, dy, cat ? 5 : 6.5); if (loved) emojiBubble(ctx, P(x, y, 26), "❤️", t, "#f472b6"); } });
   }
   wildTrails(s, a, terrain).forEach((w, k) => {
     // Every third trail is a fox's; by full day only one fox is about. Wolves take the foxes' trails while a pack is here.

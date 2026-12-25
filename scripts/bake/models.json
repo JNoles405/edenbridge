@@ -5074,6 +5074,78 @@
       "file": "blender/game_crate.glb",
       "k": 1,
       "origin": true
+    },
+    "pet_cat_tabby_a_xp": {
+      "file": "blender/cat_tabby_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_cat_tabby_a_yn": {
+      "file": "blender/cat_tabby_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_cat_tabby_b_xp": {
+      "file": "blender/cat_tabby_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_cat_tabby_b_yn": {
+      "file": "blender/cat_tabby_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_cat_tabby_s_xp": {
+      "file": "blender/cat_tabby_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_cat_tabby_s_yn": {
+      "file": "blender/cat_tabby_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_dog_cream_a_xp": {
+      "file": "blender/dog_cream_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_dog_cream_a_yn": {
+      "file": "blender/dog_cream_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_dog_cream_b_xp": {
+      "file": "blender/dog_cream_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_dog_cream_b_yn": {
+      "file": "blender/dog_cream_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_dog_cream_s_xp": {
+      "file": "blender/dog_cream_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_dog_cream_s_yn": {
+      "file": "blender/dog_cream_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
     }
   }
 }

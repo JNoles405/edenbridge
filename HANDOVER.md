@@ -594,6 +594,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 - **Scenarios** (`src/game/scenarios.ts` rules, `scenariostart.ts` how each town begins, `src/components/scenarios.tsx`). A scenario town is a challenge town with `challenge.scenario`, so every `!s.challenge` guard already keeps honours, favours, finds and the rival lord out. Each is saved at `edenbridge.scenario.<id>`, stars at `edenbridge.scenario.stars`; the save key is always worked out from the state itself, so the player's town cannot be overwritten. The ordinary raids and floods are off there: `nextScenario` / `resolveScenario` keep the timetable.
 - **`wake()` stops a scenario's clock while the player is away** by moving every number above 1e12 in the save (only moments are that large) on by the time missed. Never store a non-moment that large in a save.
 
+- **Photo mode** hands the renderer `photo: { season }` (`FrameInput`). `marks` in `render()` is false then: anything new drawn over the roofs (a badge, a bar, a bubble) must be guarded by it. A chosen season comes with a clear sky.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -915,6 +917,9 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Three scenarios** in the menu: the drowned valley (110 min), the long siege (75 min) and a winter without fields (150 min), up to three stars each. The drowned valley is a new kind of land (`island: "drowned"`).
 
+- **Pets**: two more coats (grey cat, cream dog, `scripts/props/edenbridge_wilds.py`), up to ten in a town, and a tap on one gives its name and its home.
+- **Photo mode** (it existed already) has a choice of season, hides the marks on the map as well as the panels, and has a bar that fits a phone.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1157,6 +1162,9 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - `holdingNext` first advised raising a building already being raised once there were two crews: advice must skip whatever has `construction`.
 
 - **A row of hazards must be further apart than the thing dodging them is long**, plus the time to cross. The barge's first spacing (2.35 tiles, against a barge that covers 2.5) could not be survived.
+
+- **Pets jumped sideways at every corner and each time they turned back**: their side of the road was worked out from the way they faced. `petSpot` now joins the corners and keeps one side; `critters.test.ts` measures every step.
+- The render loop in `Game.tsx` copies the frame's fields one by one: a new `FrameInput` field set only in `frame.current` never reaches the renderer, and TypeScript says nothing.
 
 ## 8. How things are verified
 
@@ -1599,6 +1607,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Balance run after both: TH sum 50, people 1496, net coins/h 11284 (before 52 / 1435 / 10590).
 
 - `src/sim/hand.ts` plays the scenarios sensibly; `scenarios.test.ts` shows that three stars can be earned in each and that sitting still earns none. The marks were set from what that player reached (96 people in the valley, 148 in the winter, the last band beaten by a hair).
+
+- `window.edenPets` lists the pets on screen with their pixel positions, for tapping one in a browser test.
 
 ## 9. Outstanding
 

@@ -6,10 +6,11 @@ import {
   ANIMALS, BASKETS, FINDS, WORKS, STAGE_HOURS, buildPen, doFavour, findsOpen, giveToWork, pickFind, refuseFavour, isWork, buyFromShip, loadCrate, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
-  SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
+  SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
 import { personAt, placeOf } from "@/render/folk";
+import { petAt, strokePet } from "@/render/critters";
 import { findAt } from "@/render/ages";
 import { campSpot } from "@/render/siege";
 import { LordCard } from "./lord";
@@ -254,6 +255,7 @@ function Town() {
   /** Photo mode: no interface, a time-of-day slider, and a button to save the picture. */
   const [photo, setPhoto] = useState(false);
   const [photoPhase, setPhotoPhase] = useState<number | null>(null);
+  const [photoSeason, setPhotoSeason] = useState<Season | null>(null);
   /** Photo mode's timelapse: how many buildings are shown so far, or null when it is not playing (timelapse.ts). */
   const [lapse, setLapse] = useState<number | null>(null);
   const [crestOpen, setCrestOpen] = useState(false);
@@ -751,9 +753,9 @@ function Town() {
 
   // Render loop reads the latest values through a ref.
   const landPrice = state && mode.kind === "land" ? Object.entries(landCost(state)).map(([r, v]) => `${fmt(v as number)} ${RESOURCE_META[r as Resource].label.toLowerCase()}`).join(", ") : null;
-  const frame = useRef({ state, analysis, terrain, ghost, hover, selectedId, movingId: null as number | null, landMode: null as { price: string; drain: string } | null, exploreMode: false, person, follow, prefs, suggest: null as { x: number; y: number; size: number } | null });
+  const frame = useRef({ state, analysis, terrain, ghost, hover, selectedId, movingId: null as number | null, landMode: null as { price: string; drain: string } | null, exploreMode: false, person, follow, prefs, suggest: null as { x: number; y: number; size: number } | null, photo: null as { season: Season | null } | null });
   useEffect(() => {
-    frame.current = { state: lapseState ?? state, analysis: lapseAnalysis ?? analysis, terrain, ghost, hover: photo ? null : hover, selectedId: photo ? null : selectedId, movingId: mode.kind === "move" ? mode.id : null, landMode: landPrice ? { price: landPrice, drain: Object.entries(drainCost(state!)).map(([r, v]) => `${fmt(v as number)} ${RESOURCE_META[r as Resource].label.toLowerCase()}`).join(", ") } : null, exploreMode: mode.kind === "explore", person: photo ? null : person, follow, prefs, suggest: shownSuggest };
+    frame.current = { state: lapseState ?? state, analysis: lapseAnalysis ?? analysis, terrain, ghost, hover: photo ? null : hover, selectedId: photo ? null : selectedId, movingId: mode.kind === "move" ? mode.id : null, landMode: landPrice ? { price: landPrice, drain: Object.entries(drainCost(state!)).map(([r, v]) => `${fmt(v as number)} ${RESOURCE_META[r as Resource].label.toLowerCase()}`).join(", ") } : null, exploreMode: mode.kind === "explore", person: photo ? null : person, follow, prefs, suggest: photo ? null : shownSuggest, photo: photo ? { season: photoSeason } : null };
   });
 
   useEffect(() => {
@@ -784,7 +786,7 @@ function Town() {
       if (f.state && f.analysis && f.terrain && !elsewhere.current) {
         drawFrame(ctx, {
           state: f.state, analysis: f.analysis, terrain: f.terrain, now: Date.now(), camera: camera.current,
-          hover: f.hover, ghost: f.ghost, selectedId: f.selectedId, movingId: f.movingId, landMode: f.landMode, exploreMode: f.exploreMode, suggest: f.suggest, person: f.person, weatherFx: f.prefs.weatherFx, colourBlind: f.prefs.colourBlind, villagers: f.prefs.villagers,
+          hover: f.hover, ghost: f.ghost, selectedId: f.selectedId, movingId: f.movingId, landMode: f.landMode, exploreMode: f.exploreMode, suggest: f.suggest, photo: f.photo, person: f.person, weatherFx: f.prefs.weatherFx, colourBlind: f.prefs.colourBlind, villagers: f.prefs.villagers,
         });
       }
       raf = requestAnimationFrame(loop);
@@ -981,7 +983,7 @@ function Town() {
       const n = findAt(state, (e.clientX - box.left - box.width / 2) / cam.zoom + cam.x, (e.clientY - box.top - box.height / 2) / cam.zoom + cam.y, e.pointerType === "touch" ? 6 / cam.zoom : 0);
       if (n !== null) { pickUp(n); return; }
     }
-    // People stand in front of buildings, so they are asked first.
+    // Pets and people stand in front of buildings, so they are asked first.
     if (prefs.villagers !== false) {
       const c = canvasRef.current!, box = c.getBoundingClientRect(), cam = camera.current;
       // Somebody behind a building cannot be seen, so a tap there means the building.
@@ -989,6 +991,14 @@ function Town() {
         const id = analysis.occupancy[Math.floor(y + k) * MAP_SIZE + Math.floor(x + k)], b = id ? state.buildings.find((o) => o.id === id) : null;
         return !!b && !isWay(b.type) && !LOW.has(b.type) && id !== analysis.occupancy[Math.floor(y) * MAP_SIZE + Math.floor(x)];
       });
+      const pet = petAt((e.clientX - box.left - box.width / 2) / cam.zoom + cam.x, (e.clientY - box.top - box.height / 2) / cam.zoom + cam.y, e.pointerType === "touch" ? 6 / cam.zoom : 0, hidden);
+      if (pet) {
+        const home = state.buildings.find((b) => b.id === pet.home);
+        strokePet(pet);
+        sound.play("chime");
+        flash(`${pet.cat ? "🐈" : "🐕"} ${pet.name}, the ${pet.coat}${home ? ` of the ${householdOf(state, home, Date.now()).surname} home` : ""}: ${pet.cat ? "purrs at you" : "wags at you"}`, true);
+        return;
+      }
       const hit = personAt((e.clientX - box.left - box.width / 2) / cam.zoom + cam.x, (e.clientY - box.top - box.height / 2) / cam.zoom + cam.y, e.pointerType === "touch" ? 5 / cam.zoom : 0, hidden);
       if (hit) {
         selectId(null);
@@ -1086,7 +1096,7 @@ function Town() {
     { group: "town", tone: "amber", icon: "⚖️", label: "Laws", hint: "Rules that help in one way and cost in another", run: () => toggleLeft("laws") },
     ...(state && analysis && findsOpen(state, analysis.townhallLevel) ? [{ group: "town", tone: "amber", icon: "🤝", label: "Town board", hint: "Favours for the neighbours, and the seasonal baskets", short: "Board", run: () => toggleLeft(analysis.townhallLevel >= 3 ? "favours" : "finds") } as MenuItem] : []),
     { group: "town", tone: "amber", icon: "🏛️", label: "Council", hint: "Seats, factions and the yearly vote", rail: true, run: () => toggleLeft("council") },
-    { group: "game", tone: "amber", icon: "📷", label: "Photo mode", hint: "Hide everything and take a picture", short: "Photo", run: () => { setPhoto(true); setSelectedId(null); setMode({ kind: "none" }); } },
+    { group: "game", tone: "amber", icon: "📷", label: "Photo mode", hint: "Hide everything and take a picture", short: "Photo", run: () => { setPhoto(true); setSelectedId(null); setMenuOpen(false); setLeft(null); setMode({ kind: "none" }); } },
     ...(hasArmy ? [{ group: "world", tone: "amber", icon: "⚔️", label: "Army", hint: "Soldiers, standing orders and marches", rail: true, run: () => toggleLeft("army") } as MenuItem] : []),
     { group: "world", tone: "amber", icon: "🌉", label: "Trade", hint: "Neighbour towns, bridges and caravans", rail: true, run: () => toggleLeft("bridges") },
     ...(CLOUD && cloud?.signedIn ? [{ group: "world", tone: "amber", icon: "🏘️", label: "Neighbours", hint: "Other players' towns, guilds and the market", run: () => toggleLeft("neighbours") } as MenuItem] : []),
@@ -1401,20 +1411,28 @@ function Town() {
       }} />}
 
       {photo && (
-        <div className="absolute inset-x-0 bottom-4 flex justify-center px-3">
-          <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-slate-950/70 px-4 py-2 text-sm text-stone-200 shadow-xl ring-1 ring-white/10 backdrop-blur">
+        <div className="absolute inset-x-0 bottom-2 flex justify-center px-2 sm:bottom-4">
+          <div className="flex max-w-xl flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-2xl bg-slate-950/70 px-3 py-2 text-sm text-stone-200 shadow-xl ring-1 ring-white/10 backdrop-blur">
+            <div role="group" aria-label="Season" className="flex gap-1">
+              {([null, "spring", "summer", "autumn", "winter"] as const).map((s) => (
+                <button key={s ?? "now"} onClick={() => setPhotoSeason(s)} aria-pressed={photoSeason === s} title={s ? SEASON_META[s].label : "The season it is now"}
+                  className={`h-9 rounded-lg px-2.5 ${photoSeason === s ? "bg-amber-400/30 text-amber-50" : "bg-white/10 hover:bg-white/15"}`}>{s ? SEASON_META[s].icon : "Now"}</button>
+              ))}
+            </div>
             <label className="flex items-center gap-2">
-              <span>🌅</span>
+              <span aria-hidden>🌅</span>
               <input type="range" min={0} max={0.999} step={0.005} value={photoPhase ?? 0.35} aria-label="Time of day"
-                onChange={(e) => setPhotoPhase(Number(e.target.value))} className="w-40 accent-amber-300" />
-              <span>🌙</span>
+                onChange={(e) => setPhotoPhase(Number(e.target.value))} className="w-32 accent-amber-300" />
+              <span aria-hidden>🌙</span>
+              <button onClick={() => setPhotoPhase(null)} aria-pressed={photoPhase === null} className={`h-9 rounded-lg px-2.5 ${photoPhase === null ? "bg-amber-400/30 text-amber-50" : "bg-white/10 hover:bg-white/15"}`}>Now</button>
             </label>
-            <button onClick={() => setPhotoPhase(null)} className="rounded-lg px-2 py-1 text-xs text-stone-400 hover:bg-white/10">Real time</button>
-            <button onClick={() => setLapse((n) => (n === null ? 1 : null))} className="rounded-xl bg-white/10 px-3 py-1.5 tabular-nums hover:bg-white/15">
-              {lapse === null ? "▶ Timelapse" : `⏹ ${Math.min(lapse, lapseTotal)} / ${lapseTotal}`}
-            </button>
-            <button onClick={savePhoto} className="rounded-xl bg-amber-400/30 px-3 py-1.5 font-semibold text-amber-50 hover:bg-amber-400/40">📷 Save picture</button>
-            <button onClick={() => { setPhoto(false); setPhotoPhase(null); setLapse(null); }} className="rounded-xl bg-white/10 px-3 py-1.5 hover:bg-white/15">✕ Done</button>
+            <div className="flex gap-2">
+              <button onClick={() => setLapse((n) => (n === null ? 1 : null))} className="h-9 rounded-lg bg-white/10 px-3 tabular-nums hover:bg-white/15">
+                {lapse === null ? "▶ Timelapse" : `⏹ ${Math.min(lapse, lapseTotal)} / ${lapseTotal}`}
+              </button>
+              <button onClick={savePhoto} className="h-9 rounded-lg bg-amber-400 px-3 font-semibold text-slate-900 hover:bg-amber-300">📷 Save</button>
+              <button onClick={() => { setPhoto(false); setPhotoPhase(null); setPhotoSeason(null); setLapse(null); }} aria-label="Leave photo mode" className="h-9 rounded-lg bg-white/10 px-3 hover:bg-white/15">✕</button>
+            </div>
           </div>
         </div>
       )}
@@ -1510,7 +1528,7 @@ function Town() {
         onDone={(id, score) => { if (pastimeBlocker(state, id, Date.now())) return false; const r = playPastime(state, id, score, Date.now()); if (r.ok && medalOf(id, score) === 3) sound.play("fanfare"); return apply(r); }} />}
       {atHolding && state?.colony && analysis && <HoldingVisit state={state} analysis={analysis} now={now} apply={apply} say={flash} sound={(n) => sound.play(n)} onColony={orderColony} onClose={() => setAtHolding(false)} weatherFx={prefs.weatherFx} villagers={prefs.villagers} colourBlind={prefs.colourBlind} />}
 
-      {toast && (
+      {toast && !photo && (
         <div className={`pointer-events-none z-40 absolute left-1/2 top-12 w-max max-w-[90vw] -translate-x-1/2 rounded-full text-center sm:top-20 px-4 py-2 text-sm font-medium text-white shadow-lg ${toast.good ? "bg-emerald-600/90" : "bg-rose-600/90"}`}>
           {toast.msg}
         </div>
