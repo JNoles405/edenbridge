@@ -114,5 +114,6 @@ export * from "./pets";
 export * from "./kitchen";
 export * from "./bloom";
 export * from "./balloon";
+export * from "./capsule";
 export * from "./apprentice";
 export * from "./paper";

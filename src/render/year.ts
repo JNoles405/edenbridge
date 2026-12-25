@@ -24,8 +24,8 @@ export function openBeside(s: GameState, a: Pick<Analysis, "occupancy">, terrain
     const i = y * MAP_SIZE + x;
     if (a.occupancy[i] || terrain[i] !== "grass" || taken.has(i) || lies.has(i)) continue;
     // Something tall on the tiles towards the viewer would hide it.
-    const hid = [[1, 0], [0, 1], [1, 1]].filter(([p, q]) => { const o = a.occupancy[(y + q) * MAP_SIZE + x + p], k = o ? s.buildings.find((v) => v.id === o)?.type : undefined; return k && k !== "road"; }).length;
-    const d = Math.hypot(x - cx, y - cy) + hid * 2 + (x + y < b.x + b.y + n - 1 ? 1.5 : 0);
+    const hid = [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2], [2, 2], [3, 2], [2, 3], [3, 3]].filter(([p, q]) => { const o = x + p < MAP_SIZE && y + q < MAP_SIZE && a.occupancy[(y + q) * MAP_SIZE + x + p], k = o ? s.buildings.find((v) => v.id === o)?.type : undefined; return k && k !== "road"; }).length;
+    const d = Math.hypot(x - cx, y - cy) + hid * 2.5 + (x + y < b.x + b.y + n - 1 ? 1.5 : 0);
     if (d < near) { near = d; best = [x, y]; }
   }
   if (best) taken.add(best[1] * MAP_SIZE + best[0]);
@@ -35,12 +35,13 @@ export function openBeside(s: GameState, a: Pick<Analysis, "occupancy">, terrain
 let laid: { key: GameState["buildings"]; terrain: TerrainMap; what: string; spots: { key: string; x: number; y: number }[] } | null = null;
 /** Everything that stands about for good. */
 export function standing(s: GameState, a: Analysis, terrain: TerrainMap) {
-  const done = s.learning?.done ?? [], b = s.bloom && !s.bloom.result ? s.bloom : null, what = `${done.map((d) => `${d.trade}${d.at}`).join()}/${b ? b.crop + b.care.length : ""}`;
+  const done = s.learning?.done ?? [], b = s.bloom && !s.bloom.result ? s.bloom : null, what = `${done.map((d) => `${d.trade}${d.at}`).join()}/${b ? b.crop + b.care.length : ""}/${s.capsule && !s.capsule.openedAt}`;
   if (laid?.key === s.buildings && laid.terrain === terrain && laid.what === what) return laid.spots;
   const taken = new Set<number>(), spots: { key: string; x: number; y: number }[] = [];
   for (const d of done) { const at = openBeside(s, a, terrain, d.at, taken); if (at) spots.push({ key: `mp_${d.trade}`, x: at[0], y: at[1] }); }
   // What the town is growing for the show, by the farm, the hives or the hall.
   if (b) { const home = cropAt(s, a, b.crop), at = home && openBeside(s, a, terrain, home.id, taken); if (at) spots.push({ key: `grow_${b.crop}_${Math.min(3, 1 + b.care.length)}`, x: at[0], y: at[1] }); }
+  if (s.capsule && !s.capsule.openedAt) { const at = openBeside(s, a, terrain, s.buildings.find((x) => x.type === "townhall")?.id ?? 0, taken); if (at) spots.push({ key: "capsule_stone", x: at[0], y: at[1] }); }
   laid = { key: s.buildings, terrain, what, spots };
   return spots;
 }

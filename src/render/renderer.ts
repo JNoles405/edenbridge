@@ -75,6 +75,8 @@ export interface FrameInput {
   settlers?: boolean;
   /** Photo mode: no marks over the town, and the season to show it in (null: as it is). */
   photo?: { season: Season | null } | null;
+  /** One picture on a canvas of its own (capsule.tsx): it leaves the live town's memory of pops, dust and time alone. */
+  still?: boolean;
   /** A ride in the balloon: no marks, and what is hidden in the town (balloon.ts). */
   ride?: Ride | null;
   /** The steward's suggested spot for "Show me" (guide.ts), drawn as a pulsing outline. */
@@ -151,8 +153,8 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   loadFx();
   loadCharacters();
   const t = performance.now();
-  const dt = lastT ? Math.min(100, t - lastT) : 16;
-  lastT = t;
+  const dt = f.still ? 0 : lastT ? Math.min(100, t - lastT) : 16;
+  if (!f.still) lastT = t;
   if (!introStart) introStart = t;
   const { width, height } = ctx.canvas;
   const dpr = window.devicePixelRatio || 1;
@@ -161,7 +163,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   const day = daylight(f.now);
   const glow = day.lights;
 
-  trackChanges(f.state, t);
+  if (!f.still) trackChanges(f.state, t);
   const real = seasonAt(f.state, f.now), posed = f.photo?.season ?? null, season = posed ? { ...real, season: posed } : real;
   setScene(season.season, posed ? Infinity : f.now - real.startsAt);
   /** Bars, badges and bubbles over the buildings: not in a photo. */
@@ -194,7 +196,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     const sale = f.landMode ? new Set(buyablePlots(f.state)) : null;
     const seen = seenPlots(f.state), scouts = f.exploreMode ? new Set(scoutable(f.state)) : null;
     // Land nobody has scouted lies under a thicker fog (explore.ts). Its edges are soft.
-    drawPlotShade(ctx, "fog", "8,12,22", 0.35, (p) => f.settlers ? (own.has(p) ? 0 : 0.16) : (own.has(p) || sale?.has(p) || scouts?.has(p) ? 0 : seen.has(p) ? 0.34 : 0.62));
+    drawPlotShade(ctx, "fog", "8,12,22", 0.35, (p) => f.settlers || f.still ? (own.has(p) ? 0 : 0.16) : (own.has(p) || sale?.has(p) || scouts?.has(p) ? 0 : seen.has(p) ? 0.34 : 0.62));
     for (let p = 0; p < PLOTS * PLOTS; p++) {
       if (own.has(p)) continue;
       const { px, py } = plotXY(p);
@@ -210,7 +212,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   const drainTags: [number, number][] = [];
   {
     const own = new Set(landOf(f.state));
-    const marsh = new Set(f.settlers ? [] : wetPlots(f.state));
+    const marsh = new Set(f.settlers || f.still ? [] : wetPlots(f.state));
     if (marsh.size) drawPlotShade(ctx, "marsh", "70,78,40", 0.8, (p) => (marsh.has(p) ? 0.46 : 0));
     for (const p of marsh) {
       const { px, py } = plotXY(p);
@@ -669,7 +671,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   for (const [px, py] of tileDiamond(0, 0, MAP_SIZE)) ctx.lineTo(px, py);
   ctx.closePath();
   ctx.clip();
-  drawCloudShadows(ctx, f.state.seed, dt, day.sun);
+  if (!f.still) drawCloudShadows(ctx, f.state.seed, dt, day.sun);
   ctx.restore();
 
   // Season light, then night: tint everything, then add warm light where it is emitted.
@@ -708,7 +710,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     drawFireflies(ctx, forestTiles, t, glow);
   }
 
-  drawCloudBodies(ctx, z, day.strength);
+  if (!f.still) drawCloudBodies(ctx, z, day.strength);
   drawBirds(ctx, t, dt, view, day.sun);
   if (marks) {
     if (!f.settlers) spawnPopups(f.state, f.analysis, t);

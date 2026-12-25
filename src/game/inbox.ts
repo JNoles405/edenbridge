@@ -28,6 +28,7 @@ import { freshPaper } from "./paper";
 import { petNews } from "./pets";
 import { kitchenNews } from "./kitchen";
 import { apprenticeNews } from "./apprentice";
+import { capsuleNews } from "./capsule";
 import { rideBlocker } from "./balloon";
 import { snowCalls } from "./pastimes";
 import { showNews } from "./bloom";
@@ -36,7 +37,7 @@ import { askText } from "./weddings";
 
 export type InboxId =
   | "scenario" | "raid" | "lord" | "vale" | "advice" | "goal" | "visitor" | "dilemma" | "family" | "path" | "expeditions" | "daily"
-  | "midwinter" | "story" | "folk" | "jobs" | "challenge" | "camps" | "plans" | "night" | "mystery" | "fire" | "pets" | "kitchen" | "apprentice" | "bloom" | "snow" | "balloon" | "paper";
+  | "midwinter" | "story" | "folk" | "jobs" | "challenge" | "camps" | "plans" | "night" | "mystery" | "fire" | "pets" | "kitchen" | "apprentice" | "bloom" | "snow" | "balloon" | "capsule" | "paper";
 
 export interface InboxItem {
   id: InboxId;
@@ -102,6 +103,8 @@ export function inbox(s: GameState, a: Analysis = analyze(s), advice: Advice[] =
   if (pet) add("pets", pet.icon, pet.title, 6, true);
   if (!plight && snowCalls(s, now)) add("snow", "❄️", "The children want a snowball fight", 3);
   if (!plight && !s.challenge && !rideBlocker(s, now)) add("balloon", "🎈", "The balloon is ready to go up", 3);
+  const chest = plight ? null : capsuleNews(s, now);
+  if (chest) add("capsule", "⏳", chest === "dig" ? "Time to dig up the capsule" : "Bury a time capsule", chest === "dig" ? 6 : 2, chest === "dig");
   const fair = plight ? null : showNews(s, a, now);
   if (fair) add("bloom", fair.stage === "result" ? "🎀" : "💐", fair.title, fair.stage === "enter" ? 4 : 6, true);
   const pupil = plight ? null : apprenticeNews(s, a, now);

@@ -4,7 +4,7 @@ import { CrestDesigner } from "./crest";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   ANIMALS, showFor, BASKETS, FINDS, WORKS, STAGE_HOURS, buildPen, doFavour, findsOpen, giveToWork, pickFind, refuseFavour, isWork, buyFromShip, loadCrate, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
-  judge, freshPaper, openPaper, type Paper, PLOT, plotXY, rideBalloon, rideBlocker, ridePay, balloonField, enterShow, tendShow, seeShow, takeApprentice, takeLesson, showMasterpiece, GIFTS, type Trade, cook, serveDish, DISHES, feedStray, adoptStray, takeFind, fightFire, chainBlocker, awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
+  judge, freshPaper, openPaper, type Paper, buryCapsule, openCapsule, PLOT, plotXY, rideBalloon, rideBlocker, ridePay, balloonField, enterShow, tendShow, seeShow, takeApprentice, takeLesson, showMasterpiece, GIFTS, type Trade, cook, serveDish, DISHES, feedStray, adoptStray, takeFind, fightFire, chainBlocker, awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
   dayOf, PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, delveBlocker, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
   inbox, asking, favoursReady, todayShare,
@@ -24,6 +24,7 @@ import { BucketsView, FireCard } from "./buckets";
 import { PetCard, PetSheet } from "./pets";
 import { KitchenCard } from "./kitchen";
 import { BloomCard, BloomSheet } from "./bloom";
+import { CapsuleCard, CapsuleSheet } from "./capsule";
 import { BalloonCard, RideBar, RideSheet, type RideNews } from "./balloon";
 import { hideSpies, rideAt, spyAt, type Ride } from "@/render/balloon";
 import { ApprenticeCard, ApprenticeSheet, MasterpieceSheet } from "./apprentice";
@@ -300,6 +301,7 @@ function Town() {
   const [blooming, setBlooming] = useState(false);
   /** Up in the balloon, and what was seen from it. */
   const [ride, setRide] = useState<Ride | null>(null);
+  const [capsule, setCapsule] = useState(false);
   const [rideNews, setRideNews] = useState<RideNews | null>(null);
   const [unveiled, setUnveiled] = useState<Trade | null>(null);
   /** The newspaper on the table, and whether a friend sent it. */
@@ -1362,6 +1364,7 @@ function Town() {
         <button onClick={() => setGame({ id: "snow" })} className="mt-2 min-h-9 w-full rounded-lg bg-amber-400 px-2 py-1 text-xs font-semibold text-slate-950 hover:bg-amber-300">Go out and play</button>
       </div>
     ),
+    capsule: state && <CapsuleCard state={state} now={now} onOpen={() => setCapsule(true)} />,
     balloon: state && <BalloonCard onRide={goUp} onGo={() => { const b = balloonField(state); if (b) lookAt(b.x + 1, b.y + 1); }} />,
     bloom: state && analysis && terrain && <BloomCard state={state} analysis={analysis} now={now} onOpen={() => setBlooming(true)} onGo={() => { const at = bloomSpot(state, analysis, terrain, now); if (at) lookAt(at[0] + 0.5, at[1] + 0.5); }} />,
     apprentice: state && analysis && <ApprenticeCard state={state} analysis={analysis} now={now} onOpen={() => setLearning(true)} onGo={lookBy} />,
@@ -1577,7 +1580,7 @@ function Town() {
                 }} onShow={goTo} onClose={() => setPerson(null)} />
             )}
             {selected && mode.kind === "none" && (
-              <Inspector state={state} analysis={analysis} building={selected} now={now} onInside={() => setInsideId(selected.id)} onLane={() => { if (apply(layLane(state, selected.id, Date.now()))) { sound.play("place"); flash("🛤️ The road reaches the town", true); } }} onMine={state.challenge ? undefined : () => setMine(true)} onRide={goUp} onGame={state.challenge ? undefined : (id) => setGame({ id })}
+              <Inspector state={state} analysis={analysis} building={selected} now={now} onInside={() => setInsideId(selected.id)} onLane={() => { if (apply(layLane(state, selected.id, Date.now()))) { sound.play("place"); flash("🛤️ The road reaches the town", true); } }} onMine={state.challenge ? undefined : () => setMine(true)} onCapsule={state.challenge ? undefined : () => setCapsule(true)} onRide={goUp} onGame={state.challenge ? undefined : (id) => setGame({ id })}
                 onPen={(a) => { if (apply(buildPen(state, a, Date.now()))) { sound.play("fanfare"); flash(`${ANIMALS[a].icon} ${ANIMALS[a].names[0]} has moved in`, true); } }}
                 onGive={(goods) => {
                   let s = state, started = false;
@@ -1793,6 +1796,10 @@ function Town() {
         onDo={(i) => { const r = delveDo(state, i, Date.now()); if (apply(r) && r.ok) { const l = r.state.delve?.run?.luck ?? 0; sound.play(l < 0 ? "error" : l > 0 ? "coin" : "click"); } }}
         onHome={() => { const r = delveHome(state, Date.now()); if (apply(r) && r.ok) sound.play(r.state.delve?.run?.end === "home" ? "fanfare" : "error"); }} />}
       {paper && <PaperSheet paper={paper.page} from={paper.from} onClose={() => setPaper(null)} />}
+      {capsule && state && terrain && <CapsuleSheet key={state.capsule?.openedAt ?? 0} state={state} terrain={terrain} now={now} onClose={() => setCapsule(false)}
+        onBury={(note, keep) => { if (apply(buryCapsule(state, note, keep, Date.now()))) sound.play("place"); }}
+        onShow={() => { const at = analysis && standing(state, analysis, terrain).find((o) => o.key === "capsule_stone"); setCapsule(false); if (at) lookAt(at.x + 0.5, at.y + 0.5); }}
+        onDig={() => { if (apply(openCapsule(state, Date.now()))) sound.play("fanfare"); }} />}
       {rideNews && <RideSheet news={rideNews} onClose={() => setRideNews(null)} onMap={() => { setRideNews(null); const p = state?.explored?.at(-1); if (p !== undefined) { const { px, py } = plotXY(p); lookAt((px + 0.5) * PLOT, (py + 0.5) * PLOT); } }} />}
       {blooming && state && analysis && <BloomSheet state={state} analysis={analysis} now={now} onClose={() => setBlooming(false)}
         onEnter={(c) => { if (apply(enterShow(state, c, Date.now()))) sound.play("place"); }}

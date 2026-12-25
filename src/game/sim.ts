@@ -54,6 +54,7 @@ import { nextMystery, resolveMystery } from "./mystery";
 import { nextPets, resolvePets } from "./pets";
 import { nextMenu } from "./kitchen";
 import { nextBloom, resolveBloom } from "./bloom";
+import { nextCapsule } from "./capsule";
 import { nextPlan, workPlans } from "./plans";
 import { mayorTaxMult, resolveElection, type Faction } from "./factions";
 import type { Daily } from "./daily";
@@ -293,6 +294,8 @@ export interface GameState {
   /** This year's entry at the flower and produce show, and the blue ribbons won (bloom.ts). */
   bloom?: import("./bloom").Bloom;
   ribbons?: number;
+  /** The time capsule in the ground, or the last one dug up (capsule.ts). */
+  capsule?: import("./capsule").Capsule;
   /** Rides in the balloon (balloon.ts). */
   balloon?: { flownAt: number; rides: number; best: number };
   /** The last snowball fight with the children, and whether the mayor won (pastimes.ts). */
@@ -794,7 +797,7 @@ export function advance(state: GameState, now: number): GameState {
     for (const m of s.modifiers ?? []) if (m.until > t) nextEvent = Math.min(nextEvent, m.until);
     // Bandits may be sighted on a raid tick, and fight when they arrive.
     nextEvent = Math.min(nextEvent, nextRaidTick(s, t), nextTheftTick(s, t), nextCurtain(s, t), nextEngine(s, t), nextColony(s, t), nextHolding(s, t), nextWeds(s, t), nextWoods(s, t), nextVale(s, t));
-    nextEvent = Math.min(nextEvent, nextScenario(s, t), nextPlan(s, t), nextGround(s, t), nextMystery(s, t), nextPets(s, t), nextMenu(s, t), nextBloom(s, t));
+    nextEvent = Math.min(nextEvent, nextScenario(s, t), nextPlan(s, t), nextGround(s, t), nextMystery(s, t), nextPets(s, t), nextMenu(s, t), nextBloom(s, t), nextCapsule(s, t));
     if (s.raid && s.raid.at > t) nextEvent = Math.min(nextEvent, s.raid.at);
     // The weather changes output, and a storm may strike as it begins.
     nextEvent = Math.min(nextEvent, nextWeatherChange(s, t));

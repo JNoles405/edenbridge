@@ -650,6 +650,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **The balloon** (`src/game/balloon.ts`, `src/render/balloon.ts`, `src/components/balloon.tsx`): building `balloon` at Town Hall 8. It drifts by the wall clock along a figure of eight round the town's middle (`wayOver`) and comes home at dusk. A ride is client state only (`Ride`); the command `rideBalloon` takes the list of what was spotted, pays, and with four or more reveals a plot through `reveal` (explore.ts), which scouting uses too. `hideSpies` never hides a thing behind a building.
 
+- **The time capsule** (`src/game/capsule.ts`, `src/components/capsule.tsx`): `s.capsule` holds the note, the keepsake and every building packed as one JSON string (about 4 KB for 190 pieces), so cloning the state stays cheap. `townThen` turns it back into a town. The two pictures are `drawFrame` with `still: true`: no pops, dust, clouds, fog or marsh, and the live town's per-frame memory is left alone. Both use today's terrain, so ground shaped since then looks as it does now.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1319,6 +1321,9 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 
 - A new command argument type also needs a line in `value()` of `src/sim/fuzz.ts` (the random one) as well as in `check` of `src/server/commands.ts`, or the test player throws at `Object.keys`.
 
+- Any second `drawFrame` of a town with the same seed must pass `still: true`, or `trackChanges` sets off a burst for every building that differs.
+- A small object needs three clear tiles towards the viewer, not one, or a tall roof hides it (`openBeside` in year.ts).
+
 ## 8. How things are verified
 
 - Server groundwork (2026-12-21). Tests: real saves accepted; bad JSON, an unknown version, a save an hour in the future, negative coins, an unknown building type and an oversized save refused; versions 1 then 2, a stale version-1 save refused with the current version returned, a second first-upload refused, accounts kept apart; the Postgres store issues an insert-if-absent for a first save, an update guarded by `version = expected` after, and reads the row on a conflict; a command over the network gives exactly the browser's result; unknown commands, `toString`, `__proto__`, fractional, missing and huge arguments refused without throwing; every building type passes the argument check; the five sign-in cases. On the dev server: GET and PUT /api/city both answer 503 "Cloud saves are not set up yet". **Not tested**: the SQL against a real Neon database.
@@ -1807,6 +1812,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Snowballs: 30 seeds by the scripted player end inside 46 s; a round played with pointer events on desktop (three hits taken, bronze, paid 185 coins, notice gone).
 
 - Balloon: 25 seeds have all six things on open grass within 8 tiles of the way; a swept ride on a 375 px phone found six of six. A full ride pays 240 coins for each Town Hall level.
+
+- Capsule: buried, waited, dug up and buried again on desktop and at 375 px; live town undisturbed after the pictures; the old town comes back from a save building for building.
 
 ## 9. Outstanding
 
