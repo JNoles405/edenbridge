@@ -28,12 +28,13 @@ import { freshPaper } from "./paper";
 import { petNews } from "./pets";
 import { kitchenNews } from "./kitchen";
 import { apprenticeNews } from "./apprentice";
+import { showNews } from "./bloom";
 import { LORD, LORD_CHAPTERS } from "./warlord";
 import { askText } from "./weddings";
 
 export type InboxId =
   | "scenario" | "raid" | "lord" | "vale" | "advice" | "goal" | "visitor" | "dilemma" | "family" | "path" | "expeditions" | "daily"
-  | "midwinter" | "story" | "folk" | "jobs" | "challenge" | "camps" | "plans" | "night" | "mystery" | "fire" | "pets" | "kitchen" | "apprentice" | "paper";
+  | "midwinter" | "story" | "folk" | "jobs" | "challenge" | "camps" | "plans" | "night" | "mystery" | "fire" | "pets" | "kitchen" | "apprentice" | "bloom" | "paper";
 
 export interface InboxItem {
   id: InboxId;
@@ -97,6 +98,8 @@ export function inbox(s: GameState, a: Analysis = analyze(s), advice: Advice[] =
   if (paper) add("paper", "📰", `The paper: ${paper.lead.head}`, 5, true);
   const pet = petNews(s);
   if (pet) add("pets", pet.icon, pet.title, 6, true);
+  const fair = plight ? null : showNews(s, a, now);
+  if (fair) add("bloom", fair.stage === "result" ? "🎀" : "💐", fair.title, fair.stage === "enter" ? 4 : 6, true);
   const pupil = plight ? null : apprenticeNews(s, a, now);
   if (pupil) add("apprentice", pupil.stage === "show" ? "🏅" : "🎓", pupil.title, pupil.stage === "start" ? 4 : 6, true);
   const cooking = plight ? null : kitchenNews(s, a, now);

@@ -519,7 +519,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     }
   }
   // Masterpieces by the workshops (year.ts).
-  const about = yearDraws(ctx, f.state, f.analysis, f.terrain, visible);
+  const about = yearDraws(ctx, f.state, f.analysis, f.terrain, f.now, visible);
   objs.push(...about.objs);
   lights.push(...about.lights);
   // The planned festival: stalls, musicians and the crowd (festival.ts).

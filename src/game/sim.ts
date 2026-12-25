@@ -53,6 +53,7 @@ import { nextGround, resolveGround } from "./shape";
 import { nextMystery, resolveMystery } from "./mystery";
 import { nextPets, resolvePets } from "./pets";
 import { nextMenu } from "./kitchen";
+import { nextBloom, resolveBloom } from "./bloom";
 import { nextPlan, workPlans } from "./plans";
 import { mayorTaxMult, resolveElection, type Faction } from "./factions";
 import type { Daily } from "./daily";
@@ -289,6 +290,9 @@ export interface GameState {
   paperRead?: number;
   /** The stray about town, and the pets families have taken in (pets.ts). */
   pets?: import("./pets").TownPets;
+  /** This year's entry at the flower and produce show, and the blue ribbons won (bloom.ts). */
+  bloom?: import("./bloom").Bloom;
+  ribbons?: number;
   /** Who is learning a trade, and those who have finished (apprentice.ts). `kitchen`: the tavern's cookbook, and what is on the menu today (kitchen.ts). */
   learning?: import("./apprentice").Apprentices;
   kitchen?: import("./kitchen").Kitchen;
@@ -786,7 +790,7 @@ export function advance(state: GameState, now: number): GameState {
     for (const m of s.modifiers ?? []) if (m.until > t) nextEvent = Math.min(nextEvent, m.until);
     // Bandits may be sighted on a raid tick, and fight when they arrive.
     nextEvent = Math.min(nextEvent, nextRaidTick(s, t), nextTheftTick(s, t), nextCurtain(s, t), nextEngine(s, t), nextColony(s, t), nextHolding(s, t), nextWeds(s, t), nextWoods(s, t), nextVale(s, t));
-    nextEvent = Math.min(nextEvent, nextScenario(s, t), nextPlan(s, t), nextGround(s, t), nextMystery(s, t), nextPets(s, t), nextMenu(s, t));
+    nextEvent = Math.min(nextEvent, nextScenario(s, t), nextPlan(s, t), nextGround(s, t), nextMystery(s, t), nextPets(s, t), nextMenu(s, t), nextBloom(s, t));
     if (s.raid && s.raid.at > t) nextEvent = Math.min(nextEvent, s.raid.at);
     // The weather changes output, and a storm may strike as it begins.
     nextEvent = Math.min(nextEvent, nextWeatherChange(s, t));
@@ -874,6 +878,7 @@ export function advance(state: GameState, now: number): GameState {
     resolveGround(s, t);
     resolveMystery(s, t);
     resolvePets(s, t);
+    resolveBloom(s, t);
     const fought = resolveRaids(s, analyze(s), t);
     if (fought) chronicle(s, t, fought.held
       ? `Bandits came, ${fought.strength} strong, and were driven off by ${fought.defence} defenders. The town paid a bounty of ${fought.bounty} coins.`

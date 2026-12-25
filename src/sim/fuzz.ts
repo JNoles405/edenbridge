@@ -7,7 +7,7 @@ import {
   ANIMALS, BUILDINGS, CENTER, COLONY_TRADES, DELVE_LEADS, ENGINES, EXPEDITIONS, FEST, FOLK, HEROES, HOLDING_SITES, HUNT_PLANS, LAWS, MAP_SIZE, MERCHANT_GOODS, OUTPOSTS, PARTS, PASTIMES, PLAYS, PREPS,
   RESOURCES, SCOPES, SEATS, SIEGE_PREPS, SKILLS, STOCK, TACTICS, TECHS, TOOLS, TRADES, TROOPS, VALE_TAXES,
   buyLand, CHALLENGES, HUES, FLAGS, STEPS, answerAsk, answerDilemma, answerVale, checkPlacement, layLane, settleStrike, MARKETS, PORTS, SPECS, FORMS, DESIGN_SIDE, neighbourTowns, campsAt, LOST_PLACES, buyablePlots, wetPlots, holdingSpot, WORK_TYPES, isHome,
-  advance, advise, analyze, assignWorkers, footprint, inbox, insideOf, isWay, jobsAt, jobsReady, migrate, awaitsJudging, mysteryStep, needsChain, takers, ALL_POTS, DISHES, LARDER, kitchenNews, apprenticeNews, hopefuls, openTrades, BENTS, netRates, newGame, newScenarioTown, onlyOne,
+  advance, advise, analyze, assignWorkers, footprint, inbox, insideOf, isWay, jobsAt, jobsReady, migrate, awaitsJudging, mysteryStep, needsChain, takers, ALL_POTS, DISHES, LARDER, kitchenNews, apprenticeNews, showNews, CROP_IDS, hopefuls, openTrades, BENTS, netRates, newGame, newScenarioTown, onlyOne,
   type BuildingType, type GameState, type Result,
 } from "@/game";
 import { COMMANDS } from "@/server/commands";
@@ -131,6 +131,8 @@ function asked(s: GameState, r: () => number): [string, unknown[]] | null {
   if (burning) return ["fightFire", [burning.id, r() < 0.5 ? 100 : Math.floor(r() * 100)]];
   if (dug >= 0) return ["takeFind", [dug]];
   if (p?.stray) return p.stray.fed ? ["adoptStray", [takers(s)[0]?.id ?? 0, "Moss"]] : ["feedStray", []];
+  const show = showNews(s, analyze(s), s.time);
+  if (show && r() < 0.6) return show.stage === "enter" ? ["enterShow", [CROP_IDS[Math.floor(r() * 3)]]] : show.stage === "tend" ? ["tendShow", [Math.floor(r() * 3)]] : ["seeShow", []];
   const pupil = apprenticeNews(s, analyze(s), s.time);
   if (pupil && r() < 0.5) { const c = hopefuls(s, s.time)[0], t = openTrades(s, analyze(s)); return pupil.stage === "start" ? ["takeApprentice", [c.home, c.i, t[Math.floor(r() * t.length)]]] : pupil.stage === "lesson" ? ["takeLesson", [BENTS[Math.floor(r() * 3)]]] : ["showMasterpiece", []]; }
   if (r() < 0.3 && kitchenNews(s, analyze(s), s.time)) { const book = s.kitchen?.book ?? []; return book.length && r() < 0.5 ? ["serveDish", [book[Math.floor(r() * book.length)]]] : ["cook", [ALL_POTS[Math.floor(r() * ALL_POTS.length)]]]; }
@@ -193,6 +195,7 @@ export function fuzz(seed: number, steps: number, stopAt = 5): FuzzReport {
       case "holding": return pick(["road", ...keys(BUILDINGS).filter((k) => /^v[a-z]+$/.test(k) && BUILDINGS[k as BuildingType].unlockAt === 99)]);
       case "part": return pick(PARTS);
       case "scope": return pick(SCOPES);
+      case "crop": return pick(CROP_IDS);
       case "bent": return pick(BENTS);
       case "pot": return [pick(LARDER), pick(LARDER), pick(LARDER)].slice(0, 2 + int(2));
       case "dish": return pick(keys(DISHES));

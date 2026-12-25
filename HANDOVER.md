@@ -644,6 +644,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 - **Apprentices** (`src/game/apprentice.ts`, `src/components/apprentice.tsx`): one child at a time from a real household, four lessons half an hour apart, one finished master to each trade. The way most lessons went is their gift (`giftMult`, `giftMood`). Nothing is timed by events: the next lesson is only a time to wait for.
 - **`src/render/year.ts`** finds where masterpieces stand (`openBeside`: the nearest open grass to the workshop, not hidden behind a building). It is worked out, not saved.
 
+- **The flower and produce show** (`src/game/bloom.ts`, `src/components/bloom.tsx`): entered any time in spring, tended three times (20 minutes apart from the entry, so a late entry still has time), judged by an event one hour into summer against the three neighbour towns. Care decides it: over 300 seeds the best care always wins, fair care wins some, poor care never. Tables and the arch stand on `festivalSpots` in summer, unless a planned festival is on them.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1307,6 +1309,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 
 - The built-in browser pane lets service workers fetch nothing, so a page there comes from the worker's kept copy and is one build old. In the pane, unregister the worker and delete the caches before testing a new build. Chrome is not affected (checked by comparing the script names).
 
+- A neighbour town can have the same name as the player's (the names come from one list). The show calls that one Little Ashford; anything new that lists towns side by side must do something of the kind.
+
 ## 8. How things are verified
 
 - Server groundwork (2026-12-21). Tests: real saves accepted; bad JSON, an unknown version, a save an hour in the future, negative coins, an unknown building type and an oversized save refused; versions 1 then 2, a stale version-1 save refused with the current version returned, a second first-upload refused, accounts kept apart; the Postgres store issues an insert-if-absent for a first save, an update guarded by `version = expected` after, and reads the row on a conflict; a command over the network gives exactly the browser's result; unknown commands, `toString`, `__proto__`, fractional, missing and huge arguments refused without throwing; every building type passes the argument check; the five sign-in cases. On the dev server: GET and PUT /api/city both answer 503 "Cloud saves are not set up yet". **Not tested**: the SQL against a real Neon database.
@@ -1789,6 +1793,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Kitchen: every one of the 84 pots tried by a test, hints checked against the recipes; cooked, served and seen on desktop and at phone size.
 
 - Apprentices: a whole apprenticeship played on desktop with the page's clock moved on, to the unveiling and the lantern on the map; the choosing sheet at phone size.
+
+- The show: entered, tended and won on desktop with the page's clock moved on, tables and arch seen on the map; the entry sheet at phone size.
 
 ## 9. Outstanding
 

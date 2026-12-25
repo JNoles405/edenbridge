@@ -39,6 +39,7 @@ import { chronicle } from "./chronicle";
 import { skillMult } from "./school";
 import { heroHere, heroMult, tavernMood } from "./heroes";
 import { giftMood, giftMult } from "./apprentice";
+import { ribbonMood } from "./bloom";
 import { DISHES, menuMood, menuMult, menuNow } from "./kitchen";
 import { relicMood, relicMult } from "./relics";
 // Types only: sim imports this module, so a runtime import back would be circular.
@@ -90,6 +91,7 @@ export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, w
   if (specMood(s)) out.push({ label: "Inns", value: specMood(s) });
   if (tavernMood(s, a)) out.push({ label: "Good company at the tavern", value: tavernMood(s, a) });
   if (menuMood(s, t)) out.push({ label: `On the menu: ${DISHES[menuNow(s, t)!].name.toLowerCase()}`, value: menuMood(s, t) });
+  if (ribbonMood(s, t)) out.push({ label: "A blue ribbon at the show", value: ribbonMood(s, t) });
   if (giftMood(s)) out.push({ label: "Good teachers", value: giftMood(s) });
   if (relicMood(s)) out.push({ label: "Saints in the museum", value: relicMood(s) });
   if (weddingMood(s, t)) out.push({ label: "A wedding today", value: weddingMood(s, t) });

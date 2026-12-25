@@ -5,7 +5,7 @@
 
 import {
   BUILDINGS, TECHS, acceptVisitor, assignWorkers, buildBridge, cancelResearch, claimGoal, declineOrder, deliverFair,
-  judge, openPaper, cook, serveDish, DISHES, LARDER, type DishId, takeApprentice, takeLesson, showMasterpiece, BENTS, type Bent, feedStray, adoptStray, takeFind, fightFire, searchRoom, askPerson, nameThief, checkDesign, keepDesign, dropDesign, stampDesign, type Design, shapeLand, stopGround, TOOLS, type Tool, planAt, rubOut, planFirst, pausePlans, PARTS, SCOPES, dressUp, setForm, type Dress, type Part, type Scope, DELVE_LEADS, startDelve, delveGo, delveDo, delveHome, type DelveLead,
+  judge, openPaper, cook, serveDish, DISHES, LARDER, type DishId, enterShow, tendShow, seeShow, CROPS, type Crop, takeApprentice, takeLesson, showMasterpiece, BENTS, type Bent, feedStray, adoptStray, takeFind, fightFire, searchRoom, askPerson, nameThief, checkDesign, keepDesign, dropDesign, stampDesign, type Design, shapeLand, stopGround, TOOLS, type Tool, planAt, rubOut, planFirst, pausePlans, PARTS, SCOPES, dressUp, setForm, type Dress, type Part, type Scope, DELVE_LEADS, startDelve, delveGo, delveDo, delveHome, type DelveLead,
   VALE_TAXES, answerVale, taxVale, guardVale, recallVale, type ValeTax, HUNT_PLANS, setHunt, type HuntPlan, answerAsk, pave, MERCHANT_GOODS, buyMaterials, type MerchantGood, COLONY_TRADES, layLane, PASTIMES, playPastime, type PastimeId, HOLDING_SITES, isHolding, chooseSite, buildHolding, joinHolding, raiseHolding, moveHolding, clearHolding, type HoldingSite, type HoldingType, foundColony, growColony, supplyColony, retrainColony, type ColonyTrade, ENGINES, makeEngine, strengthenWalls, toggleGate, STOCK, tradeStock, PLAYS, putOn, type Engine, type Stock, type PlayId,
   TACTICS, TROOPS, dismissTroops, escortCaravan, marchOnCamp, marchOnPlace, setTactic, trainTroops, type Tactic, type Troop,
   answerEnvoy, accuse, searchTown, prepareSiege, meetLord, endLord, SIEGE_PREPS, type SiegePrep, FEST, FEST_PARTS, type FestFood, type FestGame, type FestMusic, demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, prepareRace, explorePlace, growOutpost, OUTPOSTS, type OutpostKind, buildBoat, sendBoat, buyFromShip, loadShip, welcomeSettlers, hireHero, HEROES, type HeroId, PREPS, type Prep, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, foundDaughterTown, helpFolk, FOLK, type FolkId, startExpedition, returnExpedition, EXPEDITIONS, type ExpeditionKind, CHALLENGES, claimWeekly, type Metric, LAWS, passLaw, type LawId, specialise, SEATS, SKILLS, appoint, type Seat, type Councillor, scout, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, type TownPath, settleStrike, startResearch, upgrade,
@@ -13,7 +13,7 @@ import {
   type BuildingType, type GameState, type Result, type TechId,
 } from "../game";
 
-type Arg = "bent" | "pot" | "dish" | "kind" | "part" | "dress" | "scope" | "tool" | "design" | "lead" | "pastime" | "site" | "holding" | "animal" | "good" | "levy" | "hunt" | "material" | "craft" | "engine" | "stock" | "play" | "troop" | "tactic" | "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path" | "name" | "folk" | "expedition" | "weekly" | "law" | "spec" | "seat" | "councillor" | "prep" | "hero" | "outpost" | "fest" | "siege";
+type Arg = "crop" | "bent" | "pot" | "dish" | "kind" | "part" | "dress" | "scope" | "tool" | "design" | "lead" | "pastime" | "site" | "holding" | "animal" | "good" | "levy" | "hunt" | "material" | "craft" | "engine" | "stock" | "play" | "troop" | "tactic" | "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path" | "name" | "folk" | "expedition" | "weekly" | "law" | "spec" | "seat" | "councillor" | "prep" | "hero" | "outpost" | "fest" | "siege";
 interface Spec {
   args: Arg[];
   run: (s: GameState, a: never[], now: number) => Result;
@@ -31,6 +31,7 @@ const check: Record<Arg, (v: unknown) => boolean> = {
   troop: (v) => TROOPS.includes(v as Troop),
   tactic: (v) => TACTICS.includes(v as Tactic),
   int: isInt,
+  crop: (v) => typeof v === "string" && Object.hasOwn(CROPS, v),
   bent: (v) => BENTS.includes(v as Bent),
   pot: (v) => Array.isArray(v) && v.length <= 3 && v.every((x) => (LARDER as readonly unknown[]).includes(x)),
   dish: (v) => typeof v === "string" && Object.hasOwn(DISHES, v),
@@ -101,6 +102,9 @@ export const COMMANDS: Record<string, Spec> = {
   openPaper: spec<[]>([], (s, _, n) => openPaper(s, n)),
   cook: spec<[string[]]>(["pot"], (s, [pot], n) => cook(s, pot, n)),
   serveDish: spec<[DishId]>(["dish"], (s, [d], n) => serveDish(s, d, n)),
+  enterShow: spec<[Crop]>(["crop"], (s, [c], n) => enterShow(s, c, n)),
+  tendShow: spec<[number]>(["int"], (s, [w], n) => tendShow(s, w, n)),
+  seeShow: spec<[]>([], (s, _, n) => seeShow(s, n)),
   takeApprentice: spec<[number, number, Trade]>(["int", "int", "trade"], (s, [h, i, t], n) => takeApprentice(s, h, i, t, n)),
   takeLesson: spec<[Bent]>(["bent"], (s, [b], n) => takeLesson(s, b, n)),
   showMasterpiece: spec<[]>([], (s, _, n) => showMasterpiece(s, n)),
