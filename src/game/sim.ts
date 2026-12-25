@@ -8,6 +8,7 @@ import type { FolkId, FolkState } from "./townsfolk";
 import type { Expedition } from "./expeditions";
 import { breadMult, firewoodNeed, nextSeasonChange, seasonAt } from "./seasons";
 import { nextShip, resolveShips, settlerRoom, type Ship } from "./ships";
+import type { Pastimes } from "./pastimes";
 import { nextPacket, resolvePacket, type Packet } from "./packet";
 import { RELIC_COINS, addRelic, keepsakeOf, relicTaxMult, type RelicId } from "./relics";
 import { nextWilds, resolveWilds, type Outpost, type Survey, type SurveyResult } from "./wilds";
@@ -236,6 +237,8 @@ export interface GameState {
   thievesCaught?: number;
   /** The second settlement (colony.ts). */
   colony?: Colony;
+  /** The hands-on games played today, and the best scores (pastimes.ts). */
+  pastimes?: Pastimes;
   /** Weddings and the families followed (weddings.ts). */
   weds?: Weds;
   /** How the second settlement fares (vale.ts). */
@@ -546,7 +549,7 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
       let count = 0;
       const s = def.size;
       for (let y = b.y - 2; y < b.y + s + 2; y++)
-        for (let x = b.x - 2; x < b.x + s + 2; x++) if (terrainAt(terrain, x, y) === def.likes) count++;
+        for (let x = b.x - 2; x < b.x + s + 2; x++) if (terrainAt(terrain, x, y) === def.likes && !occupancy[y * n + x]) count++; // not what a road has cut away
       terrainMult = 1 + Math.min(ADJACENCY_CAP, count * ADJACENCY_BONUS);
     }
     const step = doorstep(ways, pavedAt, b.x, b.y, def.size), paving = def.workers ? 1 + PAVE_HAUL * step.way : 1;

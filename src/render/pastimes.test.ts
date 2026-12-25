@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+import { PASTIMES, PLAYS_A_DAY, bestOf, medalOf, newGame, pastimePrize, playPastime, type GameState } from "@/game";
+import { runCommand } from "@/server/commands";
+import { Archery, Barge, Fishing, startPlay, type Play, type Thumb } from "./pastimes";
+
+const T0 = Date.UTC(2026, 0, 1, 1), DT = 1 / 60;
+const blank = (): Thumb => ({ x: 180, y: 200, down: false, hit: false, up: false, lean: 0 });
+/** Plays to the end with a thumb worked by `mind`; says how many seconds it took. */
+function run<P extends Play>(p: P, mind: (p: P, u: Thumb, t: number) => boolean): number {
+  const u = blank();
+  let t = 0;
+  for (; !p.over && t < 240; t += DT) {
+    const on = mind(p, u, t);
+    u.hit = on && !u.down;
+    u.up = !on && u.down;
+    u.down = on;
+    p.step(DT, u);
+    p.heard.length = 0;
+  }
+  return t;
+}
+const angler = (p: Fishing, _: Thumb, t: number) => p.phase === "ready" ? true : p.phase === "aim" ? !p.fish.some((f) => Math.hypot(f.x - p.spot().x, f.y - p.spot().y) < 30) : p.phase === "bite" ? p.at > 0.25 : p.phase === "reel" ? p.band + p.speed * 0.18 < p.mark : (void t, false);
+const archer = (p: Archery, u: Thumb) => {
+  if (p.fly || p.rest > 0) return false;
+  if (!p.drawn) { u.x = 180; u.y = 200; return true; }
+  // Drag so that the aim, with the wind on it, sits on the gold; loose when the sway passes it.
+  u.x += (-p.wind - p.aim.u) * 57.6 * 0.12;
+  u.y += ((-p.wind - p.aim.u) * 28.8 + p.aim.v * 70.6) * 0.12;
+  return !(p.held > 1.2 && Math.hypot(p.u + p.wind, p.v) < 0.18) && p.held < 4.5;
+};
+const helm = (p: Barge, u: Thumb) => {
+  const next = p.things.filter((d) => d.x - p.gone > -1.05).sort((a, b) => a.x - b.x), near = next.filter((d) => d.x < (next[0]?.x ?? 0) + 1), prize = near.find((d) => d.kind === "crate");
+  const clear = [0, -0.8, 0.8, -1.6, 1.6].filter((y) => near.every((d) => d.kind === "crate" || Math.abs(d.y - y) > 0.75)).sort((a, b) => Math.abs(a - p.y) - Math.abs(b - p.y));
+  const y = prize?.y ?? clear[0] ?? 0;
+  u.x = 104 - 32 * 1.3 * y; u.y = 164 + 16 * 1.3 * y;
+  return true;
+};
+
+describe("the hands-on games", () => {
+  it("end in about a minute, and a steady hand earns a medal in each", () => {
+    for (const [make, mind, id, longest] of [[(n: number) => new Fishing(n), angler, "fish", 75], [(n: number) => new Archery(n), archer, "shoot", 45], [(n: number) => new Barge(n), helm, "steer", 41]] as const) {
+      const scores: number[] = [];
+      for (let seed = 1; seed <= 30; seed++) {
+        const p = make(seed), t = run(p as never, mind as never);
+        expect(p.over, `${id} ${seed} ends`).toBe(true);
+        expect(t, `${id} ${seed}`).toBeLessThan(longest);
+        expect(p.score).toBeLessThanOrEqual(PASTIMES[id].top);
+        scores.push(p.score);
+      }
+      scores.sort((a, b) => a - b);
+      if (process.env.SHOW) console.log(id, scores.join(" "));
+      expect(medalOf(id, scores[15]), `${id} middle score ${scores[15]}`).toBeGreaterThanOrEqual(2);
+      expect(medalOf(id, scores[29]), `${id} best score ${scores[29]}`).toBe(3);
+    }
+  });
+  it("give nothing away to a thumb that does nothing or only holds on", () => {
+    for (const id of ["fish", "shoot", "steer"] as const) for (const on of [false, true]) {
+      let best = 0;
+      for (let seed = 1; seed <= 10; seed++) { const p = startPlay(id, seed); run(p, () => on); best = Math.max(best, p.score); }
+      expect(medalOf(id, best), `${id} ${on}`).toBeLessThan(3);
+    }
+  });
+  it("always leave the barge a way through", () => {
+    for (let seed = 1; seed <= 300; seed++) { const p = new Barge(seed); run(p, helm); expect(p.hull, `seed ${seed}`).toBeGreaterThan(0); }
+  });
+});
+
+describe("their prizes", () => {
+  const town = (): GameState => { const s = newGame(7, T0); s.buildings.push({ id: 900, type: "fishery", level: 1, x: 0, y: 0 }); return s; };
+  const ok = (r: ReturnType<typeof playPastime>) => { if (!r.ok) throw new Error(r.error); return r.state; };
+  it("grow with the score up to a gold, three times a day, and come again tomorrow", () => {
+    expect(pastimePrize("fish", 0, { townhallLevel: 5 })).toEqual({});
+    expect(pastimePrize("fish", 105, { townhallLevel: 5 })).toEqual(pastimePrize("fish", 55, { townhallLevel: 5 }));
+    let s = town();
+    const coins = s.resources.coins;
+    for (let i = 0; i < PLAYS_A_DAY; i++) s = ok(playPastime(s, "fish", 55, T0 + i * 1000));
+    expect(s.resources.coins).toBeGreaterThanOrEqual(coins + 3 * 30);
+    expect(s.reputation).toBe(5);
+    expect(playPastime(s, "fish", 55, T0 + 9000)).toEqual({ ok: false, error: "No more prizes today" });
+    s = ok(playPastime(s, "fish", 20, T0 + 86_400_000));
+    expect(bestOf(s, "fish")).toBe(55);
+  });
+  it("need the building, and the server takes no silly scores", () => {
+    expect(playPastime(town(), "shoot", 50, T0)).toEqual({ ok: false, error: "Needs an archery range" });
+    expect(playPastime(town(), "fish", -1, T0).ok).toBe(false);
+    const r = runCommand(town(), "playPastime", ["fish", 999_999], T0);
+    expect(r.ok && bestOf(r.state, "fish")).toBe(105);
+    expect(runCommand(town(), "playPastime", ["dice", 5], T0)).toEqual({ ok: false, error: "Bad arguments" });
+  });
+});

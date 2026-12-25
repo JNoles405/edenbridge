@@ -12,6 +12,7 @@ import { COLONY_TIERS, COLONY_TOP, colonyBlocker, colonyCap, type Colony } from 
 import { canAfford, pay, type Result } from "./commands";
 import { BUILDINGS, MAP_SIZE, type BuildingType, type ResourceBag, type Terrain } from "./config";
 import { PLOT, PLOTS } from "./land";
+import { ROAD_CUT, roadCostOn } from "./roadcost";
 import { seasonEpoch } from "./seasons";
 import { advance, analyze, type Building, type GameState } from "./sim";
 import { CENTER, generateTerrain, terrainAt } from "./terrain";
@@ -183,7 +184,7 @@ export function holdingBlocker(s: GameState, type: HoldingType | "road", x: numb
     if (tx < 0 || ty < 0 || tx >= MAP_SIZE || ty >= MAP_SIZE) return "Out of bounds";
     const px = Math.floor(tx / PLOT), py = Math.floor(ty / PLOT);
     if (px < x0 || px > x1 || py < y0 || py > y1) return c.tier < COLONY_TOP ? "Too far out: they clear more land as they grow" : "Too far out";
-    if (t !== "grass") return `Blocked by ${t}`;
+    if (t !== "grass" && !(type === "road" && ROAD_CUT[t!])) return `Blocked by ${t}`;
     if (h.buildings.some((b) => b.id !== id && tx >= b.x && ty >= b.y && tx < b.x + BUILDINGS[b.type].size && ty < b.y + BUILDINGS[b.type].size)) return "Something stands there";
   }
   if ((type === "vjetty" || type === "vboats") && !front) return "Must stand on the shore, with the sea at its front right";
@@ -306,7 +307,7 @@ export function buildHolding(state: GameState, type: HoldingType | "road", x: nu
   if (type !== "road" && !isHolding(type)) return no("There is no such building");
   const o = open(state, now);
   if (typeof o === "string") return no(o);
-  const { s, c, h } = o, why = holdingBlocker(s, type, x, y), cost = type === "road" ? BUILDINGS.road.cost : holdingCost(type, 1);
+  const { s, c, h } = o, why = holdingBlocker(s, type, x, y), cost = type === "road" ? roadCostOn(terrainAt(holdingTerrain(s, h), x, y)) : holdingCost(type, 1);
   if (why) return no(why);
   if (type !== "road" && busy(h) >= holdingCrews(c)) return no("The builders there are busy");
   if (!canAfford(s.resources, cost)) return no("Not enough resources");
@@ -318,7 +319,7 @@ export function buildHolding(state: GameState, type: HoldingType | "road", x: nu
 export function joinHolding(state: GameState, id: number, now: number): Result {
   const o = open(state, now);
   if (typeof o === "string") return no(o);
-  const { s, h } = o, lane = holdingLane(s, id), cost: ResourceBag = { coins: (BUILDINGS.road.cost.coins ?? 0) * (lane?.length ?? 0) };
+  const { s, h } = o, lane = holdingLane(s, id), land = holdingTerrain(s, h), cost: ResourceBag = { coins: (lane ?? []).reduce((sum, p) => sum + roadCostOn(terrainAt(land, p.x, p.y)).coins!, 0) };
   if (!lane) return no("No path can reach it: move it closer");
   if (!canAfford(s.resources, cost)) return no("Not enough resources");
   pay(s, cost);

@@ -1,0 +1,80 @@
+// The three hands-on games: a line cast at the fishery, arrows at the archery
+// range, a barge steered down the river. Each can be played for a small prize a
+// few times a day. The games themselves are in render/pastimes.ts; here is what
+// a score is worth. Pure.
+
+import { chronicle } from "./chronicle";
+import { BUILDINGS, type BuildingType, type Resource, type ResourceBag } from "./config";
+import { dayOf } from "./daily";
+import type { Result } from "./commands";
+import { advance, analyze, type Analysis, type GameState } from "./sim";
+
+export type PastimeId = "fish" | "shoot" | "steer";
+export const PASTIME_IDS: PastimeId[] = ["fish", "shoot", "steer"];
+
+export interface Pastime {
+  name: string;
+  icon: string;
+  /** The button on its building. */
+  go: string;
+  building: BuildingType;
+  how: string[];
+  /** The best score there can be, and what a bronze, a silver and a gold take. */
+  top: number;
+  marks: [number, number, number];
+  /** What a gold brings, for each Town Hall level. */
+  prize: ResourceBag;
+}
+export const PASTIMES: Record<PastimeId, Pastime> = {
+  fish: {
+    name: "Cast a line", icon: "🎣", go: "Cast a line", building: "fishery", top: 105, marks: [10, 30, 55], prize: { fish: 25, coins: 30 },
+    how: ["Hold to swing the rod, and let go to drop the float near a shadow. The big ones keep far out.", "When the float goes under, tap.", "Then hold and let go to keep the green band on the fish until it is landed."],
+  },
+  shoot: {
+    name: "Five arrows", icon: "🏹", go: "Take a shot", building: "range", top: 50, marks: [16, 30, 42], prize: { coins: 80 },
+    how: ["Hold and drag to aim, then let go to loose.", "The wind carries the arrow: aim a little against it.", "Arms tire. Wait too long and the bow shakes."],
+  },
+  steer: {
+    name: "Down the river", icon: "🛶", go: "Steer the barge", building: "landing", top: 180, marks: [30, 60, 90], prize: { planks: 14, stone: 14 },
+    how: ["Slide your thumb across the river, or use the arrow keys, and the barge follows.", "Pick up the goods adrift.", "Rocks and logs hole the hull. Three hits and she is done."],
+  },
+};
+export const PLAYS_A_DAY = 3;
+
+export interface Pastimes { day: number; plays: Partial<Record<PastimeId, number>>; best: Partial<Record<PastimeId, number>> }
+
+export const playsLeft = (s: GameState, id: PastimeId, now: number) => PLAYS_A_DAY - (s.pastimes?.day === dayOf(now) ? s.pastimes.plays[id] ?? 0 : 0);
+export const bestOf = (s: GameState, id: PastimeId) => s.pastimes?.best[id] ?? 0;
+/** 0 none, 1 bronze, 2 silver, 3 gold. */
+export const medalOf = (id: PastimeId, score: number) => PASTIMES[id].marks.filter((m) => score >= m).length;
+
+/** Why it cannot be played for a prize now, or null. */
+export function pastimeBlocker(s: GameState, id: PastimeId, now: number): string | null {
+  const p = PASTIMES[id];
+  if (!s.buildings.some((b) => b.type === p.building && b.level >= 1)) return `Needs ${/^[aeiou]/i.test(BUILDINGS[p.building].name) ? "an" : "a"} ${BUILDINGS[p.building].name.toLowerCase()}`;
+  return playsLeft(s, id, now) > 0 ? null : "No more prizes today";
+}
+
+/** What a score brings: in step with it up to a gold, and nothing more above. */
+export function pastimePrize(id: PastimeId, score: number, a: Pick<Analysis, "townhallLevel">): ResourceBag {
+  const p = PASTIMES[id], k = Math.min(1, Math.max(0, score) / p.marks[2]) * Math.max(1, a.townhallLevel), bag: ResourceBag = {};
+  for (const [r, v] of Object.entries(p.prize) as [Resource, number][]) if (Math.round(v * k)) bag[r] = Math.round(v * k);
+  return bag;
+}
+
+/** A game was played to its end. */
+export function playPastime(state: GameState, id: PastimeId, score: number, now: number): Result {
+  if (!Object.hasOwn(PASTIMES, id) || !(score >= 0)) return { ok: false, error: "There is no such game" };
+  const s = structuredClone(advance(state, now)), why = pastimeBlocker(s, id, now);
+  if (why) return { ok: false, error: why };
+  const a = analyze(s), got = Math.min(PASTIMES[id].top, Math.floor(score)), today = dayOf(now), was = s.pastimes, gold = PASTIMES[id].marks[2];
+  for (const [r, v] of Object.entries(pastimePrize(id, got, a)) as [Resource, number][])
+    s.resources[r] = r === "coins" ? s.resources[r] + v : Math.max(s.resources[r], Math.min(a.storage, s.resources[r] + v));
+  const plays = was?.day === today ? was.plays : {};
+  if (got >= gold && bestOf(s, id) < gold) {
+    s.reputation = (s.reputation ?? 0) + 5;
+    chronicle(s, now, { fish: "The mayor came home with a basket nobody could lift.", shoot: "The mayor shot five arrows at the range, and the archers stopped laughing.", steer: "The mayor took the barge down the river and brought it home whole." }[id]);
+  }
+  s.pastimes = { day: today, plays: { ...plays, [id]: (plays[id] ?? 0) + 1 }, best: { ...was?.best, [id]: Math.max(bestOf(s, id), got) } };
+  return { ok: true, state: s };
+}

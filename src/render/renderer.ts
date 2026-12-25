@@ -343,13 +343,15 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   const lights: Light[] = [];
   type Obj = { depth: number; draw: () => void };
   const objs: Obj[] = [];
+  /** Trees and rocks a road has cut away. */
+  const cutAt = (x: number, y: number) => roadAt.has(y * 1000 + x);
   const collectForest = forestTiles.length === 0;
   // All tree shadows in one path and one fill, under everything else.
   if (day.sun > 0.02) {
     ctx.beginPath();
     for (let y = 0; y < MAP_SIZE; y++)
       for (let x = 0; x < MAP_SIZE; x++) {
-        if (f.terrain[y * MAP_SIZE + x] !== "forest" || !visible(...P(x + 0.5, y + 0.5))) continue;
+        if (f.terrain[y * MAP_SIZE + x] !== "forest" || cutAt(x, y) || !visible(...P(x + 0.5, y + 0.5))) continue;
         if (isFelled(y * MAP_SIZE + x, t)) continue;
         const hh = hash(x, y);
         treeShadow(ctx, x + 0.3, y + 0.35, hh);
@@ -362,7 +364,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     for (let x = 0; x < MAP_SIZE; x++) {
       const tt = f.terrain[y * MAP_SIZE + x];
       if (tt === "forest" && collectForest) forestTiles.push([x, y]);
-      if (tt !== "forest" && tt !== "rock") continue;
+      if ((tt !== "forest" && tt !== "rock") || cutAt(x, y)) continue;
       if (!visible(...P(x + 0.5, y + 0.5))) continue;
       const hh = hash(x, y);
       if (tt === "forest") {

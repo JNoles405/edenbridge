@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FestivalCard } from "./festival";
 import { ResIcon } from "./goods";
 import { EnginesView } from "./engines";
@@ -19,7 +19,7 @@ import {
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCE_META, buildTime, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoosts, hasTech, TECHS,
   STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, type FestPlan, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
-  ISLANDS, type HomeIsland, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, KEYSTONE_OFF, nextLevelCost, upgradeBlocker, upgradeCost, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, interiorOf, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
+  LANE_SHUT, roadLane, PASTIMES, PASTIME_IDS, type PastimeId, ISLANDS, type HomeIsland, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, KEYSTONE_OFF, nextLevelCost, upgradeBlocker, upgradeCost, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, interiorOf, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
   SMOKE, SMOKE_RADIUS, smokeMult, WORLD_EVENTS, worldEventAt,
   stockOf, type Stock, type PlayId, type Engine, GRADES, gradeOf, strengthenPlan, strengthenBlocker, shelterOf, MILL_RADIUS, LANDING_RADIUS, MILLED, HAULED, gap, type HuntPlan, type AnimalId, WORKS, isWork
@@ -193,10 +193,31 @@ const PLACES: Partial<Record<BuildingType, { panel: PlacePanel; label: string }>
   tavern: { panel: "tavern", label: "🍺 Heroes for hire" },
 };
 
-export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock, onPlay, onEngine, onStrengthen, onPave, onHunt, onInside, onPen, onGive }: {
+/** The cheapest road back to town, its price and the button for it, or what is in the way. */
+function LayRoad({ state, id, onLay }: { state: GameState; id: number; onLay: () => void }) {
+  // The way depends on what stands where, not on the stores that change every second.
+  const { buildings, land, drained } = state, key = useMemo(() => ({ buildings, land, drained }), [buildings, land, drained]);
+  const [seen, setSeen] = useState({ key, lane: roadLane(state, id) });
+  if (seen.key !== key) setSeen({ key, lane: roadLane(state, id) });
+  const lane = seen.lane;
+  if (!lane) return <p className="mt-1 text-xs">{LANE_SHUT}.</p>;
+  const can = canAfford(state.resources, lane.cost), over = lane.tiles.some((t) => t.type === "bridge");
+  return (
+    <>
+      <p className="mt-2 flex flex-wrap items-center gap-x-2 text-xs text-stone-200">{lane.tiles.length} {lane.tiles.length === 1 ? "square" : "squares"}{over ? ", with a bridge" : ""}: <Cost cost={lane.cost} have={state.resources} size={16} /></p>
+      <button disabled={!can} onClick={onLay} className="mt-2 w-full rounded-lg bg-amber-400 py-1.5 font-semibold text-slate-950 hover:bg-amber-300 disabled:bg-white/10 disabled:text-stone-400">{can ? "Lay a road to town" : "Not enough resources"}</button>
+    </>
+  );
+}
+
+export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock, onPlay, onEngine, onStrengthen, onPave, onHunt, onInside, onGame, onLane, onPen, onGive }: {
   onPen?: (a: AnimalId) => void;
   onGive?: (goods: Resource[]) => void;
   onInside?: () => void;
+  /** Lays the road a cut-off building needs. */
+  onLane?: () => void;
+  /** The hands-on game played at this building. */
+  onGame?: (id: PastimeId) => void;
   onHunt?: (p: HuntPlan) => void;
   onPave: (id: number) => void;
   onEngine: (k: Engine) => void;
@@ -266,6 +287,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
       {!rep.connected && (
         <div className="mt-3 rounded-xl bg-rose-500/15 p-3 text-sm text-rose-200">
           Not connected to the Town Hall by road — this building is idle.
+          {onLane && <LayRoad state={state} id={building.id} onLay={onLane} />}
         </div>
       )}
 
@@ -411,6 +433,9 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
       {PLACES[building.type] && onPlace && building.level >= 1 && (
         <button onClick={() => onPlace(PLACES[building.type]!.panel)} className="mt-2 w-full rounded-xl bg-amber-300/20 py-2 text-sm font-medium text-amber-100 hover:bg-amber-300/30">{PLACES[building.type]!.label}</button>
       )}
+      {onGame && building.level >= 1 && PASTIME_IDS.filter((g) => PASTIMES[g].building === building.type).map((g) => (
+        <button key={g} onClick={() => onGame(g)} className="mt-2 w-full rounded-xl bg-amber-300/20 py-2 text-sm font-medium text-amber-100 hover:bg-amber-300/30">{PASTIMES[g].icon} {PASTIMES[g].go}</button>
+      ))}
       {onInside && interiorOf(building) && (
         <button onClick={onInside} className="mt-2 w-full rounded-xl bg-white/10 py-2 text-sm font-medium hover:bg-white/15">🚪 Look inside</button>
       )}

@@ -6,6 +6,7 @@ import {
   ANIMALS, BASKETS, FINDS, WORKS, STAGE_HOURS, buildPen, doFavour, findsOpen, giveToWork, pickFind, refuseFavour, isWork, buyFromShip, loadCrate, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
+  layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
 import { personAt, placeOf } from "@/render/folk";
@@ -14,6 +15,7 @@ import { campSpot } from "@/render/siege";
 import { LordCard } from "./lord";
 import type { ColonyOrder } from "./colony";
 import { HoldingVisit } from "./holding";
+import { PastimeView } from "./pastimes";
 import { ArmyPanel, BattleView } from "./army";
 import { InsideView } from "./inside";
 import { PersonCard } from "./person";
@@ -241,6 +243,8 @@ function Town() {
   const [peek, setPeek] = useState<BuildingType | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [worldOpen, setWorldOpen] = useState(false);
+  /** The hands-on games: the list (null) or one of them. */
+  const [game, setGame] = useState<{ id: PastimeId | null } | null>(null);
   /** At the second settlement: the town's own canvas rests meanwhile. */
   const [atHolding, setAtHolding] = useState(false);
   const elsewhere = useRef(false);
@@ -1050,6 +1054,7 @@ function Town() {
     ...(CLOUD && cloud?.signedIn ? [{ group: "world", tone: "amber", icon: "🏘️", label: "Neighbours", hint: "Other players' towns, guilds and the market", run: () => toggleLeft("neighbours") } as MenuItem] : []),
     { group: "world", tone: "amber", icon: "🧭", label: "World map", hint: "Every town on the continent", rail: true, short: "Map", run: () => setWorldOpen(true) },
     ...(state?.colony ? [{ group: "world", tone: "amber", icon: "🏘️", label: state.colony.name, hint: "Go to your settlement and build there", short: "Settlement", run: () => { setSelectedId(null); setMode({ kind: "none" }); setAtHolding(true); } } as MenuItem] : []),
+    ...(state && !state.challenge && PASTIME_IDS.some((g) => state.buildings.some((b) => b.type === PASTIMES[g].building && b.level >= 1)) ? [{ group: "town", tone: "emerald", icon: "🎯", label: "Games", hint: "Fish, shoot and steer for small prizes", run: () => setGame({ id: null }) } as MenuItem] : []),
     { group: "world", tone: "amber", icon: "🗺️", label: "Buy land", hint: "Make the town's land bigger", run: () => { setSelectedId(null); setMode({ kind: "land" }); } },
     { group: "world", tone: "amber", icon: "🔭", label: "Explore land", hint: "Send scouts beyond the borders", short: "Explore", run: () => { setSelectedId(null); setMode({ kind: "explore" }); } },
     ...(!state?.challenge ? [{ group: "game", tone: "rose", icon: "🏗️", label: "Start a new city", hint: "Leaves this one behind", short: "New city", run: () => setNewCity(true) } as MenuItem] : []),
@@ -1286,7 +1291,7 @@ function Town() {
                 }} onShow={goTo} onClose={() => setPerson(null)} />
             )}
             {selected && mode.kind === "none" && (
-              <Inspector state={state} analysis={analysis} building={selected} now={now} onInside={() => setInsideId(selected.id)}
+              <Inspector state={state} analysis={analysis} building={selected} now={now} onInside={() => setInsideId(selected.id)} onLane={() => { if (apply(layLane(state, selected.id, Date.now()))) { sound.play("place"); flash("🛤️ The road reaches the town", true); } }} onGame={state.challenge ? undefined : (id) => setGame({ id })}
                 onPen={(a) => { if (apply(buildPen(state, a, Date.now()))) { sound.play("fanfare"); flash(`${ANIMALS[a].icon} ${ANIMALS[a].names[0]} has moved in`, true); } }}
                 onGive={(goods) => {
                   let s = state, started = false;
@@ -1457,6 +1462,9 @@ function Town() {
         </div>
       )}
 
+      {game && state && analysis && <PastimeView state={state} analysis={analysis} now={now} id={game.id} onPick={(id) => setGame({ id })} onClose={() => setGame(null)}
+        onHeard={(n) => sound.play(n === "good" ? "coin" : n === "bad" ? "error" : n === "bite" ? "chime" : n === "loose" ? "click" : n === "thud" ? "chop" : "place", 0.8)}
+        onDone={(id, score) => { if (pastimeBlocker(state, id, Date.now())) return false; const r = playPastime(state, id, score, Date.now()); if (r.ok && medalOf(id, score) === 3) sound.play("fanfare"); return apply(r); }} />}
       {atHolding && state?.colony && analysis && <HoldingVisit state={state} analysis={analysis} now={now} apply={apply} say={flash} sound={(n) => sound.play(n)} onColony={orderColony} onClose={() => setAtHolding(false)} weatherFx={prefs.weatherFx} villagers={prefs.villagers} colourBlind={prefs.colourBlind} />}
 
       {toast && (

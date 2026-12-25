@@ -5024,6 +5024,56 @@
       "file": "blender/vmules.glb",
       "k": 1,
       "origin": true
+    },
+    "game_rock_1": {
+      "file": "blender/game_rock_1.glb",
+      "k": 1,
+      "origin": true
+    },
+    "game_rock_2": {
+      "file": "blender/game_rock_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "game_rock_3": {
+      "file": "blender/game_rock_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "game_pier": {
+      "file": "blender/game_pier.glb",
+      "k": 1.5,
+      "origin": true
+    },
+    "game_rod": {
+      "file": "blender/game_rod.glb",
+      "k": 1.5,
+      "origin": true
+    },
+    "game_float": {
+      "file": "blender/game_float.glb",
+      "k": 1.5,
+      "origin": true
+    },
+    "game_butt": {
+      "file": "blender/game_butt.glb",
+      "k": 2.4,
+      "origin": true
+    },
+    "game_shaft": {
+      "file": "blender/game_shaft.glb",
+      "k": 1.7,
+      "origin": true
+    },
+    "game_log": {
+      "file": "blender/game_log.glb",
+      "k": 1,
+      "origin": true
+    },
+    "game_crate": {
+      "file": "blender/game_crate.glb",
+      "k": 1,
+      "origin": true
     }
   }
 }

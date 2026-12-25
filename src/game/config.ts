@@ -150,7 +150,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     produces: { coins: 30 }, consumes: { bread: 6 }, residents: 6, needsRoad: true,
   },
   road: {
-    type: "road", name: "Road", blurb: "Connects buildings to the Town Hall. Unconnected buildings stand idle. Tap a finished road to pave its street.",
+    type: "road", name: "Road", blurb: "Connects buildings to the Town Hall. Unconnected buildings stand idle. It can cut through forest (20 coins a square) and rock (40). Tap a finished road to pave its street.",
     size: 1, maxLevel: 1, unlockAt: 1, cost: { coins: 5 }, buildSeconds: 0, needsRoad: false,
   },
   bridge: {

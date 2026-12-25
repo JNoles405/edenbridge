@@ -12,6 +12,7 @@ import { PLAIN_FESTIVAL, festivalCost, openFestival, validPlan, type FestPlan } 
 import { terrainOf, terrainAt } from "./terrain";
 import { RIVER_ONLY, onBank } from "./floods";
 import { bridgeBlocker, wheelSide } from "./river";
+import { ROAD_CUT, roadCostOn } from "./roadcost";
 import { TECHS, buildTechMult, researchBlocker, studiesOf, universityStudyMult, type Study, type TechId } from "./research";
 import { currentGoal, goalMet } from "./goals";
 import { INSPECTOR_MOOD } from "./visitors";
@@ -63,7 +64,7 @@ export function checkPlacement(state: GameState, type: BuildingType, x: number, 
     if (type === "bridge") {
       const why = bridgeBlocker(state, tx, ty);
       if (why) return why;
-    } else if (t !== "grass") return t === "water" && type === "road" ? "Roads need a bridge to cross water" : `Blocked by ${t}`;
+    } else if (t !== "grass" && !(type === "road" && ROAD_CUT[t!])) return t === "water" && type === "road" ? "Roads need a bridge to cross water" : `Blocked by ${t}`;
     if (!own.has(plotOf(tx, ty))) return "Outside your land: buy that plot first";
     if (state.buildings.some((b) => tx >= b.x && ty >= b.y && tx < b.x + BUILDINGS[b.type].size && ty < b.y + BUILDINGS[b.type].size)) return "Tile occupied";
   }
@@ -80,7 +81,7 @@ export function place(state: GameState, type: BuildingType, x: number, y: number
   const s = advance(state, now);
   const err = checkPlacement(s, type, x, y);
   if (err) return { ok: false, error: err };
-  const cost = upgradeCost(type, 1);
+  const cost = type === "road" ? roadCostOn(terrainAt(terrainOf(s), x, y)) : upgradeCost(type, 1);
   if (!canAfford(s.resources, cost)) return { ok: false, error: "Not enough resources" };
   const secs = buildTime(s, type, 1);
   if (secs > 0 && analyze(s).buildersBusy >= buildersOf(s)) return { ok: false, error: "All builders are busy" };
