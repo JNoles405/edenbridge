@@ -49,11 +49,11 @@ export function gap(a: Building, b: Building) {
   return Math.max(gx, gy);
 }
 
-const flammable = (b: Building) => !!FIRE_RISK[b.type] && b.level >= 1 && !b.construction && !b.fire;
+export const flammable = (b: Building) => !!FIRE_RISK[b.type] && b.level >= 1 && !b.construction && !b.fire;
 
 /** A finished well within reach of this building. */
 export function wellCovers(s: GameState, b: Building) {
-  return waterNear(s, b) || s.buildings.some((w) => w.level >= 1 && BUILDINGS[w.type].douses !== undefined && gap(w, b) < BUILDINGS[w.type].douses! + wellBonus(s));
+  return waterNear(s, b) || s.buildings.some((w) => w.level >= 1 && BUILDINGS[w.type].douses !== undefined && gap(w, b) < wellReach(s, w.type));
 }
 
 /** Buildings near enough to crowd it or catch its fire: at most one empty tile between. */
@@ -67,12 +67,16 @@ export function fireChance(s: GameState, b: Building) {
   return FIRE_CHANCE * risk * lawFireMult(s) * DIFFICULTY[s.difficulty ?? "normal"].fire * (paceOf(b)?.fire ?? 1) * (1 + Math.min(FIRE_CROWD_CAP, FIRE_CROWD * neighbours(s, b).length));
 }
 
+/** In the great fire (scenarios.ts) and on a day of sparks fires are quick, wells reach less far, and a building at level 1 is lost. */
+const blazing = (s: GameState) => { const r = s.challenge?.scenario; return r?.id === "fire" || r?.id === "daily"; };
+export const wellReach = (s: GameState, type: Building["type"]) => BUILDINGS[type].douses! + wellBonus(s) - (s.challenge?.scenario?.id === "fire" ? 1 : 0);
+
 /** How long a fire lasts once there is water on it: less beside running water. */
 const douseTime = (s: GameState, b: Building) => FIRE_DOUSE_MS * (waterNear(s, b) ? WATER_DOUSE : 1);
 
-function ignite(s: GameState, b: Building, t: number) {
+export function ignite(s: GameState, b: Building, t: number) {
   const doused = wellCovers(s, b);
-  b.fire = { since: t, endsAt: t + (doused ? douseTime(s, b) : FIRE_BURN_MS), doused };
+  b.fire = { since: t, endsAt: t + (doused ? douseTime(s, b) : blazing(s) ? 9 * 60_000 : FIRE_BURN_MS), doused };
 }
 
 /**
@@ -82,19 +86,24 @@ function ignite(s: GameState, b: Building, t: number) {
  * Returns the buildings that lost a level.
  */
 export function resolveFires(s: GameState, t: number): Building[] {
-  const damaged: Building[] = [];
+  const damaged: Building[] = [], lost = new Set<number>();
   // A well finished since the fire started puts it out too (finishing is an event, so this is on time).
   for (const b of s.buildings) {
     if (b.fire && !b.fire.doused && wellCovers(s, b)) b.fire = { ...b.fire, endsAt: Math.min(b.fire.endsAt, t + douseTime(s, b)), doused: true };
   }
   for (const b of s.buildings) {
     if (!b.fire || b.fire.endsAt > t) continue;
+    if (!b.fire.doused && blazing(s)) {
+      s.challenge!.scenario!.lost++;
+      if (b.level === 1) lost.add(b.id);
+    }
     if (!b.fire.doused && b.level > 1) {
       b.level--;
       damaged.push(b);
     }
     delete b.fire;
   }
+  if (lost.size) s.buildings = s.buildings.filter((b) => !lost.has(b.id));
   // A storm's lightning may strike as it begins.
   const struck = lightningTarget(s, t, s.buildings.filter(flammable));
   if (struck) {

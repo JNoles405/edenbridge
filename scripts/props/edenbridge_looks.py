@@ -318,6 +318,95 @@ def won_hearth():
         ball(f"w{i}", 0.33 * math.cos(a), 0.33 * math.sin(a), 0.1, 0.035, "sun_a" if i % 2 else "egg", sz=0.7, sub=2)
 
 
+def won_bell():
+    """The Great Fire: the bell that woke the street, with the buckets that went from hand to hand."""
+    slab("s", 0.4)
+    for s in (-1, 1):
+        rod(f"p{s}", (s * 0.2, 0.06, 0.08), (s * 0.15, 0.06, 0.8), 0.03, "wood_b", n=8)
+        rod(f"k{s}", (s * 0.18, 0.06, 0.52), (s * 0.02, 0.06, 0.75), 0.016, "wood_c", n=6)
+    rod("bm", (-0.24, 0.06, 0.8), (0.24, 0.06, 0.8), 0.032, "wood_a", n=8)
+    for s in (-1, 1):
+        vv = [(-0.3, 0.06 + s * 0.2, 0.84), (0.3, 0.06 + s * 0.2, 0.84), (0.3, 0.06, 1.0), (-0.3, 0.06, 1.0)]
+        eb._link(eb._mesh(f"rf{s}", vv, [(0, 1, 2, 3), (3, 2, 1, 0)]), "flagr" if s < 0 else "flagr_b", 0)
+    rod("rd", (-0.31, 0.06, 1.0), (0.31, 0.06, 1.0), 0.018, "wood_c", n=6)
+    cyl("b1", 0, 0.06, 0.5, 0.125, 0.05, "gld", n=20, r2=0.1)
+    cyl("b2", 0, 0.06, 0.55, 0.1, 0.13, "gld_b", n=20, r2=0.075)
+    ball("b3", 0, 0.06, 0.68, 0.076, "gld_b", sz=0.7, sub=3)
+    rod("b4", (0, 0.06, 0.7), (0, 0.06, 0.79), 0.014, "metal", n=6)
+    ball("b5", 0, 0.06, 0.49, 0.032, "metal", sub=2)
+    for i, (x, y) in enumerate(((-0.22, -0.2), (0.02, -0.26), (0.24, -0.18))):
+        cyl(f"u{i}", x, y, 0.085, 0.058, 0.13, "wood_c", n=14, r2=0.078)
+        cyl(f"v{i}", x, y, 0.125, 0.071, 0.018, "metal", n=14)
+        cyl(f"w{i}", x, y, 0.208, 0.068, 0.009, "wat", n=14)
+        for j in range(6):
+            a, b = j * PI / 6, (j + 1) * PI / 6
+            rod(f"h{i}{j}", (x + 0.077 * math.cos(a), y, 0.21 + 0.08 * math.sin(a)), (x + 0.077 * math.cos(b), y, 0.21 + 0.08 * math.sin(b)), 0.007, "metal", n=5)
+
+
+def won_herbs():
+    """The Plague Year: the herbalist's mortar, set about with everything that went into it."""
+    slab("s", 0.4)
+    cyl("a", 0, 0.04, 0.085, 0.15, 0.05, "stn_c", n=20)
+    cyl("b", 0, 0.04, 0.135, 0.09, 0.07, "stn_c", n=20, r2=0.12)
+    cyl("c", 0, 0.04, 0.205, 0.13, 0.2, "stn_c", n=24, r2=0.215)
+    cyl("d", 0, 0.04, 0.405, 0.225, 0.035, "stn", n=24)
+    cyl("e", 0, 0.04, 0.43, 0.185, 0.014, "hd_c", n=24)
+    blooms("f", 0, 0.04, 0.45, 0.16, 22, ("hd_a", "hd_b", "lil", "hd_c"), 0.034)
+    rod("p", (0.03, 0.05, 0.43), (0.21, 0.13, 0.8), 0.032, "wood_a", n=10)
+    ball("q", 0.215, 0.132, 0.81, 0.046, "wood_c", sub=2)
+    for i, (x, y, m) in enumerate(((-0.27, -0.18, "lil"), (0.0, -0.29, "sun_a"), (0.27, -0.17, "ro_c"), (-0.29, 0.13, "bluebl"))):
+        pot(f"t{i}", x, y, 0.06, 0.1, 0.085)
+        for j in range(5):
+            a = j * 1.257
+            rod(f"g{i}{j}", (x, y, 0.17), (x + 0.045 * math.cos(a), y + 0.045 * math.sin(a), 0.28 + 0.03 * (j % 2)), 0.007, "hd_a", n=4)
+            ball(f"o{i}{j}", x + 0.045 * math.cos(a), y + 0.045 * math.sin(a), 0.29 + 0.03 * (j % 2), 0.027, m, sub=2)
+
+
+def won_cup():
+    """The Race: the crown's cup, between the banners of the two towns."""
+    slab("s", 0.4)
+    box("p", 0, 0.03, 0.085, 0.26, 0.26, 0.16, "stn_c", bevel=0.015)
+    box("pq", 0, 0.03, 0.245, 0.31, 0.31, 0.035, "stn", bevel=0.01)
+    box("pl", 0, -0.105, 0.12, 0.16, 0.012, 0.075, "gld", bevel=0.004)
+    cyl("a", 0, 0.03, 0.28, 0.1, 0.03, "gld", n=20, r2=0.07)
+    cyl("b", 0, 0.03, 0.31, 0.028, 0.1, "gld_b", n=14)
+    ball("c", 0, 0.03, 0.36, 0.044, "gld", sub=3)
+    ball("d", 0, 0.03, 0.5, 0.13, "gld_b", sz=0.85, sub=3)
+    cyl("e", 0, 0.03, 0.5, 0.13, 0.15, "gld_b", n=24, r2=0.155)
+    cyl("f", 0, 0.03, 0.645, 0.165, 0.02, "gld", n=24)
+    cyl("w", 0, 0.03, 0.662, 0.142, 0.006, "wood_b", n=24)
+    for s in (-1, 1):
+        for i in range(6):
+            a, b = -1.3 + i * 0.5, -1.3 + (i + 1) * 0.5
+            rod(f"h{s}{i}", (s * (0.13 + 0.09 * math.cos(a)), 0.03, 0.55 + 0.08 * math.sin(a)), (s * (0.13 + 0.09 * math.cos(b)), 0.03, 0.55 + 0.08 * math.sin(b)), 0.014, "gld", n=6)
+        x, m = s * 0.31, "flagr" if s < 0 else "bluebl"
+        rod(f"m{s}", (x, 0.2, 0.08), (x, 0.2, 0.98), 0.015, "wood_c", n=6)
+        ball(f"n{s}", x, 0.2, 0.99, 0.026, "gld", sub=2)
+        vv = [(x, 0.2, 0.95), (x - s * 0.21, 0.17, 0.93), (x - s * 0.13, 0.18, 0.83), (x - s * 0.21, 0.17, 0.73), (x, 0.2, 0.71)]
+        eb._link(eb._mesh(f"fl{s}", vv, [(0, 1, 2), (0, 2, 4), (2, 3, 4), (2, 1, 0), (4, 2, 0), (4, 3, 2)]), m, 0)
+
+
+def won_glass():
+    """The town of the day: an hourglass whose sand has a quarter of an hour in it."""
+    slab("s", 0.38)
+    for z in (0.085, 0.82):
+        cyl(f"p{z}", 0, 0, z, 0.23, 0.05, "wood_a", n=24)
+        cyl(f"r{z}", 0, 0, z + 0.013, 0.24, 0.022, "gld", n=24)
+    ball("k", 0, 0, 0.9, 0.045, "gld", sub=2)
+    for i in range(4):
+        a = i * PI / 2 + PI / 4
+        rod(f"c{i}", (0.19 * math.cos(a), 0.19 * math.sin(a), 0.13), (0.19 * math.cos(a), 0.19 * math.sin(a), 0.83), 0.019, "wood_c", n=8)
+        ball(f"d{i}", 0.19 * math.cos(a), 0.19 * math.sin(a), 0.48, 0.03, "gld", sub=2)
+    # The sand shows where there is any, and pale glass where there is none.
+    cyl("s1", 0, 0, 0.135, 0.145, 0.05, "sun_a", n=22)
+    cone("s2", 0, 0, 0.185, 0.145, 0.11, "gld_b", n=22)
+    cyl("g1", 0, 0, 0.27, 0.075, 0.2, "ice", n=22, r2=0.026)
+    cyl("g2", 0, 0, 0.47, 0.022, 0.03, "sun_a", n=14)
+    cyl("g3", 0, 0, 0.5, 0.026, 0.17, "sun_a", n=22, r2=0.128)
+    cyl("g4", 0, 0, 0.67, 0.128, 0.15, "ice", n=22, r2=0.145)
+    blooms("f", 0, 0, 0.1, 0.33, 10, ("hd_b",), 0.02)
+
+
 # ------------------------------------------------------------------- figures for the statue and the fountain
 
 def plinth(m="stn_c"):
@@ -600,7 +689,7 @@ def step_bench():
 
 
 MODELS = {f.__name__: f for f in (orn_bench, orn_birdbath, orn_sundial, orn_topiary, orn_arch, orn_lanterns, season_spring, season_summer, season_autumn, season_winter,
-                                  won_ark, won_shield, won_hearth, statue_rider, statue_lion, statue_miller, fountain_dolphins, fountain_tiers, fountain_lily,
+                                  won_ark, won_shield, won_hearth, won_bell, won_herbs, won_cup, won_glass, statue_rider, statue_lion, statue_miller, fountain_dolphins, fountain_tiers, fountain_lily,
                                   flag_pole, flag_cloth, flag_bunting, step_pots, step_lanterns, step_barrels, step_topiary, step_bench)}
 
 if __name__ == "__main__":

@@ -5297,6 +5297,26 @@
       "k": 1,
       "origin": true
     },
+    "won_bell": {
+      "file": "blender/won_bell.glb",
+      "k": 1,
+      "origin": true
+    },
+    "won_herbs": {
+      "file": "blender/won_herbs.glb",
+      "k": 1,
+      "origin": true
+    },
+    "won_cup": {
+      "file": "blender/won_cup.glb",
+      "k": 1,
+      "origin": true
+    },
+    "won_glass": {
+      "file": "blender/won_glass.glb",
+      "k": 1,
+      "origin": true
+    },
     "statue_rider": {
       "file": "blender/statue_rider.glb",
       "k": 1,

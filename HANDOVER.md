@@ -605,6 +605,9 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **Town plans** (`src/game/plans.ts`, `src/components/plans.tsx`): `state.plans` is an ordered list of buildings drawn but not begun. `workPlans` starts them from inside `advance`, at every event and at its end, so they go on while the player is away; `nextPlan` adds a look every ten minutes of town time. `place` and the plans share `breakGround` and `placeCost`: change the price of a building there, not in one of them.
 
+- **Scenario rules** come from `rulesOf(run)`, never `SCENARIOS[run.id]`: the town of the day (`src/game/today.ts`) makes its rules from the day number (UTC). `SCENARIOS.daily` is only a stub with a name and a length. `SCENARIO_IDS` leaves the daily town out, so it does not count towards the total of stars.
+- **In the great fire and on a day of sparks** fires are quick (9 minutes) and a building at level 1 that burns out is lost. In the great fire alone, wells reach one tile less (`wellReach` in `fire.ts`).
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -937,6 +940,10 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Town plans.** From Town Hall 2 the build bar has a switch, Now or Plan. Planned streets stand on the map see-through, the card in Notices shows the whole cost and what is still missing, and the builders raise them in order as goods and builders come free, also while the game is closed.
 
+- **Three more scenarios and a town of the day.** The great fire (sparks on the wind, half-dry wells), the plague year (carts that bring fever; herbalists and clean water) and the race with Highmoor (a clerk counts heads five times, and whoever is ahead gets a purse). The town of the day lasts 15 minutes, with one of four goals and one of four twists, the same for everybody that day, and counts days in a row. Each has an ornament to win, modelled in Blender (`won_bell`, `won_herbs`, `won_cup`, `won_glass`).
+- The steward no longer suggests a spot that no road can reach. Undo no longer carries over from one town to another.
+- The drowned valley's second star asks for 75 people, not 80.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1195,6 +1202,10 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 
 - **A list that skips what it cannot afford starves the dear things**, as cheap ones keep spending the coins. The plans wait for the first one, and the card says what for; a kind of building can be sent to the front.
 - The dotted veil in screenshots of a freshly loaded town is `drawIntro`, held back because the hidden pane draws few frames. It is not a fault.
+
+- **A start town full of houses can shut itself in**: `raise` puts every house on the ring road and no new street can get out. `layStreets` lays four streets first.
+- The scratch save server on port 3006 moves the times in a save to now, so a scenario saved in the past comes back already over. Serve those files raw.
+- Calling another state setter in `enterScenario` makes the React compiler's lint reject its `Date.now()`. Work such things out in render instead (see `undoFresh`).
 
 ## 8. How things are verified
 
@@ -1648,6 +1659,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - `plans.test.ts` (6 tests), among them a week away in one step. Seen on desktop and phone: a street of eight road tiles, seven cottages and a fountain, paid for tile by tile from 20 coins.
 
+- `src/sim/scenarios.test.ts`: the sensible player wins three stars in each new scenario when it looks in every minute and fewer when it looks in every ten; sitting still earns none. The town of the day: 9 days in the tests, all 3 stars played and 0 idle (24 days measured by hand). Seen in the browser: the fire on desktop, the plague and the race on the phone, and the daily town through to its end screen.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -1718,6 +1731,9 @@ The current notifications come from the open page. For "your building finished" 
 - **Endgame systems, not seen in play:** the new chapters' endings, a basket filled, an animal arriving from an expedition, a great work finishing by itself. (The lighthouse and cathedral lit at night, and the park and works in snow, were seen after the push.) The great works' costs have since been played by the bot (section 8). In the balance runs all 12 animals were found within ten days of constant play.
 
 - Scenario stars are kept only in the browser: the server needs them before prize ornaments can work with accounts on.
+
+- Scenario stars, the prizes and the run of daily towns are kept only in the browser (`edenbridge.scenario.stars`, `edenbridge.today`); they should go into the account once there is a server.
+- No person has played the new scenarios from start to finish yet: the balance is the test player's.
 
 ## 10. Code conventions
 

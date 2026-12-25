@@ -6,7 +6,7 @@ import {
   ANIMALS, BASKETS, FINDS, WORKS, STAGE_HOURS, buildPen, doFavour, findsOpen, giveToWork, pickFind, refuseFavour, isWork, buyFromShip, loadCrate, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
-  PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, delveBlocker, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
+  dayOf, PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, delveBlocker, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
 import { personAt, placeOf } from "@/render/folk";
@@ -404,16 +404,23 @@ function Town() {
     if (!r.over) { scenarioWatched.current = r.id; return; }
     if (scenarioWatched.current !== r.id) return; // it was over already when the town was opened
     scenarioWatched.current = null;
-    setEnding({ best: keepStars(r.id, r.over.stars) });
+    setEnding({ best: keepStars(r.id, r.over.stars, r.day) });
     sound.play(r.over.stars ? "fanfare" : "error");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state?.challenge?.scenario?.id, state?.challenge?.startedAt, scenarioOver]);
+  // What the wind, the cart or the clerk brought.
+  const news = state?.challenge?.scenario?.news;
+  useEffect(() => {
+    if (news && !scenarioOver) flash(news, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [news]);
   const enterScenario = (id: ScenarioId, afresh: boolean) => {
     const t = Date.now();
     let town: GameState | null = null;
     if (!afresh) try {
       const raw = localStorage.getItem(scenarioKey(id));
       if (raw) town = wake(migrate(JSON.parse(raw) as GameState), t);
+      if (id === "daily" && town?.challenge?.scenario?.day !== dayOf(t)) town = null; // yesterday's
     } catch { /* a broken scenario town is simply started again */ }
     setScenarios(false);
     setEnding(null);
@@ -1044,9 +1051,10 @@ function Town() {
 
   const selected = state?.buildings.find((b) => b.id === selectedId) ?? null;
   const roomBuilding = insideId === null ? null : state?.buildings.find((b) => b.id === insideId) ?? null;
-  const undoFresh = !!undo && now - undo.at < UNDO_MS;
+  // Not what was done in another town, before going to this one.
+  const undoFresh = !!undo && now - undo.at < UNDO_MS && undo.before.seed === state?.seed && undo.before.challenge?.startedAt === state?.challenge?.startedAt;
   const doUndo = () => {
-    if (!undo || Date.now() - undo.at > UNDO_MS) return;
+    if (!undo || !undoFresh || Date.now() - undo.at > UNDO_MS) return;
     setState(advance(undo.before, Date.now()));
     setUndo(null);
     flash(`↩ Undid ${undo.label}`, true);
@@ -1111,7 +1119,7 @@ function Town() {
   const menuItems: MenuItem[] = [
     { group: "game", tone: "sky", icon: "⚙️", label: `Settings${audio && !audio.music && !audio.sound ? " (muted)" : ""}`, hint: "Sound, text size, save files", run: () => setSettingsOpen(true) },
     { needs: "more", group: "game", tone: "sky", icon: state?.challenge ? "🏠" : "🏁", label: state?.challenge ? "Back to my town" : "Weekly challenge town", hint: "A fresh town and a race against the clock", short: state?.challenge ? "Go home" : "Challenge", run: () => { if (state?.challenge) leaveChallenge(); else enterChallenge(); } },
-    { needs: "more", group: "game", tone: "sky", icon: "⭐", label: "Scenarios", hint: "Three towns in trouble, with up to three stars each", run: () => setScenarios(true) },
+    { needs: "more", group: "game", tone: "sky", icon: "⭐", label: "Scenarios", hint: "A new 15-minute town every day, and six towns in trouble", run: () => setScenarios(true) },
     ...(!state?.challenge && analysis && analysis.townhallLevel >= LEGACY_TOWNHALL ? [{ group: "game", tone: "emerald", icon: "🌱", label: "Found a daughter town", hint: "Start again, with lasting gifts from this town", short: "Daughter town", run: () => setDaughter(true) } as MenuItem] : []),
     { group: "town", tone: "amber", icon: "🛡️", label: "Town crest", hint: "Design the town's banner", short: "Crest", run: () => setCrestOpen(true) },
     { needs: "town", group: "town", tone: "amber", icon: "📖", label: "Town chronicle", hint: "The town's story so far, and its yearly figures", short: "Chronicle", run: () => toggleLeft("chronicle") },

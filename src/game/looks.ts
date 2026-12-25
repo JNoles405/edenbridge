@@ -95,6 +95,7 @@ export const FORMS: Partial<Record<BuildingType, Record<string, Form>>> = {
     bench: { name: "Bench and lamp", key: "orn_bench" }, birdbath: { name: "Bird bath", key: "orn_birdbath" }, sundial: { name: "Sundial", key: "orn_sundial" }, topiary: { name: "Clipped peacock", key: "orn_topiary" },
     arch: { name: "Rose arch", key: "orn_arch" }, lanterns: { name: "Lantern tree", key: "orn_lanterns" }, season: { name: "Changes with the season", key: "season" },
     ark: { name: "The ark", key: "won_ark", prize: "drowned" }, shield: { name: "Shields of the wall", key: "won_shield", prize: "siege" }, hearth: { name: "The kept fire", key: "won_hearth", prize: "hunger" },
+    bell: { name: "The fire bell", key: "won_bell", prize: "fire" }, herbs: { name: "The mortar", key: "won_herbs", prize: "plague" }, cup: { name: "The crown's cup", key: "won_cup", prize: "rival" }, glass: { name: "The hourglass", key: "won_glass", prize: "daily" },
   },
 };
 const CARVE = 60;

@@ -3,9 +3,10 @@
 // Scenarios (game/scenarios.ts): the list to pick from, the card shown in a
 // scenario town, and how it ended.
 
-import { useEffect } from "react";
-import { ALL_STARS, SCENARIOS, SCENARIO_IDS, nextTrouble, scenarioEnds, scenarioOf, starsNow, type Analysis, type GameState, type ScenarioId } from "@/game";
+import { useEffect, useState } from "react";
+import { ALL_STARS, DAY_MS, FORMS, SCENARIOS, SCENARIO_IDS, dayOf, rulesOf, todayRules, type Scenario, nextTrouble, scenarioEnds, scenarioOf, starsNow, type Analysis, type GameState, type ScenarioId } from "@/game";
 import { fmtTime } from "./ui";
+import { SpriteThumb } from "./thumb";
 import { DO } from "./ventures";
 
 /** Each scenario town is saved here, by its id, never in the player's own save. */
@@ -14,15 +15,29 @@ const STARS_KEY = "edenbridge.scenario.stars";
 type Won = Partial<Record<ScenarioId, number>>;
 export const starsWon = (): Won => { try { return (JSON.parse(localStorage.getItem(STARS_KEY) ?? "{}") as Won | null) ?? {}; } catch { return {}; } };
 /** Scenarios with a star at least: their prizes may stand in the town (looks.ts). */
-export const prizesWon = () => SCENARIO_IDS.filter((id) => (starsWon()[id] ?? 0) > 0);
-/** Keeps the best; says whether this one beat it. */
-export function keepStars(id: ScenarioId, stars: number): boolean {
+export const prizesWon = () => ([...SCENARIO_IDS, "daily"] as ScenarioId[]).filter((id) => (starsWon()[id] ?? 0) > 0);
+/** How the town of the day went: the day, the best that day, and how many days in a row have had a star. */
+export interface TodayRecord { day: number; stars: number; run: number }
+const TODAY_KEY = "edenbridge.today";
+export const todayRecord = (): TodayRecord | null => { try { return JSON.parse(localStorage.getItem(TODAY_KEY) ?? "null") as TodayRecord | null; } catch { return null; } };
+/** The run as it stands on `day`: a day missed ends it. */
+export const runOn = (r: TodayRecord | null, day: number) => (r && r.day >= day - 1 ? r.run : 0);
+function keepToday(day: number, stars: number): boolean {
+  const old = todayRecord();
+  if (old && (old.day > day || (old.day === day && stars <= old.stars))) return false;
+  const before = old?.day === day ? old.run - (old.stars > 0 ? 1 : 0) : runOn(old, day);
+  localStorage.setItem(TODAY_KEY, JSON.stringify({ day, stars, run: stars > 0 ? before + 1 : before }));
+  return stars > 0;
+}
+/** Keeps the best; says whether this one beat it. The town of the day is only measured against the same day. */
+export function keepStars(id: ScenarioId, stars: number, day?: number): boolean {
+  if (day !== undefined) { const best = keepToday(day, stars); keepStars(id, stars); return best; }
   const won = starsWon();
   if (stars <= (won[id] ?? 0)) return false;
   localStorage.setItem(STARS_KEY, JSON.stringify({ ...won, [id]: stars }));
   return true;
 }
-const underWay = (id: ScenarioId) => { try { const s = JSON.parse(localStorage.getItem(scenarioKey(id)) ?? "null") as GameState | null; return !!s && !scenarioOf(s)?.over; } catch { return false; } };
+const underWay = (id: ScenarioId, day?: number) => { try { const s = JSON.parse(localStorage.getItem(scenarioKey(id)) ?? "null") as GameState | null; return !!s && !scenarioOf(s)?.over && scenarioOf(s)?.day === day; } catch { return false; } };
 const lasts = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ""}`);
 
 function Stars({ n, size = "text-lg" }: { n: number; size?: string }) {
@@ -41,7 +56,32 @@ function Sheet({ label, onClose, children }: { label: string; onClose: () => voi
   );
 }
 
+/** One of them, to start or to go back to. */
+function Choice({ id, c, stars, sub, on, here, onStart, onResume, lit }: { id: ScenarioId; c: Scenario; stars: number; sub: string; on: boolean; here: boolean; onStart: (id: ScenarioId) => void; onResume: (id: ScenarioId) => void; lit?: boolean }) {
+  const prize = Object.values(FORMS.ornament!).find((f) => f.prize === id);
+  return (
+            <li className={`rounded-xl border p-3 ${lit ? "border-amber-300/50 bg-amber-300/10" : "border-white/10 bg-white/5"}`}>
+              <div className="flex items-start gap-2">
+                <span className="text-2xl" aria-hidden>{c.icon}</span>
+                <div className="min-w-0 flex-1"><b className="block text-amber-100">{c.name}</b><span className="text-xs text-stone-400">{sub}</span></div>
+                <Stars n={stars} />
+                {prize && <span className={`-my-1 shrink-0 ${stars ? "" : "opacity-45 grayscale"}`} title={`One star wins an ornament for your town: ${prize.name.toLowerCase()}`}><SpriteThumb id={prize.key} w={38} h={42} /></span>}
+              </div>
+              <p className="mt-2 text-sm">{c.story}</p>
+              <p className="mt-1 text-sm font-medium text-amber-50">{c.task}</p>
+              <details className="mt-2 text-xs text-stone-300"><summary className="cursor-pointer text-stone-200">Stars and advice</summary>
+                <ul className="mt-1 space-y-1">{c.stars.map((x) => <li key={x.text}><span className="text-amber-300">★</span> {x.text}</li>)}{c.tips.map((x) => <li key={x}>• {x}</li>)}</ul>
+              </details>
+              <div className="flex gap-2">
+                {on && <button onClick={() => onResume(id)} className={DO}>Carry on</button>}
+                <button onClick={() => onStart(id)} className={on ? "mt-2 w-full rounded-lg bg-white/10 py-1.5 text-sm hover:bg-white/20" : DO}>{on || here ? "Start over" : "Start"}</button>
+              </div>
+            </li>
+  );
+}
+
 export function ScenarioPicker({ here, onStart, onResume, onClose }: { here: ScenarioId | null; onStart: (id: ScenarioId) => void; onResume: (id: ScenarioId) => void; onClose: () => void }) {
+  const [opened] = useState(() => Date.now()), today = dayOf(opened), rec = todayRecord(), run = runOn(rec, today);
   const won = starsWon(), total = SCENARIO_IDS.reduce((n, id) => n + (won[id] ?? 0), 0);
   return (
     <Sheet label="Scenarios" onClose={onClose}>
@@ -52,25 +92,12 @@ export function ScenarioPicker({ here, onStart, onResume, onClose }: { here: Sce
       </div>
       <p className="mt-1 text-sm text-stone-300">Another town, one great trouble, and an ending. Your own town is left as it is. The clock stops when you leave.</p>
       <ul className="mt-3 space-y-3">
+        <Choice id="daily" c={{ ...todayRules(today), name: "The town of the day" }} stars={rec?.day === today ? rec.stars : 0} lit
+          sub={`Lasts 15 min. A new one in ${fmtTime(((today + 1) * DAY_MS - opened) / 1000)}${run > 1 ? `. ${run} days in a row` : ""}`} on={here !== "daily" && underWay("daily", today)} here={here === "daily"} onStart={onStart} onResume={onResume} />
         {SCENARIO_IDS.map((id) => {
           const c = SCENARIOS[id], on = id !== here && underWay(id);
           return (
-            <li key={id} className="rounded-xl border border-white/10 bg-white/5 p-3">
-              <div className="flex items-start gap-2">
-                <span className="text-2xl" aria-hidden>{c.icon}</span>
-                <div className="min-w-0 flex-1"><b className="block text-amber-100">{c.name}</b><span className="text-xs text-stone-400">Lasts {lasts(c.minutes)}</span></div>
-                <Stars n={won[id] ?? 0} />
-              </div>
-              <p className="mt-2 text-sm">{c.story}</p>
-              <p className="mt-1 text-sm font-medium text-amber-50">{c.task}</p>
-              <details className="mt-2 text-xs text-stone-300"><summary className="cursor-pointer text-stone-200">Stars and advice</summary>
-                <ul className="mt-1 space-y-1">{c.stars.map((x) => <li key={x.text}><span className="text-amber-300">★</span> {x.text}</li>)}{c.tips.map((x) => <li key={x}>• {x}</li>)}</ul>
-              </details>
-              <div className="flex gap-2">
-                {on && <button onClick={() => onResume(id)} className={DO}>Carry on</button>}
-                <button onClick={() => onStart(id)} className={on ? "mt-2 w-full rounded-lg bg-white/10 py-1.5 text-sm hover:bg-white/20" : DO}>{on || id === here ? "Start over" : "Start"}</button>
-              </div>
-            </li>
+            <Choice key={id} id={id} c={c} stars={won[id] ?? 0} sub={`Lasts ${lasts(c.minutes)}`} on={on} here={id === here} onStart={onStart} onResume={onResume} />
           );
         })}
       </ul>
@@ -82,7 +109,7 @@ export function ScenarioPicker({ here, onStart, onResume, onClose }: { here: Sce
 export function ScenarioCard({ state, analysis, now, onLeave }: { state: GameState; analysis: Analysis; now: number; onLeave: () => void }) {
   const r = scenarioOf(state);
   if (!r) return null;
-  const c = SCENARIOS[r.id], next = nextTrouble(state), met = starsNow(state, analysis), mins = Math.floor(r.hungry / 60_000);
+  const c = rulesOf(r), next = nextTrouble(state), met = starsNow(state, analysis), tally = c.tally?.(r, analysis, state);
   return (
     <aside className="pointer-events-auto w-full rounded-xl border border-amber-300/50 bg-slate-950/85 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
       <div className="flex items-center justify-between gap-2">
@@ -94,7 +121,8 @@ export function ScenarioCard({ state, analysis, now, onLeave }: { state: GameSta
       <ul className="mt-1.5 space-y-0.5 text-xs">
         {c.stars.map((x, i) => <li key={x.text} className={met[i] ? "text-stone-100" : "text-stone-400"}><span className={met[i] ? "text-amber-300" : "text-white/25"}>★</span> {x.text}</li>)}
       </ul>
-      <p className="mt-1 text-[11px] text-stone-400">Now: {analysis.residents} people{r.id === "drowned" ? `, ${r.lost} flooded` : r.id === "siege" ? `, ${r.lost} broke in` : `, hungry for ${mins} min`}</p>
+      {r.news && !r.over && <p className="mt-1.5 rounded-lg bg-white/5 px-2 py-1 text-[11px] text-amber-100">{r.news}</p>}
+      <p className="mt-1 text-[11px] text-stone-400">Now: {r.id === "daily" ? tally : `${analysis.residents} people${tally ? `, ${tally}` : ""}`}</p>
       <button onClick={onLeave} className="mt-2 w-full rounded-lg bg-white/10 py-1 text-xs text-stone-100 hover:bg-white/20">🏠 Back to my town</button>
     </aside>
   );
@@ -103,7 +131,7 @@ export function ScenarioCard({ state, analysis, now, onLeave }: { state: GameSta
 export function ScenarioEnd({ state, analysis, best, onAgain, onLeave, onClose }: { state: GameState; analysis: Analysis; best: boolean; onAgain: () => void; onLeave: () => void; onClose: () => void }) {
   const r = scenarioOf(state);
   if (!r?.over) return null;
-  const c = SCENARIOS[r.id], met = starsNow(state, analysis);
+  const c = rulesOf(r), met = starsNow(state, analysis);
   return (
     <Sheet label={`${c.name}: the end`} onClose={onClose}>
       <div className="text-center">

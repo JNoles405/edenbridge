@@ -22,7 +22,7 @@ const OPENS: Record<Feature, { goal?: string; hall: number; icon: string; text: 
   season: { goal: "Plant 2 gardens by the homes", hall: 2, icon: "🎄", text: "A festival is on: see the Notices" },
   town: { hall: 2, icon: "🏅", text: "Honours, the chronicle and the town board are in the menu" },
   world: { hall: 2, icon: "🧭", text: "The world map is open, and scouts can explore the land around" },
-  more: { hall: 2, icon: "⭐", text: "Scenarios and the weekly challenge are in the menu" },
+  more: { hall: 2, icon: "⭐", text: "Scenarios, the town of the day and the weekly challenge are in the menu" },
   council: { hall: COUNCIL_TOWNHALL, icon: "🏛️", text: "Trade, laws and the council are open" },
 };
 export const FEATURES = Object.keys(OPENS) as Feature[];

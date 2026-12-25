@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SCENARIOS, SCENARIO_IDS, SIEGE_FALLS, advance, analyze, checkPlacement, newScenarioTown, nextTrouble, scenarioEnds, scenarioOf, seasonAt, wake, type ScenarioId } from "@/game";
+import { SCENARIOS, SCENARIO_IDS, SIEGE_FALLS, advance, analyze, checkPlacement, newScenarioTown, nextTrouble, todayRules, scenarioEnds, scenarioOf, seasonAt, wake, type ScenarioId } from "@/game";
 import { playScenario } from "./hand";
 
 const T0 = Date.UTC(2026, 0, 5), MIN = 60_000;
@@ -11,7 +11,7 @@ describe("scenarios", () => {
       const s = newScenarioTown(id, T0), a = analyze(s);
       for (const b of s.buildings) if (a.reports.has(b.id)) expect(a.reports.get(b.id)!.connected, `${id} ${b.type}`).toBe(true);
       expect(scenarioEnds(s)).toBe(T0 + SCENARIOS[id].minutes * MIN);
-      if (SCENARIOS[id].trouble) expect(nextTrouble(s)).toBe(T0 + 15 * MIN);
+      if (SCENARIOS[id].trouble) expect(nextTrouble(s)).toBe(T0 + SCENARIOS[id].trouble!.at[0] * MIN);
     }
     expect(newScenarioTown("siege", T0).buildings.filter((b) => b.type !== "road").length).toBe(12);
     expect(seasonAt(newScenarioTown("hunger", T0), T0 + 31 * MIN).season).toBe("winter");
@@ -23,7 +23,28 @@ describe("scenarios", () => {
     expect(end("siege", 1).r.over?.stars).toBe(3);
     expect(end("siege", 10).r.over!.stars).toBeLessThan(3);
     expect(end("hunger", 1).r.over?.stars).toBe(3);
-    expect(end("drowned", 10).r.over?.stars).toBe(3);
+    expect(end("drowned", 12).r.over?.stars).toBe(3);
+  });
+  it("the fire, the plague and the race can be won outright, and reward a watchful eye", () => {
+    for (const id of ["fire", "plague", "rival"] as const) {
+      expect(end(id, 1).r.over?.stars, id).toBe(3);
+      expect(end(id, 10).r.over!.stars, id).toBeLessThan(3);
+    }
+  });
+  it("lose what burns with no well near: a level, or the building", () => {
+    const s = newScenarioTown("fire", T0), left = advance(s, T0 + 54 * MIN);
+    expect(left.buildings.length).toBeLessThan(s.buildings.length);
+    expect(scenarioOf(left)!.lost).toBeGreaterThan(5);
+    expect(left.buildings.some((b) => b.type === "townhall")).toBe(true);
+  });
+  it("give everybody the same town of the day, another tomorrow, and stars that can be had", () => {
+    for (let d = 0; d < 9; d++) {
+      const at = T0 + d * 24 * 60 * MIN, s = newScenarioTown("daily", at), day = scenarioOf(s)!.day!;
+      expect(newScenarioTown("daily", at + 5 * 60 * MIN).buildings).toEqual(s.buildings);
+      expect(todayRules(day + 1).task).not.toBe(todayRules(day).task);
+      expect(scenarioOf(advance(s, at + 20 * MIN))!.over?.stars, `idle, day ${d}`).toBe(0);
+      expect(scenarioOf(playScenario(s))!.over?.stars, `played, day ${d}`).toBe(3);
+    }
   });
   it("end once, and stay ended", () => {
     const s = advance(newScenarioTown("siege", T0), T0 + 3 * 3600_000), r = scenarioOf(s)!;
