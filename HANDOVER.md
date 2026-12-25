@@ -1628,7 +1628,7 @@ The current notifications come from the open page. For "your building finished" 
 
 - The steward’s job pay is untuned for a player who chases jobs all day; the balance bot does not.
 
-- **Endgame systems, not seen in play:** the new chapters' endings, a basket filled, an animal arriving from an expedition, a great work finishing by itself, the lighthouse on the map and its light at night, the park and works in snow. The balance bot stops near Town Hall 7, so the great works' costs were checked by arithmetic only. In the balance runs all 12 animals were found within ten days of constant play.
+- **Endgame systems, not seen in play:** the new chapters' endings, a basket filled, an animal arriving from an expedition, a great work finishing by itself. (The lighthouse and cathedral lit at night, and the park and works in snow, were seen after the push.) The balance bot stops near Town Hall 7, so the great works' costs were checked by arithmetic only. In the balance runs all 12 animals were found within ten days of constant play.
 
 ## 10. Code conventions
 
