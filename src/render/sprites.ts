@@ -4,6 +4,7 @@
 
 import { loadImage, loadJson } from "./assets";
 import { P, type Ctx } from "./draw";
+import { HUES, type Hue } from "../game/looks";
 
 interface Meta {
   /** Hash of the picture: part of its URL, so a new bake is never hidden by a cached old one. */
@@ -69,8 +70,37 @@ const LOOKS: Record<string, [GlobalCompositeOperation, string, number][]> = {
   bare: [["saturation", "#808080", 0.7], ["screen", "#b9c6d6", 0.45]],
   snowy: [["saturation", "#808080", 0.4], ["screen", "#d8e3f0", 0.55]],
 };
+
+/** The colours roofs and cloth are baked in. None is a colour of timber (hue 16 to 24), so walls and beams keep theirs. */
+const BAKED: ((h: number, s: number) => boolean)[] = [
+  (h, s) => s > 0.5 && (h >= 340 || h <= 9), // red
+  (h, s) => s > 0.42 && h >= 190 && h <= 217, // blue
+  (h, s) => s > 0.28 && h >= 136 && h <= 170, // green
+  (h, s) => s > 0.22 && h >= 260 && h <= 297, // violet
+  (h, s) => s > 0.1 && s < 0.46 && h >= 220 && h <= 243, // slate
+];
+/** Repaint whichever baked colour a sprite has most of, keeping its light and shade. */
+function repaint(g: CanvasRenderingContext2D, w: number, h: number, [H, S, V]: readonly [number, number, number]) {
+  const img = g.getImageData(0, 0, w, h), d = img.data, kind = new Int8Array(w * h).fill(-1);
+  const count = BAKED.map(() => 0), sum = BAKED.map(() => 0);
+  for (let i = 0; i < kind.length; i++) {
+    const o = i * 4, r = d[o], gr = d[o + 1], b = d[o + 2], max = Math.max(r, gr, b), c = max - Math.min(r, gr, b);
+    if (d[o + 3] < 8 || !c) continue;
+    const hue = 60 * (max === r ? ((gr - b) / c + 6) % 6 : max === gr ? (b - r) / c + 2 : (r - gr) / c + 4), k = BAKED.findIndex((f) => f(hue, c / max));
+    if (k < 0) continue;
+    kind[i] = k; count[k]++; sum[k] += max;
+  }
+  const k = count.indexOf(Math.max(...count));
+  if (!count[k]) return;
+  const mean = sum[k] / count[k], tint = [5, 3, 1].map((n) => { const q = (n + H / 60) % 6; return 1 - S * Math.max(0, Math.min(1, q, 4 - q)); });
+  for (let i = 0; i < kind.length; i++) if (kind[i] === k) {
+    const o = i * 4, v = 255 * Math.min(1, V * (0.35 + 0.65 * Math.max(d[o], d[o + 1], d[o + 2]) / mean));
+    for (let n = 0; n < 3; n++) d[o + n] = v * tint[n];
+  }
+  g.putImageData(img, 0, 0);
+}
 /** "roofsnow": the snow baked for this sprite, lying on whatever faces up. */
-export type SpriteLook = keyof typeof LOOKS | "roofsnow" | `${keyof typeof LOOKS}+roofsnow`;
+export type SpriteLook = keyof typeof LOOKS | "roofsnow" | `${keyof typeof LOOKS}+roofsnow` | `hue:${Hue}` | `hue:${Hue}+roofsnow`;
 const variants = new Map<string, HTMLCanvasElement>();
 
 /** Snow pictures, fetched the first time winter needs them. */
@@ -98,6 +128,7 @@ function variant(key: string, img: HTMLImageElement, look: string) {
     const g = c.getContext("2d")!;
     g.drawImage(img, 0, 0);
     const parts = look.split("+");
+    if (parts[0].startsWith("hue:")) repaint(g, c.width, c.height, HUES[parts[0].slice(4) as Hue].hsv);
     for (const part of parts) if (part !== "roofsnow") for (const [op, color, alpha] of LOOKS[part] ?? []) {
       g.globalCompositeOperation = op;
       g.globalAlpha = alpha;

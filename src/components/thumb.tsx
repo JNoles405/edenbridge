@@ -7,7 +7,7 @@ import { useEffect, useRef } from "react";
 import { BUILDINGS, WORK_TOP, isWork, type BuildingType } from "@/game";
 import { drawBuilding, spriteKey } from "@/render/buildings";
 import { TH, TW, P, hash, type Ctx } from "@/render/draw";
-import { drawSpriteAt, hasSprite, spriteBox } from "@/render/sprites";
+import { drawSpriteAt, hasSprite, spriteBox, type SpriteLook } from "@/render/sprites";
 
 /** A tile of grass with a road across it. */
 function road(ctx: Ctx) {
@@ -27,6 +27,26 @@ function road(ctx: Ctx) {
     ctx.ellipse(x, y, 1.5, 0.9, 0, 0, Math.PI * 2);
     ctx.fill();
   }
+}
+
+/** One sprite, fitted to its card: a banner, an ornament, a painted roof. */
+export function SpriteThumb({ id, look, w, h, className }: { id: string; look?: SpriteLook; w: number; h: number; className?: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let tries = 0, timer: ReturnType<typeof setTimeout> | undefined;
+    const paint = () => {
+      const ctx = ref.current?.getContext("2d"), box = spriteBox(id);
+      if (!ctx) return;
+      if (!box) { if (tries++ < 40) timer = setTimeout(paint, 400); return; }
+      ctx.setTransform(2, 0, 0, 2, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      const k = Math.min(w / box.w, h / box.h);
+      drawSpriteAt(ctx, id, (w - box.w * k) / 2 + box.ax * k, (h - box.h * k) / 2 + box.ay * k, k, look);
+    };
+    paint();
+    return () => clearTimeout(timer);
+  }, [id, look, w, h]);
+  return <canvas ref={ref} width={w * 2} height={h * 2} aria-hidden style={{ width: w, height: h }} className={className} />;
 }
 
 export function BuildingThumb({ type, w, h, className }: { type: BuildingType; w: number; h: number; className?: string }) {

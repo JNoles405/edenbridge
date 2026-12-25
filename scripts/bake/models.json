@@ -5231,6 +5231,141 @@
       "file": "blender/room_delve_x_chest2.glb",
       "k": 2.85,
       "origin": true
+    },
+    "orn_bench": {
+      "file": "blender/orn_bench.glb",
+      "k": 1,
+      "origin": true
+    },
+    "orn_birdbath": {
+      "file": "blender/orn_birdbath.glb",
+      "k": 1,
+      "origin": true
+    },
+    "orn_sundial": {
+      "file": "blender/orn_sundial.glb",
+      "k": 1,
+      "origin": true
+    },
+    "orn_topiary": {
+      "file": "blender/orn_topiary.glb",
+      "k": 1,
+      "origin": true
+    },
+    "orn_arch": {
+      "file": "blender/orn_arch.glb",
+      "k": 1,
+      "origin": true
+    },
+    "orn_lanterns": {
+      "file": "blender/orn_lanterns.glb",
+      "k": 1,
+      "origin": true
+    },
+    "season_spring": {
+      "file": "blender/season_spring.glb",
+      "k": 1,
+      "origin": true
+    },
+    "season_summer": {
+      "file": "blender/season_summer.glb",
+      "k": 1,
+      "origin": true
+    },
+    "season_autumn": {
+      "file": "blender/season_autumn.glb",
+      "k": 1,
+      "origin": true
+    },
+    "season_winter": {
+      "file": "blender/season_winter.glb",
+      "k": 1,
+      "origin": true
+    },
+    "won_ark": {
+      "file": "blender/won_ark.glb",
+      "k": 1,
+      "origin": true
+    },
+    "won_shield": {
+      "file": "blender/won_shield.glb",
+      "k": 1,
+      "origin": true
+    },
+    "won_hearth": {
+      "file": "blender/won_hearth.glb",
+      "k": 1,
+      "origin": true
+    },
+    "statue_rider": {
+      "file": "blender/statue_rider.glb",
+      "k": 1,
+      "origin": true
+    },
+    "statue_lion": {
+      "file": "blender/statue_lion.glb",
+      "k": 1,
+      "origin": true
+    },
+    "statue_miller": {
+      "file": "blender/statue_miller.glb",
+      "k": 1,
+      "origin": true
+    },
+    "fountain_dolphins": {
+      "file": "blender/fountain_dolphins.glb",
+      "k": 1,
+      "origin": true
+    },
+    "fountain_tiers": {
+      "file": "blender/fountain_tiers.glb",
+      "k": 1,
+      "origin": true
+    },
+    "fountain_lily": {
+      "file": "blender/fountain_lily.glb",
+      "k": 1,
+      "origin": true
+    },
+    "flag_pole": {
+      "file": "blender/flag_pole.glb",
+      "k": 1,
+      "origin": true
+    },
+    "flag_cloth": {
+      "file": "blender/flag_cloth.glb",
+      "k": 1,
+      "origin": true
+    },
+    "flag_bunting": {
+      "file": "blender/flag_bunting.glb",
+      "k": 1,
+      "origin": true
+    },
+    "step_pots": {
+      "file": "blender/step_pots.glb",
+      "k": 1,
+      "origin": true
+    },
+    "step_lanterns": {
+      "file": "blender/step_lanterns.glb",
+      "k": 1,
+      "origin": true
+    },
+    "step_barrels": {
+      "file": "blender/step_barrels.glb",
+      "k": 1,
+      "origin": true
+    },
+    "step_topiary": {
+      "file": "blender/step_topiary.glb",
+      "k": 1,
+      "origin": true
+    },
+    "step_bench": {
+      "file": "blender/step_bench.glb",
+      "k": 1,
+      "origin": true
     }
   }
 }

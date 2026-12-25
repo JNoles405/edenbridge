@@ -3,10 +3,10 @@
 // moves or shines: smoke, flames, sparks, glows, water. Until a sprite has
 // arrived its building shows as a bare plot: there is no drawn stand-in.
 
-import { BUILDINGS, WORK_TOP, isHolding, isWork, specOf, type Building } from "@/game";
+import { BUILDINGS, WORK_TOP, formOf, isHolding, isWork, specOf, type Building } from "@/game";
 import { P, TH, TW, castShadow, hash, line, poly, tileDiamond, type Ctx, type Pt } from "./draw";
 import { drawHeading } from "./horses";
-import { drawSprite, drawSpriteAt, hasSprite, spriteHeight } from "./sprites";
+import { drawSprite, drawSpriteAt, hasSprite, spriteHeight, type SpriteLook } from "./sprites";
 import { bees, gulls } from "./wings";
 import { drawFx, hasFx } from "./fx";
 import { scene } from "./seasonArt";
@@ -231,8 +231,8 @@ export function drawStreetLamp(ctx: Ctx, x: number, y: number, glow: number) {
  * A building's frontage grows with its level: lantern posts either side of the
  * front from level 5 (lit at night), and flower boxes along it from level 8.
  */
-function frontage(ctx: Ctx, x0: number, y1: number, s: number, level: number, L: Look, lights: Light[]) {
-  if (level >= 8) for (let k = 0; k < 2; k++) drawSprite(ctx, "flowerbox", x0 + 0.55 + k * (s - 1.1), y1 + 0.08, 1, L.season === "winter" ? "snowy" : undefined);
+function frontage(ctx: Ctx, x0: number, y1: number, s: number, level: number, L: Look, lights: Light[], bare = false) {
+  if (level >= 8 && !bare) for (let k = 0; k < 2; k++) drawSprite(ctx, "flowerbox", x0 + 0.55 + k * (s - 1.1), y1 + 0.08, 1, L.season === "winter" ? "snowy" : undefined);
   for (const fx of [0.12, s - 0.12]) {
     lampPost(ctx, x0 + fx, y1 + 0.12, L.glow);
     if (L.glow > 0) lights.push([x0 + fx, y1 + 0.12, 22, 18]);
@@ -312,12 +312,12 @@ const TIERED = new Set<Building["type"]>(["townhall", "house", "townhouse", "man
 const tiered = (key: string, level: number) => (tierOf(level) > 1 ? `${key}_${tierOf(level)}` : key);
 
 /** Which baked sprite stands for a building. Null for those built up from several (drawBuildingBody). */
-export function spriteKey(b: Pick<Building, "id" | "type" | "level">): string | null {
+export function spriteKey(b: Pick<Building, "id" | "type" | "level" | "form">): string | null {
   const key = baseKey(b);
   return key && TIERED.has(b.type) ? tiered(key, b.level) : key;
 }
 
-function baseKey(b: Pick<Building, "id" | "type" | "level">): string | null {
+function baseKey(b: Pick<Building, "id" | "type" | "level" | "form">): string | null {
   // A great work has a model for every stage.
   if (isWork(b.type)) return `${b.type}_${Math.min(WORK_TOP, Math.max(1, b.level))}`;
   if (isHolding(b.type)) return b.type;
@@ -328,8 +328,9 @@ function baseKey(b: Pick<Building, "id" | "type" | "level">): string | null {
     // Made in Blender (scripts/blender/edenbridge_models.py).
     case "manor": case "glassworks": case "jeweller": case "printer": case "stables": case "tavern": case "harbour": case "shipyard": case "museum": case "university": case "watermill": case "landing": case "barracks": case "range": case "dairy": case "watchhouse": case "theatre": case "siege": case "bathhouse": case "chapel": case "lodge": case "park": return b.type;
     case "bridge": return "bridge_x";
+    case "fountain": return formOf(b)!.form.key;
     case "townhall": case "woodcutter": case "quarry": case "bakery":
-    case "sawmill": case "warehouse": case "fountain": case "well": case "herbalist": case "levee": case "fishery": case "banner": case "tradepost": return b.type;
+    case "sawmill": case "warehouse": case "well": case "herbalist": case "levee": case "fishery": case "banner": case "tradepost": return b.type;
     default: return null;
   }
 }
@@ -485,7 +486,7 @@ function drawSpriteBuilding(ctx: Ctx, b: Building, key: string, L: Look): Light[
   const turning = L.active && L.season !== "winter";
   if (b.type === "watermill" && L.wheel === -1) waterwheel(ctx, b, -1, L.t, turning);
   // Snow lies on the roofs all winter, as it does on the ground.
-  drawSprite(ctx, key, x0 + s / 2, y0 + s / 2, look.scale, L.season === "winter" ? "roofsnow" : undefined);
+  drawSprite(ctx, key, x0 + s / 2, y0 + s / 2, look.scale, roofLook(b, L.season === "winter"));
   if (b.type === "watermill" && L.wheel === 1) waterwheel(ctx, b, 1, L.t, turning);
   if (b.type === "glassworks") furnace(ctx, x0 + (tierOf(b.level) > 1 ? 1.6 : 0.35), tierOf(b.level) > 1 ? y0 + 1.58 : y1 - 0.05, L.t, L.active, lights);
   if (b.type === "jeweller" && L.active) sparkle(ctx, x0, y0, s, L.t, b.id);
@@ -498,7 +499,7 @@ function drawSpriteBuilding(ctx: Ctx, b: Building, key: string, L: Look): Light[
   if (b.type === "townhall" && L.festival) drawSprite(ctx, "bunting", x0 + s / 2, y0 + s / 2);
   if (isHome(b) && L.season === "winter") snowman(ctx, x0, y1, b.id);
   if (look.flags) pennants(ctx, b, spriteHeight(key) * look.scale, look, L.t);
-  if (BUILDINGS[b.type].maxLevel > 1 && b.level >= 5 && !isWork(b.type)) frontage(ctx, x0, y1, s, b.level, L, lights);
+  if (BUILDINGS[b.type].maxLevel > 1 && b.level >= 5 && !isWork(b.type)) frontage(ctx, x0, y1, s, b.level, L, lights, !!(b.dress?.step || b.dress?.flag));
   if (b.type === "townhall") braziers(ctx, x0, y1, L.t, lights);
   if (b.type === "lodge" && L.active) {
     const k = tierOf(b.level);
@@ -533,9 +534,33 @@ export function drawBuilding(ctx: Ctx, b: Building, L: Look): Light[] {
   const key = b.look ?? spriteKey(b);
   const lights = key ? drawSpriteBuilding(ctx, b, key, L) : drawBuildingBody(ctx, b, L);
   if (L.midwinter && b.level >= 1 && (isHome(b) || b.type === "townhall")) lanterns(ctx, b, L.t, L.glow, lights);
+  if (b.dress && b.level >= 1) drawDress(ctx, b, L, lights);
   const sp = specOf(b);
   if (sp) specSign(ctx, b, sp.icon);
   return lights;
+}
+
+/** Paint and snow. */
+const roofLook = (b: Building, snow: boolean): SpriteLook | undefined => (b.dress?.roof ? (snow ? `hue:${b.dress.roof}+roofsnow` : `hue:${b.dress.roof}`) : snow ? "roofsnow" : undefined);
+
+/** The banner and the doorstep the player chose (looks.ts), along the front wall. */
+function drawDress(ctx: Ctx, b: Building, L: Look, lights: Light[]) {
+  const s = BUILDINGS[b.type].size, x = b.x, y = b.y + s, { flag, hue = "red", step } = b.dress!;
+  if (step) {
+    drawSprite(ctx, `step_${step}`, x + s / 2, y + 0.05, 1, L.season === "winter" && step !== "lanterns" ? "snowy" : undefined);
+    if (step === "lanterns" && L.glow > 0) for (const dx of [-0.21, 0.21]) {
+      halo(ctx, P(x + s / 2 + dx, y + 0.05, 0.36 * Z), 9, L.glow);
+      lights.push([x + s / 2 + dx, y + 0.05, 12, 22]);
+    }
+  }
+  if (!flag) return;
+  const [px, py] = flag === "bunting" ? P(x + s / 2, y + 0.14) : P(x + s - 0.34, y + 0.08);
+  ctx.save();
+  ctx.translate(px, py);
+  // The cloth lifts and falls about its pole.
+  if (flag === "pole") ctx.transform(1, 0.07 * Math.sin(L.t / 420 + b.id) + 0.03 * Math.sin(L.t / 170 + b.id), 0, 1, 0, 0);
+  drawSpriteAt(ctx, `flag_${flag}`, 0, 0, 1, hue === "red" ? undefined : `hue:${hue}`);
+  ctx.restore();
 }
 
 /** A hanging sign by the front corner showing a specialised building's path (specs.ts). */
@@ -551,6 +576,13 @@ function specSign(ctx: Ctx, b: Building, icon: string) {
   ctx.textBaseline = "middle";
   ctx.fillText(icon, bx + 0.5, by + 0.5);
 }
+
+const statueKey = (b: Building) => { const k = formOf(b)!.form.key; return k === "statue" && b.level >= 4 ? "statue_gold" : k; };
+/** Where an ornament shines after dark: x, y from its middle, height in tiles, and size. */
+const LAMPS: Record<string, [number, number, number, number][]> = {
+  orn_bench: [[0.3, -0.2, 0.77, 10]], season_winter: [[0, 0.1, 0.2, 13]],
+  orn_lanterns: [0, 1, 2, 3, 4, 5].map((i) => { const a = (i * Math.PI) / 3 - 0.2; return [0.27 * Math.cos(a), -0.27 * Math.sin(a), 0.4 + 0.05 * (i % 2), 6]; }),
+};
 
 /** Buildings put together from more than one model, or lying flat on the ground. */
 function drawBuildingBody(ctx: Ctx, b: Building, L: Look): Light[] {
@@ -638,10 +670,25 @@ function drawBuildingBody(ctx: Ctx, b: Building, L: Look): Light[] {
       break;
     }
     case "statue":
-      // Stone, golden from level 4.
+      // Stone; the founder is golden from level 4.
       castShadow(ctx, x0 + 0.25, y0 + 0.25, x1 - 0.25, y1 - 0.25, 40, sun);
-      drawSprite(ctx, b.level >= 4 ? "statue_gold" : "statue", cx, cy);
+      drawSprite(ctx, statueKey(b), cx, cy, 1, winter && statueKey(b) !== "statue" ? "snowy" : undefined);
       break;
+    case "ornament": {
+      const key = formOf(b)!.form.key, at = key === "season" ? `season_${L.season ?? "summer"}` : key;
+      castShadow(ctx, x0 + 0.25, y0 + 0.25, x1 - 0.25, y1 - 0.25, 26, sun);
+      drawSprite(ctx, at, cx, cy, 1, winter && !["season_winter", "won_hearth"].includes(at) ? "snowy" : undefined);
+      // The kept fire is never out; lamps and lanterns are lit at dusk.
+      if (at === "won_hearth") {
+        const [fx, fy] = P(cx, cy, 0.55 * Z);
+        if (!drawFx(ctx, "flame", fx, fy + 3, 17, t, b.id)) halo(ctx, [fx, fy], 7, 0.9);
+        lights.push([cx, cy, 22, 44]);
+      } else if (glow > 0) for (const [dx, dy, z, r] of LAMPS[at] ?? []) {
+        halo(ctx, P(cx + dx, cy + dy, z * Z), r, glow);
+        lights.push([cx + dx, cy + dy, z * Z, r * 3.4]);
+      }
+      break;
+    }
     case "wall":
       drawWall(ctx, x0, y0, b.level, L.wallAt ?? (() => false), L.mount);
       break;

@@ -13,6 +13,8 @@ export const scenarioKey = (id: ScenarioId) => `edenbridge.scenario.${id}`;
 const STARS_KEY = "edenbridge.scenario.stars";
 type Won = Partial<Record<ScenarioId, number>>;
 export const starsWon = (): Won => { try { return (JSON.parse(localStorage.getItem(STARS_KEY) ?? "{}") as Won | null) ?? {}; } catch { return {}; } };
+/** Scenarios with a star at least: their prizes may stand in the town (looks.ts). */
+export const prizesWon = () => SCENARIO_IDS.filter((id) => (starsWon()[id] ?? 0) > 0);
 /** Keeps the best; says whether this one beat it. */
 export function keepStars(id: ScenarioId, stars: number): boolean {
   const won = starsWon();

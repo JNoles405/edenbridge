@@ -60,6 +60,7 @@ export type BuildingType =
   | "chapel"
   | "lodge"
   | "banner"
+  | "ornament"
   | "statue"
   | "tradepost"
   | "townhouse"
@@ -220,6 +221,11 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   banner: {
     type: "banner", name: "Banner", blurb: "The town's colours: +8 harmony within 2 tiles, and beauty for the mood.",
     size: 1, maxLevel: 3, unlockAt: 2, cost: { coins: 60, wood: 20, planks: 10 }, buildSeconds: 15,
+    harmony: 8, harmonyRadius: 2, needsRoad: false, beauty: 1,
+  },
+  ornament: {
+    type: "ornament", name: "Ornament", blurb: "A bench, a sundial, a rose arch or whatever else you like: +8 harmony within 2 tiles. Tap it once it stands to choose what it is. Some can only be won in the scenarios.",
+    size: 1, maxLevel: 1, unlockAt: 2, cost: { coins: 60, planks: 10 }, buildSeconds: 10,
     harmony: 8, harmonyRadius: 2, needsRoad: false, beauty: 1,
   },
   statue: {
@@ -468,7 +474,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
 };
 
 export const BUILD_ORDER: BuildingType[] = [
-  "road", "bridge", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery", "flowerbed", "banner", "statue", "tradepost",
+  "road", "bridge", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery", "flowerbed", "banner", "ornament", "statue", "tradepost",
   "townhouse", "lodge", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "school", "watchtower", "watchhouse", "chapel", "theatre", "barracks", "range", "siege", "wall", "drain", "aqueduct", "bathhouse", "gardens", "colossus", "observatory",
   "glassworks", "jeweller", "printer", "midwinter", "manor", "orchard", "apiary", "stables", "tavern", "harbour", "shipyard", "museum", "university", "watermill", "landing", "dairy",
   "park", "cathedral", "palace", "lighthouse",
@@ -486,7 +492,7 @@ export const BUILD_GROUPS: { id: string; icon: string; name: string; types: Buil
   { id: "iron", icon: "⚒️", name: "Iron & fine crafts", types: ["mine", "smithy", "glassworks", "jeweller", "printer"] },
   { id: "safety", icon: "🏥", name: "Care & school", types: ["well", "drain", "aqueduct", "bathhouse", "herbalist", "levee", "chapel", "school", "university", "museum", "theatre"] },
   { id: "army", icon: "🛡️", name: "Defence", types: ["watchtower", "watchhouse", "wall", "barracks", "range", "siege"] },
-  { id: "decor", icon: "🌷", name: "Decor", types: ["flowerbed", "garden", "banner", "fountain", "statue", "midwinter", "park"] },
+  { id: "decor", icon: "🌷", name: "Decor", types: ["flowerbed", "garden", "banner", "ornament", "fountain", "statue", "midwinter", "park"] },
   { id: "wonders", icon: "🏛️", name: "Wonders", types: ["gardens", "colossus", "observatory", "cathedral", "palace", "lighthouse"] },
 ];
 

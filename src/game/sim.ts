@@ -112,6 +112,10 @@ export interface Building {
   pace?: Pace;
   /** A specialisation chosen from level 5 (see specs.ts). */
   spec?: string;
+  /** Paint, banner and doorstep (looks.ts). */
+  dress?: import("./looks").Dress;
+  /** Statues, fountains and ornaments: which one stands here (looks.ts). */
+  form?: string;
   /** The sprite it is drawn with, in place of its type's own (holding.ts). */
   look?: string;
 }
@@ -271,6 +275,8 @@ export interface GameState {
   /** The town crest's six-character code (crest.ts); a crest from the seed when unset. */
   crest?: string;
   councilXp?: Partial<Record<import("./council").Councillor, number>>;
+  /** Scenarios won, whose prizes may stand in this town (looks.ts). */
+  prizes?: import("./scenarios").ScenarioId[];
   /** This year's Midwinter festival: gifts opened and feasts sent (see midwinter.ts). */
   midwinter?: import("./midwinter").Midwinter;
   /** Caravans on the road to distant markets, and the last one home (see caravans.ts). */

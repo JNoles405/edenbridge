@@ -1,0 +1,129 @@
+// The town dressed to its owner's taste: roof colours, banners and doorsteps
+// for one building, a street or every building of a kind; figures for statues
+// and fountains; and ornaments, some of them won in the scenarios. Looks change
+// nothing but the town's beauty, and that only a little. Pure.
+
+import { advance, analyze, type Analysis, type Building, type GameState } from "./sim";
+import { BUILDINGS, type BuildingType } from "./config";
+import { streetOf } from "./streets";
+import type { Result } from "./commands";
+import type { ScenarioId } from "./scenarios";
+
+/** Colours for roofs and cloth: hue in degrees, saturation and brightness of a middling tile. */
+export const HUES = {
+  red: { name: "Brick red", hsv: [358, 0.72, 0.56] }, honey: { name: "Honey", hsv: [36, 0.7, 0.72] }, green: { name: "Moss green", hsv: [130, 0.5, 0.42] }, teal: { name: "Sea teal", hsv: [178, 0.55, 0.5] },
+  blue: { name: "Slate blue", hsv: [205, 0.62, 0.5] }, violet: { name: "Plum", hsv: [282, 0.42, 0.48] }, rose: { name: "Rose", hsv: [342, 0.42, 0.74] }, chalk: { name: "Chalk", hsv: [38, 0.12, 0.82] },
+  slate: { name: "Grey slate", hsv: [225, 0.2, 0.4] }, soot: { name: "Soot black", hsv: [232, 0.16, 0.24] },
+} as const satisfies Record<string, { name: string; hsv: readonly [number, number, number] }>;
+export type Hue = keyof typeof HUES;
+export const HUE_IDS = Object.keys(HUES) as Hue[];
+
+export const FLAGS = { pole: "A tall flag", cloth: "A long banner", bunting: "Bunting" } as const;
+export type Flag = keyof typeof FLAGS;
+export const STEPS = { pots: "Flower pots", lanterns: "Two lanterns", barrels: "Barrels and apples", topiary: "Clipped trees", bench: "A bench, with cat" } as const;
+export type Step = keyof typeof STEPS;
+
+/** What a building wears: left out, it is as it was built. */
+export interface Dress { roof?: Hue; flag?: Flag; hue?: Hue; step?: Step }
+export type Part = "roof" | "flag" | "step";
+export const PARTS: Part[] = ["roof", "flag", "step"];
+
+/** Buildings with a roof to paint, and those with a front to dress. */
+const FRONTED = new Set<BuildingType>(["townhall", "house", "townhouse", "manor", "bakery", "sawmill", "warehouse", "herbalist", "weaver", "brewery", "smithy", "school", "jeweller", "tavern", "museum", "university", "chapel", "watchhouse", "fishery", "glassworks", "printer"]);
+const ROOFED = new Set<BuildingType>([...[...FRONTED].filter((t) => t !== "glassworks" && t !== "printer"), "woodcutter", "dairy", "watchtower", "watermill", "barracks", "range", "theatre", "lodge", "tradepost", "well", "landing", "harbour", "shipyard"]);
+export const wears = (type: BuildingType, part: Part) => (part === "roof" ? ROOFED : FRONTED).has(type);
+export const canDress = (type: BuildingType) => ROOFED.has(type) || FRONTED.has(type);
+
+/** Coins for one building, by its size. */
+const PRICE: Record<Part, number> = { roof: 15, flag: 10, step: 8 };
+
+export type Scope = "one" | "street" | "kind";
+export const SCOPES: Scope[] = ["one", "street", "kind"];
+
+/** The buildings along the longest street this one stands on. */
+export function alongStreet(s: GameState, a: Pick<Analysis, "occupancy">, id: number): Building[] {
+  const b = s.buildings.find((o) => o.id === id);
+  if (!b) return [];
+  const beside = (o: Building, p: Building) => {
+    const n = BUILDINGS[o.type].size, inX = p.x >= o.x && p.x < o.x + n, inY = p.y >= o.y && p.y < o.y + n;
+    return (inX && (p.y === o.y - 1 || p.y === o.y + n)) || (inY && (p.x === o.x - 1 || p.x === o.x + n));
+  };
+  let street: Building[] = [];
+  for (const r of s.buildings) if (r.type === "road" && r.level >= 1 && beside(b, r)) {
+    const run = streetOf(s, a, r.id);
+    if (run.length > street.length) street = run;
+  }
+  return s.buildings.filter((o) => o.id === id || street.some((r) => o.type !== "road" && beside(o, r)));
+}
+
+/** What a change of look would cost, and whom it would touch. `want` holds only the part being changed; an empty one takes it off, for nothing. */
+export function dressPlan(s: GameState, a: Pick<Analysis, "occupancy">, id: number, part: Part, want: Dress, scope: Scope) {
+  const b = s.buildings.find((o) => o.id === id);
+  if (!b) return { ids: [] as number[], coins: 0 };
+  const pool = scope === "one" ? [b] : scope === "street" ? alongStreet(s, a, id) : s.buildings.filter((o) => o.type === b.type);
+  const same = (d: Dress = {}) => d[part] === want[part] && (part !== "flag" || !want.flag || d.hue === want.hue);
+  const ids = pool.filter((o) => o.level >= 1 && wears(o.type, part) && !same(o.dress));
+  return { ids: ids.map((o) => o.id), coins: want[part] ? ids.reduce((n, o) => n + PRICE[part] * BUILDINGS[o.type].size, 0) : 0 };
+}
+
+/** Is this a look the game knows? (For commands from outside.) */
+const known = (part: Part, want: Dress) => !want[part] || (part === "roof" ? Object.hasOwn(HUES, want.roof!) : part === "step" ? Object.hasOwn(STEPS, want.step!) : Object.hasOwn(FLAGS, want.flag!) && !!want.hue && Object.hasOwn(HUES, want.hue));
+
+export function dressUp(state: GameState, id: number, part: Part, want: Dress, scope: Scope, now: number): Result {
+  if (!known(part, want)) return { ok: false, error: "No such look" };
+  const s = advance(state, now), plan = dressPlan(s, analyze(s), id, part, want, scope);
+  if (!plan.ids.length) return { ok: false, error: "It looks like that already" };
+  if (s.resources.coins < plan.coins) return { ok: false, error: "Not enough coins" };
+  const next = structuredClone(s), ids = new Set(plan.ids);
+  next.resources.coins -= plan.coins;
+  for (const b of next.buildings) if (ids.has(b.id)) {
+    const d: Dress = { ...b.dress };
+    delete d[part];
+    if (part === "flag") delete d.hue;
+    if (want[part]) Object.assign(d, part === "flag" ? { flag: want.flag, hue: want.hue } : { [part]: want[part] });
+    if (Object.keys(d).length) b.dress = d; else delete b.dress;
+  }
+  return { ok: true, state: next };
+}
+
+export interface Form { name: string; /** Its sprite; "season" follows the year. */ key: string; /** The scenario that must be won for it. */ prize?: ScenarioId }
+/** What can stand on a plinth, in a basin, or on a tile of its own. The first of each is what a new one gets. */
+export const FORMS: Partial<Record<BuildingType, Record<string, Form>>> = {
+  statue: { founder: { name: "The founder", key: "statue" }, rider: { name: "The rider", key: "statue_rider" }, lion: { name: "The lion", key: "statue_lion" }, miller: { name: "The miller", key: "statue_miller" } },
+  fountain: { plain: { name: "Stone basin", key: "fountain" }, dolphins: { name: "Dolphins", key: "fountain_dolphins" }, tiers: { name: "Three bowls", key: "fountain_tiers" }, lily: { name: "Lily pool", key: "fountain_lily" } },
+  ornament: {
+    bench: { name: "Bench and lamp", key: "orn_bench" }, birdbath: { name: "Bird bath", key: "orn_birdbath" }, sundial: { name: "Sundial", key: "orn_sundial" }, topiary: { name: "Clipped peacock", key: "orn_topiary" },
+    arch: { name: "Rose arch", key: "orn_arch" }, lanterns: { name: "Lantern tree", key: "orn_lanterns" }, season: { name: "Changes with the season", key: "season" },
+    ark: { name: "The ark", key: "won_ark", prize: "drowned" }, shield: { name: "Shields of the wall", key: "won_shield", prize: "siege" }, hearth: { name: "The kept fire", key: "won_hearth", prize: "hunger" },
+  },
+};
+const CARVE = 60;
+/** Ornaments are swapped for nothing; a new figure or basin has to be carved. */
+export const formCost = (type: BuildingType) => (type === "ornament" ? 0 : CARVE);
+export function formOf(b: Pick<Building, "type" | "form">): { id: string; form: Form } | null {
+  const all = FORMS[b.type];
+  if (!all) return null;
+  const id = b.form && Object.hasOwn(all, b.form) ? b.form : Object.keys(all)[0];
+  return { id, form: all[id] };
+}
+
+/** Prizes the player has won in the scenarios, brought home. They are kept outside the town's save, so the page hands them in. */
+export const keepPrizes = (s: GameState, won: ScenarioId[]): GameState => (won.every((id) => s.prizes?.includes(id)) ? s : { ...s, prizes: [...new Set([...(s.prizes ?? []), ...won])] });
+
+export function setForm(state: GameState, id: number, form: string, now: number): Result {
+  const s = advance(state, now), b = s.buildings.find((o) => o.id === id), all = b && FORMS[b.type];
+  if (!b || !all || !Object.hasOwn(all, form)) return { ok: false, error: "No such thing to put up" };
+  if (b.level < 1) return { ok: false, error: "Wait until it is built" };
+  if (formOf(b)!.id === form) return { ok: false, error: "It looks like that already" };
+  const f = all[form], coins = formCost(b.type);
+  if (f.prize && !s.prizes?.includes(f.prize)) return { ok: false, error: "Win a star in its scenario first" };
+  if (s.resources.coins < coins) return { ok: false, error: "Not enough coins" };
+  const next = structuredClone(s);
+  next.resources.coins -= coins;
+  next.buildings.find((o) => o.id === id)!.form = form;
+  return { ok: true, state: next };
+}
+
+const EACH = 0.05, MOST = 2;
+/** A dressed town is a little lovelier: EACH for every banner or doorstep, up to MOST. Paint alone counts for nothing. */
+export const dressBeauty = (s: GameState) => Math.min(MOST, s.buildings.reduce((n, b) => n + (b.dress ? (b.dress.flag ? EACH : 0) + (b.dress.step ? EACH : 0) : 0), 0));
