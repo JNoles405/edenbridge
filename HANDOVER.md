@@ -1815,6 +1815,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - Capsule: buried, waited, dug up and buried again on desktop and at 375 px; live town undisturbed after the pictures; the old town comes back from a save building for building.
 
+- Offline, in Chrome, with the server stopped: the town of Town Hall 8 opened with all its art, 56 files in the worker's store. Balance run after all six ideas: Town Halls 43, people 1,439, 10,500 coins an hour on the last day (sums over the towns).
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -1891,10 +1893,11 @@ The current notifications come from the open page. For "your building finished" 
 
 - Made scenarios are kept on the device only, like the scenario stars: move both to the account once accounts are on.
 
-- Offline play (the service worker) has not been checked in a real browser since the pictures were packed.
 
 
-- Not tried by hand: a pet walking behind its person on a moving screen (the path is tested, and stills were seen), a lost bucket chain, the phone's own share sheet for the newspaper.
+- Not tried by hand: the phone's own share sheet for the newspaper.
+
+- The snowball medals (50, 100, 150) and the balloon's pay (240 coins for each Town Hall level, every three hours) were set by one scripted hand: tune them once people have played.
 
 ## 10. Code conventions
 

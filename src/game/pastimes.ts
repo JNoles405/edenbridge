@@ -40,7 +40,7 @@ export const PASTIMES: Record<PastimeId, Pastime> = {
     how: ["Slide your thumb across the river, or use the arrow keys, and the barge follows.", "Pick up the goods adrift.", "Rocks and logs hole the hull. Three hits and she is done."],
   },
   snow: {
-    name: "Snowball fight", icon: "❄️", go: "Have a snowball fight", building: "townhall", top: 400, marks: [50, 100, 150], prize: { coins: 60 },
+    name: "Snowballs", icon: "❄️", go: "Have a snowball fight", building: "townhall", top: 400, marks: [50, 100, 150], prize: { coins: 60 },
     how: ["Hold to stand up, drag to aim, and let go to throw. Then you are back behind the wall.", "When a child holds a ball high, duck: let go before it lands.", "Three hits on you, or 45 seconds, and it is over."],
   },
 };
