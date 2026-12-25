@@ -4,13 +4,14 @@
 // a score is worth. Pure.
 
 import { chronicle } from "./chronicle";
-import { BUILDINGS, type BuildingType, type Resource, type ResourceBag } from "./config";
+import { BUILDINGS, SEASON_MS, type BuildingType, type Resource, type ResourceBag } from "./config";
 import { dayOf } from "./daily";
 import type { Result } from "./commands";
+import { seasonAt } from "./seasons";
 import { advance, analyze, type Analysis, type GameState } from "./sim";
 
-export type PastimeId = "fish" | "shoot" | "steer";
-export const PASTIME_IDS: PastimeId[] = ["fish", "shoot", "steer"];
+export type PastimeId = "fish" | "shoot" | "steer" | "snow";
+export const PASTIME_IDS: PastimeId[] = ["fish", "shoot", "steer", "snow"];
 
 export interface Pastime {
   name: string;
@@ -38,6 +39,10 @@ export const PASTIMES: Record<PastimeId, Pastime> = {
     name: "Down the river", icon: "🛶", go: "Steer the barge", building: "landing", top: 180, marks: [30, 60, 90], prize: { planks: 14, stone: 14 },
     how: ["Slide your thumb across the river, or use the arrow keys, and the barge follows.", "Pick up the goods adrift.", "Rocks and logs hole the hull. Three hits and she is done."],
   },
+  snow: {
+    name: "Snowball fight", icon: "❄️", go: "Have a snowball fight", building: "townhall", top: 400, marks: [50, 100, 150], prize: { coins: 60 },
+    how: ["Hold to stand up, drag to aim, and let go to throw. Then you are back behind the wall.", "When a child holds a ball high, duck: let go before it lands.", "Three hits on you, or 45 seconds, and it is over."],
+  },
 };
 export const PLAYS_A_DAY = 3;
 
@@ -52,8 +57,18 @@ export const medalOf = (id: PastimeId, score: number) => PASTIMES[id].marks.filt
 export function pastimeBlocker(s: GameState, id: PastimeId, now: number): string | null {
   const p = PASTIMES[id];
   if (!s.buildings.some((b) => b.type === p.building && b.level >= 1)) return `Needs ${/^[aeiou]/i.test(BUILDINGS[p.building].name) ? "an" : "a"} ${BUILDINGS[p.building].name.toLowerCase()}`;
+  if (id === "snow" && seasonAt(s, now).season !== "winter") return "Needs snow: come back in winter";
   return playsLeft(s, id, now) > 0 ? null : "No more prizes today";
 }
+
+/** The children are waiting in the square: it is winter, and there has been no fight in it yet. */
+export const snowCalls = (s: GameState, now: number): boolean => {
+  const { season, startsAt } = seasonAt(s, now);
+  return season === "winter" && !s.challenge && !(s.snowfight && s.snowfight.at >= startsAt) && !pastimeBlocker(s, "snow", now) && s.buildings.some((b) => b.type === "townhall" && b.level >= 2);
+};
+export const SNOW_MEMORY_MS = 4 * SEASON_MS;
+/** The last snowball fight, while anybody still talks about it. */
+export const snowTalk = (s: GameState, now: number) => (s.snowfight && now < s.snowfight.at + SNOW_MEMORY_MS ? s.snowfight : null);
 
 /** What a score brings: in step with it up to a gold, and nothing more above. */
 export function pastimePrize(id: PastimeId, score: number, a: Pick<Analysis, "townhallLevel">): ResourceBag {
@@ -73,8 +88,10 @@ export function playPastime(state: GameState, id: PastimeId, score: number, now:
   const plays = was?.day === today ? was.plays : {};
   if (got >= gold && bestOf(s, id) < gold) {
     s.reputation = (s.reputation ?? 0) + 5;
-    chronicle(s, now, { fish: "The mayor came home with a basket nobody could lift.", shoot: "The mayor shot five arrows at the range, and the archers stopped laughing.", steer: "The mayor took the barge down the river and brought it home whole." }[id]);
+    chronicle(s, now, { fish: "The mayor came home with a basket nobody could lift.", shoot: "The mayor shot five arrows at the range, and the archers stopped laughing.", steer: "The mayor took the barge down the river and brought it home whole.", snow: "The mayor beat three children at snowballs, and was carried round the square." }[id]);
   }
+  // The children do not forget it until the snow comes again.
+  if (id === "snow") s.snowfight = { at: now, won: got >= PASTIMES.snow.marks[1] };
   s.pastimes = { day: today, plays: { ...plays, [id]: (plays[id] ?? 0) + 1 }, best: { ...was?.best, [id]: Math.max(bestOf(s, id), got) } };
   return { ok: true, state: s };
 }

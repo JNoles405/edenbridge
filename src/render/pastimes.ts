@@ -1,4 +1,4 @@
-// The three hands-on games (game/pastimes.ts has their prizes). Each is a small
+// The hands-on games (game/pastimes.ts has their prizes). Each is a small
 // world stepped by time and one thumb, and drawn with the game's own sprites.
 // Stepping knows nothing of the canvas, so the tests can play them.
 
@@ -22,7 +22,7 @@ export interface Play {
   step(dt: number, thumb: Thumb): void;
   draw(ctx: Ctx, t: number): void;
 }
-export const startPlay = (id: PastimeId, seed: number): Play => (id === "fish" ? new Fishing(seed) : id === "shoot" ? new Archery(seed) : new Barge(seed));
+export const startPlay = (id: PastimeId, seed: number): Play => (id === "fish" ? new Fishing(seed) : id === "shoot" ? new Archery(seed) : id === "snow" ? new Snowballs(seed) : new Barge(seed));
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const dice = (seed: number) => { let n = seed >>> 0; return () => { n = (n + 0x6d2b79f5) >>> 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -468,5 +468,138 @@ export class Barge implements Play {
     for (const o of list.sort((a, b) => a.d - b.d)) o.draw();
     for (const p of this.pops) { const [x, y] = at(0, this.y); label(ctx, p.text, x + 20, y - 52 - (this.at - p.at) * 34, 20, p.text[0] === "+" ? "#ffd54a" : "#ff9c8a"); }
     ctx.restore();
+  }
+}
+
+// ---------------------------------------------------------- the snowball fight
+
+/** Where each of the children stands behind their own wall, and where the thrower does. */
+export const SNOW_KIDS = [{ x: 132, y: 116 }, { x: 214, y: 157 }, { x: 296, y: 198 }], YOU = { x: 92, y: 334 }, KID_MID = 32;
+const FIGHT_S = 45, LIVES = 3, BALL_S = 0.42, WIND_S = 0.28, KID_WHO = ["villager_b", "villager_d", "villager_a"];
+/** How long before the ball leaves a child's hand you see it held up, and how long it is in the air. */
+const WARN_S = 0.55, LOB_S = 0.7;
+interface Kid { up: boolean; at: number; stay: number; hit: number; threw: boolean }
+interface Ball { x0: number; y0: number; x: number; y: number; at: number; mine: boolean; far: boolean }
+
+export class Snowballs implements Play {
+  score = 0; over = false; heard: Noise[] = [];
+  clock = 0; lives = LIVES; kids: Kid[] = SNOW_KIDS.map((_, i) => ({ up: false, at: 0, stay: 0.7 + i * 0.9, hit: 0, threw: false })); balls: Ball[] = [];
+  /** Standing up to throw: how long, and where it will go. */
+  up = false; held = 0; aim = { x: 214, y: 130 };
+  private from = { x: 0, y: 0, ax: 0, ay: 0 }; private hurt = 0; private pops: { text: string; x: number; y: number; at: number; good: boolean }[] = []; private rnd: () => number;
+  constructor(seed: number) { this.rnd = dice(seed); }
+  get left() { return `${"♥".repeat(this.lives)}${"♡".repeat(LIVES - this.lives)} · ${Math.max(0, Math.ceil(FIGHT_S - this.clock))} s`; }
+  get hint() { return this.clock < 6 && !this.up ? "Hold and drag to aim" : this.up && this.score === 0 ? "Let go to throw, and duck" : ""; }
+  step(dt: number, thumb: Thumb) {
+    if (this.over) return;
+    this.clock += dt;
+    this.hurt = Math.max(0, this.hurt - dt);
+    const quick = Math.min(1, this.clock / FIGHT_S);
+    for (const [i, k] of this.kids.entries()) {
+      k.at += dt;
+      k.hit = Math.max(0, k.hit - dt);
+      if (k.at < k.stay) {
+        // Late in their turn they throw, and then look to see where it went.
+        if (k.up && !k.threw && k.at > k.stay - 0.35) { k.threw = true; this.balls.push({ x0: SNOW_KIDS[i].x, y0: SNOW_KIDS[i].y - 30, x: YOU.x, y: YOU.y - 24, at: 0, mine: false, far: false }); this.heard.push("loose"); }
+        continue;
+      }
+      // Never all three at once, and only one until you have found your arm.
+      const others = this.kids.filter((o) => o !== k && o.up).length, most = this.clock < 14 ? 1 : 2;
+      if (!k.up && others >= most) { k.stay = k.at + 0.3 + this.rnd() * 0.5; continue; }
+      k.up = !k.up;
+      k.at = 0;
+      k.threw = false;
+      k.stay = k.up ? 2.1 - 0.7 * quick + this.rnd() * 0.4 : 0.7 + this.rnd() * 1.5 - 0.4 * quick;
+    }
+    if (thumb.hit && !this.up) { this.up = true; this.held = 0; this.from = { x: thumb.x, y: thumb.y, ax: this.aim.x, ay: this.aim.y }; }
+    if (this.up) {
+      this.held += dt;
+      if (thumb.lean) { this.from.ax += thumb.lean * -190 * dt; this.from.ay += thumb.lean * -95 * dt; }
+      this.aim = { x: clamp(this.from.ax + (thumb.x - this.from.x) * 1.35, 60, 345), y: clamp(this.from.ay + (thumb.y - this.from.y) * 1.35, 40, 260) };
+      if (!thumb.down) {
+        this.up = false;
+        // Let go too soon and it only drops over the wall.
+        const far = this.held >= WIND_S;
+        this.balls.push({ x0: YOU.x + 8, y0: YOU.y - 34, x: far ? this.aim.x : YOU.x + 60, y: far ? this.aim.y : YOU.y - 40, at: 0, mine: true, far });
+        this.heard.push("loose");
+      }
+    }
+    for (const b of this.balls) {
+      b.at += dt;
+      if (b.at < (b.mine ? BALL_S : LOB_S)) continue;
+      if (b.mine) {
+        const i = this.kids.findIndex((k, n) => b.far && k.up && !k.hit && Math.hypot(b.x - SNOW_KIDS[n].x, b.y - (SNOW_KIDS[n].y - KID_MID)) < 25), k = this.kids[i];
+        if (k) {
+          this.score += 10;
+          this.heard.push("good");
+          this.pops.push({ text: "+10", x: SNOW_KIDS[i].x, y: SNOW_KIDS[i].y - 70, at: this.clock, good: true });
+          k.hit = 0.5; k.at = 0; k.stay = 0.5; k.threw = true;
+        } else { this.heard.push("bad"); this.pops.push({ text: b.far ? "Miss" : "Hold longer", x: b.x, y: b.y - 14, at: this.clock, good: false }); }
+      } else if (this.up) {
+        this.lives--;
+        this.hurt = 0.6;
+        this.up = false;
+        this.heard.push("bad");
+        this.pops.push({ text: "Splat!", x: YOU.x + 8, y: YOU.y - 74, at: this.clock, good: false });
+        if (this.lives <= 0) this.over = true;
+      } else this.heard.push("thud");
+    }
+    this.balls = this.balls.filter((b) => b.at < (b.mine ? BALL_S : LOB_S));
+    this.pops = this.pops.filter((p) => this.clock - p.at < 0.8);
+    if (this.clock >= FIGHT_S) this.over = true;
+  }
+  draw(ctx: Ctx, t: number) {
+    const g = ctx.createLinearGradient(0, 0, 0, VIEW_H);
+    g.addColorStop(0, "#dfeaf0");
+    g.addColorStop(1, "#c3d5df");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    // Trodden snow between the walls.
+    for (let i = 0; i < 26; i++) {
+      ctx.fillStyle = `rgba(120,150,172,${0.1 + 0.1 * hash(i, 3)})`;
+      ctx.beginPath();
+      ctx.ellipse(70 + hash(i, 1) * 250, 190 + hash(i, 2) * 170, 6 + hash(i, 4) * 12, 2.4 + hash(i, 4) * 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const trees: [string, number, number, number][] = [["tree_a0", 30, 74, 1.3], ["tree_a1", 74, 58, 1.2], ["tree_a0", 206, 62, 1.25], ["tree_a1", 252, 84, 1.3], ["tree_a0", 330, 108, 1.4], ["bush_1", 178, 84, 1.1]];
+    for (const [key, x, y, k] of trees) drawSpriteAt(ctx, key, x, y, k, "snowy");
+    const child = (who: string, anim: "idle" | "tend" | "cheer" | "fall", dx: number, dy: number, at: number, x: number, y: number, size: number) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(size, size);
+      drawCharacter(ctx, who, anim, dx, dy, at, 0, 0);
+      ctx.restore();
+    };
+    this.kids.forEach((k, i) => {
+      const { x, y } = SNOW_KIDS[i], rise = k.up ? Math.min(1, k.at / 0.14) : Math.max(0, 1 - k.at / 0.14);
+      ctx.save();
+      // Behind the wall: nothing shows below its top.
+      ctx.beginPath();
+      ctx.rect(x - 40, 0, 80, y + 2);
+      ctx.clip();
+      if (rise > 0.02) child(KID_WHO[i], k.hit ? "fall" : "idle", 0, 1, k.hit ? (0.5 - k.hit) * 1000 : t + i * 300, x, y - 8 + (1 - rise) * 46, 2);
+      ctx.restore();
+      // A ball held high is the warning.
+      if (k.up && !k.threw && k.at > k.stay - 0.35 - WARN_S) drawSpriteAt(ctx, "snow_ball", x + 15, y - 54 - 5 * Math.sin(t / 60), 1);
+      drawSpriteAt(ctx, "snow_wall", x - 7, y + 18, 1.35);
+    });
+    drawSpriteAt(ctx, "snow_wall", YOU.x + 28, YOU.y - 16, 1.7);
+    drawSpriteAt(ctx, "snow_pile", YOU.x - 44, YOU.y + 14, 1.5);
+    child("villager_c", this.hurt ? "fall" : this.up ? "idle" : "tend", 0, -1, this.hurt ? (0.6 - this.hurt) * 1000 : t, YOU.x, YOU.y + (this.up ? 0 : 10), this.up || this.hurt ? 2.3 : 1.9);
+    if (this.up) {
+      drawSpriteAt(ctx, "snow_ball", YOU.x + 16, YOU.y - 50, 1.1);
+      const ready = this.held >= WIND_S, r = ready ? 14 : 14 + (WIND_S - this.held) * 60;
+      for (const [w, c] of [[5, "rgba(20,34,52,0.55)"], [2.4, ready ? "#ffd54a" : "#ffffff"]] as const) {
+        ctx.strokeStyle = c;
+        ctx.lineWidth = w;
+        ctx.beginPath();
+        ctx.arc(this.aim.x, this.aim.y, r, 0, Math.PI * 2);
+        ctx.moveTo(this.aim.x - 4, this.aim.y); ctx.lineTo(this.aim.x + 4, this.aim.y);
+        ctx.moveTo(this.aim.x, this.aim.y - 4); ctx.lineTo(this.aim.x, this.aim.y + 4);
+        ctx.stroke();
+      }
+    }
+    for (const b of this.balls) { const k = b.at / (b.mine ? BALL_S : LOB_S); drawSpriteAt(ctx, "snow_ball", b.x0 + (b.x - b.x0) * k, b.y0 + (b.y - b.y0) * k - Math.sin(k * Math.PI) * (b.mine ? 34 : 56), 1.1); }
+    for (const p of this.pops) label(ctx, p.text, p.x, p.y - (this.clock - p.at) * 26, 20, p.good ? "#ffd54a" : "#ffffff");
   }
 }

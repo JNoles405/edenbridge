@@ -8,6 +8,7 @@ import { BUILDINGS, isHome, type BuildingType } from "./config";
 import { NAMES, hash, homeWants, householdOf, yearsAt } from "./families";
 import { festivalOn } from "./festival";
 import { contentmentOf } from "./mood";
+import { snowTalk } from "./pastimes";
 import { seasonAt } from "./seasons";
 import type { Analysis, Building, GameState } from "./sim";
 import { isSpy, spyThought } from "./warlord";
@@ -133,6 +134,8 @@ export function thoughtOf(s: GameState, a: Analysis, p: Person, now: number): st
   if (sky === "storm") say.push("Did you hear that thunder? I am staying close to a roof.");
   if (sky === "snow") say.push("The children have built a snowman. It looks like the steward.");
   const season = seasonAt(s, now).season;
+  const fight = snowTalk(s, now);
+  if (fight) say.push(...(fight.won ? ["The children say you throw like a catapult. They want to know who taught you.", "My youngest is still finding snow down their collar. They are very proud of it."] : ["The children beat you at snowballs, I hear. They will be telling it when they are eighty.", "You should keep your head down, mayor. That is what my youngest says, and they would know."]));
   say.push({ spring: "The blossom is out. It makes the whole town look new.", summer: "Long days. I like to sit by the river when the work is done.", autumn: "Time to fill the larder. Winter comes quicker than you think.", winter: "The river has frozen. It is so quiet without it." }[season]);
   if (mood >= 80) say.push("I would not live anywhere else.", "People smile at you here. It was not like that where I came from.");
   else if (mood < 40) say.push("People are not happy, and I cannot blame them.", "My cousin says things are better over the bridge.");

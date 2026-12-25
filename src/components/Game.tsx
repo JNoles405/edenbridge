@@ -1241,7 +1241,7 @@ function Town() {
     ...(canPlan ? [{ group: "town", tone: "sky", icon: "📐", label: "Town plans", hint: "Draw a street now, and let the builders raise it as goods come in", short: "Plans", run: drawPlans } as MenuItem] : []),
     ...(canPlan && !state?.challenge ? [{ group: "town", tone: "sky", icon: "📋", label: "Street designs", hint: "Copy a street, draw it again elsewhere, or send it to a friend", short: "Streets", run: () => { setSelectedId(null); setDesigns(true); } } as MenuItem] : []),
     ...(state && analysis && !state.challenge && !delveBlocker(state, analysis) ? [{ group: "town", tone: "amber", icon: "⛏️", label: "The old mine", hint: "A party, twelve lamps, and what is down there", short: "Old mine", run: () => { setMenuOpen(false); setLeft(null); setMine(true); } } as MenuItem] : []),
-    ...(state && !state.challenge && PASTIME_IDS.some((g) => state.buildings.some((b) => b.type === PASTIMES[g].building && b.level >= 1)) ? [{ group: "town", tone: "emerald", icon: "🎯", label: "Games", hint: "Fish, shoot and steer for small prizes", run: () => setGame({ id: null }) } as MenuItem] : []),
+    ...(state && !state.challenge && PASTIME_IDS.some((g) => state.buildings.some((b) => b.type === PASTIMES[g].building && b.level >= 1)) ? [{ group: "town", tone: "emerald", icon: "🎯", label: "Games", hint: "Fish, shoot, steer and throw snowballs for small prizes", run: () => setGame({ id: null }) } as MenuItem] : []),
     { needs: "world", group: "world", tone: "amber", icon: "🗺️", label: "Buy land", hint: "Make the town's land bigger", run: () => { setSelectedId(null); setMode({ kind: "land" }); } },
     ...(!state?.challenge && analysis && analysis.townhallLevel >= SHAPE_TOWNHALL ? [{ group: "world", tone: "amber", icon: "🌲", label: "Shape the land", hint: "Plant or fell trees, break rock, dig ponds and canals (G)", short: "Shape", run: () => { setSelectedId(null); setMode({ kind: "shape", tool: "plant" }); } } as MenuItem] : []),
     { needs: "world", group: "world", tone: "amber", icon: "🔭", label: "Explore land", hint: "Send scouts beyond the borders", short: "Explore", run: () => { setSelectedId(null); setMode({ kind: "explore" }); } },
@@ -1325,6 +1325,13 @@ function Town() {
     ),
     paper: state && fresh && <PaperCard paper={fresh} onOpen={() => { setPaper({ page: fresh }); apply(openPaper(state, Date.now())); }} />,
     pets: state && <PetCard state={state} onOpen={() => setPetSheet(true)} onGo={lookBy} />,
+    snow: state && (
+      <div className="pointer-events-auto w-full rounded-xl border border-sky-200/40 bg-slate-950/85 px-3 py-2 text-stone-200 shadow-xl backdrop-blur-md sm:w-72">
+        <div className="text-sm font-semibold text-stone-100">❄️ The children want a snowball fight</div>
+        <p className="mt-1 text-xs text-stone-300">Three of them have built walls in the square, and there is one more wall, for you.</p>
+        <button onClick={() => setGame({ id: "snow" })} className="mt-2 min-h-9 w-full rounded-lg bg-amber-400 px-2 py-1 text-xs font-semibold text-slate-950 hover:bg-amber-300">Go out and play</button>
+      </div>
+    ),
     bloom: state && analysis && terrain && <BloomCard state={state} analysis={analysis} now={now} onOpen={() => setBlooming(true)} onGo={() => { const at = bloomSpot(state, analysis, terrain, now); if (at) lookAt(at[0] + 0.5, at[1] + 0.5); }} />,
     apprentice: state && analysis && <ApprenticeCard state={state} analysis={analysis} now={now} onOpen={() => setLearning(true)} onGo={lookBy} />,
     kitchen: state && analysis && <KitchenCard state={state} analysis={analysis} now={now} onOpen={() => { selectId(null); setLeft("tavern"); }} />,

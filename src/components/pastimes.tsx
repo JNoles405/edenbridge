@@ -1,6 +1,6 @@
 "use client";
 
-// The hands-on games: a list of the three, and the table they are played at.
+// The hands-on games: a list of them, and the table they are played at.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PASTIMES, PASTIME_IDS, PLAYS_A_DAY, bestOf, medalOf, pastimeBlocker, pastimePrize, playsLeft, type Analysis, type GameState, type PastimeId, type ResourceBag } from "@/game";

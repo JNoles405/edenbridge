@@ -646,6 +646,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **The flower and produce show** (`src/game/bloom.ts`, `src/components/bloom.tsx`): entered any time in spring, tended three times (20 minutes apart from the entry, so a late entry still has time), judged by an event one hour into summer against the three neighbour towns. Care decides it: over 300 seeds the best care always wins, fair care wins some, poor care never. Tables and the arch stand on `festivalSpots` in summer, unless a planned festival is on them.
 
+- **The snowball fight** is the fourth hands-on game (`Snowballs` in `src/render/pastimes.ts`, `snow` in `src/game/pastimes.ts`), at the Town Hall and only in winter. `s.snowfight` keeps the last one for a year: townsfolk talk about it (`snowTalk` in people.ts), and the notice comes once a winter (`snowCalls`).
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1311,6 +1313,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 
 - A neighbour town can have the same name as the player's (the names come from one list). The show calls that one Little Ashford; anything new that lists towns side by side must do something of the kind.
 
+- A scripted player reacts in a quarter of a second and scores 340 to 390 at snowballs. Set medals by hand play, not by the script: gold is 150.
+
 ## 8. How things are verified
 
 - Server groundwork (2026-12-21). Tests: real saves accepted; bad JSON, an unknown version, a save an hour in the future, negative coins, an unknown building type and an oversized save refused; versions 1 then 2, a stale version-1 save refused with the current version returned, a second first-upload refused, accounts kept apart; the Postgres store issues an insert-if-absent for a first save, an update guarded by `version = expected` after, and reads the row on a conflict; a command over the network gives exactly the browser's result; unknown commands, `toString`, `__proto__`, fractional, missing and huge arguments refused without throwing; every building type passes the argument check; the five sign-in cases. On the dev server: GET and PUT /api/city both answer 503 "Cloud saves are not set up yet". **Not tested**: the SQL against a real Neon database.
@@ -1795,6 +1799,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Apprentices: a whole apprenticeship played on desktop with the page's clock moved on, to the unveiling and the lantern on the map; the choosing sheet at phone size.
 
 - The show: entered, tended and won on desktop with the page's clock moved on, tables and arch seen on the map; the entry sheet at phone size.
+
+- Snowballs: 30 seeds by the scripted player end inside 46 s; a round played with pointer events on desktop (three hits taken, bronze, paid 185 coins, notice gone).
 
 ## 9. Outstanding
 

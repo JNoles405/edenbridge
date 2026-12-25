@@ -448,7 +448,7 @@ export function Inspector({ state, analysis, building, now, onFight, onUpgrade, 
       {PLACES[building.type] && onPlace && building.level >= 1 && (
         <button onClick={() => onPlace(PLACES[building.type]!.panel)} className="mt-2 w-full rounded-xl bg-amber-300/20 py-2 text-sm font-medium text-amber-100 hover:bg-amber-300/30">{PLACES[building.type]!.label}</button>
       )}
-      {onGame && building.level >= 1 && PASTIME_IDS.filter((g) => PASTIMES[g].building === building.type).map((g) => (
+      {onGame && building.level >= 1 && PASTIME_IDS.filter((g) => PASTIMES[g].building === building.type && (g !== "snow" || seasonAt(state, now).season === "winter")).map((g) => (
         <button key={g} onClick={() => onGame(g)} className="mt-2 w-full rounded-xl bg-amber-300/20 py-2 text-sm font-medium text-amber-100 hover:bg-amber-300/30">{PASTIMES[g].icon} {PASTIMES[g].go}</button>
       ))}
       {onMine && building.level >= 1 && (building.type === "quarry" || building.type === "mine") && !delveBlocker(state, analysis) && (

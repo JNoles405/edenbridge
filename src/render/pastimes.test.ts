@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PASTIMES, PLAYS_A_DAY, bestOf, medalOf, newGame, pastimePrize, playPastime, type GameState } from "@/game";
 import { runCommand } from "@/server/commands";
-import { Archery, Barge, Fishing, startPlay, type Play, type Thumb } from "./pastimes";
+import { Archery, Barge, Fishing, KID_MID, SNOW_KIDS, Snowballs, startPlay, type Play, type Thumb } from "./pastimes";
 
 const T0 = Date.UTC(2026, 0, 1, 1), DT = 1 / 60;
 const blank = (): Thumb => ({ x: 180, y: 200, down: false, hit: false, up: false, lean: 0 });
@@ -35,10 +35,20 @@ const helm = (p: Barge, u: Thumb) => {
   u.x = 104 - 32 * 1.3 * y; u.y = 164 + 16 * 1.3 * y;
   return true;
 };
+const thrower = (p: Snowballs, u: Thumb) => {
+  // Stay down while a ball is coming or about to; otherwise stand, bring the ring over whoever is up, and let go.
+  const danger = p.balls.some((b) => !b.mine && b.at > 0.2), i = p.kids.findIndex((k) => k.up && !k.hit && k.at > 0.25 && k.stay - k.at > 0.65);
+  if (danger || (!p.up && i < 0)) return false;
+  if (!p.up) { u.x = 180; u.y = 200; return true; }
+  if (i < 0) return p.held < 1;
+  const dx = SNOW_KIDS[i].x - p.aim.x, dy = SNOW_KIDS[i].y - KID_MID - p.aim.y;
+  u.x += dx * 0.08; u.y += dy * 0.08;
+  return !(p.held > 0.3 && Math.hypot(dx, dy) < 12);
+};
 
 describe("the hands-on games", () => {
   it("end in about a minute, and a steady hand earns a medal in each", () => {
-    for (const [make, mind, id, longest] of [[(n: number) => new Fishing(n), angler, "fish", 75], [(n: number) => new Archery(n), archer, "shoot", 45], [(n: number) => new Barge(n), helm, "steer", 41]] as const) {
+    for (const [make, mind, id, longest] of [[(n: number) => new Fishing(n), angler, "fish", 75], [(n: number) => new Archery(n), archer, "shoot", 45], [(n: number) => new Barge(n), helm, "steer", 41], [(n: number) => new Snowballs(n), thrower, "snow", 46]] as const) {
       const scores: number[] = [];
       for (let seed = 1; seed <= 30; seed++) {
         const p = make(seed), t = run(p as never, mind as never);
@@ -54,7 +64,7 @@ describe("the hands-on games", () => {
     }
   });
   it("give nothing away to a thumb that does nothing or only holds on", () => {
-    for (const id of ["fish", "shoot", "steer"] as const) for (const on of [false, true]) {
+    for (const id of ["fish", "shoot", "steer", "snow"] as const) for (const on of [false, true]) {
       let best = 0;
       for (let seed = 1; seed <= 10; seed++) { const p = startPlay(id, seed); run(p, () => on); best = Math.max(best, p.score); }
       expect(medalOf(id, best), `${id} ${on}`).toBeLessThan(3);
