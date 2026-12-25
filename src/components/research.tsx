@@ -14,7 +14,7 @@ import {
 } from "@/game";
 import { Planner } from "./army";
 import { ResIcon } from "./goods";
-import { PaperPage, paperMessage, paperName } from "./paper";
+import { PaperPage, masthead, paperMessage, paperName } from "./paper";
 import { ShareButton } from "./share";
 import { Cost, PANEL, Unfolded, fmt, fmtTime } from "./ui";
 
@@ -454,7 +454,7 @@ function GazetteView({ state }: { state: GameState }) {
         </div>
       )}
       <article className="rounded-xl bg-[#efe6d2] p-4 text-stone-900 shadow-inner">
-        <p className="border-b-2 border-stone-800 pb-1 text-center font-display text-xl tracking-wide">The {state.name ?? "Edenbridge"} Gazette</p>
+        <p className="border-b-2 border-stone-800 pb-1 text-center font-display text-xl tracking-wide">{masthead(state.name ?? "Edenbridge")}</p>
         <p className="mt-0.5 text-center text-[10px] uppercase tracking-[0.2em] text-stone-600">The year {g.year} in review</p>
         <h3 className="mt-3 font-display text-lg leading-tight">{g.headline}</h3>
         <ul className="mt-2 space-y-1 text-sm">{g.lines.map((l, k) => <li key={k}>{l}</li>)}</ul>

@@ -634,6 +634,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **Harder mysteries** (`mystery.ts`): a case is plain, a lie (`m.lie`: the thief is wrong about that trait of their own; `claim` is what somebody says, `remarkBy` the one true thing each says of another, and only the thief's is at odds) or a pair (`m.partner`: opposites in the first clue's trait, alike in the others; both must be named). `makeMystery` never gives the same kind twice running once a town is ready for more than one. Each solved case leaves a feather (`state.magpie`); three lead to the Magpie's own case, which happens once and ends in `judge`.
 
+- The test player (`src/sim/fuzz.ts`) also does what the notices ask (`asked`): mysteries, pets, fires. A new notice with several steps to it needs a line there.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1286,6 +1288,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 
 - In a case with a lie, the notebook must not strike anybody out by itself: by their own word nobody fits, the thief included.
 
+- A command that only works after other steps is hardly ever reached by random tries. Look at the "Never worked" list that `scripts/fuzz.mjs` prints before believing that nothing was wrong.
+
 ## 8. How things are verified
 
 - Server groundwork (2026-12-21). Tests: real saves accepted; bad JSON, an unknown version, a save an hour in the future, negative coins, an unknown building type and an oversized save refused; versions 1 then 2, a stale version-1 save refused with the current version returned, a second first-upload refused, accounts kept apart; the Postgres store issues an insert-if-absent for a first save, an update guarded by `version = expected` after, and reads the row on a conflict; a command over the network gives exactly the browser's result; unknown commands, `toString`, `__proto__`, fractional, missing and huge arguments refused without throwing; every building type passes the argument check; the five sign-in cases. On the dev server: GET and PUT /api/city both answer 503 "Cloud saves are not set up yet". **Not tested**: the SQL against a real Neon database.
@@ -1761,6 +1765,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - `mystery.test.ts` (8): over 40 towns of each kind, following only what the card says always leaves the right one, or two; the liar is always given away, and nobody else is; the two together are the only two that fit, and every clue is needed. Played at phone size: a lie, a pair with the first of them owning up, and the Magpie judged.
 
+- Balance run after all six pieces: Town Hall 43, 1,439 people, 10,500 coins an hour (before: 43, 1,430, 11,026). The test player found no fault in 15 more towns, now that it solves mysteries, takes in strays and fights fires. The new screens seen at 1366 wide too.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -1838,6 +1844,9 @@ The current notifications come from the open page. For "your building finished" 
 - Made scenarios are kept on the device only, like the scenario stars: move both to the account once accounts are on.
 
 - Offline play (the service worker) has not been checked in a real browser since the pictures were packed.
+
+
+- Not tried by hand: a pet walking behind its person on a moving screen (the path is tested, and stills were seen), a lost bucket chain, the phone's own share sheet for the newspaper.
 
 ## 10. Code conventions
 

@@ -7,7 +7,7 @@ import {
   ANIMALS, BUILDINGS, CENTER, COLONY_TRADES, DELVE_LEADS, ENGINES, EXPEDITIONS, FEST, FOLK, HEROES, HOLDING_SITES, HUNT_PLANS, LAWS, MAP_SIZE, MERCHANT_GOODS, OUTPOSTS, PARTS, PASTIMES, PLAYS, PREPS,
   RESOURCES, SCOPES, SEATS, SIEGE_PREPS, SKILLS, STOCK, TACTICS, TECHS, TOOLS, TRADES, TROOPS, VALE_TAXES,
   buyLand, CHALLENGES, HUES, FLAGS, STEPS, answerAsk, answerDilemma, answerVale, checkPlacement, layLane, settleStrike, MARKETS, PORTS, SPECS, FORMS, DESIGN_SIDE, neighbourTowns, campsAt, LOST_PLACES, buyablePlots, wetPlots, holdingSpot, WORK_TYPES, isHome,
-  advance, advise, analyze, assignWorkers, footprint, inbox, insideOf, isWay, jobsAt, jobsReady, migrate, mysteryStep, netRates, newGame, newScenarioTown, onlyOne,
+  advance, advise, analyze, assignWorkers, footprint, inbox, insideOf, isWay, jobsAt, jobsReady, migrate, awaitsJudging, mysteryStep, needsChain, takers, netRates, newGame, newScenarioTown, onlyOne,
   type BuildingType, type GameState, type Result,
 } from "@/game";
 import { COMMANDS } from "@/server/commands";
@@ -125,6 +125,18 @@ export function grown(seed: number, level: number, start: GameState): GameState 
   return s;
 }
 
+/** What a player who reads the notices would do next about a mystery, a pet or a fire. */
+function asked(s: GameState, r: () => number): [string, unknown[]] | null {
+  const m = s.mystery, p = s.pets, dug = p?.kept.findIndex((k) => k.find !== undefined) ?? -1, burning = needsChain(s, s.time);
+  if (burning) return ["fightFire", [burning.id, r() < 0.5 ? 100 : Math.floor(r() * 100)]];
+  if (dug >= 0) return ["takeFind", [dug]];
+  if (p?.stray) return p.stray.fed ? ["adoptStray", [takers(s)[0]?.id ?? 0, "Moss"]] : ["feedStray", []];
+  if (m && awaitsJudging(m)) return ["judge", [r() < 0.5]];
+  if (!m || m.over) return null;
+  const step = mysteryStep(s, m);
+  return step.do === "search" ? ["searchRoom", [step.building.id]] : step.do === "ask" ? ["askPerson", [step.who]] : ["nameThief", [r() < 0.8 ? step.who ?? m.partner ?? m.thief : Math.floor(r() * 5)]];
+}
+
 export interface Find { seed: number; step: number; after: string; fault: string }
 export interface FuzzReport { finds: Find[]; ok: Record<string, number>; tried: Record<string, number>; errors: Record<string, Record<string, number>>; end: GameState }
 
@@ -222,15 +234,19 @@ export function fuzz(seed: number, steps: number, stopAt = 5): FuzzReport {
       }
       if (s.colony) { const t = pick(keys(BUILDINGS).filter((k) => BUILDINGS[k as BuildingType].unlockAt === 99)), at = holdingSpot(s, t as never); if (at) tries.push(["buildHolding", [t, at.x, at.y]]); }
       for (let i = 0; i < 45; i++) { const n = r() < 0.02 ? "demolish" : pick(names); tries.push([n, COMMANDS[n].args.map((k, j) => arg(n, k, j))]); }
-      for (const [n, args] of tries) {
+      const run = (n: string, args: unknown[]) => {
         after = `${n}(${JSON.stringify(args).slice(1, -1)})`;
         report.tried[n] = (report.tried[n] ?? 0) + 1;
         const got: Result = COMMANDS[n].run(s, args as never[], s.time);
-        if (!got.ok) { const e = (report.errors[n] ??= {}); e[got.error] = (e[got.error] ?? 0) + 1; continue; }
+        if (!got.ok) { const e = (report.errors[n] ??= {}); e[got.error] = (e[got.error] ?? 0) + 1; return false; }
         report.ok[n] = (report.ok[n] ?? 0) + 1;
         s = freeze(got.state);
         note(step, after, faults(s));
-      }
+        return true;
+      };
+      for (const [n, args] of tries) run(n, args);
+      // And half the time, whatever the notices ask for, as far as it goes.
+      if (r() < 0.5) for (let i = 0; i < 14; i++) { const n = asked(s, r); if (!n || !run(...n)) break; }
       note(step, after, stuck(s));
       if (r() < 0.15) {
         // Watched or not, the same things must happen to the buildings and the people.
