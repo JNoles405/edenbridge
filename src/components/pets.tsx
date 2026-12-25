@@ -13,12 +13,12 @@ export function PetCard({ state, onOpen, onGo }: { state: GameState; onOpen: () 
   const news = petNews(state), x = state.pets?.stray, p = state.pets?.kept.find((k) => k.find !== undefined), at = x ? x.at : p && petHome(state, p)?.id;
   if (!news) return null;
   return (
-    <div className="pointer-events-auto w-full rounded-xl border border-amber-300/40 bg-slate-950/85 px-3 py-2 text-stone-200 shadow-xl backdrop-blur-md sm:w-72">
+    <div className="pointer-events-auto w-full rounded-xl border border-amber-300/40 card px-3 py-2 text-stone-200 shadow-xl backdrop-blur-md sm:w-72">
       <div className="text-sm font-semibold text-stone-100">{news.icon} {news.title}</div>
       <p className="mt-1 text-xs text-stone-300">{x ? (x.fed ? "It has eaten, and will not leave you alone. It needs a name and a home." : `It ${BREEDS[x.breed].at}. Give it ${MEAL} ${mealFor(x.breed)} and it may trust you.`) : "It is sitting beside the hole, very pleased."}</p>
       <div className="mt-2 flex gap-1.5">
-        <button onClick={onOpen} className="min-h-9 flex-1 rounded-lg bg-amber-400 px-2 py-1 text-xs font-semibold text-slate-950 hover:bg-amber-300">{x ? (x.fed ? "🏠 Find it a home" : "🤝 Help it") : "🦴 See what it is"}</button>
-        {at !== undefined && <button onClick={() => onGo(at)} className="min-h-9 rounded-lg bg-white/10 px-2 py-1 text-xs hover:bg-white/20">Show me</button>}
+        <button onClick={onOpen} className="min-h-9 flex-1 rounded-lg btn-main px-2 py-1 text-xs font-semibold">{x ? (x.fed ? "🏠 Find it a home" : "🤝 Help it") : "🦴 See what it is"}</button>
+        {at !== undefined && <button onClick={() => onGo(at)} className="min-h-9 rounded-lg btn-plain px-2 py-1 text-xs">Show me</button>}
       </div>
     </div>
   );
@@ -40,7 +40,7 @@ export function PetSheet({ state, now, onFeed, onAdopt, onFind, onClose }: {
           <h2 className="font-display text-xl text-amber-100">{x ? `A stray ${b.cat ? "cat" : "dog"}` : `${p!.name} has dug something up`}</h2>
           <p className="mt-1 text-sm text-stone-300">{!x ? `It is ${DUG_UP[p!.find!].text}.` : x.fed ? "It has eaten, and it follows you down the street." : `A ${b.name} is sitting by the ${place ? BUILDINGS[place.type].name.toLowerCase() : "road"}. It ${b.at}.`}</p>
         </div>
-        <button onClick={onClose} aria-label="Close" className="h-9 w-9 shrink-0 rounded-lg text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
+        <button onClick={onClose} aria-label="Close" className="h-9 w-9 shrink-0 rounded-lg text-stone-400 hover:bg-veil/10 hover:text-white">✕</button>
       </div>
       {!x && <div className="mt-3"><Goods bag={findBag(state, p!.find!)} /><button onClick={() => onFind(i)} className={DO}>Good {b.cat ? "cat" : "dog"}!</button></div>}
       {x && !x.fed && <>
@@ -49,13 +49,13 @@ export function PetSheet({ state, now, onFeed, onAdopt, onFind, onClose }: {
       </>}
       {x?.fed && <>
         <label className="mt-3 block text-sm">What is it called?
-          <input value={name} maxLength={NAME_MAX} onChange={(e) => setName(e.target.value)} className="mt-1 w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-base text-white" />
+          <input value={name} maxLength={NAME_MAX} onChange={(e) => setName(e.target.value)} className="mt-1 w-full rounded-lg border border-veil/15 bg-veil/10 px-3 py-2 text-base text-white" />
         </label>
         <p className="mt-3 text-sm">Who takes it in?</p>
         <div className="mt-1 space-y-1.5" role="radiogroup" aria-label="Who takes it in">
           {homes.map((h) => {
             const f = householdOf(state, h, now), small = f.members.filter((m) => m.stage === "child").length;
-            return <button key={h.id} role="radio" aria-checked={home === h.id} onClick={() => setHome(h.id)} className={`flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-left text-sm ${home === h.id ? "bg-amber-300/25 text-amber-50 ring-1 ring-amber-300/60" : "bg-white/5 hover:bg-white/10"}`}>
+            return <button key={h.id} role="radio" aria-checked={home === h.id} onClick={() => setHome(h.id)} className={`flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-left text-sm ${home === h.id ? "chosen" : "tile hover:bg-veil/10"}`}>
               <span>The {f.surname}s</span><span className="text-xs text-stone-400">{small ? `${small} ${small === 1 ? "child" : "children"}` : "no children"}, {BUILDINGS[h.type].name.toLowerCase()}</span></button>;
           })}
         </div>

@@ -20,13 +20,13 @@ export function Inbox({ items, cards, foot }: { items: InboxItem[]; cards: Inbox
     <>
       {top.map((i) => <div key={i.id} className="empty:hidden">{cards[i.id]}</div>)}
       {rest.length > 0 && (
-        <aside aria-label="More notices" className="pointer-events-auto w-full rounded-xl border border-white/10 bg-slate-950/80 p-1 shadow-xl backdrop-blur-md sm:w-72">
+        <aside aria-label="More notices" className="pointer-events-auto w-full rounded-xl border border-amber-300/40 card p-1 shadow-xl backdrop-blur-md sm:w-72">
           {rest.map((i) => {
             const on = open === i.id;
             return (
               <div key={i.id}>
                 <button onClick={() => setOpen(on ? null : i.id)} aria-expanded={on}
-                  className={`flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-left text-xs hover:bg-white/10 ${on ? "bg-white/10 text-white" : "text-stone-200"}`}>
+                  className={`flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-left text-xs hover:bg-veil/10 ${on ? "bg-veil/10 text-white" : "text-stone-200"}`}>
                   <span aria-hidden className="w-5 text-center">{i.icon}</span>
                   <span className="min-w-0 flex-1 truncate">{i.title}</span>
                   {i.ask && <span className="size-2 shrink-0 rounded-full bg-amber-400" title="Waiting for you" />}

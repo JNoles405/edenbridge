@@ -7,8 +7,8 @@
 
 html,
 body {
-  background: #0d1d29;
-  color: #e7e5e4;
+  background: #0b0804;
+  color: #f3ead6;
   overscroll-behavior: none;
 }
 
@@ -23,6 +23,138 @@ body {
   color-scheme: dark;
 }
 select option {
-  background: #0f172a;
-  color: #e7e5e4;
+  background: #181107;
+  color: #f3ead6;
+}
+
+/* The Edenbridge look: near-black panels, antique gold lines, crimson for the
+   button that matters. The whole palette is remapped here, so a class such as
+   text-amber-100 or bg-slate-950 is already in the right colour. */
+@theme {
+  --color-slate-800: #241a0c;
+  --color-slate-900: #181107;
+  --color-slate-950: #0c0804;
+  --color-stone-50: #fbf5e6;
+  --color-stone-100: #f3ead6;
+  --color-stone-200: #e4d9c0;
+  --color-stone-300: #cfc2a5;
+  --color-stone-400: #afa180;
+  --color-stone-500: #918362;
+  --color-amber-50: #fbf0d0;
+  --color-amber-100: #f0d791;
+  --color-amber-200: #e4c365;
+  --color-amber-300: #d8af45;
+  --color-amber-400: #c99c32;
+  --color-amber-500: #93691a;
+  /* The signal colours, warmed to sit with the gold. */
+  --color-rose-100: #fadfd8;
+  --color-rose-200: #f2bfb4;
+  --color-rose-300: #ea988a;
+  --color-rose-400: #de6f60;
+  --color-rose-500: #b8392f;
+  --color-rose-950: #2e0d0a;
+  --color-emerald-200: #bfe3c0;
+  --color-emerald-300: #93cf9b;
+  --color-emerald-400: #69b57a;
+  --color-emerald-500: #33804e;
+  --color-emerald-900: #17301f;
+  --color-sky-100: #dceaee;
+  --color-sky-200: #bcd6df;
+  --color-sky-300: #97c0d0;
+  --color-sky-400: #6ea3b8;
+  --color-sky-950: #101c22;
+  --color-violet-950: #1d1226;
+  --color-amber-950: #241806;
+  /* Faint gold over the dark, where a white veil would look grey. */
+  --color-veil: #e6c270;
+  --color-wine: #7d1a1a;
+  --color-wine-deep: #4a0d0f;
+}
+
+/* A panel: a double gold line with a small leaf in each corner. The line is a
+   border image with a width of its own, so it takes no room from what is inside
+   and does not scroll away with it. */
+@utility frame {
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background-image: linear-gradient(#1a1208, #0c0804 45%, #080502);
+  border-image: url("./ui/frame.svg") 20 / 20px / 0 stretch;
+}
+/* A notice: its own border colour says what kind it is, with a gold line inside. */
+@utility card {
+  background-image: linear-gradient(--alpha(var(--color-slate-800) / 82%), --alpha(var(--color-slate-950) / 92%));
+  outline: 1px solid --alpha(var(--color-amber-300) / 28%);
+  outline-offset: -4px;
+}
+/* The same without corners, for the thin bars that must stay small. */
+@utility bar {
+  border: 1px solid --alpha(var(--color-amber-300) / 45%);
+  background-color: --alpha(var(--color-slate-950) / 88%);
+}
+@utility tile {
+  background-color: --alpha(var(--color-veil) / 6%);
+  box-shadow: inset 0 0 0 1px --alpha(var(--color-veil) / 16%);
+}
+/* The one button that moves things on. */
+@utility btn-main {
+  font-family: var(--font-cinzel);
+  font-weight: 700;
+  color: #fbe9bd;
+  background-image: linear-gradient(var(--color-wine), var(--color-wine-deep));
+  box-shadow: inset 0 0 0 1px var(--color-amber-400), inset 0 0 0 3px #3a0a0b, inset 0 0 0 4px --alpha(var(--color-amber-300) / 35%);
+  transition: filter 0.15s;
+  &:hover { filter: brightness(1.2); }
+  &:disabled {
+    color: var(--color-stone-400);
+    background-image: none;
+    background-color: --alpha(var(--color-veil) / 6%);
+    box-shadow: inset 0 0 0 1px --alpha(var(--color-veil) / 16%);
+    filter: none;
+  }
+}
+/* A second choice: a gold line on the dark. */
+@utility btn-gold {
+  background-color: --alpha(var(--color-amber-300) / 12%);
+  box-shadow: inset 0 0 0 1px --alpha(var(--color-amber-300) / 60%);
+  transition: background-color 0.15s;
+  &:hover { background-color: --alpha(var(--color-amber-300) / 24%); }
+}
+/* Everything else that can be pressed. */
+@utility btn-plain {
+  background-color: --alpha(var(--color-veil) / 9%);
+  box-shadow: inset 0 0 0 1px --alpha(var(--color-veil) / 26%);
+  transition: background-color 0.15s;
+  &:hover { background-color: --alpha(var(--color-veil) / 20%); }
+}
+/* What is picked, in a row of choices. */
+@utility chosen {
+  --tw-ring-color: --alpha(var(--color-amber-300) / 75%);
+  border-color: --alpha(var(--color-amber-300) / 75%);
+  color: #fbe9bd;
+  background-image: linear-gradient(--alpha(var(--color-wine) / 90%), --alpha(var(--color-wine-deep) / 90%));
+  box-shadow: inset 0 0 0 1px --alpha(var(--color-amber-300) / 75%);
+}
+/* A heading inside a panel: a diamond, the words, and a line that fades out. */
+@utility sect {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-cinzel);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--color-amber-200);
+  &::before { content: ""; flex: none; width: 5px; height: 5px; rotate: 45deg; border: 1px solid var(--color-amber-300); }
+  &::after { content: ""; flex: 1 1 1rem; height: 1px; background: linear-gradient(90deg, --alpha(var(--color-amber-300) / 45%), transparent); }
+}
+/* The line under a panel's title, with a diamond in the middle. */
+@utility rule {
+  height: 9px;
+  background:
+    url("./ui/diamond.svg") center / 34px 9px no-repeat,
+    linear-gradient(90deg, transparent, --alpha(var(--color-amber-300) / 60%) 20% calc(50% - 20px), transparent calc(50% - 20px) calc(50% + 20px), --alpha(var(--color-amber-300) / 60%) calc(50% + 20px) 80%, transparent) center / 100% 1px no-repeat;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: --alpha(var(--color-amber-300) / 45%) transparent;
 }

@@ -44,10 +44,10 @@ export function InsideView({ state, analysis, building, now, onClose, children }
   const name = BUILDINGS[building.type].name, who = cast.find((c) => idOf(c.who) === picked)?.who;
   return (
     <div role="dialog" aria-modal="true" aria-label={`Inside the ${name}`} className="pointer-events-auto absolute inset-0 z-40 flex items-center justify-center bg-slate-950/70 p-3 backdrop-blur-sm" onClick={onClose}>
-      <div className="max-h-full w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/10 bg-slate-950/95 text-stone-200 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      <div className="max-h-full w-full max-w-2xl overflow-y-auto frame text-stone-200 shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-2">
           <h2 className="font-display text-xl text-amber-100">{name}</h2>
-          <button onClick={onClose} aria-label="Close" className="h-9 w-9 rounded-lg text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
+          <button onClick={onClose} aria-label="Close" className="h-9 w-9 rounded-lg text-stone-400 hover:bg-veil/10 hover:text-white">✕</button>
         </div>
         <div className="relative px-2">
           <canvas ref={ref} aria-hidden="true" className="mx-auto block w-full cursor-pointer" style={{ aspectRatio: `${ROOM_W} / ${ROOM_H}`, maxWidth: `calc(62vh * ${ROOM_W / ROOM_H})` }}
@@ -69,7 +69,7 @@ export function InsideView({ state, analysis, building, now, onClose, children }
             <div className="flex gap-1.5 overflow-x-auto pb-1">
               {cast.map(({ who: p }, i) => (
                 <button key={i} onClick={() => setPicked(idOf(p))} aria-pressed={idOf(p) === picked}
-                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs ${idOf(p) === picked ? "bg-amber-400 text-slate-950" : "bg-white/10 hover:bg-white/15"}`}>{p.name}</button>
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs ${idOf(p) === picked ? "chosen" : "btn-plain"}`}>{p.name}</button>
               ))}
             </div>
           )}

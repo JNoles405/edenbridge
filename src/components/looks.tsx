@@ -14,14 +14,14 @@ import { prizesWon } from "./scenarios";
 
 const css = (h: Hue) => { const [H, S, V] = HUES[h].hsv, l = V * (1 - S / 2); return `hsl(${H} ${Math.round((l && l < 1 ? (V - l) / Math.min(l, 1 - l) : 0) * 100)}% ${Math.round(l * 100)}%)`; };
 const TAB: Record<Part, string> = { roof: "Roof", flag: "Banner", step: "Doorstep" };
-const ring = (on: boolean) => (on ? "bg-amber-300/25 ring-2 ring-amber-300" : "bg-white/5 hover:bg-white/10");
+const ring = (on: boolean) => (on ? "chosen" : "tile hover:bg-veil/10");
 
 function Swatches({ value, onPick }: { value?: Hue; onPick: (h: Hue) => void }) {
   return (
     <div className="grid grid-cols-5 gap-1.5">
       {HUE_IDS.map((h) => (
         <button key={h} onClick={() => onPick(h)} aria-label={HUES[h].name} title={HUES[h].name} aria-pressed={value === h}
-          className={`h-8 rounded-lg ${value === h ? "ring-2 ring-amber-300 ring-offset-2 ring-offset-stone-900" : "ring-1 ring-white/20"}`} style={{ background: css(h) }} />
+          className={`h-8 rounded-lg ${value === h ? "ring-2 ring-amber-300 ring-offset-2 ring-offset-stone-900" : "ring-1 ring-veil/20"}`} style={{ background: css(h) }} />
       ))}
     </div>
   );
@@ -31,16 +31,16 @@ export function LooksView({ state, analysis, building, onDress }: { state: GameS
   const parts = PARTS.filter((p) => wears(building.type, p)), worn = building.dress ?? {};
   const [open, setOpen] = useState(false), [tab, setTab] = useState<Part>(parts[0]), [scope, setScope] = useState<Scope>("one");
   const [pick, setPick] = useState<Dress>({ hue: "blue", ...worn });
-  if (!open) return <button onClick={() => setOpen(true)} className="mt-2 w-full rounded-xl bg-white/10 py-2 text-sm font-medium hover:bg-white/15">🎨 Change how it looks</button>;
+  if (!open) return <button onClick={() => setOpen(true)} className="mt-2 w-full rounded-xl btn-plain py-2 text-sm font-medium">🎨 Change how it looks</button>;
   const want: Dress = tab === "flag" ? (pick.flag ? { flag: pick.flag, hue: pick.hue } : {}) : pick[tab] ? { [tab]: pick[tab] } : {};
   const plan = dressPlan(state, analysis, building.id, tab, want, scope), short = state.resources.coins < plan.coins;
   const count = (w: Scope) => dressPlan(state, analysis, building.id, tab, want, w).ids.length;
   const key = spriteKey(building), n = plan.ids.length;
   const none = <button onClick={() => setPick({ ...pick, [tab]: undefined })} className={`rounded-lg px-1 py-2 text-[11px] text-stone-200 ${ring(!pick[tab])}`}>{tab === "roof" ? "As built" : "None"}</button>;
   return (
-    <div className="mt-3 rounded-xl bg-white/5 p-3">
+    <div className="mt-3 rounded-xl tile p-3">
       <div className="flex gap-1">
-        {parts.map((p) => <button key={p} onClick={() => setTab(p)} aria-pressed={tab === p} className={`flex-1 rounded-lg py-1.5 text-xs font-medium ${tab === p ? "bg-amber-300 text-stone-900" : "bg-white/10 text-stone-200"}`}>{TAB[p]}</button>)}
+        {parts.map((p) => <button key={p} onClick={() => setTab(p)} aria-pressed={tab === p} className={`flex-1 rounded-lg py-1.5 text-xs font-medium ${tab === p ? "chosen" : "bg-veil/10 text-stone-200"}`}>{TAB[p]}</button>)}
       </div>
       <div className="mt-2 min-h-[9.25rem]">
         {tab === "roof" && (
@@ -72,10 +72,10 @@ export function LooksView({ state, analysis, building, onDress }: { state: GameS
       </div>
       <div className="mt-2 grid grid-cols-3 gap-1 text-[11px]">
         {([["one", "Only this"], ["street", "Its street"], ["kind", `Every ${BUILDINGS[building.type].name.toLowerCase()}`]] as [Scope, string][]).map(([w, name]) => (
-          <button key={w} onClick={() => setScope(w)} aria-pressed={scope === w} className={`rounded-lg px-1 py-1.5 leading-tight ${scope === w ? "bg-white/25 text-white" : "bg-white/5 text-stone-300"}`}>{name}{w !== "one" && <span className="text-stone-400"> · {count(w)}</span>}</button>
+          <button key={w} onClick={() => setScope(w)} aria-pressed={scope === w} className={`rounded-lg px-1 py-1.5 leading-tight ${scope === w ? "bg-veil/25 text-white" : "tile text-stone-300"}`}>{name}{w !== "one" && <span className="text-stone-400"> · {count(w)}</span>}</button>
         ))}
       </div>
-      <button disabled={!n || short} onClick={() => onDress(tab, want, scope)} className="mt-2 w-full rounded-xl bg-amber-400 py-2 text-sm font-semibold text-stone-900 hover:bg-amber-300 disabled:bg-white/10 disabled:text-stone-400">
+      <button disabled={!n || short} onClick={() => onDress(tab, want, scope)} className="mt-2 w-full rounded-xl btn-main py-2 text-sm font-semibold">
         {!n ? "It looks like that already" : short ? `Needs ${plan.coins} coins` : !want[tab] ? `Put ${n === 1 ? "it" : `all ${n}`} back as built` : `${tab === "roof" ? "Paint" : "Put up"}${n > 1 ? ` ${n} buildings` : ""} · 🪙 ${plan.coins}`}
       </button>
     </div>
@@ -86,7 +86,7 @@ export function FormsView({ state, building, onForm }: { state: GameState; build
   const all = FORMS[building.type]!, now = formOf(building)!.id, coins = formCost(building.type), [won] = useState(prizesWon);
   const has = (id: string) => { const p = all[id].prize; return !p || won.includes(p) || !!state.prizes?.includes(p); };
   return (
-    <div className="mt-3 rounded-xl bg-white/5 p-3">
+    <div className="mt-3 rounded-xl tile p-3">
       <div className="flex items-baseline justify-between text-xs"><span className="font-semibold text-stone-100">{all[now].name}</span><span className="text-stone-400">{coins ? `A new one: 🪙 ${coins}` : "Change it as often as you like"}</span></div>
       <div className="mt-2 grid grid-cols-4 gap-1.5">
         {Object.entries(all).map(([id, f]) => {

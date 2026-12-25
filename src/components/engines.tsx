@@ -8,7 +8,7 @@ import { Cost, fmtTime } from "./ui";
 export function EnginesView({ state, now, onMake }: { state: GameState; now: number; onMake: (k: Engine) => void }) {
   const e = enginesOf(state), m = e.making, away = state.army?.march?.catapults ?? 0, up = ballistasUp(state);
   return (
-    <div className="mt-3 space-y-2 rounded-xl bg-white/5 p-3 text-sm">
+    <div className="mt-3 space-y-2 rounded-xl tile p-3 text-sm">
       <div className="flex justify-between"><span>🛠️ Engines</span><span className="tabular-nums">{engineCount(state)} of {engineRoom(state)}</span></div>
       {m && (
         <div>
@@ -24,7 +24,7 @@ export function EnginesView({ state, now, onMake }: { state: GameState; now: num
             <p className="text-xs text-stone-400">{d.text}{k === "ballista" && e.ballista > up ? ` ${e.ballista - up} waiting for more wall.` : ""}</p>
             <div className="mt-1 flex items-center justify-between gap-2">
               <Cost cost={d.cost} have={state.resources} size={15} />
-              <button disabled={!!why} title={why ?? undefined} onClick={() => onMake(k)} className="shrink-0 rounded-lg bg-amber-300/20 px-3 py-1.5 text-xs font-medium text-amber-100 hover:bg-amber-300/30 disabled:cursor-not-allowed disabled:opacity-40">Build</button>
+              <button disabled={!!why} title={why ?? undefined} onClick={() => onMake(k)} className="shrink-0 rounded-lg btn-gold px-3 py-1.5 text-xs font-medium text-amber-100 disabled:cursor-not-allowed disabled:opacity-40">Build</button>
             </div>
             {why && !m && <p className="mt-0.5 text-[11px] text-amber-300/80">{why}</p>}
           </div>

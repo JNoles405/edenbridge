@@ -7,7 +7,7 @@ import { RESOURCE_META, THEFT_TALK_MS, theftChance, watchReach, watchedHomes, ty
 export function WatchView({ state, building, now }: { state: GameState; building: Building; now: number }) {
   const l = state.lastTheft, risk = theftChance(state);
   return (
-    <div className="mt-3 space-y-1 rounded-xl bg-white/5 p-3 text-sm">
+    <div className="mt-3 space-y-1 rounded-xl tile p-3 text-sm">
       <div className="flex justify-between"><span>🏮 Keeps watch over</span><span className="tabular-nums">{watchReach(building.level)} tiles round</span></div>
       <div className="flex justify-between text-stone-400"><span>Homes watched in town</span><span className="tabular-nums">{Math.round(watchedHomes(state) * 100)}%</span></div>
       <div className="flex justify-between text-stone-400"><span>A thief tries, every 3 hours</span><span className="tabular-nums">{Math.round(risk * 100)}%</span></div>

@@ -36,7 +36,7 @@ export function PacketPanel({ state, analysis, now, onLoad, onClose }: {
           </ul>
         </>
       ) : (
-        <p className="mt-2 rounded-xl bg-white/5 p-3 text-sm text-stone-300">
+        <p className="mt-2 rounded-xl tile p-3 text-sm text-stone-300">
           {away ? <>The barge is away, and home in <b className="tabular-nums text-amber-100">{fmtTime((last.backAt - now) / 1000)}</b>. </> : null}
           The next one loads in <b className="tabular-nums text-amber-100">{fmtTime((nextPacketIn(state, now) - now) / 1000)}</b>. It runs in spring, summer and autumn.
         </p>

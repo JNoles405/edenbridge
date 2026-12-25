@@ -151,13 +151,13 @@ export function CloudSync({ state, replace, flash, onStatus }: {
   };
   return (
     <div className="absolute inset-0 z-20 grid place-items-center bg-black/50 p-4">
-      <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-slate-950/95 p-5 text-stone-200 shadow-2xl">
+      <div className="w-full max-w-sm frame p-5 text-stone-200 shadow-2xl">
         <h2 className="font-display text-2xl text-amber-100">Two cities</h2>
         <p className="mt-2 text-sm text-stone-300">Your account already has a city in the cloud, and this browser has a different one. Which do you want to keep playing? The other is replaced.</p>
         <p className="mt-2 text-xs text-stone-400">Cloud city: {ask.state.buildings.length} buildings, saved {new Date(ask.updatedAt).toLocaleString()}. This browser: {state?.buildings.length ?? 0} buildings.</p>
         <div className="mt-4 grid gap-2">
-          <button onClick={() => choose(false)} className="rounded-xl bg-amber-300/25 py-2 font-medium text-amber-100 hover:bg-amber-300/35">☁️ Load the cloud city</button>
-          <button onClick={() => choose(true)} className="rounded-xl bg-white/10 py-2 text-stone-200 hover:bg-white/15">💻 Keep this browser&apos;s city</button>
+          <button onClick={() => choose(false)} className="rounded-xl btn-gold py-2 font-medium text-amber-100">☁️ Load the cloud city</button>
+          <button onClick={() => choose(true)} className="rounded-xl btn-plain py-2 text-stone-200">💻 Keep this browser&apos;s city</button>
         </div>
       </div>
     </div>
@@ -169,13 +169,13 @@ export function CloudMenu({ status, now }: { status: CloudStatus | null; now: nu
   if (!status?.signedIn) {
     return (
       <SignInButton mode="modal">
-        <button className="mb-2 w-full rounded-xl bg-sky-400/20 py-2 text-sky-100 hover:bg-sky-400/30">☁️ Sign in to save in the cloud</button>
+        <button className="mb-2 w-full rounded-xl btn-gold py-2 text-sky-100 ">☁️ Sign in to save in the cloud</button>
       </SignInButton>
     );
   }
   const ago = status.savedAt ? Math.max(0, Math.round((now - status.savedAt) / 1000)) : null;
   return (
-    <div className="mb-2 flex items-center justify-between gap-2 rounded-xl bg-white/5 px-3 py-2">
+    <div className="mb-2 flex items-center justify-between gap-2 rounded-xl tile px-3 py-2">
       <span className={`text-xs ${status.error ? "text-rose-300" : "text-sky-200"}`}>
         {status.error ?? (ago === null ? "☁️ Cloud save on" : `☁️ Saved ${ago < 5 ? "just now" : `${ago}s ago`}`)}
       </span>

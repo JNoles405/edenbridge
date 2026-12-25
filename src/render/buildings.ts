@@ -736,7 +736,7 @@ export function drawCamp(ctx: Ctx, x: number, y: number, t: number, id: number) 
 
 export function progressBar(ctx: Ctx, [x, y]: Pt, p: number) {
   const w = 46;
-  ctx.fillStyle = "rgba(15,20,30,0.8)";
+  ctx.fillStyle = "rgba(20,13,6,0.8)";
   ctx.beginPath();
   ctx.roundRect(x - w / 2 - 3, y - 3, w + 6, 10, 5);
   ctx.fill();

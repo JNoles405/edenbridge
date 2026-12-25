@@ -45,7 +45,7 @@ export function FirstHint({ id }: { id: string | null }) {
       {/* On a desktop it stands clear of the panel it is about, and of the messages at the top. */}
       <div className="font-semibold text-amber-100">💡 {h.title}</div>
       <p className="mt-1 text-xs text-stone-300">{h.text}</p>
-      <button onClick={() => setShown(null)} className="mt-2 w-full rounded-lg bg-amber-400/90 py-1 text-xs font-semibold text-slate-950 hover:bg-amber-300">Got it</button>
+      <button onClick={() => setShown(null)} className="mt-2 w-full rounded-lg btn-main py-1 text-xs font-semibold">Got it</button>
     </div>
   );
 }

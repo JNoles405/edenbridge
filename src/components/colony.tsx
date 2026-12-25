@@ -20,7 +20,7 @@ function Trades({ value, onPick }: { value: ColonyTrade; onPick: (t: ColonyTrade
     <div className="mt-2 flex flex-wrap gap-1">
       {COLONY_TRADE_ORDER.map((k) => (
         <button key={k} onClick={() => onPick(k)} aria-pressed={k === value}
-          className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs ${k === value ? "bg-amber-400 font-semibold text-slate-950" : "bg-white/10 text-stone-200 hover:bg-white/20"}`}><ResIcon r={COLONY_TRADES[k].good} size={16} />{COLONY_TRADES[k].name}</button>
+          className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs ${k === value ? "chosen font-semibold" : "btn-plain text-stone-200"}`}><ResIcon r={COLONY_TRADES[k].good} size={16} />{COLONY_TRADES[k].name}</button>
       ))}
     </div>
   );
@@ -37,7 +37,7 @@ export function ColonyCard({ state, analysis, now, onOrder, onVisit }: { state: 
         <p className="mt-2 text-xs text-stone-300">Send {COLONY_START} settlers to live here. Feed them and the place grows into a town, sending goods and taxes home every three hours.</p>
         {!why && <>
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={24} placeholder="Name the settlement" aria-label="Name of the settlement"
-            className="mt-2 h-9 w-full rounded-lg bg-white/10 px-2 text-stone-100 placeholder:text-stone-400 focus:outline-none focus:ring-1 focus:ring-amber-300/60" />
+            className="mt-2 h-9 w-full rounded-lg bg-veil/10 px-2 text-stone-100 placeholder:text-stone-400 focus:outline-none focus:ring-1 focus:ring-amber-300/60" />
           <Trades value={trade} onPick={setTrade} />
           <Line label="Sends"><Goods bag={{ [COLONY_TRADES[trade].good]: Math.round(COLONY_TRADES[trade].load / 2) }} /><span className="text-stone-300">a wagon at first, eight times that from a full town</span></Line>
         </>}
@@ -59,10 +59,10 @@ export function ColonyCard({ state, analysis, now, onOrder, onVisit }: { state: 
       </Line>
       <button disabled={!send} onClick={() => onOrder({ do: "supply" })} className={DO}>{send ? `Send ${send} bread` : c.larder >= room ? "The larder is full" : "No bread to send"}</button>
       {c.tier < COLONY_TOP && (
-        <div className="mt-2 border-t border-white/10 pt-1">
+        <div className="mt-2 border-t border-veil/10 pt-1">
           <Line label="Next">{up.name}, room for {up.cap}</Line>
           <Line label="Takes"><Cost cost={up.cost} have={state.resources} size={18} /></Line>
-          <button disabled={!!why || poor} onClick={() => onOrder({ do: "grow" })} className="mt-2 w-full rounded-lg bg-white/10 py-1.5 font-semibold text-stone-100 hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-50">{why ?? (poor ? "Not enough resources" : `Build it up to a ${up.name.toLowerCase()}`)}</button>
+          <button disabled={!!why || poor} onClick={() => onOrder({ do: "grow" })} className="mt-2 w-full rounded-lg btn-plain py-1.5 font-semibold text-stone-100 disabled:cursor-not-allowed disabled:opacity-50">{why ?? (poor ? "Not enough resources" : `Build it up to a ${up.name.toLowerCase()}`)}</button>
         </div>
       )}
       <button onClick={() => setChanging(!changing)} className="mt-2 text-xs text-stone-300 underline">{changing ? "Keep the trade" : `${COLONY_TRADES[c.trade].name}: change the trade`}</button>

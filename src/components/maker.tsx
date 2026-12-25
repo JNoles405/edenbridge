@@ -77,7 +77,7 @@ export function Maker({ from, onDone, onBack }: { /** One to change; none to beg
           <LandPicture seed={m.seed} land={m.land} />
           <div className="min-w-0 flex-1 space-y-2">
             <Pick label="Kind of land" value={m.land} of={MADE_LANDS.map((l) => [l, landName(l)])} onChange={(land) => set({ land })} />
-            <button type="button" onClick={() => set({ seed: Math.floor(Math.random() * 2 ** 31) })} className="w-full rounded-lg bg-white/10 py-2 text-sm hover:bg-white/20">🎲 Another map</button>
+            <button type="button" onClick={() => set({ seed: Math.floor(Math.random() * 2 ** 31) })} className="w-full rounded-lg btn-plain py-2 text-sm">🎲 Another map</button>
           </div>
         </div>
         <div className="mt-2 grid grid-cols-2 gap-2">
@@ -104,7 +104,7 @@ export function Maker({ from, onDone, onBack }: { /** One to change; none to beg
         <p className="mt-2 text-xs text-stone-300">Not allowed</p>
         <div className="mt-1 flex flex-wrap gap-1.5">
           {(Object.keys(MADE_BANS) as MadeBan[]).map((b) => { const on = m.bans.includes(b); return (
-            <button key={b} type="button" aria-pressed={on} onClick={() => set({ bans: on ? m.bans.filter((x) => x !== b) : [...m.bans, b] })} className={`rounded-lg px-2.5 py-1.5 text-xs ${on ? "bg-rose-400/80 font-medium text-slate-950" : "bg-white/10 hover:bg-white/20"}`}>{on ? "✕ " : ""}{MADE_BANS[b].name}</button>
+            <button key={b} type="button" aria-pressed={on} onClick={() => set({ bans: on ? m.bans.filter((x) => x !== b) : [...m.bans, b] })} className={`rounded-lg px-2.5 py-1.5 text-xs ${on ? "bg-rose-400/80 font-medium text-slate-950" : "btn-plain"}`}>{on ? "✕ " : ""}{MADE_BANS[b].name}</button>
           ); })}
         </div>
       </fieldset>
@@ -125,8 +125,8 @@ export function Maker({ from, onDone, onBack }: { /** One to change; none to beg
       {why && <p role="alert" className="text-sm text-rose-200">{why}</p>}
       <div className="flex gap-2">
         <button className={DO}>Play it</button>
-        <button type="button" onClick={() => done(false)} className="mt-2 w-full rounded-lg bg-white/10 py-1.5 text-sm hover:bg-white/20">Keep it</button>
-        <button type="button" onClick={onBack} className="mt-2 w-full rounded-lg bg-white/10 py-1.5 text-sm hover:bg-white/20">Back</button>
+        <button type="button" onClick={() => done(false)} className="mt-2 w-full rounded-lg btn-plain py-1.5 text-sm">Keep it</button>
+        <button type="button" onClick={onBack} className="mt-2 w-full rounded-lg btn-plain py-1.5 text-sm">Back</button>
       </div>
     </form>
   );

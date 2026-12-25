@@ -116,7 +116,7 @@ export class Buckets implements Play {
       }
     }
     // The fire's strength.
-    ctx.fillStyle = "rgba(10,18,32,0.75)";
+    ctx.fillStyle = "rgba(20,13,6,0.75)";
     ctx.beginPath(); ctx.roundRect(12, 12, 150, 30, 9); ctx.fill();
     ctx.fillStyle = "rgba(255,255,255,0.14)";
     ctx.beginPath(); ctx.roundRect(52, 22, 100, 10, 5); ctx.fill();
@@ -125,7 +125,7 @@ export class Buckets implements Play {
     text(ctx, "Fire", 31, 28, 13, "#fff");
     // The beat: the ring closes on the circle as the bucket meets the hands.
     const [mx, my] = [VIEW_W - 74, 344], near = this.u < 0.5 ? this.u : 1 - this.u, lit = near * this.beat < CLOSE;
-    ctx.fillStyle = "rgba(10,18,32,0.55)";
+    ctx.fillStyle = "rgba(20,13,6,0.55)";
     ctx.beginPath(); ctx.arc(mx, my, 58, 0, Math.PI * 2); ctx.fill();
     ctx.lineWidth = 5;
     ctx.strokeStyle = lit ? "#a7f3d0" : "#fde9b8";
@@ -145,7 +145,7 @@ function text(ctx: Ctx, s: string, x: number, y: number, size: number, color: st
   ctx.textBaseline = "middle";
   ctx.lineWidth = 3;
   ctx.lineJoin = "round";
-  ctx.strokeStyle = "rgba(10,18,32,0.8)";
+  ctx.strokeStyle = "rgba(20,13,6,0.8)";
   ctx.strokeText(s, x, y);
   ctx.fillStyle = color;
   ctx.fillText(s, x, y);

@@ -11,6 +11,7 @@ import {
   type Analysis, type BuildingType, type GameState, type Resource,
 } from "@/game";
 import { CrestBadge } from "./crest";
+import { Glyph } from "./glyph";
 import { ResIcon } from "./goods";
 import { Cost, PANEL, fmt, fmtTime, moodFace, ordersReady } from "./ui";
 
@@ -37,7 +38,7 @@ const shownResources = (state: GameState, rates: Record<Resource, number>) =>
 export function PhoneStrip({ state, analysis, rates, onOpen }: { state: GameState; analysis: Analysis; rates: Record<Resource, number>; onOpen: () => void }) {
   return (
     <button onClick={onOpen} aria-label="Stores: open the town sheet"
-      className="no-scrollbar pointer-events-auto flex h-7 w-full shrink-0 items-center justify-between gap-2 overflow-x-auto rounded-full bg-slate-950/65 px-2.5 shadow-lg backdrop-blur-md">
+      className="no-scrollbar pointer-events-auto flex h-7 w-full shrink-0 items-center justify-between gap-2 overflow-x-auto bar rounded-full px-2.5 shadow-lg backdrop-blur-md">
       {shownResources(state, rates).map((r) => {
         const capped = r !== "coins" && state.resources[r] >= analysis.storage - 0.5;
         return (
@@ -63,11 +64,11 @@ export function PhoneTabs({ state, analysis, asked, open, onTab }: {
     { id: "more", icon: "☰", label: "More" },
   ];
   return (
-    <nav aria-label="Main" className="pointer-events-auto flex h-12 w-full shrink-0 rounded-2xl bg-slate-950/75 shadow-2xl backdrop-blur-md">
+    <nav aria-label="Main" className="pointer-events-auto flex bar h-12 w-full shrink-0 rounded-xl shadow-2xl backdrop-blur-md">
       {tabs.map((t) => (
         <button key={t.id} onClick={() => onTab(t.id)} aria-pressed={open === t.id}
-          className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl leading-none ${open === t.id ? "bg-amber-300/20 text-amber-100" : "text-stone-300"}`}>
-          <span className="text-lg leading-none">{t.icon}</span>
+          className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-xl leading-none ${open === t.id ? "chosen" : "text-stone-300"}`}>
+          <span className="grid h-5 place-items-center text-lg leading-none"><Glyph id={t.id} fallback={t.icon} size={20} /></span>
           <span className="text-[10px]">{t.label}</span>
           {!!t.badge && <span className={`absolute left-1/2 top-0.5 ml-2 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[10px] font-bold text-white ${t.tone}`}>{t.badge}</span>}
         </button>
@@ -78,8 +79,8 @@ export function PhoneTabs({ state, analysis, asked, open, onTab }: {
 
 function SheetHead({ title, note, onClose }: { title: ReactNode; note?: ReactNode; onClose: () => void }) {
   return (
-    <div className="mb-2 flex items-center justify-between gap-2">
-      <h2 className="flex min-w-0 items-center gap-2 font-display text-lg text-amber-100">{title}</h2>
+    <div className="mb-2 flex items-center justify-between gap-2 border-b border-amber-300/30 pb-1">
+      <h2 className="flex min-w-0 items-center gap-2 font-display text-lg text-amber-200">{title}</h2>
       {note && <span className="ml-auto shrink-0 text-xs text-stone-400">{note}</span>}
       <button onClick={onClose} aria-label="Close" className="-mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-stone-400">✕</button>
     </div>
@@ -95,7 +96,7 @@ export function TownSheet({ state, analysis, rates, now, onMood, onResearch, onC
   const vacancies = analysis.workersNeeded - Math.round(analysis.workforce * analysis.workersNeeded);
   const count = (k: "strike" | "fire" | "flood") => state.buildings.filter((b) => b[k]).length;
   const trouble = [count("strike") && `✊ ${count("strike")} on strike`, count("fire") && `🔥 ${count("fire")} on fire`, count("flood") && `🌊 ${count("flood")} flooded`].filter(Boolean).join(" · ");
-  const row = "flex min-h-9 w-full items-center justify-between gap-3 rounded-xl bg-white/5 px-3 py-1.5 text-left text-sm";
+  const row = "flex min-h-9 w-full items-center justify-between gap-3 rounded-xl tile px-3 py-1.5 text-left text-sm";
   return (
     <aside className={PANEL}>
       <SheetHead onClose={onClose} note={titleOf(state).name} title={<><CrestBadge crest={crestOf(state)} size={24} /><span className="truncate">{state.name ?? "Edenbridge"}</span></>} />
@@ -103,7 +104,7 @@ export function TownSheet({ state, analysis, rates, now, onMood, onResearch, onC
         {shownResources(state, rates).map((r) => {
           const capped = r !== "coins" && state.resources[r] >= analysis.storage - 0.5, rate = rates[r];
           return (
-            <div key={r} className="flex items-center gap-1.5 rounded-xl bg-white/5 px-2 py-1.5 text-xs">
+            <div key={r} className="flex items-center gap-1.5 rounded-xl tile px-2 py-1.5 text-xs">
               <ResIcon r={r} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[10px] leading-tight text-stone-400">{RESOURCE_META[r].label}{capped ? " · full" : ""}</span>
@@ -139,10 +140,10 @@ export function MoreSheet({ items: all, show, onPick, account, onZoom, onClose }
       <SheetHead title="More" onClose={onClose} />
       {GROUPS.filter((g) => items.some((i) => i.group === g.id)).map((g) => (
         <section key={g.id} className="mb-2">
-          <h3 className="mb-1 text-[11px] text-stone-400">{g.label}</h3>
+          <h3 className="mb-1.5 text-[11px] sect">{g.label}</h3>
           <div className="grid grid-cols-5 gap-1.5">
             {items.filter((i) => i.group === g.id).map((i) => (
-              <button key={i.label} onClick={() => onPick(i)} className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-center text-[11px] leading-tight ${i.tone === "rose" ? "bg-rose-500/15 text-rose-200" : "bg-white/5 text-stone-200"}`}>
+              <button key={i.label} onClick={() => onPick(i)} className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-center text-[11px] leading-tight ${i.tone === "rose" ? "bg-rose-500/15 text-rose-200" : "tile text-stone-200"}`}>
                 <span className="text-lg leading-none">{i.icon}</span>{i.short ?? i.label}
               </button>
             ))}
@@ -152,8 +153,8 @@ export function MoreSheet({ items: all, show, onPick, account, onZoom, onClose }
       <div className="mb-3 flex items-center justify-between text-xs text-stone-400">
         <span>Zoom (or pinch the map)</span>
         <span className="flex gap-1.5">
-          <button aria-label="Zoom out" onClick={() => onZoom(0.8)} className="h-9 w-11 rounded-xl bg-white/5 text-lg text-stone-100">−</button>
-          <button aria-label="Zoom in" onClick={() => onZoom(1.25)} className="h-9 w-11 rounded-xl bg-white/5 text-lg text-stone-100">+</button>
+          <button aria-label="Zoom out" onClick={() => onZoom(0.8)} className="h-9 w-11 rounded-xl tile text-lg text-stone-100">−</button>
+          <button aria-label="Zoom in" onClick={() => onZoom(1.25)} className="h-9 w-11 rounded-xl tile text-lg text-stone-100">+</button>
         </span>
       </div>
       {account}
@@ -165,12 +166,12 @@ export function MoreSheet({ items: all, show, onPick, account, onZoom, onClose }
 export function PlacingBar({ plan, state, type, details, onDetails, onDone }: { /** The switch between building now and planning. */ plan?: React.ReactNode; state: GameState; type: BuildingType; details: boolean; onDetails: () => void; onDone: () => void }) {
   const def = BUILDINGS[type];
   return (
-    <div className="pointer-events-auto w-full rounded-2xl bg-slate-950/80 px-3 py-2 text-stone-200 shadow-2xl backdrop-blur-md">
+    <div className="pointer-events-auto bar w-full rounded-xl px-3 py-2 text-stone-200 shadow-2xl backdrop-blur-md">
       <div className="flex items-center gap-2">
         <span className="truncate text-sm font-semibold text-amber-100">{def.name}</span>
         <Cost cost={upgradeCost(type, 1)} have={state.resources} />
-        <button onClick={onDetails} aria-pressed={details} className="ml-auto h-8 shrink-0 rounded-lg bg-white/10 px-2.5 text-xs">{details ? "Less" : "Details"}</button>
-        <button onClick={onDone} className="h-8 shrink-0 rounded-lg bg-amber-400 px-3 text-xs font-semibold text-slate-950">Done</button>
+        <button onClick={onDetails} aria-pressed={details} className="ml-auto h-8 shrink-0 rounded-lg bg-veil/10 px-2.5 text-xs">{details ? "Less" : "Details"}</button>
+        <button onClick={onDone} className="h-8 shrink-0 rounded-lg btn-main px-3 text-xs font-semibold">Done</button>
       </div>
       {plan ? <div className="mt-1.5 flex items-center gap-2">{plan}{!details && <p className="line-clamp-2 text-[11px] leading-snug text-stone-400">{def.blurb}</p>}</div>
         : !details && <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-stone-400">{def.blurb}</p>}

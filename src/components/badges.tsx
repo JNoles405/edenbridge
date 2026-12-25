@@ -25,7 +25,7 @@ export function SiteSheet({ state, plot, kind, owned, onBuild, onLand, onSearch,
           <p className="text-xs text-stone-400">{owned ? "A special place on your land" : "A special place outside your land"}</p>
           <p className="mt-1 text-sm text-stone-300">{kind === "ruin" ? "Nobody has searched these old walls yet. There is treasure in them." : site.text}</p>
         </div>
-        <button onClick={onClose} aria-label="Close" className="h-9 w-9 shrink-0 rounded-lg text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
+        <button onClick={onClose} aria-label="Close" className="h-9 w-9 shrink-0 rounded-lg text-stone-400 hover:bg-veil/10 hover:text-white">✕</button>
       </div>
       {!owned && <>
         <p className="mt-3 text-sm">{buyable ? "Buy this land to use it." : "It is too far from your land to buy yet. Buy the land in between first."}</p>
@@ -38,7 +38,7 @@ export function SiteSheet({ state, plot, kind, owned, onBuild, onLand, onSearch,
           ? <span className="text-emerald-200">✓ The {here.map((b) => BUILDINGS[b.type].name.toLowerCase()).join(" and the ")} here already {here.length === 1 ? "has" : "have"} the bonus.</span>
           : room.length ? "Nothing here uses it yet. Pick one, and a gold mark shows where it gets the bonus:" : open.length ? "Nothing here uses it yet, and there is no free ground. Make room by felling trees or moving a building." : "Nothing you can build yet uses it."}</p>
         {here.length > 0 && room.length > 0 && <p className="mt-2 text-xs text-stone-400">There is room for more:</p>}
-        <div className="mt-1 grid grid-cols-2 gap-x-2">{room.map((t) => <button key={t} onClick={() => onBuild(t)} className={here.length || room.length > 2 ? "mt-2 min-h-10 w-full rounded-lg bg-white/10 px-2 py-1.5 text-sm font-medium text-stone-100 hover:bg-white/20" : DO}>Build a {BUILDINGS[t].name.toLowerCase()}</button>)}</div>
+        <div className="mt-1 grid grid-cols-2 gap-x-2">{room.map((t) => <button key={t} onClick={() => onBuild(t)} className={here.length || room.length > 2 ? "mt-2 min-h-10 w-full rounded-lg btn-plain px-2 py-1.5 text-sm font-medium text-stone-100" : DO}>Build a {BUILDINGS[t].name.toLowerCase()}</button>)}</div>
         {!open.length && next && <p className="mt-2 text-xs text-stone-400">The {BUILDINGS[next].name.toLowerCase()} comes with Town Hall {BUILDINGS[next].unlockAt}.</p>}
       </>}
     </Sheet>

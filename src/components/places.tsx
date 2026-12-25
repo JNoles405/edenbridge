@@ -15,14 +15,15 @@ import { Cost, PANEL, fmt, fmtTime } from "./ui";
 
 export function PanelHead({ title, onClose }: { title: string; onClose: () => void }) {
   return (
-    <div className="flex items-start justify-between">
-      <h2 className="font-display text-2xl text-amber-100">{title}</h2>
-      <button onClick={onClose} aria-label="Close" className="rounded-lg px-2 text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
+    <div className="flex flex-wrap items-start justify-between">
+      <h2 className="min-w-0 flex-1 font-display text-2xl text-amber-200">{title}</h2>
+      <button onClick={onClose} aria-label="Close" className="rounded-lg px-2 text-stone-400 hover:bg-veil/10 hover:text-white">✕</button>
+      <div className="rule mt-1 basis-full" />
     </div>
   );
 }
-export const ROW = "flex items-center justify-between gap-3 rounded-xl bg-white/5 px-3 py-2 text-sm";
-export const GO = "rounded-xl bg-amber-300/20 px-3 py-2 text-sm font-medium text-amber-100 hover:bg-amber-300/30 disabled:cursor-not-allowed disabled:opacity-40";
+export const ROW = "flex items-center justify-between gap-3 rounded-xl tile px-3 py-2 text-sm";
+export const GO = "rounded-xl btn-gold px-3 py-2 text-sm font-medium text-amber-100 disabled:cursor-not-allowed disabled:opacity-40";
 
 const SILK: Record<string, string> = { gold: "#f0b73a", red: "#d64545", blue: "#4b7fd6", green: "#3f9d58" };
 /** How long a showing of the race takes. */
@@ -63,7 +64,7 @@ function RaceView({ result }: { result: RaceResult }) {
       {over && (
         <ol className="mt-2 space-y-1 text-sm">
           {race.runners.map((r, i) => (
-            <li key={r.name} className={`flex items-center gap-2 rounded-lg px-2 py-1 ${r.ours ? "bg-amber-300/15 text-amber-100" : "bg-white/5 text-stone-300"}`}>
+            <li key={r.name} className={`flex items-center gap-2 rounded-lg px-2 py-1 ${r.ours ? "bg-amber-300/15 text-amber-100" : "tile text-stone-300"}`}>
               <span className="w-4 tabular-nums">{i + 1}</span>
               <span className="h-3 w-3 rounded-full" style={{ background: SILK[silkOf(race, r.name)] }} />
               {r.name}{r.ours && " (yours)"}
@@ -78,7 +79,7 @@ function RaceView({ result }: { result: RaceResult }) {
 
 /** A hero's portrait: the first standing frame of their sprite sheet (48 x 60 cells; row 2 is "idle"). */
 function Portrait({ id }: { id: HeroId }) {
-  return <span aria-hidden className="h-[60px] w-12 shrink-0 rounded-lg bg-white/10" style={{ backgroundImage: `url(/sprites/char_hero_${id}.png)`, backgroundPosition: "0 -120px", backgroundRepeat: "no-repeat" }} />;
+  return <span aria-hidden className="h-[60px] w-12 shrink-0 rounded-lg bg-veil/10" style={{ backgroundImage: `url(/sprites/char_hero_${id}.png)`, backgroundPosition: "0 -120px", backgroundRepeat: "no-repeat" }} />;
 }
 
 export function TavernPanel({ state, analysis, now, onHire, onCook, onServe, onClose }: {
@@ -91,13 +92,13 @@ export function TavernPanel({ state, analysis, now, onHire, onCook, onServe, onC
     <aside className={PANEL}>
       <PanelHead title="Tavern" onClose={onClose} />
       {rooms === 0 && <p className="mt-2 rounded-xl bg-rose-500/15 p-3 text-sm text-rose-200">The tavern is closed: it needs workers and a road to the Town Hall.</p>}
-      <div role="tablist" className="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-white/5 p-1 text-sm">
-        {([["kitchen", "🍲 Kitchen"], ["heroes", "🍺 Heroes"]] as const).map(([id, name]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`min-h-9 rounded-lg ${tab === id ? "bg-amber-300/25 text-amber-50" : "text-stone-300 hover:bg-white/10"}`}>{name}</button>)}
+      <div role="tablist" className="mt-3 grid grid-cols-2 gap-1 rounded-xl tile p-1 text-sm">
+        {([["kitchen", "🍲 Kitchen"], ["heroes", "🍺 Heroes"]] as const).map(([id, name]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`min-h-9 rounded-lg ${tab === id ? "bg-amber-300/25 text-amber-50" : "text-stone-300 hover:bg-veil/10"}`}>{name}</button>)}
       </div>
       {tab === "kitchen" ? <KitchenView state={state} analysis={analysis} now={now} onCook={onCook} onServe={onServe} /> : <>
       {here.length > 0 && (
         <>
-          <h3 className="mt-3 text-sm text-stone-400">In the town&apos;s service ({here.length} of {Math.max(rooms, here.length)})</h3>
+          <h3 className="mt-3 text-sm sect">In the town&apos;s service ({here.length} of {Math.max(rooms, here.length)})</h3>
           <ul className="mt-1 space-y-1.5">
             {here.map((h) => (
               <li key={h.id} className="flex gap-3 rounded-xl bg-amber-300/10 p-2.5">
@@ -111,12 +112,12 @@ export function TavernPanel({ state, analysis, now, onHire, onCook, onServe, onC
           </ul>
         </>
       )}
-      <h3 className="mt-4 text-sm text-stone-400">At the bar for {fmtTime((offers.until - now) / 1000)}</h3>
+      <h3 className="mt-4 text-sm sect">At the bar for {fmtTime((offers.until - now) / 1000)}</h3>
       <ul className="mt-1 space-y-2">
         {inn.map((id) => {
           const why = heroBlocker(state, analysis, id, 1, now);
           return (
-            <li key={id} className="rounded-xl bg-white/5 p-2.5">
+            <li key={id} className="rounded-xl tile p-2.5">
               <div className="flex gap-3">
                 <Portrait id={id} />
                 <span className="min-w-0 flex-1 text-sm">
@@ -136,14 +137,14 @@ export function TavernPanel({ state, analysis, now, onHire, onCook, onServe, onC
             </li>
           );
         })}
-        {inn.length === 0 && <li className="rounded-xl bg-white/5 p-3 text-sm text-stone-300">Everyone here already works for the town. New faces come in later.</li>}
+        {inn.length === 0 && <li className="rounded-xl tile p-3 text-sm text-stone-300">Everyone here already works for the town. New faces come in later.</li>}
       </ul>
       </>}
     </aside>
   );
 }
 
-const LINE = "flex items-center justify-between gap-2 rounded-xl bg-white/5 p-2.5 text-sm";
+const LINE = "flex items-center justify-between gap-2 rounded-xl tile p-2.5 text-sm";
 
 export function HarbourPanel({ state, analysis, now, onBuy, onLoad, onWelcome, onClose }: {
   state: GameState; analysis: Analysis; now: number; onBuy: (i: number) => void; onLoad: (i: number) => void; onWelcome: () => void; onClose: () => void;
@@ -159,7 +160,7 @@ export function HarbourPanel({ state, analysis, now, onBuy, onLoad, onWelcome, o
       {level === 0 && <p className="mt-2 rounded-xl bg-rose-500/15 p-3 text-sm text-rose-200">The harbour is closed, so no ship will call: it needs workers and a road to the Town Hall.</p>}
       <div className={`${ROW} mt-2`}><span className="text-stone-300">🏘️ Settlers by the quay</span><span className="tabular-nums text-stone-100">{state.settlers ?? 0} of {settlerRoom(level)}</span></div>
       {!ship ? (
-        <p className="mt-2 rounded-xl bg-white/5 p-3 text-sm text-stone-300">
+        <p className="mt-2 rounded-xl tile p-3 text-sm text-stone-300">
           The quay is quiet. The next ship is due in <b className="text-amber-100">{fmtTime((nextShip(state, now) - now) / 1000)}</b>. Ships call in spring, summer and autumn, and stay a little over an hour. Fill your stores: they pay well for a full hold.
         </p>
       ) : (
@@ -168,7 +169,7 @@ export function HarbourPanel({ state, analysis, now, onBuy, onLoad, onWelcome, o
             <span className="block font-semibold text-amber-100">⛵ {ship.name}</span>
             <span className="text-stone-300">out of {ship.port}, sails in <b className="tabular-nums text-amber-100">{fmtTime((ship.leavesAt - now) / 1000)}</b></span>
           </div>
-          <h3 className="mt-4 text-sm text-stone-400">Cargo it wants</h3>
+          <h3 className="mt-4 text-sm sect">Cargo it wants</h3>
           <ul className="mt-1 space-y-1.5">
             {ship.wants.map((l, i) => {
               const have = Math.floor(state.resources[l.good]);
@@ -182,7 +183,7 @@ export function HarbourPanel({ state, analysis, now, onBuy, onLoad, onWelcome, o
             })}
           </ul>
           <p className="mt-1 text-xs text-stone-400">{ship.wants.every((l) => l.done) ? "The hold is full. The captain drinks your health." : `A full hold pays ${fmt(shipBonus(ship))} coins and ${SHIP_REPUTATION} reputation more.`}</p>
-          <h3 className="mt-4 text-sm text-stone-400">For sale</h3>
+          <h3 className="mt-4 text-sm sect">For sale</h3>
           <ul className="mt-1 space-y-1.5">
             {ship.sells.map((l, i) => (
               <li key={l.good} className={LINE}><span className="flex items-center gap-1.5 text-stone-100"><ResIcon r={l.good} />{l.amount} {RESOURCE_META[l.good].label.toLowerCase()}</span>{buy(i, l)}</li>
@@ -191,7 +192,7 @@ export function HarbourPanel({ state, analysis, now, onBuy, onLoad, onWelcome, o
           </ul>
           {ship.settlers > 0 && (
             <>
-              <h3 className="mt-4 text-sm text-stone-400">Looking for a home</h3>
+              <h3 className="mt-4 text-sm sect">Looking for a home</h3>
               <div className={`${LINE} mt-1`}>
                 <span><span className="block text-stone-100">🧳 {ship.settlers} settlers</span><Cost cost={settlersCost(ship.settlers)} have={state.resources} /></span>
                 <button disabled={!canAfford(state.resources, settlersCost(ship.settlers))} onClick={onWelcome} className={`${GO} shrink-0 !px-2.5 text-xs`}>Welcome them</button>
@@ -232,7 +233,7 @@ export function StablesPanel({ state, analysis, now, onPrepare, onClose }: {
             {PREP_ORDER.map((k) => {
               const p = PREPS[k], has = done.includes(k);
               return (
-                <li key={k} className="rounded-xl bg-white/5 p-3">
+                <li key={k} className="rounded-xl tile p-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-semibold text-stone-100">{p.icon} {p.name}</span>
                     {has ? <span className="text-xs text-emerald-300">Done</span>
@@ -246,7 +247,7 @@ export function StablesPanel({ state, analysis, now, onPrepare, onClose }: {
         </>
       )}
       {last && (
-        <section className="mt-4 border-t border-white/10 pt-3">
+        <section className="mt-4 border-t border-veil/10 pt-3">
           <h3 className="font-display text-xl text-amber-100">Year {last.year}&apos;s race</h3>
           {watch ? <RaceView key={last.at} result={last} /> : <button onClick={() => setWatch(true)} className={`${GO} mt-2 w-full`}>🏇 Watch the race</button>}
           {!!state.racing?.runs && <p className="mt-2 text-xs text-stone-400">{horseName(state)}: {state.racing.runs} run, {state.racing.wins} won.</p>}

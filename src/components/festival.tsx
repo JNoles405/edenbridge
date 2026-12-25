@@ -20,7 +20,7 @@ export function FestivalCard({ state, analysis, now, onFestival }: { state: Game
         {mine ? (
           <>
             <p className="mt-1 text-xs text-stone-300">{FEST_PARTS.map((k) => { const c = (FEST[k] as Record<string, FestChoice>)[mine.plan[k]]; return `${c.icon} ${c.name}`; }).join(" · ")}</p>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-amber-300" style={{ width: `${crowd * 100}%` }} /></div>
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-veil/10"><div className="h-full rounded-full bg-amber-300" style={{ width: `${crowd * 100}%` }} /></div>
             <p className="mt-1 text-xs text-stone-400">{crowd < 0.95 && until - now > 600_000 ? "The square is filling" : "The square is full"} · +{Math.round(mine.bonus)} mood · {fmt(mine.guests)} guests from other towns</p>
           </>
         ) : <p className="mt-1 text-xs text-stone-400">+20 mood while it lasts.</p>}
@@ -29,10 +29,10 @@ export function FestivalCard({ state, analysis, now, onFestival }: { state: Game
   }
   const cost = festivalCost(analysis, plan), bonus = festivalBonus(state, plan, now), guests = festivalGuests(state, analysis, bonus), rep = festivalReputation(plan, bonus);
   return (
-    <div className="mt-3 rounded-xl bg-white/5 p-3 text-sm">
+    <div className="mt-3 rounded-xl tile p-3 text-sm">
       <div className="flex items-center justify-between">
         <span className="font-semibold text-stone-100">🎉 Plan a festival</span>
-        <button onClick={() => setPlan(suggestFestival(state, analysis, now))} className="rounded-lg bg-white/10 px-2 py-1 text-xs hover:bg-white/20">Best we can afford</button>
+        <button onClick={() => setPlan(suggestFestival(state, analysis, now))} className="rounded-lg btn-plain px-2 py-1 text-xs">Best we can afford</button>
       </div>
       {FEST_PARTS.map((part) => (
         <div key={part} className="mt-2.5">
@@ -43,7 +43,7 @@ export function FestivalCard({ state, analysis, now, onFestival }: { state: Game
               return (
                 <button key={id} role="radio" aria-checked={picked} onClick={() => setPlan({ ...plan, [part]: id } as FestPlan)}
                   title={`${c.name}${liked ? `: a favourite in ${SEASON_META[season].label.toLowerCase()}` : ""}${again ? ". You had this last time, so it counts half" : ""}`}
-                  className={`flex flex-col items-center rounded-lg px-1 py-1.5 text-center leading-tight ring-1 transition ${picked ? "bg-amber-400/20 ring-amber-300/70" : "bg-white/5 ring-transparent hover:bg-white/10"}`}>
+                  className={`flex flex-col items-center rounded-lg px-1 py-1.5 text-center leading-tight ring-1 transition ${picked ? "bg-amber-400/20 ring-amber-300/70" : "tile ring-transparent hover:bg-veil/10"}`}>
                   <span className="text-lg">{c.icon}</span>
                   <span className="text-[11px] text-stone-200">{c.name}</span>
                   <span className={`mt-auto pt-0.5 text-[11px] tabular-nums ${again ? "text-stone-400" : liked ? "text-amber-300" : "text-emerald-300"}`}>+{Number(festMood(state, part, id, now).toFixed(1))}{liked ? ` ${SEASON_META[season].icon}` : ""}{again ? " again" : ""}</span>
@@ -56,7 +56,7 @@ export function FestivalCard({ state, analysis, now, onFestival }: { state: Game
       <p className="mt-3 text-xs text-stone-300">+{Math.round(bonus)} mood for 2 hours{guests ? ` · about ${fmt(guests)} guests leave ${fmt(guests * FEST_SPEND)} coins` : ""}{rep ? ` · +${rep} ⭐` : ""}</p>
       <div className="mt-2"><Cost cost={cost} have={state.resources} /></div>
       <button onClick={() => onFestival(plan)} disabled={!canAfford(state.resources, cost)}
-        className="mt-3 w-full rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 py-2 font-semibold text-slate-900 shadow transition hover:brightness-110 disabled:cursor-not-allowed disabled:from-stone-600 disabled:to-stone-700 disabled:text-stone-400">
+        className="mt-3 w-full rounded-xl btn-main py-2 font-semibold transition disabled:cursor-not-allowed">
         Hold the festival
       </button>
     </div>

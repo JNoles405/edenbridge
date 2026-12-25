@@ -20,8 +20,8 @@ import { DO, Goods, Line } from "./ventures";
 type Tool = { kind: "none" } | { kind: "build"; type: HoldingType | "road" } | { kind: "move"; id: number };
 /** The time, read when something is pressed. */
 const clock = () => Date.now();
-const CARD = "pointer-events-auto rounded-2xl border border-white/10 bg-slate-950/85 text-stone-200 shadow-2xl backdrop-blur-md";
-const GREY = "rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold text-stone-100 hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40";
+const CARD = "pointer-events-auto frame text-stone-200 shadow-2xl backdrop-blur-md";
+const GREY = "rounded-lg btn-plain px-3 py-1.5 text-xs font-semibold text-stone-100 disabled:cursor-not-allowed disabled:opacity-40";
 
 /** What a building does at a level, in words and goods. */
 function Does({ type, level, fit = 1 }: { type: HoldingType; level: number; fit?: number }) {
@@ -43,11 +43,11 @@ function SitePicker({ name, onPick, onClose }: { name: string; onPick: (site: Ho
   return (
     <div className="absolute inset-0 z-30 grid place-items-center overflow-y-auto bg-slate-950/90 p-4">
       <div className="w-full max-w-xl text-stone-200">
-        <div className="flex items-center justify-between"><h2 className="font-display text-2xl text-amber-100">Where did {name} settle?</h2><button onClick={onClose} aria-label="Close" className="h-9 w-9 rounded-lg bg-white/10">✕</button></div>
+        <div className="flex items-center justify-between"><h2 className="font-display text-2xl text-amber-100">Where did {name} settle?</h2><button onClick={onClose} aria-label="Close" className="h-9 w-9 rounded-lg bg-veil/10">✕</button></div>
         <p className="mt-1 text-sm text-stone-300">You can go there and build it yourself. Each place has buildings the other does not. This cannot be changed later.</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           {(Object.keys(HOLDING_SITES) as HoldingSite[]).map((k) => (
-            <button key={k} onClick={() => onPick(k)} className="rounded-2xl border border-white/10 bg-white/5 p-3 text-left hover:border-amber-300/60 hover:bg-white/10">
+            <button key={k} onClick={() => onPick(k)} className="rounded-2xl border border-veil/10 tile p-3 text-left hover:border-amber-300/60 hover:bg-veil/10">
               <BuildingThumb type={k === "coast" ? "vjetty" : "vadit"} w={200} h={104} className="mx-auto" />
               <b className="mt-2 block text-amber-100">{HOLDING_SITES[k].icon} {HOLDING_SITES[k].name}</b>
               <span className="mt-1 block text-xs text-stone-300">{HOLDING_SITES[k].text}</span>
@@ -222,7 +222,7 @@ export function HoldingVisit({ state, analysis, now, apply, say, sound, onColony
           <b className="block truncate text-sm text-amber-100">{c.name} <span className="font-normal text-stone-300">· {COLONY_TIERS[c.tier].name}</span></b>
           <span className="block text-xs tabular-nums text-stone-200">👥 {c.folk}/{colonyCap(state, c)} · 🏠 {sum.used}/{sum.room} · 🛒 {fmtTime((c.next - now) / 1000)} <span className="text-amber-200">{ledger ? "▴" : "▾"}</span></span>
         </button>
-        <button onClick={onClose} className="pointer-events-auto h-10 shrink-0 rounded-xl bg-amber-400 px-4 text-sm font-semibold text-slate-950 shadow-2xl hover:bg-amber-300">Go home</button>
+        <button onClick={onClose} className="pointer-events-auto h-10 shrink-0 rounded-xl btn-main px-4 text-sm font-semibold shadow-2xl">Go home</button>
       </div>
 
       {ledger && (
@@ -236,7 +236,7 @@ export function HoldingVisit({ state, analysis, now, apply, say, sound, onColony
         <div className={`${CARD} absolute inset-x-2 bottom-2 max-h-[60%] overflow-y-auto p-3 sm:inset-x-auto sm:right-4 sm:top-20 sm:bottom-auto sm:w-80`}>
           <div className="flex items-start justify-between gap-2">
             <h3 className="font-display text-xl text-amber-100">{b.id === 1 ? "Meeting house" : BUILDINGS[b.type].name}</h3>
-            <button onClick={() => setPicked(null)} aria-label="Close" className="h-8 w-8 rounded-lg text-stone-300 hover:bg-white/10">✕</button>
+            <button onClick={() => setPicked(null)} aria-label="Close" className="h-8 w-8 rounded-lg text-stone-300 hover:bg-veil/10">✕</button>
           </div>
           {b.id === 1 ? (
             <>
@@ -254,7 +254,7 @@ export function HoldingVisit({ state, analysis, now, apply, say, sound, onColony
                 <Does type={type} level={Math.max(1, b.level)} fit={fit} />
                 {fit !== 1 && <Line label="Spot"><span className={fit > 1 ? "text-emerald-200" : "text-amber-200"}>{fit > 1 ? "+" : "−"}{Math.abs(Math.round((fit - 1) * 100))}% from where it stands</span></Line>}
                 {b.level >= 1 && b.level < HOLDING_TOP && !b.construction && (
-                  <div className="mt-2 border-t border-white/10 pt-1">
+                  <div className="mt-2 border-t border-veil/10 pt-1">
                     <Line label={`Level ${b.level + 1}`}><Cost cost={cost} have={state.resources} size={18} /></Line>
                     <button disabled={!!why || !canAfford(state.resources, cost)} onClick={() => { if (apply(raiseHolding(state, b.id, clock()))) sound("hammer"); }} className={DO}>{why ?? (canAfford(state.resources, cost) ? `Raise it · ${fmtTime(holdingMs(type, b.level + 1) / 1000)}` : "Not enough resources")}</button>
                   </div>
@@ -292,7 +292,7 @@ export function HoldingVisit({ state, analysis, now, apply, say, sound, onColony
           ) : next && (
             <div className={`${CARD} flex w-full max-w-xl items-center gap-3 px-3 py-2`}>
               <span className="min-w-0 flex-1 text-xs sm:text-sm">{next.do === "wait" && works ? <>The builders are on the {BUILDINGS[works.type].name.toLowerCase()}: <b className="tabular-nums">{fmtTime((works.construction!.endsAt - now) / 1000)}</b> left.</> : next.text}{price && <span className="mt-1 block"><Cost cost={price} have={state.resources} size={16} /></span>}</span>
-              {label[next.do] && <button onClick={follow} disabled={next.do !== "build" && !!price && !canAfford(state.resources, price)} className="shrink-0 rounded-lg bg-amber-400 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-amber-300 disabled:bg-white/10 disabled:text-stone-400">{label[next.do]}</button>}
+              {label[next.do] && <button onClick={follow} disabled={next.do !== "build" && !!price && !canAfford(state.resources, price)} className="shrink-0 rounded-lg btn-main px-3 py-2 text-xs font-semibold">{label[next.do]}</button>}
             </div>
           )}
           {!(held && phone) && <nav className={`${CARD} no-scrollbar flex max-w-full gap-1.5 overflow-x-auto p-1.5 sm:gap-2 sm:p-2`} aria-label="Build">
@@ -300,7 +300,7 @@ export function HoldingVisit({ state, analysis, now, apply, say, sound, onColony
               const n = c.town!.buildings.filter((x) => x.type === t).length, d = t === "road" ? null : HOLDINGS[t], full = !!d && ((d.limit !== undefined && n >= d.limit) || sum.used >= sum.room), on = tool.kind === "build" && tool.type === t;
               return (
                 <button key={t} disabled={full} onClick={() => take(t)} aria-pressed={on} title={BUILDINGS[t].blurb}
-                  className={`flex h-[5.4rem] w-[5.6rem] shrink-0 flex-col items-center rounded-xl border px-1 pb-1 text-center sm:h-[6.4rem] sm:w-28 ${on ? "border-amber-300 bg-amber-300/15" : "border-white/5 bg-white/5 hover:bg-white/10"} disabled:opacity-40`}>
+                  className={`flex h-[5.4rem] w-[5.6rem] shrink-0 flex-col items-center rounded-xl border px-1 pb-1 text-center sm:h-[6.4rem] sm:w-28 ${on ? "border-amber-300 chosen" : "border-veil/5 tile hover:bg-veil/10"} disabled:opacity-40`}>
                   <BuildingThumb type={t} w={phone ? 70 : 96} h={phone ? 40 : 56} />
                   <span className="w-full truncate text-[11px] font-semibold text-stone-100 sm:text-xs">{t === "road" ? "Path" : BUILDINGS[t].name}</span>
                   <span className="flex w-full justify-center truncate text-[10px] text-stone-300 sm:text-[11px]">{full ? (d!.limit !== undefined && n >= d!.limit ? "All built" : "No room") : <Cost cost={t === "road" ? BUILDINGS.road.cost : { coins: d!.cost.coins }} have={state.resources} size={13} />}</span>

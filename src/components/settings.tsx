@@ -62,9 +62,9 @@ function Slider({ label, value, disabled, onChange }: { label: string; value: nu
 function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange: (v: boolean) => void }) {
   return (
     <button role="switch" aria-checked={on} onClick={() => onChange(!on)}
-      className="flex w-full items-center justify-between rounded-xl bg-white/5 px-3 py-2 text-sm hover:bg-white/10">
+      className="flex w-full items-center justify-between rounded-xl tile px-3 py-2 text-sm hover:bg-veil/10">
       <span className="text-stone-200">{label}</span>
-      <span className={`relative h-5 w-9 rounded-full transition ${on ? "bg-amber-400" : "bg-white/20"}`}>
+      <span className={`relative h-5 w-9 rounded-full transition ${on ? "bg-amber-400" : "bg-veil/20"}`}>
         <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${on ? "left-[18px]" : "left-0.5"}`} />
       </span>
     </button>
@@ -137,22 +137,23 @@ export function SettingsPanel({ prefs, onPrefs, onClose, state, onLoad, flash, o
   const pref = (p: Partial<Prefs>) => onPrefs({ ...prefs, ...p });
   return (
     <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm" onClick={onClose}>
-      <div className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl border border-white/10 bg-slate-950/95 p-4 text-stone-200 shadow-2xl"
+      <div className="max-h-full w-full max-w-md overflow-y-auto frame p-4 text-stone-200 shadow-2xl"
         onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between">
-          <h2 className="font-display text-2xl text-amber-100">Settings</h2>
+          <h2 className="font-display text-2xl text-amber-200">Settings</h2>
           <button onClick={onClose} className="text-stone-400 hover:text-stone-100" aria-label="Close">✕</button>
         </div>
+        <div className="rule mt-1" />
 
-        <h3 className="mt-3 text-sm font-semibold text-stone-100">Town name</h3>
+        <h3 className="mt-3 text-sm sect">Town name</h3>
         <form className="mt-1 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (!nameErr && name.trim()) onRename(name); }}>
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={NAME_MAX} placeholder="Edenbridge"
-            className="min-w-0 flex-1 rounded-xl bg-white/10 px-3 py-1.5 text-sm text-stone-100 placeholder:text-stone-500 focus:outline-none focus:ring-1 focus:ring-amber-300/60" />
-          <button disabled={!!nameErr || !name.trim() || name.trim() === state.name} className="rounded-xl bg-amber-400/90 px-3 text-sm font-semibold text-slate-950 hover:bg-amber-300 disabled:bg-white/10 disabled:text-stone-500">Save</button>
+            className="min-w-0 flex-1 rounded-xl bg-veil/10 px-3 py-1.5 text-sm text-stone-100 placeholder:text-stone-500 focus:outline-none focus:ring-1 focus:ring-amber-300/60" />
+          <button disabled={!!nameErr || !name.trim() || name.trim() === state.name} className="rounded-xl btn-main px-3 text-sm font-semibold">Save</button>
         </form>
         {nameErr && <p className="mt-1 text-[11px] text-rose-300">{nameErr}</p>}
         <p className="mt-1 text-[11px] text-stone-500">Shown in the top bar, on the world map and to visitors.</p>
-        <h3 className="mt-4 text-sm font-semibold text-stone-100">Sound</h3>
+        <h3 className="mt-4 text-sm sect">Sound</h3>
         <div className="mt-2 space-y-2">
           <Slider label="Master" value={audio.volume} onChange={(v) => set({ volume: v })} />
           <Toggle label="🎵 Music" on={audio.music} onChange={(v) => set({ music: v })} />
@@ -160,7 +161,7 @@ export function SettingsPanel({ prefs, onPrefs, onClose, state, onLoad, flash, o
           <label className={`flex items-center gap-3 text-sm ${audio.music ? "" : "opacity-40"}`}>
             <span className="w-24 shrink-0 text-stone-300">Track</span>
             <select value={audio.track} disabled={!audio.music} onChange={(e) => set({ track: e.target.value as Track })}
-              className="min-w-0 flex-1 rounded-lg bg-white/10 px-2 py-1 text-stone-100">
+              className="min-w-0 flex-1 rounded-lg bg-veil/10 px-2 py-1 text-stone-100">
               {(Object.keys(TRACKS) as Track[]).map((t) => <option key={t} value={t}>{TRACKS[t].name}</option>)}
             </select>
           </label>
@@ -169,7 +170,7 @@ export function SettingsPanel({ prefs, onPrefs, onClose, state, onLoad, flash, o
           <Slider label="Ambience" value={audio.ambience} disabled={!audio.sound} onChange={(v) => set({ ambience: v })} />
         </div>
 
-        <h3 className="mt-4 text-sm font-semibold text-stone-100">Display</h3>
+        <h3 className="mt-4 text-sm sect">Display</h3>
         <div className="mt-2 space-y-2">
           <Toggle label="🌧️ Weather on the map" on={prefs.weatherFx} onChange={(v) => pref({ weatherFx: v })} />
           <Toggle label="🧑‍🌾 Villagers on the map" on={prefs.villagers} onChange={(v) => pref({ villagers: v })} />
@@ -179,13 +180,13 @@ export function SettingsPanel({ prefs, onPrefs, onClose, state, onLoad, flash, o
             <div className="flex gap-1">
               {TEXT_SIZES.map(([v, l]) => (
                 <button key={v} onClick={() => pref({ textSize: v })} aria-pressed={prefs.textSize === v}
-                  className={`rounded-lg px-2 py-1 text-xs ${prefs.textSize === v ? "bg-amber-300/30 text-amber-100" : "bg-white/5 text-stone-300 hover:bg-white/10"}`}>{l}</button>
+                  className={`rounded-lg px-2 py-1 text-xs ${prefs.textSize === v ? "bg-amber-300/30 text-amber-100" : "tile text-stone-300 hover:bg-veil/10"}`}>{l}</button>
               ))}
             </div>
           </div>
           <p className="text-xs text-stone-500">Shortcuts: Ctrl+Z undo · C copy the selected building · R roads · L buy land · E explore · Esc stop · ? list them</p>
         </div>
-        <h3 className="mt-4 text-sm font-semibold text-stone-100">Notifications</h3>
+        <h3 className="mt-4 text-sm sect">Notifications</h3>
         <div className="mt-2 space-y-2">
           {notifySupported() ? (
             <Toggle label="🔔 Tell me when things happen" on={prefs.notify} onChange={async (v) => {
@@ -198,14 +199,14 @@ export function SettingsPanel({ prefs, onPrefs, onClose, state, onLoad, flash, o
           {note && <p className="text-[11px] text-amber-200">{note}</p>}
           <p className="text-[11px] text-stone-400">Buildings finished, studies done, an expedition home, bandits, fire, strikes and omens, while Edenbridge is open in the background. They stop once it is closed.</p>
         </div>
-        <h3 className="mt-4 text-sm font-semibold text-stone-100">Save file</h3>
+        <h3 className="mt-4 text-sm sect">Save file</h3>
         <p className="mt-1 text-[11px] text-stone-400">Keep a copy of your city, or move it to another browser or device.</p>
         <div className="mt-2 grid grid-cols-2 gap-2">
-          <button onClick={download} className="rounded-xl bg-white/10 py-2 text-sm hover:bg-white/20">💾 Download</button>
-          <button onClick={() => file.current?.click()} className="rounded-xl bg-white/10 py-2 text-sm hover:bg-white/20">📂 Load a file</button>
+          <button onClick={download} className="rounded-xl btn-plain py-2 text-sm">💾 Download</button>
+          <button onClick={() => file.current?.click()} className="rounded-xl btn-plain py-2 text-sm">📂 Load a file</button>
           <input ref={file} type="file" accept=".json,application/json" className="hidden" onChange={(e) => void load(e.target.files?.[0])} />
-          <button onClick={() => void copyCode()} className="rounded-xl bg-white/10 py-2 text-sm hover:bg-white/20">📋 Copy as text</button>
-          <button onClick={() => setPaste((p) => (p === null ? "" : null))} className="rounded-xl bg-white/10 py-2 text-sm hover:bg-white/20">📥 Paste a code</button>
+          <button onClick={() => void copyCode()} className="rounded-xl btn-plain py-2 text-sm">📋 Copy as text</button>
+          <button onClick={() => setPaste((p) => (p === null ? "" : null))} className="rounded-xl btn-plain py-2 text-sm">📥 Paste a code</button>
         </div>
         <p className="mt-1 text-[11px] text-stone-500">A transfer code is the whole town as text: send it to yourself and paste it on your phone.</p>
         {code !== null && (
@@ -216,10 +217,10 @@ export function SettingsPanel({ prefs, onPrefs, onClose, state, onLoad, flash, o
           <div className="mt-2 space-y-1.5">
             <textarea value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="Paste the code (it starts EDEN1.)" aria-label="Paste a transfer code"
               className="h-20 w-full resize-none rounded-lg bg-black/40 p-2 font-mono text-[10px] text-stone-200 placeholder:text-stone-500" />
-            <button onClick={() => void loadCode()} disabled={!paste.trim()} className="w-full rounded-xl bg-emerald-500/90 py-1.5 text-sm font-semibold text-white hover:bg-emerald-400 disabled:bg-white/10 disabled:text-stone-500">Load this town</button>
+            <button onClick={() => void loadCode()} disabled={!paste.trim()} className="w-full rounded-xl btn-main py-1.5 text-sm font-semibold">Load this town</button>
           </div>
         )}
-        <button onClick={() => { resetHints(); flash("💡 Hints will show again", true); }} className="mt-3 w-full rounded-xl bg-white/5 py-1.5 text-xs text-stone-300 hover:bg-white/10">💡 Show the first-time hints again</button>
+        <button onClick={() => { resetHints(); flash("💡 Hints will show again", true); }} className="mt-3 w-full rounded-xl tile py-1.5 text-xs text-stone-300 hover:bg-veil/10">💡 Show the first-time hints again</button>
         <p className="mt-3 text-[11px] text-stone-500">Settings are kept in this browser.</p>
       </div>
     </div>

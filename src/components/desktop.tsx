@@ -12,6 +12,7 @@ import {
   type Analysis, type BuildingType, type Feature, type GameState, type Resource,
 } from "@/game";
 import { CrestBadge } from "./crest";
+import { Glyph } from "./glyph";
 import { ResIcon } from "./goods";
 import type { MenuItem } from "./phone";
 import { PANEL, fmt, fmtTime, moodFace, moodTone } from "./ui";
@@ -29,7 +30,7 @@ export function Tip({ tip, side = "bottom", className, children }: { tip: ReactN
     <span ref={ref} className={className ?? "inline-flex"} onPointerEnter={(e) => { if (e.pointerType === "mouse") show(); }} onPointerLeave={() => setAt(null)} onPointerDown={() => setAt(null)}>
       {children}
       {at && createPortal(
-        <span role="tooltip" className="pointer-events-none fixed z-50 block w-max max-w-64 rounded-xl border border-white/15 bg-slate-950/95 px-3 py-2 text-xs leading-relaxed text-stone-300 shadow-2xl" style={{ left: at.x, top: at.y }}>{tip}</span>,
+        <span role="tooltip" className="pointer-events-none fixed z-50 block w-max max-w-64 rounded-xl border border-veil/15 bg-slate-950/95 px-3 py-2 text-xs leading-relaxed text-stone-300 shadow-2xl" style={{ left: at.x, top: at.y }}>{tip}</span>,
         document.body)}
     </span>
   );
@@ -78,7 +79,7 @@ function Good({ r, state, analysis, rates }: { r: Resource; state: GameState; an
 }
 
 const CHIP = "flex h-10 items-center gap-2 rounded-xl px-2.5 text-left transition";
-const chipTone = (open: boolean, tone = "bg-white/5 text-stone-200 hover:bg-white/10") => `${tone} ${open ? "ring-1 ring-amber-300/60" : ""}`;
+const chipTone = (open: boolean, tone = "tile text-stone-200 hover:bg-veil/10") => `${tone} ${open ? "ring-1 ring-amber-300/60" : ""}`;
 const Two = ({ a, b }: { a: ReactNode; b: ReactNode }) => (
   <span className="flex flex-col whitespace-nowrap leading-none"><span className="text-sm font-semibold tabular-nums">{a}</span><span className="mt-1 text-[10px] tabular-nums opacity-70">{b}</span></span>
 );
@@ -97,9 +98,9 @@ export function TopBar({ state, analysis, rates, now, pins, open, onOpen }: {
   const season = seasonAt(state, now), wx = WEATHER_META[weatherAt(state, now).kind];
   const low = lowGoods(state, analysis, rates);
   return (
-    <header className="pointer-events-auto flex h-14 items-center gap-1.5 rounded-2xl border border-white/10 bg-slate-950/75 px-2 shadow-2xl backdrop-blur-md">
+    <header className="pointer-events-auto flex h-14 items-center gap-1.5 frame px-2 shadow-2xl backdrop-blur-md">
       <Tip className="shrink-0" tip={<><b className="text-stone-100">{state.name ?? "Edenbridge"}</b>, a {titleOf(state).name.toLowerCase()}.<br />See its titles and honours.</>}>
-        <button onClick={() => onOpen("honours")} aria-pressed={open === "honours"} className="flex h-10 items-center gap-2 rounded-xl px-1.5 text-left hover:bg-white/10">
+        <button onClick={() => onOpen("honours")} aria-pressed={open === "honours"} className="flex h-10 items-center gap-2 rounded-xl px-1.5 text-left hover:bg-veil/10">
           <CrestBadge crest={crestOf(state)} size={30} />
           <span className="flex flex-col leading-none">
             <span className="max-w-[11rem] truncate font-display text-lg leading-tight tracking-wide text-amber-200">{state.name ?? "Edenbridge"}</span>
@@ -108,15 +109,15 @@ export function TopBar({ state, analysis, rates, now, pins, open, onOpen }: {
         </button>
       </Tip>
       {/* One line high: goods that do not fit wrap out of sight, and the Stores button beside them is always there. */}
-      <div className="ml-1 flex h-10 min-w-0 flex-1 flex-wrap items-center gap-x-1.5 overflow-hidden border-l border-white/10 pl-1">
+      <div className="ml-1 flex h-10 min-w-0 flex-1 flex-wrap items-center gap-x-1.5 overflow-hidden border-l border-veil/10 pl-1">
           {(["coins", ...pins] as Resource[]).map((r) => <Good key={r} r={r} state={state} analysis={analysis} rates={rates} />)}
       </div>
       <Tip className="shrink-0" tip={low.length ? <>Running low: <span className="text-rose-300">{low.map((r) => RESOURCE_META[r].label.toLowerCase()).join(", ")}</span>.<br />Open the stores for everything the town holds.</> : "Everything the town holds, who makes it, and how long it will last."}>
-        <button onClick={() => onOpen("stores")} aria-pressed={open === "stores"} className={`${CHIP} ${chipTone(open === "stores", "bg-amber-300/15 text-amber-100 hover:bg-amber-300/25")}`}>
+        <button onClick={() => onOpen("stores")} aria-pressed={open === "stores"} className={`${CHIP} ${chipTone(open === "stores", "btn-gold text-amber-100")}`}>
           <span className="text-base">📦</span><Two a="All goods" b={low.length ? <span className="font-semibold text-rose-300">{low.length} running low</span> : `room for ${fmt(analysis.storage)} each`} />
         </button>
       </Tip>
-      <div className="ml-1 flex shrink-0 items-center gap-1.5 border-l border-white/10 pl-2">
+      <div className="ml-1 flex shrink-0 items-center gap-1.5 border-l border-veil/10 pl-2">
         <Tip tip={<><b className="text-stone-100">{SEASON_META[season.season].label}, year {season.year}</b><br />{SEASON_META[season.season].blurb}<br />{wx.icon} {wx.name}: {wx.effect.toLowerCase()}</>}>
           <button onClick={() => onOpen("season")} aria-pressed={open === "season"} className={`${CHIP} ${chipTone(open === "season")}`}>
             <span className="text-base">{SEASON_META[season.season].icon}</span><Two a={SEASON_META[season.season].label} b={`${fmtTime((season.endsAt - now) / 1000)} left`} />
@@ -132,7 +133,7 @@ export function TopBar({ state, analysis, rates, now, pins, open, onOpen }: {
             className={`${CHIP} ${chipTone(open === "people", analysis.idle > 0 && vacancies > 0 ? "bg-amber-400/20 text-amber-100 hover:bg-amber-400/30" : undefined)}`}>
             <span className="text-base">👥</span>
             <Two a={analysis.residents} b={analysis.idle > 0 ? `${analysis.idle} idle` : vacancies > 0 ? `${vacancies} jobs empty` : "all at work"} />
-            <span className="mx-0.5 h-6 w-px bg-white/10" />
+            <span className="mx-0.5 h-6 w-px bg-veil/10" />
             <span className="text-base">🔨</span><Two a={`${free} free`} b="Builders" />
           </button>
         </Tip>
@@ -148,20 +149,20 @@ export interface RailItem { /** Shown once this part of the game is open (openin
 export function SideMenu({ items: all, show, onZoom }: { show: (f: Feature) => boolean; items: RailItem[]; onZoom: (factor: number) => void }) {
   const items = all.filter((i) => !i.needs || show(i.needs));
   return (
-    <nav aria-label="Main" className="no-scrollbar pointer-events-auto flex max-h-full w-[4.5rem] shrink-0 flex-col gap-0.5 overflow-y-auto rounded-2xl border border-white/10 bg-slate-950/75 p-1 shadow-2xl backdrop-blur-md">
+    <nav aria-label="Main" className="no-scrollbar pointer-events-auto flex max-h-full w-[4.5rem] shrink-0 flex-col gap-0.5 overflow-y-auto frame p-1 shadow-2xl backdrop-blur-md">
       {items.map((i) => (
         <Tip key={i.id} side="right" className="block" tip={<><b className="text-stone-100">{i.label}</b><br />{i.tip}</>}>
           <button onClick={i.run} aria-pressed={i.on}
-            className={`relative flex h-[3.125rem] w-full flex-col items-center justify-center gap-1 rounded-xl [@media(max-height:47rem)]:h-10 [@media(max-height:47rem)]:gap-0.5 leading-none transition ${i.on ? "bg-amber-300/20 text-amber-100 ring-1 ring-inset ring-amber-300/50" : "text-stone-300 hover:bg-white/10 hover:text-stone-100"}`}>
-            <span className="text-xl leading-none">{i.icon}</span>
-            <span className="text-[11px]">{i.label}</span>
+            className={`relative flex h-[3.125rem] w-full flex-col items-center justify-center gap-1 rounded-xl [@media(max-height:47rem)]:h-10 [@media(max-height:47rem)]:gap-0.5 leading-none transition ${i.on ? "chosen" : "text-stone-300 hover:bg-veil/10 hover:text-stone-100"}`}>
+            <span className="grid h-[1.375rem] place-items-center text-xl leading-none"><Glyph id={i.id} fallback={i.icon} /></span>
+            <span className="font-display text-[10px] font-semibold tracking-wide">{i.label}</span>
             {!!i.badge && <span className={`absolute right-1.5 top-0.5 grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full px-1 text-[10px] font-bold text-white ${i.tone ?? "bg-amber-500"}`}>{i.badge}</span>}
           </button>
         </Tip>
       ))}
-      <Tip side="right" className="mt-0.5 flex shrink-0 border-t border-white/10 pt-1" tip="Zoom. The mouse wheel does the same, and dragging moves the map.">
-        <button aria-label="Zoom out" onClick={() => onZoom(0.8)} className="h-8 flex-1 rounded-lg text-lg leading-none text-stone-200 hover:bg-white/10">−</button>
-        <button aria-label="Zoom in" onClick={() => onZoom(1.25)} className="h-8 flex-1 rounded-lg text-lg leading-none text-stone-200 hover:bg-white/10">+</button>
+      <Tip side="right" className="mt-0.5 flex shrink-0 border-t border-veil/10 pt-1" tip="Zoom. The mouse wheel does the same, and dragging moves the map.">
+        <button aria-label="Zoom out" onClick={() => onZoom(0.8)} className="h-8 flex-1 rounded-lg text-lg leading-none text-stone-200 hover:bg-veil/10">−</button>
+        <button aria-label="Zoom in" onClick={() => onZoom(1.25)} className="h-8 flex-1 rounded-lg text-lg leading-none text-stone-200 hover:bg-veil/10">+</button>
       </Tip>
     </nav>
   );
@@ -177,10 +178,10 @@ export function MenuPanel({ items: all, show, account, saved, onPick, onClose }:
       <Head title="Menu" onClose={onClose} />
       {GROUPS.filter((g) => items.some((i) => i.group === g.id)).map((g) => (
         <section key={g.id} className="mt-3">
-          <h3 className="mb-1 text-xs font-semibold text-amber-200/80">{g.label}</h3>
+          <h3 className="mb-1 text-xs sect">{g.label}</h3>
           {items.filter((i) => i.group === g.id && !i.rail).map((i) => (
-            <button key={i.label} onClick={() => onPick(i)} className={`flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-white/10 ${i.tone === "rose" ? "text-rose-200" : "text-stone-100"}`}>
-              <span className="w-6 shrink-0 text-center text-lg leading-none">{i.icon}</span>
+            <button key={i.label} onClick={() => onPick(i)} className={`flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-veil/10 ${i.tone === "rose" ? "text-rose-200" : "text-stone-100"}`}>
+              <span className="tile grid size-8 shrink-0 place-items-center rounded-md text-base leading-none">{i.icon}</span>
               <span className="min-w-0"><span className="block text-sm leading-tight">{i.label}</span>{i.hint && <span className="block text-[11px] leading-tight text-stone-400">{i.hint}</span>}</span>
             </button>
           ))}
@@ -194,9 +195,10 @@ export function MenuPanel({ items: all, show, account, saved, onPick, onClose }:
 
 function Head({ title, note, onClose }: { title: ReactNode; note?: ReactNode; onClose: () => void }) {
   return (
-    <div className="flex items-start justify-between gap-2">
-      <div><h2 className="font-display text-2xl text-amber-100">{title}</h2>{note && <p className="text-xs text-stone-400">{note}</p>}</div>
-      <button onClick={onClose} aria-label="Close" className="rounded-lg px-2 text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
+    <div className="flex flex-wrap items-start justify-between">
+      <div className="min-w-0 flex-1"><h2 className="font-display text-2xl text-amber-200">{title}</h2>{note && <p className="text-xs text-stone-400">{note}</p>}</div>
+      <button onClick={onClose} aria-label="Close" className="rounded-lg px-2 text-stone-400 hover:bg-veil/10 hover:text-white">✕</button>
+      <div className="rule mt-1 basis-full" />
     </div>
   );
 }
@@ -209,12 +211,12 @@ export function StoresPanel({ state, analysis, rates, pins, onPins, onBuilding, 
   const missing = STORE_GROUPS.flatMap((g) => g.goods).filter((r) => !known(state, rates, r));
   const pin = (r: Resource) => onPins(pins.includes(r) ? pins.filter((p) => p !== r) : [...pins, r]);
   const makers = (r: Resource) => madeBy(r).map((t) => (
-    <button key={t} onClick={() => onBuilding(t)} className="text-sky-300 hover:underline">{BUILDINGS[t].name}</button>
+    <button key={t} onClick={() => onBuilding(t)} className="text-amber-300 hover:underline">{BUILDINGS[t].name}</button>
   ));
   return (
     <aside className={`${PANEL} sm:w-[27rem]`}>
       <Head title="Stores" onClose={onClose} note={<>Room for {fmt(analysis.storage)} of each. Warehouses and the Town Hall add more.</>} />
-      <div className="mt-3 flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2">
+      <div className="mt-3 flex items-center gap-3 rounded-xl tile px-3 py-2">
         <ResIcon r="coins" size={32} />
         <span className="flex-1 text-sm font-semibold text-stone-100">Coins</span>
         <span className="font-semibold tabular-nums">{fmt(state.resources.coins)}</span><Rate v={rates.coins} className="w-16 text-right text-xs" />
@@ -223,19 +225,19 @@ export function StoresPanel({ state, analysis, rates, pins, onPins, onBuilding, 
         const goods = g.goods.filter((r) => known(state, rates, r));
         return goods.length > 0 && (
           <section key={g.id} className="mt-3">
-            <h3 className="mb-1 text-xs font-semibold text-amber-200/80">{g.name}</h3>
+            <h3 className="mb-1 text-xs sect">{g.name}</h3>
             {goods.map((r) => {
               const v = state.resources[r], look = outlook(r, v, rates[r], analysis.storage), kind = goodStatus(r, v, rates[r], analysis.storage).kind;
               const pinned = pins.includes(r), users = usedBy(r);
               return (
-                <div key={r} className="group flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-white/5">
+                <div key={r} className="group flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-veil/5">
                   <ResIcon r={r} size={32} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-2 text-sm">
                       <span className="font-semibold text-stone-100">{RESOURCE_META[r].label}</span>
                       <span className={`text-[11px] ${look.tone}`}>{look.text}</span>
                     </div>
-                    <div className="my-1 h-1 overflow-hidden rounded-full bg-white/10">
+                    <div className="my-1 h-1 overflow-hidden rounded-full bg-veil/10">
                       <div className={`h-full rounded-full ${kind === "full" ? "bg-amber-400" : kind === "low" ? "bg-rose-400" : "bg-emerald-400/80"}`} style={{ width: `${Math.min(100, (v / analysis.storage) * 100)}%` }} />
                     </div>
                     <p className="truncate text-[11px] text-stone-500" title={users.length ? `Used by: ${names(users)}` : undefined}>
@@ -245,7 +247,7 @@ export function StoresPanel({ state, analysis, rates, pins, onPins, onBuilding, 
                   <span className="w-14 text-right leading-tight"><span className="block text-sm font-semibold tabular-nums">{fmt(v)}</span><Rate v={rates[r]} className="text-[11px]" /></span>
                   <button onClick={() => pin(r)} aria-pressed={pinned} disabled={!pinned && pins.length >= MAX_PINS}
                     title={pinned ? "Take off the top bar" : pins.length >= MAX_PINS ? `The top bar holds ${MAX_PINS}: take one off first` : "Show in the top bar"}
-                    className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg text-base leading-none hover:bg-white/10 disabled:opacity-30 ${pinned ? "text-amber-300" : "text-stone-500"}`}>{pinned ? "★" : "☆"}</button>
+                    className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg text-base leading-none hover:bg-veil/10 disabled:opacity-30 ${pinned ? "text-amber-300" : "text-stone-500"}`}>{pinned ? "★" : "☆"}</button>
                 </div>
               );
             })}
@@ -254,7 +256,7 @@ export function StoresPanel({ state, analysis, rates, pins, onPins, onBuilding, 
       })}
       {missing.length > 0 && (
         <section className="mt-3">
-          <h3 className="mb-1 text-xs font-semibold text-amber-200/80">Not in your town yet</h3>
+          <h3 className="mb-1 text-xs sect">Not in your town yet</h3>
           {missing.map((r) => <p key={r} className="flex items-center gap-2 px-2 py-0.5 text-xs text-stone-400"><ResIcon r={r} size={20} />{RESOURCE_META[r].label}: comes from the {makers(r)}</p>)}
         </section>
       )}
@@ -269,23 +271,23 @@ export function StoresPanel({ state, analysis, rates, pins, onPins, onBuilding, 
 export function PeoplePanel({ state, analysis, now, onSelect, onClose }: { state: GameState; analysis: Analysis; now: number; onSelect: (id: number) => void; onClose: () => void }) {
   const short = state.buildings.flatMap((b) => { const r = analysis.reports.get(b.id); return r && b.level > 0 && r.jobs > r.staffed ? [{ b, r }] : []; }).sort((a, z) => z.r.jobs - z.r.staffed - (a.r.jobs - a.r.staffed));
   const sites = state.buildings.filter((b) => b.construction);
-  const row = "flex w-full items-center justify-between gap-2 rounded-xl bg-white/5 px-3 py-2 text-left text-sm hover:bg-white/10";
+  const row = "flex w-full items-center justify-between gap-2 rounded-xl tile px-3 py-2 text-left text-sm hover:bg-veil/10";
   return (
     <aside className={PANEL}>
       <Head title="People and work" onClose={onClose} note={classCounts(state, analysis).filter((c) => c.n > 0).map((c) => `${c.n} ${c.name.toLowerCase()}`).join(" · ") || "Nobody lives here yet"} />
       <div className="mt-3 grid grid-cols-3 gap-2 text-center">
         {[[[...analysis.reports.values()].reduce((n, r) => n + r.staffed, 0), "at work"], [analysis.idle, "idle"], [analysis.sick, "ill"], ...(analysis.soldiers ? [[analysis.soldiers, "soldiers"] as [number, string]] : [])].map(([n, l]) => (
-          <div key={l} className="rounded-xl bg-white/5 py-2"><div className="text-lg font-semibold tabular-nums">{n}</div><div className="text-[11px] text-stone-400">{l}</div></div>
+          <div key={l} className="rounded-xl tile py-2"><div className="text-lg font-semibold tabular-nums">{n}</div><div className="text-[11px] text-stone-400">{l}</div></div>
         ))}
       </div>
-      <h3 className="mb-1 mt-4 text-xs font-semibold text-amber-200/80">Short of workers</h3>
+      <h3 className="mb-1 mt-4 text-xs sect">Short of workers</h3>
       <div className="space-y-1">
         {short.length ? short.map(({ b, r }) => (
           <button key={b.id} onClick={() => onSelect(b.id)} className={row}><span>{BUILDINGS[b.type].name}</span><span className="tabular-nums text-amber-200">{r.staffed} of {r.jobs} ›</span></button>
         )) : <p className="text-sm text-stone-400">Every workplace is fully staffed.</p>}
       </div>
       {short.length > 0 && <p className="mt-1 text-xs text-stone-500">{analysis.idle > 0 ? `${analysis.idle} people are free: pick a workplace and press Fill.` : "Nobody is free. Build more homes to bring in workers."}</p>}
-      <h3 className="mb-1 mt-4 text-xs font-semibold text-amber-200/80">Builders: {analysis.buildersBusy} of {buildersOf(state)} busy</h3>
+      <h3 className="mb-1 mt-4 text-xs sect">Builders: {analysis.buildersBusy} of {buildersOf(state)} busy</h3>
       <div className="space-y-1">
         {sites.length ? sites.map((b) => (
           <button key={b.id} onClick={() => onSelect(b.id)} className={row}><span>{BUILDINGS[b.type].name}{b.level > 0 && ` to level ${b.construction!.toLevel}`}</span><span className="tabular-nums text-stone-400">{fmtTime((b.construction!.endsAt - now) / 1000)} ›</span></button>
@@ -301,9 +303,9 @@ export function SeasonPanel({ state, now, onClose }: { state: GameState; now: nu
     <aside className={PANEL}>
       <Head title={`${SEASON_META[season.season].icon} ${SEASON_META[season.season].label}`} note={`Year ${season.year} · ${fmtTime((season.endsAt - now) / 1000)} left`} onClose={onClose} />
       <p className="mt-2 text-sm text-stone-200">{SEASON_META[season.season].blurb}</p>
-      <p className="mt-3 rounded-xl bg-white/5 p-3 text-sm text-stone-300"><b className="text-stone-100">{wm.icon} {wm.name}</b> for {fmtTime((wx.endsAt - now) / 1000)}<br />{wm.effect}</p>
+      <p className="mt-3 rounded-xl tile p-3 text-sm text-stone-300"><b className="text-stone-100">{wm.icon} {wm.name}</b> for {fmtTime((wx.endsAt - now) / 1000)}<br />{wm.effect}</p>
       {wd && we && <p className="mt-2 rounded-xl bg-amber-300/10 p-3 text-sm text-stone-300"><b className="text-amber-100">{wd.icon} {wd.name}</b> for {fmtTime((we.endsAt - now) / 1000)}<br />{wd.text}</p>}
-      <h3 className="mb-1 mt-4 text-xs font-semibold text-amber-200/80">Coming next</h3>
+      <h3 className="mb-1 mt-4 text-xs sect">Coming next</h3>
       {[1, 2, 3].map((k) => { const m = SEASON_META[SEASONS[(season.index + k) % 4]]; return <p key={k} className="mb-1.5 text-xs leading-snug text-stone-400"><b className="text-stone-200">{m.icon} {m.label}.</b> {m.blurb}</p>; })}
     </aside>
   );

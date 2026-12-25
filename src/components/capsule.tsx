@@ -16,10 +16,10 @@ import { DO } from "./ventures";
 export function CapsuleCard({ state, now, onOpen }: { state: GameState; now: number; onOpen: () => void }) {
   const dig = capsuleNews(state, now) === "dig";
   return (
-    <div className="pointer-events-auto w-full rounded-xl border border-amber-300/40 bg-slate-950/85 px-3 py-2 text-stone-200 shadow-xl backdrop-blur-md sm:w-72">
+    <div className="pointer-events-auto w-full rounded-xl border border-amber-300/40 card px-3 py-2 text-stone-200 shadow-xl backdrop-blur-md sm:w-72">
       <div className="text-sm font-semibold text-stone-100">⏳ {dig ? "Time to dig up the capsule" : "Bury a time capsule"}</div>
       <p className="mt-1 text-xs text-stone-300">{dig ? "A year has gone by since it was buried. See what the town looked like then." : "Write a note, put a keepsake in, and dig it up in a year. You will see the town as it is today beside the town it has become."}</p>
-      <button onClick={onOpen} className="mt-2 min-h-9 w-full rounded-lg bg-amber-400 px-2 py-1 text-xs font-semibold text-slate-950 hover:bg-amber-300">{dig ? "Dig it up" : "Write the note"}</button>
+      <button onClick={onOpen} className="mt-2 min-h-9 w-full rounded-lg btn-main px-2 py-1 text-xs font-semibold">{dig ? "Dig it up" : "Write the note"}</button>
     </div>
   );
 }
@@ -57,7 +57,7 @@ function Picture({ town, terrain, at, view, label }: { town: GameState; terrain:
   const dpr = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
   return (
     <figure className="relative">
-      <canvas ref={ref} width={W * dpr} height={H * dpr} role="img" aria-label={`The town ${label.toLowerCase()}`} className="block w-full rounded-xl ring-1 ring-white/15" style={{ aspectRatio: `${W} / ${H}` }} />
+      <canvas ref={ref} width={W * dpr} height={H * dpr} role="img" aria-label={`The town ${label.toLowerCase()}`} className="block w-full rounded-xl ring-1 ring-veil/15" style={{ aspectRatio: `${W} / ${H}` }} />
       <figcaption className="absolute left-2 top-2 rounded-lg bg-slate-950/75 px-2 py-0.5 text-xs font-semibold text-amber-100">{label}</figcaption>
     </figure>
   );
@@ -71,20 +71,20 @@ export function CapsuleSheet({ state, terrain, now, onBury, onDig, onShow, onClo
   // Taken once: the live town goes on changing under the sheet.
   const [today] = useState(state), [when] = useState(now);
   const pictures = useMemo(() => { if (!c || !opened) return null; const then = townThen(today, c); return { then, view: framing(then, today) }; }, [c, opened, today]);
-  const change = (label: string, a: number, b: number) => <li key={label} className="rounded-xl bg-white/5 px-2 py-2 text-center text-xs text-stone-300"><b className="block text-sm tabular-nums text-stone-50">{a} → {b}</b>{label}</li>;
+  const change = (label: string, a: number, b: number) => <li key={label} className="rounded-xl tile px-2 py-2 text-center text-xs text-stone-300"><b className="block text-sm tabular-nums text-stone-50">{a} → {b}</b>{label}</li>;
   return (
     <Sheet label="The time capsule" onClose={onClose}>
       <div className="flex items-start gap-3">
         <h2 className="min-w-0 flex-1 font-display text-xl text-amber-100">{burying ? "Bury a time capsule" : opened ? "A year ago, and today" : "The time capsule"}</h2>
-        <button onClick={onClose} aria-label="Close" className="h-9 w-9 shrink-0 rounded-lg text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
+        <button onClick={onClose} aria-label="Close" className="h-9 w-9 shrink-0 rounded-lg text-stone-400 hover:bg-veil/10 hover:text-white">✕</button>
       </div>
       {burying ? <>
         <label className="mt-2 block text-sm text-stone-300">A note to whoever digs it up
-          <textarea value={note} maxLength={CAPSULE_NOTE} rows={3} onChange={(e) => setNote(e.target.value)} placeholder="What should they know about the town today?" className="mt-1 w-full resize-none rounded-xl bg-white/10 px-3 py-2 text-base text-stone-50 placeholder:text-stone-500" />
+          <textarea value={note} maxLength={CAPSULE_NOTE} rows={3} onChange={(e) => setNote(e.target.value)} placeholder="What should they know about the town today?" className="mt-1 w-full resize-none rounded-xl bg-veil/10 px-3 py-2 text-base text-stone-50 placeholder:text-stone-500" />
         </label>
         <div role="radiogroup" aria-label="A keepsake" className="mt-2 space-y-1.5">
           {KEEPSAKE_IDS.map((k) => (
-            <button key={k} role="radio" aria-checked={keep === k} onClick={() => setKeep(k)} className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-1.5 text-left ${keep === k ? "bg-amber-300/25 ring-1 ring-amber-300" : "bg-white/5 hover:bg-white/10"}`}>
+            <button key={k} role="radio" aria-checked={keep === k} onClick={() => setKeep(k)} className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-1.5 text-left ${keep === k ? "chosen" : "tile hover:bg-veil/10"}`}>
               <ResIcon r={KEEPSAKES[k].icon} size={26} /><span><b className="block text-sm text-stone-100">{KEEPSAKES[k].name}</b><span className="block text-xs text-stone-400">{KEEPSAKES[k].gives}</span></span>
             </button>
           ))}

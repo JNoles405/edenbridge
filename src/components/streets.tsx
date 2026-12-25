@@ -11,14 +11,14 @@ export function StreetView({ state, analysis, building, onPave }: { state: GameS
     if (!plan) return null;
     return (
       <button key={name} disabled={!!why} onClick={() => onPave(id ?? 0)}
-        className="mt-2 flex w-full flex-wrap items-center justify-between gap-x-2 rounded-lg bg-amber-300/20 px-2.5 py-2 text-left text-xs text-amber-100 hover:bg-amber-300/30 disabled:cursor-not-allowed disabled:opacity-60">
+        className="mt-2 flex w-full flex-wrap items-center justify-between gap-x-2 rounded-lg btn-gold px-2.5 py-2 text-left text-xs text-amber-100 disabled:cursor-not-allowed disabled:opacity-60">
         <span>{name}, {plan.n < plan.of ? `${plan.n} of ${plan.of}` : plan.n} tile{plan.n === 1 ? "" : "s"}</span>
         {why && why !== "Not enough resources" ? <span>{why}</span> : <span className="flex items-center gap-1">{PAVING[plan.grade].name} <Cost cost={plan.cost} have={state.resources} size={15} /></span>}
       </button>
     );
   };
   return (
-    <div className="mt-3 rounded-xl bg-white/5 p-3 text-sm">
+    <div className="mt-3 rounded-xl tile p-3 text-sm">
       <div className="flex items-baseline justify-between">
         <span className="font-semibold text-stone-100">{grade > 1 ? PAVING[grade].name : "Packed earth"}</span>
         <span className="text-[11px] text-stone-400">{Math.round(pavedShare(state) * 100)}% of the town is paved</span>

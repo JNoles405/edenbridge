@@ -38,17 +38,17 @@ export type BoardTab = "favours" | "finds";
 function Favours({ state, analysis, now, onDo, onRefuse, onShow }: {
   state: GameState; analysis: Analysis; now: number; onDo: (slot: number) => void; onRefuse: (slot: number) => void; onShow: (s: GoalShow) => void;
 }) {
-  if (!favoursOpen(state, analysis.townhallLevel) || !state.favours) return <p className="mt-3 rounded-xl bg-white/5 p-3 text-sm text-stone-300">The neighbours start to ask for small favours at Town Hall level {FAVOURS_TOWNHALL}.</p>;
+  if (!favoursOpen(state, analysis.townhallLevel) || !state.favours) return <p className="mt-3 rounded-xl tile p-3 text-sm text-stone-300">The neighbours start to ask for small favours at Town Hall level {FAVOURS_TOWNHALL}.</p>;
   const friends = friendsOf(state).length, mood = friendsMood(state);
   return (
     <>
       <ul className="mt-3 space-y-2">
         {state.favours.slots.map((slot, i) => {
           const f = slot.favour;
-          if (!f) return <li key={i} className="rounded-xl bg-white/5 px-3 py-2 text-xs text-stone-400">Somebody else will knock in <span className="tabular-nums">{fmtTime((slot.readyAt - now) / 1000)}</span></li>;
+          if (!f) return <li key={i} className="rounded-xl tile px-3 py-2 text-xs text-stone-400">Somebody else will knock in <span className="tabular-nums">{fmtTime((slot.readyAt - now) / 1000)}</span></li>;
           const x = favourText(state, analysis, f), met = favourMet(state, f), hearts = heartsOf(state, f.home), coins = favourCoins(state, f, analysis.townhallLevel);
           return (
-            <li key={i} className={`rounded-xl p-3 text-sm ${met ? "bg-emerald-400/15" : "bg-white/5"}`}>
+            <li key={i} className={`rounded-xl p-3 text-sm ${met ? "bg-emerald-400/15" : "tile"}`}>
               <div className="flex items-baseline justify-between gap-2">
                 <span className="font-semibold text-stone-100">{f.name} {f.surname}</span>
                 <span className="shrink-0 text-xs text-rose-300" title={x.past ?? "You have not helped them before"} aria-label={`${Math.min(hearts, FRIEND_AT)} of ${FRIEND_AT} favours to be friends`}>{"♥".repeat(Math.min(hearts, FRIEND_AT))}<span className="text-stone-600">{"♥".repeat(Math.max(0, FRIEND_AT - hearts))}</span></span>
@@ -61,8 +61,8 @@ function Favours({ state, analysis, now, onDo, onRefuse, onShow }: {
                 {f.kind === "near" && x.cost && <Cost cost={x.cost} have={state.resources} size={16} />}
               </div>
               <div className="mt-2 flex items-center gap-2">
-                {met ? <button onClick={() => onDo(i)} className="rounded-lg bg-emerald-500/90 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-400">{f.kind === "near" ? "Show them" : "Give it"}</button>
-                  : x.show ? <button onClick={() => onShow(x.show!)} className="rounded-lg bg-sky-400/20 px-2.5 py-1 text-xs text-sky-100 hover:bg-sky-400/30">👉 {x.label ?? "Show me"}</button> : null}
+                {met ? <button onClick={() => onDo(i)} className="rounded-lg btn-main px-3 py-1 text-xs font-semibold">{f.kind === "near" ? "Show them" : "Give it"}</button>
+                  : x.show ? <button onClick={() => onShow(x.show!)} className="rounded-lg btn-gold px-2.5 py-1 text-xs text-sky-100 ">👉 {x.label ?? "Show me"}</button> : null}
                 <span className="flex items-center gap-1 text-xs tabular-nums text-stone-300"><ResIcon r="coins" size={16} />{fmt(coins)}</span>
                 <button onClick={() => onRefuse(i)} className="ml-auto rounded-lg px-1.5 py-1 text-[11px] text-stone-400 underline hover:text-white">Not today</button>
               </div>
@@ -79,12 +79,12 @@ function Favours({ state, analysis, now, onDo, onRefuse, onShow }: {
 
 function Baskets({ state, analysis, now, onLook }: { state: GameState; analysis: Analysis; now: number; onLook: (x: number, y: number, f: FindId) => void }) {
   const f = state.finds;
-  if (!findsOpen(state, analysis.townhallLevel) || !f) return <p className="mt-3 rounded-xl bg-white/5 p-3 text-sm text-stone-300">Flowers, finds and fish start to turn up about the town at Town Hall level {FINDS_TOWNHALL}.</p>;
+  if (!findsOpen(state, analysis.townhallLevel) || !f) return <p className="mt-3 rounded-xl tile p-3 text-sm text-stone-300">Flowers, finds and fish start to turn up about the town at Town Hall level {FINDS_TOWNHALL}.</p>;
   const { season, endsAt } = seasonAt(state, now), B = BASKETS[season], mine = findsOf(season), full = f.sets.includes(season), gold = f.gold.includes(season);
   const n = mine.filter((x) => foundEver(state, x)).length;
   return (
     <>
-      <div className="mt-3 rounded-xl bg-white/5 p-3">
+      <div className="mt-3 rounded-xl tile p-3">
         <div className="flex items-baseline justify-between gap-2">
           <span className="font-semibold text-stone-100">{B.icon} {B.name}{gold ? " 🎀" : ""}</span>
           <span className="text-xs tabular-nums text-stone-400">{n} of {mine.length} · {fmtTime((endsAt - now) / 1000)} left</span>
@@ -106,7 +106,7 @@ function Baskets({ state, analysis, now, onLook }: { state: GameState; analysis:
           {full && !gold && `Find ${GOLD_EACH} of each for a gold ribbon and a purse (${mine.filter((x) => foundEver(state, x) >= GOLD_EACH).length} of ${mine.length} done).`}
         </p>
       </div>
-      <div className="mt-2 rounded-xl bg-white/5 p-3">
+      <div className="mt-2 rounded-xl tile p-3">
         <div className="text-sm text-stone-100">About the town now</div>
         {f.out.length ? (
           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -140,8 +140,8 @@ export function BoardPanel({ state, analysis, now, tab, onTab, onDo, onRefuse, o
   return (
     <aside className={PANEL}>
       <PanelHead title="Town board" onClose={onClose} />
-      <div className="mt-2 grid grid-cols-2 gap-1 rounded-xl bg-white/5 p-1">
-        {tabs.map(([id, label]) => <button key={id} onClick={() => tab !== id && onTab(id)} aria-pressed={tab === id} className={`rounded-lg py-1.5 text-sm ${tab === id ? "bg-amber-300/25 font-medium text-amber-100" : "text-stone-300 hover:bg-white/10"}`}>{label}</button>)}
+      <div className="mt-2 grid grid-cols-2 gap-1 rounded-xl tile p-1">
+        {tabs.map(([id, label]) => <button key={id} onClick={() => tab !== id && onTab(id)} aria-pressed={tab === id} className={`rounded-lg py-1.5 text-sm ${tab === id ? "bg-amber-300/25 font-medium text-amber-100" : "text-stone-300 hover:bg-veil/10"}`}>{label}</button>)}
       </div>
       {tab === "favours" ? <Favours state={state} analysis={analysis} now={now} onDo={onDo} onRefuse={onRefuse} onShow={onShow} /> : <Baskets state={state} analysis={analysis} now={now} onLook={onLook} />}
     </aside>
@@ -152,7 +152,7 @@ export function BoardPanel({ state, analysis, now, tab, onTab, onDo, onRefuse, o
 export function BoardLine({ state, analysis, now, onOpen }: { state: GameState; analysis: Analysis; now: number; onOpen: (t: BoardTab) => void }) {
   const th = analysis.townhallLevel, ready = favoursReady(state), { season } = seasonAt(state, now), out = state.finds?.out.length ?? 0;
   if (!findsOpen(state, th)) return null;
-  const btn = "pointer-events-auto flex min-w-0 flex-1 items-center justify-between gap-1 rounded-xl border border-white/10 bg-slate-950/80 px-3 py-2 text-xs text-stone-100 shadow-xl backdrop-blur-md hover:bg-slate-900";
+  const btn = "pointer-events-auto flex min-w-0 flex-1 items-center justify-between gap-1 rounded-xl border border-amber-300/40 card px-3 py-2 text-xs text-stone-100 shadow-xl backdrop-blur-md hover:bg-slate-900";
   return (
     <div className="flex w-full gap-1.5 sm:w-72">
       {favoursOpen(state, th) && <button onClick={() => onOpen("favours")} className={btn}><span className="whitespace-nowrap">🤝 Favours</span>{ready > 0 ? <span className="rounded-full bg-emerald-500 px-1.5 text-[10px] font-bold text-white" title="Favours you can do now">{ready}</span> : <span className="text-stone-500">›</span>}</button>}

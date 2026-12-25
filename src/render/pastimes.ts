@@ -228,7 +228,7 @@ export class Fishing implements Play {
     }
     if (this.phase === "reel") {
       const X = 326, Y = 60, H = 290, wide = this.wide();
-      ctx.fillStyle = "rgba(10,18,32,0.72)";
+      ctx.fillStyle = "rgba(20,13,6,0.72)";
       ctx.beginPath();
       ctx.roundRect(X - 15, Y - 8, 44, H + 16, 12);
       ctx.fill();
@@ -341,7 +341,7 @@ export class Archery implements Play {
     if (!this.fly && this.rest <= 0) {
       const [x, y] = on(this.u, this.v), r = this.drawn ? 15 : 19;
       ctx.lineWidth = 2.5;
-      for (const [c, o] of [["rgba(10,15,25,0.6)", 1], ["#fff7d6", 0]] as const) {
+      for (const [c, o] of [["rgba(20,13,6,0.6)", 1], ["#fff7d6", 0]] as const) {
         ctx.strokeStyle = c;
         ctx.beginPath();
         ctx.arc(x + o, y + o, r, 0, Math.PI * 2);
@@ -351,7 +351,7 @@ export class Archery implements Play {
     }
     // The wind: which way along the butt, and how hard.
     const n = Math.round(Math.abs(this.wind) * 10), side = Math.sign(this.wind);
-    ctx.fillStyle = "rgba(10,18,32,0.72)";
+    ctx.fillStyle = "rgba(20,13,6,0.72)";
     ctx.beginPath();
     ctx.roundRect(12, 12, 112, 36, 10);
     ctx.fill();

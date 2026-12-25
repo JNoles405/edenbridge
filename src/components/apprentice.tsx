@@ -14,19 +14,19 @@ export function ApprenticeCard({ state, analysis, now, onOpen, onGo }: { state: 
   const news = apprenticeNews(state, analysis, now), l = state.learning?.now;
   if (!news) return null;
   return (
-    <div className="pointer-events-auto w-full rounded-xl border border-amber-300/40 bg-slate-950/85 px-3 py-2 text-stone-200 shadow-xl backdrop-blur-md sm:w-72">
+    <div className="pointer-events-auto w-full rounded-xl border border-amber-300/40 card px-3 py-2 text-stone-200 shadow-xl backdrop-blur-md sm:w-72">
       <div className="text-sm font-semibold text-stone-100">{news.stage === "show" ? "🏅" : "🎓"} {news.title}</div>
       <p className="mt-1 text-xs text-stone-300">{news.stage === "start" ? "Choose who learns, and from which workshop. They finish with a masterpiece for the town and a gift that lasts." : news.stage === "lesson" ? `Lesson ${l!.taken.length + 1} of ${LESSONS}, in ${TRADES[l!.trade].name.toLowerCase()}. What you say decides what kind of master they become.` : `${LESSONS} lessons are done. Come and see what ${l!.name} has made.`}</p>
       <div className="mt-2 flex gap-1.5">
-        <button onClick={onOpen} className="min-h-9 flex-1 rounded-lg bg-amber-400 px-2 py-1 text-xs font-semibold text-slate-950 hover:bg-amber-300">{news.stage === "start" ? "Choose a child" : news.stage === "lesson" ? "Give the lesson" : "See the masterpiece"}</button>
-        {l && <button onClick={() => onGo(l.at)} className="min-h-9 rounded-lg bg-white/10 px-2 py-1 text-xs hover:bg-white/20">Show me</button>}
+        <button onClick={onOpen} className="min-h-9 flex-1 rounded-lg btn-main px-2 py-1 text-xs font-semibold">{news.stage === "start" ? "Choose a child" : news.stage === "lesson" ? "Give the lesson" : "See the masterpiece"}</button>
+        {l && <button onClick={() => onGo(l.at)} className="min-h-9 rounded-lg btn-plain px-2 py-1 text-xs">Show me</button>}
       </div>
     </div>
   );
 }
 
 const PICK = "flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-sm";
-const lit = (on: boolean) => (on ? "bg-amber-300/25 text-amber-50 ring-1 ring-amber-300/60" : "bg-white/5 hover:bg-white/10");
+const lit = (on: boolean) => (on ? "chosen" : "tile hover:bg-veil/10");
 
 export function ApprenticeSheet({ state, analysis, now, onTake, onLesson, onShow, onClose }: {
   state: GameState; analysis: Analysis; now: number; onTake: (home: number, i: number, trade: Trade) => void; onLesson: (b: Bent) => void; onShow: () => void; onClose: () => void;
@@ -38,11 +38,11 @@ export function ApprenticeSheet({ state, analysis, now, onTake, onLesson, onShow
     <Sheet label="Apprentices" onClose={onClose}>
       <div className="flex items-start gap-3">
         <h2 className="min-w-0 flex-1 font-display text-xl text-amber-100">{l ? `${l.name} ${l.surname}, ${TRADES[l.trade].name.toLowerCase()}` : "A child wants to learn a trade"}</h2>
-        <button onClick={onClose} aria-label="Close" className="h-9 w-9 shrink-0 rounded-lg text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
+        <button onClick={onClose} aria-label="Close" className="h-9 w-9 shrink-0 rounded-lg text-stone-400 hover:bg-veil/10 hover:text-white">✕</button>
       </div>
       {l ? <>
         <div className="mt-1 flex items-center gap-1.5 text-xs text-stone-400" aria-label={`${l.taken.length} of ${LESSONS} lessons done`}>
-          {Array.from({ length: LESSONS }, (_, i) => <span key={i} title={l.taken[i] ? `Took it the ${GIFTS[l.taken[i]].way} way` : `Lesson ${i + 1}`} className={`grid h-8 w-8 place-items-center rounded-full ${l.taken[i] ? "bg-amber-300/25" : "bg-white/5"}`}>{l.taken[i] ? GIFTS[l.taken[i]].icon : i + 1}</span>)}
+          {Array.from({ length: LESSONS }, (_, i) => <span key={i} title={l.taken[i] ? `Took it the ${GIFTS[l.taken[i]].way} way` : `Lesson ${i + 1}`} className={`grid h-8 w-8 place-items-center rounded-full ${l.taken[i] ? "bg-amber-300/25" : "tile"}`}>{l.taken[i] ? GIFTS[l.taken[i]].icon : i + 1}</span>)}
           {bent && <span className="ml-1">So far, a {GIFTS[bent].way} one</span>}
         </div>
         {lesson ? <>
@@ -64,9 +64,9 @@ export function ApprenticeSheet({ state, analysis, now, onTake, onLesson, onShow
         <p className="mt-2 text-xs text-stone-400">{LESSONS} short lessons, half an hour apart. Each trade can have one master of the town&apos;s own.</p>
       </> : <p className="mt-3 text-sm text-stone-300">{trades.length || done.length < TRADE_ORDER.length ? "Nobody is looking for a trade just now." : "Every trade has a master of the town's own."}</p>}
       {done.length > 0 && <>
-        <h3 className="mt-4 text-sm text-stone-400">Masters of our own: {done.length} of {TRADE_ORDER.length}</h3>
+        <h3 className="mt-4 text-sm sect">Masters of our own: {done.length} of {TRADE_ORDER.length}</h3>
         <ul className="mt-1 space-y-1.5">{done.map((d) => (
-          <li key={d.trade} className="flex items-center gap-3 rounded-xl bg-white/5 p-2 text-sm"><SpriteThumb id={`mp_${d.trade}`} w={48} h={48} /><span><b className="block text-stone-100">{MASTERPIECES[d.trade].name}, by {d.name} {d.surname}</b><span className="text-xs text-emerald-200">{GIFTS[d.bent].icon} {GIFTS[d.bent].text(d.trade)}</span></span></li>
+          <li key={d.trade} className="flex items-center gap-3 rounded-xl tile p-2 text-sm"><SpriteThumb id={`mp_${d.trade}`} w={48} h={48} /><span><b className="block text-stone-100">{MASTERPIECES[d.trade].name}, by {d.name} {d.surname}</b><span className="text-xs text-emerald-200">{GIFTS[d.bent].icon} {GIFTS[d.bent].text(d.trade)}</span></span></li>
         ))}</ul>
       </>}
     </Sheet>

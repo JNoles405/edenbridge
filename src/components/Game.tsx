@@ -129,13 +129,13 @@ function BrokenSave({ raw, onNew }: { raw: string; onNew: () => void }) {
   };
   return (
     <div className="absolute inset-0 grid place-items-center bg-slate-950/90 p-4">
-      <div className="max-w-sm rounded-2xl bg-slate-900 p-5 text-sm text-stone-200 shadow-xl ring-1 ring-white/10">
+      <div className="max-w-sm rounded-2xl bg-slate-900 p-5 text-sm text-stone-200 shadow-xl ring-1 ring-veil/10">
         <h2 className="font-display text-xl text-amber-100">Your town would not load</h2>
         <p className="mt-2 text-stone-300">Something went wrong reading your save. It is safe: nothing has been changed, and a copy is kept aside. A newer version of the game may fix it.</p>
         <div className="mt-4 flex flex-col gap-2">
           <button onClick={() => location.reload()} className="rounded-xl bg-amber-400/30 py-2 font-semibold text-amber-50 hover:bg-amber-400/40">Try again</button>
-          <button onClick={download} className="rounded-xl bg-white/10 py-2 hover:bg-white/15">Download the save</button>
-          <button onClick={onNew} className="rounded-xl py-2 text-stone-400 hover:bg-white/5">Start a new town (the old save stays kept aside)</button>
+          <button onClick={download} className="rounded-xl btn-plain py-2">Download the save</button>
+          <button onClick={onNew} className="rounded-xl py-2 text-stone-400 hover:bg-veil/5">Start a new town (the old save stays kept aside)</button>
         </div>
       </div>
     </div>
@@ -162,7 +162,7 @@ const PAINTED = new Set<BuildingType>(["road", "bridge", "wall", "aqueduct"]);
 function OtherTab() {
   return (
     <div className="absolute inset-0 grid place-items-center p-4">
-      <div className="max-w-sm rounded-2xl bg-slate-900 p-5 text-sm text-stone-200 shadow-xl ring-1 ring-white/10">
+      <div className="max-w-sm rounded-2xl bg-slate-900 p-5 text-sm text-stone-200 shadow-xl ring-1 ring-veil/10">
         <h2 className="font-display text-xl text-amber-100">Your town is open in another tab</h2>
         <p className="mt-2 text-stone-300">Only one tab can play at a time, so that nothing you build is lost. Close the other tab and the town opens here, or bring it here now.</p>
         <button autoFocus onClick={() => { townHold().take(); sound.unlock(); }} className="mt-4 w-full rounded-xl bg-amber-400/30 py-2 font-semibold text-amber-50 hover:bg-amber-400/40">Play here</button>
@@ -1317,7 +1317,7 @@ function Town() {
     { id: "notices", icon: "📋", label: "Notices", tip: "Your goal, and whatever wants an answer. The number is how many are waiting for you", badge: asked, on: noticesOn,
       run: () => { setMenuOpen(false); setLeft(null); setPref({ cardsHidden: noticesOn }); } },
     { needs: "orders", id: "orders", icon: state.fair?.order ? "🍂" : "📜", label: state.fair?.order ? "Fair" : "Orders", tip: "Deliver goods for coins and reputation. The number is how many you can fill now. (O)", badge: ordersReady(state), tone: "bg-emerald-500", on: left === "orders", run: () => toggleLeft("orders") },
-    { needs: "research", id: "research", icon: "📚", label: "Research", tip: studiesOf(state).length ? `Studying ${studiesOf(state).map((x) => `${TECHS[x.id].name}, ${fmtTime((x.endsAt - now) / 1000)} left`).join("; ")}${scholarsFree(state, analysis.townhallLevel) ? ". The university is free for another" : ""}` : "Nothing is being studied: pick something. (T)", badge: scholarsFree(state, analysis.townhallLevel) ? 1 : 0, tone: "bg-sky-500", on: left === "research", run: () => toggleLeft("research") },
+    { needs: "research", id: "research", icon: "📚", label: "Research", tip: studiesOf(state).length ? `Studying ${studiesOf(state).map((x) => `${TECHS[x.id].name}, ${fmtTime((x.endsAt - now) / 1000)} left`).join("; ")}${scholarsFree(state, analysis.townhallLevel) ? ". The university is free for another" : ""}` : "Nothing is being studied: pick something. (T)", badge: scholarsFree(state, analysis.townhallLevel) ? 1 : 0, tone: "bg-wine", on: left === "research", run: () => toggleLeft("research") },
     { needs: "council", id: "trade", icon: "🌉", label: "Trade", tip: "Neighbour towns, bridges and caravans", on: left === "bridges", run: () => toggleLeft("bridges") },
     { needs: "council", id: "council", icon: "🏛️", label: "Council", tip: "Seats, factions and the yearly vote", on: left === "council", run: () => toggleLeft("council") },
     ...(hasArmy ? [{ id: "army", icon: "⚔️", label: "Army", tip: "Soldiers, standing orders and marches", on: left === "army", run: () => toggleLeft("army") }] : []),
@@ -1380,10 +1380,10 @@ function Town() {
     paper: state && fresh && <PaperCard paper={fresh} onOpen={() => { setPaper({ page: fresh }); apply(openPaper(state, Date.now())); }} />,
     pets: state && <PetCard state={state} onOpen={() => setPetSheet(true)} onGo={lookBy} />,
     snow: state && (
-      <div className="pointer-events-auto w-full rounded-xl border border-sky-200/40 bg-slate-950/85 px-3 py-2 text-stone-200 shadow-xl backdrop-blur-md sm:w-72">
+      <div className="pointer-events-auto w-full rounded-xl border border-sky-200/40 card px-3 py-2 text-stone-200 shadow-xl backdrop-blur-md sm:w-72">
         <div className="text-sm font-semibold text-stone-100">❄️ The children want a snowball fight</div>
         <p className="mt-1 text-xs text-stone-300">Three of them have built walls in the square, and there is one more wall, for you.</p>
-        <button onClick={() => setGame({ id: "snow" })} className="mt-2 min-h-9 w-full rounded-lg bg-amber-400 px-2 py-1 text-xs font-semibold text-slate-950 hover:bg-amber-300">Go out and play</button>
+        <button onClick={() => setGame({ id: "snow" })} className="mt-2 min-h-9 w-full rounded-lg btn-main px-2 py-1 text-xs font-semibold">Go out and play</button>
       </div>
     ),
     capsule: state && <CapsuleCard state={state} now={now} onOpen={() => setCapsule(true)} />,
@@ -1684,11 +1684,11 @@ function Town() {
 
       {photo && (
         <div className="absolute inset-x-0 bottom-2 flex justify-center px-2 sm:bottom-4">
-          <div className="flex max-w-xl flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-2xl bg-slate-950/70 px-3 py-2 text-sm text-stone-200 shadow-xl ring-1 ring-white/10 backdrop-blur">
+          <div className="flex max-w-xl flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-2xl bg-slate-950/70 px-3 py-2 text-sm text-stone-200 shadow-xl ring-1 ring-veil/10 backdrop-blur">
             <div role="group" aria-label="Season" className="flex gap-1">
               {([null, "spring", "summer", "autumn", "winter"] as const).map((s) => (
                 <button key={s ?? "now"} onClick={() => setPhotoSeason(s)} aria-pressed={photoSeason === s} title={s ? SEASON_META[s].label : "The season it is now"}
-                  className={`h-9 rounded-lg px-2.5 ${photoSeason === s ? "bg-amber-400/30 text-amber-50" : "bg-white/10 hover:bg-white/15"}`}>{s ? SEASON_META[s].icon : "Now"}</button>
+                  className={`h-9 rounded-lg px-2.5 ${photoSeason === s ? "bg-amber-400/30 text-amber-50" : "btn-plain"}`}>{s ? SEASON_META[s].icon : "Now"}</button>
               ))}
             </div>
             <label className="flex items-center gap-2">
@@ -1696,14 +1696,14 @@ function Town() {
               <input type="range" min={0} max={0.999} step={0.005} value={photoPhase ?? 0.35} aria-label="Time of day"
                 onChange={(e) => setPhotoPhase(Number(e.target.value))} className="w-32 accent-amber-300" />
               <span aria-hidden>🌙</span>
-              <button onClick={() => setPhotoPhase(null)} aria-pressed={photoPhase === null} className={`h-9 rounded-lg px-2.5 ${photoPhase === null ? "bg-amber-400/30 text-amber-50" : "bg-white/10 hover:bg-white/15"}`}>Now</button>
+              <button onClick={() => setPhotoPhase(null)} aria-pressed={photoPhase === null} className={`h-9 rounded-lg px-2.5 ${photoPhase === null ? "bg-amber-400/30 text-amber-50" : "btn-plain"}`}>Now</button>
             </label>
             <div className="flex gap-2">
-              <button onClick={() => setLapse((n) => (n === null ? 1 : null))} className="h-9 rounded-lg bg-white/10 px-3 tabular-nums hover:bg-white/15">
+              <button onClick={() => setLapse((n) => (n === null ? 1 : null))} className="h-9 rounded-lg btn-plain px-3 tabular-nums">
                 {lapse === null ? "▶ Timelapse" : `⏹ ${Math.min(lapse, lapseTotal)} / ${lapseTotal}`}
               </button>
-              <button onClick={savePhoto} className="h-9 rounded-lg bg-amber-400 px-3 font-semibold text-slate-900 hover:bg-amber-300">📷 Save</button>
-              <button onClick={() => { setPhoto(false); setPhotoPhase(null); setPhotoSeason(null); setLapse(null); }} aria-label="Leave photo mode" className="h-9 rounded-lg bg-white/10 px-3 hover:bg-white/15">✕</button>
+              <button onClick={savePhoto} className="h-9 rounded-lg btn-main px-3 font-semibold">📷 Save</button>
+              <button onClick={() => { setPhoto(false); setPhotoPhase(null); setPhotoSeason(null); setLapse(null); }} aria-label="Leave photo mode" className="h-9 rounded-lg btn-plain px-3">✕</button>
             </div>
           </div>
         </div>
@@ -1738,7 +1738,7 @@ function Town() {
           ) : mode.kind === "shape" ? shapeBar : mode.kind === "stamp" ? stampBar : mode.kind !== "none" ? (
             <div className="pointer-events-auto flex w-full items-center justify-between gap-2 rounded-2xl bg-slate-950/80 px-3 py-2 text-xs text-stone-200 shadow-2xl backdrop-blur-md">
               <span>{modeHint}</span>
-              <button onClick={() => setMode({ kind: "none" })} className="h-8 shrink-0 rounded-lg bg-amber-400 px-3 text-xs font-semibold text-slate-950">Done</button>
+              <button onClick={() => setMode({ kind: "none" })} className="h-8 shrink-0 rounded-lg btn-main px-3 text-xs font-semibold">Done</button>
             </div>
           ) : (
             <PhoneTabs state={state} analysis={analysis} asked={asked} onTab={toggleLeft}
@@ -1791,13 +1791,13 @@ function Town() {
                   {mode.kind === "build" && canPlan && <PlanSwitch on={planning} onChange={setPlanning} />}
                   <span>{modeHint}<span className="text-stone-400"> · Esc or right-click to stop</span></span>
                   <button onClick={() => setMode({ kind: "none" })}
-                    className="rounded-full bg-white/10 px-3 py-1 text-stone-100 hover:bg-white/20">Done</button>
+                    className="rounded-full btn-plain px-3 py-1 text-stone-100">Done</button>
                 </div>
               )}
             </div>
             {prefs.buildHidden && mode.kind !== "build" ? (
               <button onClick={() => setPref({ buildHidden: false })} title="Show the build bar (B)"
-                className="pointer-events-auto rounded-2xl border border-white/10 bg-slate-950/80 px-6 py-2 font-semibold text-amber-100 shadow-2xl backdrop-blur-md hover:bg-slate-900">🔨 Build</button>
+                className="pointer-events-auto frame px-6 py-2 font-semibold text-amber-100 shadow-2xl backdrop-blur-md hover:bg-slate-900">🔨 Build</button>
             ) : <BuildMenu state={state} analysis={analysis} active={mode.kind === "build" ? mode.type : null}
               onPeek={setPeek} onHide={() => { setPeek(null); setPref({ buildHidden: true }); }}
               onPick={(t) => { setSelectedId(null); setInfoHidden(false); setMode(t ? { kind: "build", type: t } : { kind: "none" }); }} />}
@@ -1835,7 +1835,7 @@ function Town() {
         onLook={() => { const at = standing(state, analysis, terrain).find((o) => o.key === `mp_${unveiled}`); setUnveiled(null); if (at) lookAt(at.x + 0.5, at.y + 0.5); }} />}
       {marker === "visitor" && state?.visitor && now < state.visitor.leavesAt && cards && <Sheet label={VISITOR_META[state.visitor.kind].name} onClose={() => setMarker(null)}>
         <div className="flex justify-center">{cards.visitor}</div>
-        <button onClick={() => setMarker(null)} className="mt-3 w-full rounded-lg bg-white/10 py-2 text-sm hover:bg-white/20">Close</button>
+        <button onClick={() => setMarker(null)} className="mt-3 w-full rounded-lg btn-plain py-2 text-sm">Close</button>
       </Sheet>}
       {marker && marker !== "visitor" && state && <SiteSheet state={state} {...marker} onClose={() => setMarker(null)}
         onBuild={(b) => {

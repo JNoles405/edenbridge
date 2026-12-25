@@ -638,7 +638,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     const [cx, cy] = siteSpot(k.plot);
     if (!visible(cx, cy)) continue;
     const r = siteRadius(f.camera.zoom);
-    ctx.fillStyle = k.owned ? "rgba(20,60,40,0.8)" : "rgba(15,20,32,0.8)";
+    ctx.fillStyle = k.owned ? "rgba(20,60,40,0.8)" : "rgba(20,13,6,0.8)";
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.fill();
@@ -655,7 +655,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     const w = ctx.measureText(text).width + 14 * k;
-    ctx.fillStyle = "rgba(15,20,32,0.85)";
+    ctx.fillStyle = "rgba(20,13,6,0.85)";
     ctx.beginPath();
     ctx.roundRect(cx - w / 2, cy - 10 * k, w, 20 * k, 10 * k);
     ctx.fill();

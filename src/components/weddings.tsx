@@ -20,7 +20,7 @@ export function AskCard({ state, now, until, icon, title, text, says, options, i
       <div className={`mt-2 ${inRow ? "flex gap-1.5" : "space-y-1.5"}`}>
         {options.map((o, i) => (
           <button key={i} disabled={!!o.cost && !canAfford(state.resources, o.cost)} onClick={() => onAnswer(i)}
-            className={`block w-full rounded-lg px-2.5 py-1.5 text-left text-xs transition disabled:opacity-40 ${i === options.length - 1 ? "bg-white/10 hover:bg-white/20" : "bg-rose-400/25 hover:bg-rose-400/35"}`}>
+            className={`block w-full rounded-lg px-2.5 py-1.5 text-left text-xs transition disabled:opacity-40 ${i === options.length - 1 ? "btn-plain" : "bg-rose-400/25 hover:bg-rose-400/35"}`}>
             <span className="font-semibold text-stone-100">{o.label}</span>
             {(o.cost || o.hint) && <span className="mt-0.5 block text-stone-400">{[o.cost && goods(o.cost), o.hint].filter(Boolean).join(" · ")}</span>}
           </button>
@@ -41,7 +41,7 @@ export function InvitationCard({ state, now, onAnswer }: { state: GameState; now
 export function ChapelView({ state, building, now }: { state: GameState; building: Building; now: number }) {
   const w = state.weds, day = w?.day && w.day.until > now ? w.day : null;
   return (
-    <div className="mt-3 rounded-xl bg-white/5 p-3 text-sm">
+    <div className="mt-3 rounded-xl tile p-3 text-sm">
       <div className="flex items-baseline justify-between">
         <span className="font-semibold text-stone-100">💒 The parish book</span>
         <span className="text-[11px] text-stone-400">room for {familyRoom(building.level)} young families</span>

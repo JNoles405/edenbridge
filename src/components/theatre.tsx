@@ -24,13 +24,13 @@ export function TheatreView({ state, analysis, now, onPlay }: { state: GameState
   const ids: PlayId[] = troupe ? [troupe.play, ...TOWN_PLAYS] : TOWN_PLAYS, id = picked && ids.includes(picked) ? picked : ids[0];
   const p = PLAYS[id], why = showBlocker(state, analysis, id, now), season = seasonAt(state, now).season;
   return (
-    <div className="mt-3 rounded-xl bg-white/5 p-3 text-sm">
+    <div className="mt-3 rounded-xl tile p-3 text-sm">
       <div className="flex justify-between"><span>🎭 Put on a play</span><span className="text-xs text-stone-400">{guestsOf(state, analysis)} would come · {seatsOf(theatreOf(state)?.level ?? 1)} seats</span></div>
       {troupe && <p className="mt-1 text-xs text-fuchsia-200">Travelling players are in town for {mins(troupe.until - now)} more.</p>}
       <div className="mt-2 grid grid-cols-2 gap-1.5">
         {ids.map((k) => (
           <button key={k} onClick={() => setPicked(k)} aria-pressed={k === id}
-            className={`rounded-lg px-2 py-1.5 text-left text-xs leading-tight ${k === id ? "bg-amber-300/25 text-amber-50 ring-1 ring-amber-300/50" : "bg-black/25 text-stone-300 hover:bg-white/10"} ${k === troupe?.play ? "col-span-2" : ""}`}>
+            className={`rounded-lg px-2 py-1.5 text-left text-xs leading-tight ${k === id ? "chosen" : "bg-black/25 text-stone-300 hover:bg-veil/10"} ${k === troupe?.play ? "col-span-2" : ""}`}>
             {PLAYS[k].icon} {PLAYS[k].name}
           </button>
         ))}
@@ -41,7 +41,7 @@ export function TheatreView({ state, analysis, now, onPlay }: { state: GameState
         {staleAt(state, id, now) && id !== troupe?.play ? " Seen this year already: worth half." : p.season === season && id !== troupe?.play ? " Just right for the season." : ""}
       </p>
       <button onClick={() => onPlay(id)} disabled={!!why} title={why ?? undefined}
-        className="mt-2 flex w-full flex-wrap items-center justify-center gap-x-2 rounded-lg bg-amber-300/20 py-2 text-xs font-medium text-amber-100 hover:bg-amber-300/30 disabled:cursor-not-allowed disabled:opacity-40">
+        className="mt-2 flex w-full flex-wrap items-center justify-center gap-x-2 rounded-lg btn-gold py-2 text-xs font-medium text-amber-100 disabled:cursor-not-allowed disabled:opacity-40">
         Raise the curtain
         {(Object.entries(showCost(state, id)) as [Resource, number][]).map(([r, v]) => <span key={r} title={RESOURCE_META[r].label} className="flex items-center gap-0.5 tabular-nums"><ResIcon r={r} /> {v}</span>)}
       </button>

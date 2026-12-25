@@ -9,7 +9,7 @@ export function WaterView({ state, building }: { state: GameState; building: Bui
   const homes = state.buildings.filter((b) => isHome(b.type) && b.level >= 1);
   const served = homes.filter((b) => waterNear(state, b)).length, bathers = homes.filter((b) => bathNear(state, b)).length;
   return (
-    <div className="mt-3 rounded-xl bg-white/5 p-3 text-sm">
+    <div className="mt-3 rounded-xl tile p-3 text-sm">
       <div className="flex items-baseline justify-between">
         <span className="font-semibold text-stone-100">💧 Running water</span>
         <span className={wet ? "text-sky-300" : "text-amber-200"}>{wet ? "Flowing" : "Dry"}</span>

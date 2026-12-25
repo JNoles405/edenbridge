@@ -5,9 +5,9 @@ import { CUT_BACK, GAMES, GAME_META, HUNT_ORDER, HUNT_PLANS, forecast, forestLef
 /** The woods and what the hunters may take from them (game/hunting.ts). */
 export function HuntView({ state, now, onHunt }: { state: GameState; now: number; onHunt?: (p: HuntPlan) => void }) {
   const w = state.woods, plan = planOf(state), cause = wolfCause(state), f = forestLeft(state);
-  if (!w) return <p className="mt-3 rounded-xl bg-white/5 p-3 text-xs text-stone-300">The hunters are walking the woods. They will know them soon.</p>;
+  if (!w) return <p className="mt-3 rounded-xl tile p-3 text-xs text-stone-300">The hunters are walking the woods. They will know them soon.</p>;
   return (
-    <div className="mt-3 rounded-xl bg-white/5 p-3 text-sm">
+    <div className="mt-3 rounded-xl tile p-3 text-sm">
       <div className="flex items-baseline justify-between">
         <span className="font-semibold text-stone-100">🌲 The woods</span>
         <span className="text-[11px] text-stone-400">{Math.round((f.free / Math.max(1, f.all)) * 100)}% standing · wolves come under {Math.round(CUT_BACK * 100)}%</span>
@@ -21,7 +21,7 @@ export function HuntView({ state, now, onHunt }: { state: GameState; now: number
               <span className="text-stone-200">{GAME_META[g].icon} {GAME_META[g].name}</span>
               <span className="tabular-nums text-stone-400">{n} of {room} · <span className={trend === "falling" || trend === "gone" ? "text-amber-200" : trend === "growing" ? "text-emerald-300" : ""}>{trend}</span></span>
             </div>
-            <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-white/10"><div className={`h-full ${n / Math.max(1, room) < 0.3 ? "bg-amber-400" : "bg-emerald-400"}`} style={{ width: `${Math.min(100, (n / Math.max(1, room)) * 100)}%` }} /></div>
+            <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-veil/10"><div className={`h-full ${n / Math.max(1, room) < 0.3 ? "bg-amber-400" : "bg-emerald-400"}`} style={{ width: `${Math.min(100, (n / Math.max(1, room)) * 100)}%` }} /></div>
           </div>
         );
       })}
@@ -34,7 +34,7 @@ export function HuntView({ state, now, onHunt }: { state: GameState; now: number
         <div className="mt-2 grid grid-cols-2 gap-1.5">
           {HUNT_ORDER.map((p) => (
             <button key={p} onClick={() => onHunt(p)} aria-pressed={plan === p}
-              className={`rounded-lg px-2 py-1.5 text-left text-xs ${plan === p ? "bg-emerald-400/30 font-semibold text-emerald-50" : "bg-white/10 text-stone-200 hover:bg-white/15"}`}>
+              className={`rounded-lg px-2 py-1.5 text-left text-xs ${plan === p ? "bg-emerald-400/30 font-semibold text-emerald-50" : "btn-plain text-stone-200"}`}>
               {HUNT_PLANS[p].icon} {HUNT_PLANS[p].name}
             </button>
           ))}

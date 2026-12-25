@@ -243,7 +243,7 @@ export function drawPopups(ctx: Ctx, dt: number, zoom: number) {
     ctx.globalAlpha = a;
     ctx.font = `700 ${12 * k}px var(--font-geist-sans), sans-serif`;
     const w = ctx.measureText(p.text).width;
-    ctx.fillStyle = "rgba(10,15,25,0.7)";
+    ctx.fillStyle = "rgba(20,13,6,0.7)";
     ctx.beginPath();
     ctx.roundRect(sx - (w / 2 + 14 * k), sy - 9 * k, w + 22 * k, 18 * k, 9 * k);
     ctx.fill();

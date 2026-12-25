@@ -25,12 +25,12 @@ const list = (d: Design) => [...new Set(d.parts.map(([t]) => t))].map((t) => { c
 
 function Item({ d, state, onUse, onDrop }: { d: Design; state: GameState; onUse: (d: Design) => void; onDrop?: (name: string) => void }) {
   return (
-    <li className="rounded-xl border border-white/10 bg-white/5 p-3">
+    <li className="rounded-xl border border-veil/10 tile p-3">
       <div className="flex gap-3">
         <Plan d={d} />
         <div className="min-w-0 flex-1">
           <div className="flex items-start gap-2"><b className="min-w-0 flex-1 break-words text-amber-100">{d.name}</b>
-            {onDrop && <button onClick={() => onDrop(d.name)} aria-label={`Throw away ${d.name}`} title="Throw away" className="-mr-1 -mt-1 h-8 w-8 rounded-lg text-stone-400 hover:bg-white/10 hover:text-white">✕</button>}</div>
+            {onDrop && <button onClick={() => onDrop(d.name)} aria-label={`Throw away ${d.name}`} title="Throw away" className="-mr-1 -mt-1 h-8 w-8 rounded-lg text-stone-400 hover:bg-veil/10 hover:text-white">✕</button>}</div>
           <p className="text-xs text-stone-300">{list(d)}</p>
           <div className="mt-1 flex flex-wrap gap-1 text-xs"><Cost cost={designCost(d)} have={state.resources} size={14} /></div>
         </div>
@@ -49,9 +49,10 @@ export function DesignsSheet({ state, draft, onCopy, onDraft, onKeep, onUse, onD
   return (
     <Sheet label="Street designs" onClose={onClose}>
       <div className="flex items-center gap-3">
-        <h2 className="font-display text-2xl text-amber-100">Street designs</h2>
-        <button onClick={onClose} aria-label="Close" className="ml-auto h-9 w-9 rounded-lg text-stone-300 hover:bg-white/10">✕</button>
+        <h2 className="font-display text-2xl text-amber-200">Street designs</h2>
+        <button onClick={onClose} aria-label="Close" className="ml-auto h-9 w-9 rounded-lg text-stone-300 hover:bg-veil/10">✕</button>
       </div>
+      <div className="rule mt-1" />
       {draft ? (
         <form className="mt-2 rounded-xl border border-sky-300/50 bg-sky-300/10 p-3" onSubmit={(e) => { e.preventDefault(); onKeep({ ...draft, name: name?.trim() || draft.name }); setName(null); }}>
           <div className="flex gap-3">
@@ -63,7 +64,7 @@ export function DesignsSheet({ state, draft, onCopy, onDraft, onKeep, onUse, onD
           </div>
           <div className="flex gap-2">
             <button className={DO}>Keep it</button>
-            <button type="button" onClick={() => { setName(null); onDraft(null); }} className="mt-2 w-full rounded-lg bg-white/10 py-1.5 text-sm hover:bg-white/20">Leave it</button>
+            <button type="button" onClick={() => { setName(null); onDraft(null); }} className="mt-2 w-full rounded-lg btn-plain py-1.5 text-sm">Leave it</button>
           </div>
         </form>
       ) : (
@@ -72,14 +73,14 @@ export function DesignsSheet({ state, draft, onCopy, onDraft, onKeep, onUse, onD
           <button onClick={onCopy} className={DO}>✂️ Copy a street from the map</button>
           <div className="mt-2 flex gap-2">
             <input value={paste} onChange={(e) => { setPaste(e.target.value); setBad(false); }} placeholder="Or paste what a friend sent" aria-label="Paste what a friend sent" className="min-w-0 flex-1 rounded-lg bg-black/40 px-2 py-1.5 text-sm text-stone-100" />
-            <button disabled={!paste.trim()} onClick={() => { const d = readDesign(paste); if (d) { onDraft(d); setPaste(""); } else setBad(true); }} className="rounded-lg bg-white/10 px-3 text-sm hover:bg-white/20 disabled:opacity-40">Open</button>
+            <button disabled={!paste.trim()} onClick={() => { const d = readDesign(paste); if (d) { onDraft(d); setPaste(""); } else setBad(true); }} className="rounded-lg btn-plain px-3 text-sm disabled:opacity-40">Open</button>
           </div>
           {bad && <p role="alert" className="mt-1 text-xs text-rose-200">There is no street in that. Copy the whole message and try again.</p>}
         </>
       )}
-      <h3 className="mt-4 text-sm font-semibold text-stone-200">Yours <span className="font-normal text-stone-400">{mine.length} of {MOST_DESIGNS}</span></h3>
+      <h3 className="mt-4 text-sm sect">Yours <span className="font-normal text-stone-400">{mine.length} of {MOST_DESIGNS}</span></h3>
       {mine.length ? <ul className="mt-2 space-y-2">{mine.map((d) => <Item key={d.name} d={d} state={state} onUse={onUse} onDrop={onDrop} />)}</ul> : <p className="mt-1 text-xs text-stone-400">None yet.</p>}
-      <h3 className="mt-4 text-sm font-semibold text-stone-200">To begin with</h3>
+      <h3 className="mt-4 text-sm sect">To begin with</h3>
       <ul className="mt-2 space-y-2">{STARTERS.map((d) => <Item key={d.name} d={d} state={state} onUse={onUse} />)}</ul>
     </Sheet>
   );
@@ -90,9 +91,9 @@ export function StampBar({ design, out, placed, onTurn, onPlace, onDone }: { des
     <div className="pointer-events-auto w-full max-w-md rounded-2xl bg-slate-950/85 p-2 text-xs text-stone-200 shadow-2xl backdrop-blur-md">
       <div className="flex items-center gap-1.5">
         <span className="min-w-0 flex-1 truncate px-1 text-sm font-medium">📐 {design.name}</span>
-        <button onClick={onTurn} className="min-h-10 rounded-lg bg-white/10 px-3 font-medium hover:bg-white/20">⟳ Turn</button>
-        {placed && <button onClick={onPlace} className="min-h-10 rounded-lg bg-sky-400 px-3 font-semibold text-slate-950">Draw it here</button>}
-        <button onClick={onDone} className="min-h-10 rounded-lg bg-white/10 px-3 font-semibold hover:bg-white/20">Done</button>
+        <button onClick={onTurn} className="min-h-10 rounded-lg btn-plain px-3 font-medium">⟳ Turn</button>
+        {placed && <button onClick={onPlace} className="min-h-10 rounded-lg btn-main px-3 font-semibold">Draw it here</button>}
+        <button onClick={onDone} className="min-h-10 rounded-lg btn-plain px-3 font-semibold">Done</button>
       </div>
       <p className="mt-1.5 px-1 text-stone-300">{placed ? "Tap another spot to move it" : "Click or tap where it should go"}{out ? <span className="text-orange-200">. {out} {out === 1 ? "piece does" : "pieces do"} not fit here</span> : null}.</p>
     </div>

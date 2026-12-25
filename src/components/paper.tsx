@@ -16,10 +16,10 @@ export const paperName = (k: number) => `${SEASON_META[SEASONS[k % 4]].label}, y
 
 export function PaperCard({ paper, onOpen }: { paper: Paper; onOpen: () => void }) {
   return (
-    <div className="pointer-events-auto w-full rounded-xl border border-amber-300/40 bg-slate-950/85 px-3 py-2 text-stone-200 shadow-xl backdrop-blur-md sm:w-72">
+    <div className="pointer-events-auto w-full rounded-xl border border-amber-300/40 card px-3 py-2 text-stone-200 shadow-xl backdrop-blur-md sm:w-72">
       <div className="text-sm font-semibold text-stone-100">📰 {paper.lead.head}</div>
       <p className="mt-1 text-xs text-stone-300">{masthead(paper.town)} for {paper.when.toLowerCase()} is out.</p>
-      <button onClick={onOpen} className="mt-2 min-h-9 w-full rounded-lg bg-amber-400 px-2 py-1 text-xs font-semibold text-slate-950 hover:bg-amber-300">Read the paper</button>
+      <button onClick={onOpen} className="mt-2 min-h-9 w-full rounded-lg btn-main px-2 py-1 text-xs font-semibold">Read the paper</button>
     </div>
   );
 }
@@ -53,7 +53,7 @@ export function PaperSheet({ paper, from, onClose }: { paper: Paper; /** It came
       <PaperPage paper={paper} />
       <div className="mt-2 flex flex-col">
         {!from && <ShareButton text={paperMessage(paper)} label="Send it to a friend" />}
-        <button onClick={onClose} className="mt-2 min-h-10 w-full rounded-lg bg-white/10 text-sm hover:bg-white/20">{from ? "Fold it up, and see your own town" : "Fold it up"}</button>
+        <button onClick={onClose} className="mt-2 min-h-10 w-full rounded-lg btn-plain text-sm">{from ? "Fold it up, and see your own town" : "Fold it up"}</button>
       </div>
     </Sheet>
   );

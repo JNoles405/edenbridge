@@ -153,7 +153,7 @@ function trimTiles() {
 function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string) {
   ctx.font = "600 12px ui-sans-serif, system-ui, sans-serif";
   const w = ctx.measureText(text).width + 10;
-  ctx.fillStyle = "rgba(15,23,42,0.78)";
+  ctx.fillStyle = "rgba(20,13,6,0.78)";
   ctx.beginPath();
   ctx.roundRect(x - w / 2, y - 8, w, 16, 8);
   ctx.fill();
@@ -426,7 +426,7 @@ export function WorldMap({ state, analysis, townhall, now, others, me, halls, co
       out.sort((a, b) => a.y - b.y);
       for (const d of out) {
         if ("cluster" in d) {
-          ctx.fillStyle = "rgba(15,23,42,0.85)";
+          ctx.fillStyle = "rgba(20,13,6,0.85)";
           ctx.strokeStyle = "#fde68a";
           ctx.lineWidth = 2;
           ctx.beginPath();
@@ -528,20 +528,20 @@ export function WorldMap({ state, analysis, townhall, now, others, me, halls, co
         <div className="flex items-center gap-1">
           <div className="relative">
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a town…"
-              className="h-8 w-36 rounded-lg bg-white/10 px-2 text-sm text-stone-100 placeholder:text-stone-400 focus:outline-none focus:ring-1 focus:ring-amber-300/60 sm:w-48" />
+              className="h-8 w-36 rounded-lg bg-veil/10 px-2 text-sm text-stone-100 placeholder:text-stone-400 focus:outline-none focus:ring-1 focus:ring-amber-300/60 sm:w-48" />
             {found.length > 0 && (
-              <ul className="absolute right-0 top-9 z-10 w-56 overflow-hidden rounded-lg border border-white/10 bg-slate-900/95 text-sm shadow-xl">
+              <ul className="absolute right-0 top-9 z-10 w-56 overflow-hidden rounded-lg border border-veil/10 bg-slate-900/95 text-sm shadow-xl">
                 {found.map((p) => (
-                  <li key={p.key}><button onClick={() => { goTo(p); setQuery(""); }} className="block w-full px-3 py-1.5 text-left text-stone-200 hover:bg-white/10">{p.icon} {p.name}</button></li>
+                  <li key={p.key}><button onClick={() => { goTo(p); setQuery(""); }} className="block w-full px-3 py-1.5 text-left text-stone-200 hover:bg-veil/10">{p.icon} {p.name}</button></li>
                 ))}
               </ul>
             )}
           </div>
-          <button onClick={() => zoomAt(1.4)} className="h-8 w-8 rounded-lg bg-white/10 text-stone-100 hover:bg-white/20" aria-label="Zoom in">+</button>
-          <button onClick={() => zoomAt(1 / 1.4)} className="h-8 w-8 rounded-lg bg-white/10 text-stone-100 hover:bg-white/20" aria-label="Zoom out">−</button>
-          <button onClick={() => { view.current = { cx: WORLD_SIZE / 2, cy: WORLD_SIZE / 2, scale: 0.01 }; }} className="h-8 rounded-lg bg-white/10 px-2 text-xs text-stone-100 hover:bg-white/20"><span className="hidden sm:inline">Whole world</span><span className="sm:hidden">World</span></button>
-          <button onClick={() => goTo(home)} className="h-8 rounded-lg bg-white/10 px-2 text-xs text-stone-100 hover:bg-white/20">Home</button>
-          <button onClick={onClose} className="h-8 w-8 rounded-lg bg-white/10 text-stone-100 hover:bg-white/20" aria-label="Close">✕</button>
+          <button onClick={() => zoomAt(1.4)} className="h-8 w-8 rounded-lg btn-plain text-stone-100" aria-label="Zoom in">+</button>
+          <button onClick={() => zoomAt(1 / 1.4)} className="h-8 w-8 rounded-lg btn-plain text-stone-100" aria-label="Zoom out">−</button>
+          <button onClick={() => { view.current = { cx: WORLD_SIZE / 2, cy: WORLD_SIZE / 2, scale: 0.01 }; }} className="h-8 rounded-lg btn-plain px-2 text-xs text-stone-100"><span className="hidden sm:inline">Whole world</span><span className="sm:hidden">World</span></button>
+          <button onClick={() => goTo(home)} className="h-8 rounded-lg btn-plain px-2 text-xs text-stone-100">Home</button>
+          <button onClick={onClose} className="h-8 w-8 rounded-lg btn-plain text-stone-100" aria-label="Close">✕</button>
         </div>
       </div>
       <div className="relative mx-auto min-h-0 w-full max-w-5xl flex-1 overflow-hidden rounded-2xl border border-amber-200/20 shadow-2xl">
@@ -580,7 +580,7 @@ export function WorldMap({ state, analysis, townhall, now, others, me, halls, co
           onPointerCancel={(e) => { pointers.current.delete(e.pointerId); gesture.current = null; }} />
         {!ready && <div className="pointer-events-none absolute left-3 top-3 rounded-lg bg-slate-950/80 px-2 py-1 text-xs text-stone-300">Drawing the world…</div>}
         {picked && (
-          <div className="absolute inset-x-3 bottom-3 max-h-[calc(100%-1.5rem)] overflow-y-auto rounded-xl border border-white/10 bg-slate-950/90 p-3 text-sm text-stone-200 sm:left-auto sm:w-80">
+          <div className="absolute inset-x-3 bottom-3 max-h-[calc(100%-1.5rem)] overflow-y-auto rounded-xl border border-veil/10 bg-slate-950/90 p-3 text-sm text-stone-200 sm:left-auto sm:w-80">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="text-amber-100">{picked.icon} {picked.name}</div>
@@ -592,11 +592,11 @@ export function WorldMap({ state, analysis, townhall, now, others, me, halls, co
             {wild && <VentureCard key={picked.key} place={picked} state={state} analysis={analysis} now={now} onExplore={onExplore} onMarch={onMarch} onOutpost={onOutpost} onPort={() => onPlace(picked)} />}
             {settled && <ColonyCard state={state} analysis={analysis} now={now} onOrder={onColony} onVisit={onVisit} />}
             {!wild && !settled && picked.kind !== "home" && !picked.locked && (
-              <button onClick={() => onPlace(picked)} className="mt-2 w-full rounded-lg bg-amber-400 py-1.5 font-semibold text-slate-950 hover:bg-amber-300">
+              <button onClick={() => onPlace(picked)} className="mt-2 w-full rounded-lg btn-main py-1.5 font-semibold">
                 {picked.kind === "player" ? "Visit" : picked.kind === "market" ? "Send a caravan" : "Trade"}
               </button>
             )}
-            {picked.kind === "home" && <button onClick={onClose} className="mt-2 w-full rounded-lg bg-white/10 py-1.5 hover:bg-white/20">Go home</button>}
+            {picked.kind === "home" && <button onClick={onClose} className="mt-2 w-full rounded-lg btn-plain py-1.5">Go home</button>}
           </div>
         )}
       </div>

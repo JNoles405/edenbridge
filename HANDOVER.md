@@ -654,6 +654,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **Badges on the map** (`src/render/badges.ts`): `badgeOn` says which badge a building wears, `badgeSpot` and `siteSpot` where it floats, `badgeAt` which is under a tap. The renderer draws from the same functions, so a badge is tapped where it is seen. A new kind of badge goes there, with an answer in Game.tsx: no badge may be on the map without saying what it is when tapped. Special places open `SiteSheet` (components/badges.tsx).
 
+- **The look lives in `src/app/globals.css`**: near-black, antique gold and crimson, after a picture the owner chose. The Tailwind palette itself is remapped there (slate, stone, amber, rose, emerald, sky), so ordinary classes come out in the right colour. Named styles: `frame` (panel with gold corners), `card` (notice), `bar` (thin phone bars), `tile`, `btn-main` (the one crimson button), `btn-gold`, `btn-plain`, `chosen` (what is picked), `sect` (section heading), `rule` (line under a title). Use these for anything new. Main menu icons are line drawings in `components/glyph.tsx`.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1024,6 +1026,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Tapping a badge explains it** (the owner asked what the tree, the wolf and the house were, and nothing in the game said). A special place says what it does, whether a building there has the bonus, and offers only what fits, with the gold mark on a spot that gets it (`suggestSpot` takes a plot). Wolves and visitors open their card. New command `searchRuin`.
 
+- **New interface style** across every panel, button, bar, notice and dialog, on desktop and phone. Sizes and layout did not change; the phone bars have no corner ornaments, to stay minimal.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1339,6 +1343,9 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - A cloud save also writes the public profile (db/social.sql), and a fault there does not fail the save. It was silent; it now logs `The public profile was not saved:`. Look for that line first if a town does not show up on others' maps.
 
 - Land bought before scouts reached it never paid out its ruin: only `reveal` paid, and `buyLand` does not call it. The ruin now waits to be searched, on land bought long ago too, and loses its marker afterwards.
+
+- The gold frame is a `border-image` whose width is separate from the border's: it takes no room, and does not scroll away as a `::before` would in a panel that scrolls. Its drawings sit in `src/app/ui/` and not in `public/`, so they are bundled under `/_next/static` and kept for offline play.
+- `bg-white/10` looks grey on this background: use `bg-veil/10`.
 
 ## 8. How things are verified
 
@@ -1840,6 +1847,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - First real sign-in and cloud save, by the owner on the live site, 2026-12-25: the menu said Saved, which it does only once the `cities` row has come back from Neon with its version. No runtime errors in the two hours around it.
 
 - Badges: 4 tests (found where drawn, near and far; the spot offered gets the bonus; a ruin pays once). In the browser at 375 px: wolves, grove, meadow, a hop garden built on the mark with its road. At 1280 px: a ruin searched (+2,400 coins), and a place outside the land leading to the land for sale.
+
+- New look, seen at 375 px and 1280 px. On the phone, 14 panels opened by script: no button text overflows, none is within 5 px of a button's edge, and no page is wider than the screen. Contrast by calculation: body text 9 to 15, faint text 4.3 to 5, crimson button 8.6 or more.
 
 ## 9. Outstanding
 

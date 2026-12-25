@@ -22,7 +22,7 @@ export function ValeCard({ state, now, onAnswer, onMap }: { state: GameState; no
   if (v.ask && now < v.ask.until) return <AskCard state={state} now={now} until={v.ask.until} {...valeText(state, v.ask)} options={valeOptions(state, v.ask)} tone="border-sky-300/40 bg-sky-950/85" onAnswer={onAnswer} />;
   if (!v.band || now >= v.band.at) return null;
   return (
-    <div className="pointer-events-auto w-full rounded-xl border border-rose-400/50 bg-rose-950/85 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
+    <div className="pointer-events-auto w-full rounded-xl border border-rose-400/50 bg-rose-950/85 card px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-semibold text-stone-100">⚔️ Bandits near {c.name}</span>
         <span className="shrink-0 text-[11px] tabular-nums text-stone-300">{fmtTime((v.band.at - now) / 1000)}</span>
@@ -47,7 +47,7 @@ export function ValeLines({ state, now, onOrder }: { state: GameState; now: numb
       <Line label="Taxes">
         <span className="flex gap-1">
           {VALE_TAX_ORDER.map((t) => (
-            <button key={t} aria-pressed={v.tax === t} onClick={() => onOrder({ do: "tax", tax: t })} className={`rounded-lg px-2 py-1 ${v.tax === t ? "bg-amber-400 font-semibold text-slate-950" : "bg-white/10 text-stone-200 hover:bg-white/20"}`}>{VALE_TAXES[t].name}</button>
+            <button key={t} aria-pressed={v.tax === t} onClick={() => onOrder({ do: "tax", tax: t })} className={`rounded-lg px-2 py-1 ${v.tax === t ? "chosen font-semibold" : "btn-plain text-stone-200"}`}>{VALE_TAXES[t].name}</button>
           ))}
         </span>
         <span className="mt-0.5 block text-stone-300">{VALE_TAXES[v.tax].text}</span>
@@ -57,17 +57,17 @@ export function ValeLines({ state, now, onOrder }: { state: GameState; now: numb
         {v.guard ? (
           <span className="flex items-center justify-between gap-2">
             <span>🚩 {men} soldiers{v.guard.arrives > now && <>, there in <span className="tabular-nums">{fmtTime((v.guard.arrives - now) / 1000)}</span></>}</span>
-            <button onClick={() => onOrder({ do: "recall" })} className="rounded-lg bg-white/10 px-2 py-1 hover:bg-white/20">Call home</button>
+            <button onClick={() => onOrder({ do: "recall" })} className="rounded-lg btn-plain px-2 py-1">Call home</button>
           </span>
         ) : (
           <span className="flex items-center justify-between gap-2">
             <span>{valeMilitia(state, c)} of its own people</span>
-            {soldiersOf(state) > 0 ? <button onClick={() => setPlanning(!planning)} className="rounded-lg bg-white/10 px-2 py-1 font-semibold hover:bg-white/20">{planning ? "Back" : "⚔️ Send soldiers"}</button> : <span className="text-stone-400">you have no soldiers</span>}
+            {soldiersOf(state) > 0 ? <button onClick={() => setPlanning(!planning)} className="rounded-lg btn-plain px-2 py-1 font-semibold">{planning ? "Back" : "⚔️ Send soldiers"}</button> : <span className="text-stone-400">you have no soldiers</span>}
           </span>
         )}
       </Line>
       {planning && !v.guard && (
-        <div className="my-2 space-y-2 rounded-lg bg-white/5 p-2">
+        <div className="my-2 space-y-2 rounded-lg tile p-2">
           {foe ? <FoeLine foe={foe} known hint="" /> : <p className="text-xs text-stone-300">Nobody is on the road now. This is the most that would come.</p>}
           <Planner state={state} foe={valeThreat(state)} known={!!foe} support={valeMilitia(state, c)} go="Stand guard" stop={(send) => sendBlocker(state, send)} onGo={(send, tactic) => { onOrder({ do: "guard", send, tactic }); setPlanning(false); }} />
           <p className="text-[11px] text-stone-400">They march for 45 minutes, stay until called home, and cannot defend the town meanwhile.</p>

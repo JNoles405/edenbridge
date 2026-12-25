@@ -10,8 +10,8 @@ export interface LordActions {
   onEnvoy: (give: boolean) => void; onSearch: () => void; onPrep: (p: SiegePrep) => void; onMeet: () => void; onSeen: () => void; onEnd: (pick: number) => void; onLook: () => void;
 }
 
-const main = "shrink-0 rounded-lg bg-rose-400 px-2.5 py-1 font-semibold text-slate-950 hover:bg-rose-300 disabled:bg-white/10 disabled:text-stone-400";
-const plain = "shrink-0 rounded-lg bg-white/10 px-2.5 py-1 text-stone-100 hover:bg-white/15";
+const main = "shrink-0 rounded-lg btn-main px-2.5 py-1 font-semibold";
+const plain = "shrink-0 rounded-lg btn-plain px-2.5 py-1 text-stone-100";
 
 /** The rival lord's story (warlord.ts): one card that changes with the chapter. */
 export function LordCard({ state, analysis, now, ...on }: { state: GameState; analysis: Analysis; now: number } & LordActions) {
@@ -22,7 +22,7 @@ export function LordCard({ state, analysis, now, ...on }: { state: GameState; an
   const strength = l.strength ?? 0, def = l.stage === "march" ? siegeDefence(state) : 0, safe = def >= strength;
   const tribute = lordTribute(analysis);
   return (
-    <aside className="pointer-events-auto w-full rounded-xl border border-rose-400/50 bg-slate-950/85 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
+    <aside className="pointer-events-auto w-full rounded-xl border border-rose-400/50 card px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
       <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center justify-between gap-2 text-left">
         <span className="text-sm font-semibold text-rose-100">{LORD.icon} {LORD_CHAPTERS[l.stage]}</span>
         <span className="whitespace-nowrap text-[11px] tabular-nums text-stone-400">{!wait && l.stage !== "won" ? `${fmtTime(left / 1000)} ` : ""}{open ? "▾" : "▸"}</span>
@@ -56,7 +56,7 @@ export function LordCard({ state, analysis, now, ...on }: { state: GameState; an
             {(Object.keys(SIEGE_PREPS) as SiegePrep[]).map((k) => {
               const p = SIEGE_PREPS[k], cost = p.cost(analysis.residents), did = l.preps?.includes(k);
               return (
-                <div key={k} className="flex items-center justify-between gap-2 rounded-lg bg-white/5 px-2 py-1.5">
+                <div key={k} className="flex items-center justify-between gap-2 rounded-lg tile px-2 py-1.5">
                   <div><div className="font-semibold text-stone-100">{p.icon} {p.name} <span className="font-normal text-emerald-300">+{prepValue(l)}</span></div>
                     {did ? <div className="text-stone-400">{p.text}</div> : <Cost cost={cost} have={state.resources} size={16} />}</div>
                   {did ? <span className="text-emerald-300">✓ Done</span> : <button className={main} disabled={!canAfford(state.resources, cost)} onClick={() => on.onPrep(k)}>Do it</button>}
@@ -72,7 +72,7 @@ export function LordCard({ state, analysis, now, ...on }: { state: GameState; an
           {l.stage === "won" && <>
             <p>{LORD.name} came with {l.last?.strength} men and broke on {l.last?.defence} defenders. What becomes of him? The choice lasts.</p>
             {LORD_ENDINGS.map((e, i) => (
-              <button key={e.label} onClick={() => on.onEnd(i)} className="w-full rounded-lg bg-white/5 p-2 text-left hover:bg-rose-400/20">
+              <button key={e.label} onClick={() => on.onEnd(i)} className="w-full rounded-lg tile p-2 text-left hover:bg-rose-400/20">
                 <div className="font-semibold text-rose-100">{e.label}</div><div className="text-emerald-300">{e.perkText}</div>
               </button>
             ))}

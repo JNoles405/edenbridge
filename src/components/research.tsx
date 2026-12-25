@@ -35,22 +35,23 @@ export function ResearchPanel({ state, analysis, now, onStudy, onCancel, onClose
     <aside className={`${PANEL} sm:w-[40rem]`}>
       <div className="flex items-start justify-between">
         <div>
-          <h2 className="font-display text-2xl text-amber-100">Research</h2>
+          <h2 className="font-display text-2xl text-amber-200">Research</h2>
           <p className="text-xs text-stone-400">{state.research?.done.length ?? 0} of {TECH_MOST} studied · {slots === 2 ? "two studies at once" : "one study at a time"}
             {slots < 2 && th >= BUILDINGS.university.unlockAt && <span className="text-sky-300"> · a university allows a second</span>}</p>
         </div>
-        <button onClick={onClose} aria-label="Close" className="rounded-lg px-2 text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
+        <button onClick={onClose} aria-label="Close" className="rounded-lg px-2 text-stone-400 hover:bg-veil/10 hover:text-white">✕</button>
       </div>
+      <div className="rule mt-1" />
 
       {under.map((c) => (
         <div key={c.id} className="mt-2 rounded-xl bg-sky-500/15 px-3 py-2 ring-1 ring-sky-300/40">
           <div className="flex items-center gap-2 text-sm">
             <span className="min-w-0 flex-1 truncate text-sky-100">{TECHS[c.id].icon} <b>{TECHS[c.id].name}</b></span>
             <span className="tabular-nums text-sky-200">{fmtTime((c.endsAt - now) / 1000)}</span>
-            <button onClick={() => onCancel(c.id)} title="Half the cost comes back" className="rounded-md px-1.5 py-0.5 text-xs text-stone-400 hover:bg-white/10 hover:text-rose-300">Stop</button>
+            <button onClick={() => onCancel(c.id)} title="Half the cost comes back" className="rounded-md px-1.5 py-0.5 text-xs text-stone-400 hover:bg-veil/10 hover:text-rose-300">Stop</button>
           </div>
-          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
-            <div className="h-full rounded-full bg-sky-300" style={{ width: `${Math.min(100, ((now - c.startedAt) / (c.endsAt - c.startedAt)) * 100)}%` }} />
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-veil/10">
+            <div className="h-full rounded-full bg-amber-300" style={{ width: `${Math.min(100, ((now - c.startedAt) / (c.endsAt - c.startedAt)) * 100)}%` }} />
           </div>
         </div>
       ))}
@@ -61,11 +62,11 @@ export function ResearchPanel({ state, analysis, now, onStudy, onCancel, onClose
           const n = all.filter((id) => hasTech(state, id)).length, ready = open.some((id) => TECHS[id].branch === b);
           return (
             <button key={b} role="tab" aria-selected={b === branch} onClick={() => setBranch(b)}
-              className={`relative rounded-xl px-1 py-1.5 text-center text-xs ring-1 transition ${b === branch ? "bg-amber-300/20 text-amber-100 ring-amber-300/60" : "bg-white/5 text-stone-300 ring-white/10 hover:bg-white/10"}`}>
+              className={`relative rounded-xl px-1 py-1.5 text-center text-xs ring-1 transition ${b === branch ? "chosen" : "tile text-stone-300 ring-veil/10 hover:bg-veil/10"}`}>
               <span className="text-base leading-none">{TECH_BRANCHES[b].icon}</span>
               <span className="block truncate leading-tight max-sm:text-[10px]"><span className="max-sm:hidden">{TECH_BRANCHES[b].name}</span><span className="sm:hidden">{TECH_BRANCHES[b].name.split(" ")[0]}</span></span>
               <span className="block text-[10px] tabular-nums leading-tight text-stone-400">{n} / {most}</span>
-              {ready && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-sky-400" title="Something here is ready to study" />}
+              {ready && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-amber-300" title="Something here is ready to study" />}
             </button>
           );
         })}
@@ -75,8 +76,8 @@ export function ResearchPanel({ state, analysis, now, onStudy, onCancel, onClose
         {tiers.map((tier) => (
           <li key={tier} className="flex gap-2">
             <div className="flex w-9 shrink-0 flex-col items-center" title={`Needs Town Hall level ${tier}`}>
-              <span className={`grid h-7 w-7 place-items-center rounded-full text-xs font-semibold tabular-nums ring-1 ${th >= tier ? "bg-amber-300/20 text-amber-100 ring-amber-300/60" : "bg-white/5 text-stone-500 ring-white/10"}`}>{tier}</span>
-              <span className={`mt-1 w-px flex-1 ${th >= tier ? "bg-amber-300/40" : "bg-white/10"}`} />
+              <span className={`grid h-7 w-7 place-items-center rounded-full text-xs font-semibold tabular-nums ring-1 ${th >= tier ? "chosen" : "tile text-stone-500 ring-veil/10"}`}>{tier}</span>
+              <span className={`mt-1 w-px flex-1 ${th >= tier ? "bg-amber-300/40" : "bg-veil/10"}`} />
             </div>
             <div className="grid min-w-0 flex-1 gap-2 pb-1 sm:grid-cols-2">
               {mine.filter((id) => TECHS[id].tier === tier).map((id) => <StudyCard key={id} id={id} state={state} th={th} studying={under.some((x) => x.id === id)} busy={under.length >= slots} ready={open.includes(id)} onStudy={onStudy} />)}
@@ -100,7 +101,7 @@ function StudyCard({ id, state, th, studying, busy, ready, onStudy }: { id: Tech
     </div>
   );
   return (
-    <div className={`rounded-xl p-2.5 ring-1 ${studying ? "bg-sky-500/10 ring-sky-300/50" : ready ? "bg-white/5 ring-white/15" : gone ? "bg-white/[0.02] opacity-40 ring-white/5" : "bg-white/[0.02] opacity-70 ring-white/5"}`}>
+    <div className={`rounded-xl p-2.5 ring-1 ${studying ? "bg-sky-500/10 ring-sky-300/50" : ready ? "tile ring-veil/15" : gone ? "bg-white/[0.02] opacity-40 ring-veil/5" : "bg-white/[0.02] opacity-70 ring-veil/5"}`}>
       <span className="font-medium text-stone-100">{t.icon} {t.name}</span>
       <p className="mt-0.5 text-xs text-stone-300">{t.blurb}</p>
       {t.or && !gone && <p className="mt-0.5 text-[11px] text-amber-200/90">⚖ Choose this or {TECHS[t.or].name}, for good.</p>}
@@ -109,7 +110,7 @@ function StudyCard({ id, state, th, studying, busy, ready, onStudy }: { id: Tech
           <div className="text-xs"><Cost cost={t.cost} have={state.resources} /></div>
           {ready && (
             <button disabled={busy || !afford} onClick={() => onStudy(id)} title={busy ? "The scholars are busy with another study" : afford ? "Begin this study" : "Not enough resources"}
-              className="shrink-0 rounded-lg bg-sky-500/80 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-sky-400 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-stone-500">
+              className="shrink-0 rounded-lg btn-main px-2.5 py-1 text-xs font-semibold transition disabled:cursor-not-allowed">
               Study · {fmtTime(studyTime(state, id) / 1000)}
             </button>
           )}
@@ -133,7 +134,7 @@ export function RaidCard({ state, analysis, now, onMilitia }: {
   const towers = towerDefence(state), def = defenceOf(state), size = militiaSize(analysis), cost = militiaCost(analysis), walls = wallDefence(state), army = armyDefence(state, raidFoe(state));
   const safe = def >= r.strength;
   return (
-    <aside className={`pointer-events-auto w-full rounded-xl border bg-slate-950/85 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72 ${safe ? "border-emerald-400/50" : "border-rose-400/60"}`}>
+    <aside className={`pointer-events-auto w-full rounded-xl border card px-3 py-2 shadow-xl backdrop-blur-md sm:w-72 ${safe ? "border-emerald-400/50" : "border-rose-400/60"}`}>
       <div className="flex items-center justify-between">
         <span className="text-sm font-semibold text-rose-100">🗡️ Bandits on the road</span>
         <span className="text-[11px] tabular-nums text-stone-400">here in {fmtTime((r.at - now) / 1000)}</span>
@@ -152,7 +153,7 @@ export function RaidCard({ state, analysis, now, onMilitia }: {
         <div className="mt-2 flex items-center justify-between gap-2 text-xs">
           <span className="flex items-center gap-1 text-stone-300">+{size} defenders for <Cost cost={cost} have={state.resources} /></span>
           <button onClick={onMilitia} disabled={!canAfford(state.resources, cost)}
-            className="shrink-0 rounded-lg bg-rose-400 px-3 py-1 font-semibold text-slate-950 hover:bg-rose-300 disabled:opacity-40">Call the militia</button>
+            className="shrink-0 rounded-lg btn-main px-3 py-1 font-semibold disabled:opacity-40">Call the militia</button>
         </div>
       )}
     </aside>
@@ -166,7 +167,7 @@ export function CampsCard({ state, now, onAttack, onPlan }: { state: GameState; 
   if (!camps.length) return null;
   const { force, bread } = attackForce(state);
   return (
-    <aside className="pointer-events-auto w-full rounded-xl border border-amber-500/40 bg-slate-950/85 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
+    <aside className="pointer-events-auto w-full rounded-xl border border-amber-500/40 card px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
       <button onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between text-left">
         <span className="text-sm font-semibold text-amber-100">⛺ {camps.length === 1 ? "A bandit camp" : `${camps.length} bandit camps`}</span>
         <span className="text-[11px] text-stone-400">raids ×{(1 + CAMP_RAID * Math.min(3, camps.length)).toFixed(1)} {open ? "▾" : "▸"}</span>
@@ -179,13 +180,13 @@ export function CampsCard({ state, now, onAttack, onPlan }: { state: GameState; 
               <div key={c.id} className="flex items-center justify-between gap-2 text-xs">
                 <span className="text-stone-300">{c.den ? "🏴 Stronghold, " : ""}{c.strength} bandits · leaves in {fmtTime((c.until - now) / 1000)}</span>
                 <button onClick={() => onAttack(c.id)} disabled={state.resources.bread < bread} title={`Your force: ${force}. Costs ${bread} bread.`}
-                  className={`shrink-0 rounded-lg px-2.5 py-1 font-semibold disabled:opacity-40 ${win ? "bg-emerald-400 text-slate-950 hover:bg-emerald-300" : "bg-white/10 text-stone-200 hover:bg-white/20"}`}>
+                  className={`shrink-0 rounded-lg px-2.5 py-1 font-semibold disabled:opacity-40 ${win ? "btn-main" : "btn-plain text-stone-200"}`}>
                   {win ? "Attack" : "Attack (too strong)"}
                 </button>
               </div>
             );
           })}
-          {onPlan && <button onClick={onPlan} className="w-full rounded-lg bg-amber-300/20 px-2.5 py-1.5 text-xs font-semibold text-amber-100 hover:bg-amber-300/30">⚔️ Plan an attack with the army</button>}
+          {onPlan && <button onClick={onPlan} className="w-full rounded-lg btn-gold px-2.5 py-1.5 text-xs font-semibold text-amber-100">⚔️ Plan an attack with the army</button>}
           <p className="text-[11px] text-stone-400">{onPlan ? "Without the army, your" : "Your"} force is {force} (watchtowers, armouries, the marshal and the militia), for {bread} bread. Win for loot and reputation; lose and the bread is gone.</p>
         </div>
       )}
@@ -201,21 +202,21 @@ export function DailyCard({ state, analysis, now, onClaim }: {
   if (!c.available) return null;
   const g = giftFor(c.index, analysis.townhallLevel);
   return (
-    <aside className="pointer-events-auto w-full rounded-xl border border-amber-300/50 bg-slate-950/85 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
+    <aside className="pointer-events-auto w-full rounded-xl border border-amber-300/50 card px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
       <div className="flex items-center justify-between">
         <span className="text-sm font-semibold text-amber-100">🎁 Daily gift</span>
         <span className="text-[11px] text-stone-400">{c.streak > 1 ? `Day ${c.streak} in a row` : "Come back each day"}</span>
       </div>
       <div className="mt-2 grid grid-cols-7 gap-1">
         {DAILY_GIFTS.map((_, i) => (
-          <span key={i} className={`rounded-md py-1 text-center text-[11px] tabular-nums ${i < c.index ? "bg-emerald-500/20 text-emerald-200" : i === c.index ? "bg-amber-300/30 font-semibold text-amber-100 ring-1 ring-amber-300/70" : "bg-white/5 text-stone-500"}`}>
+          <span key={i} className={`rounded-md py-1 text-center text-[11px] tabular-nums ${i < c.index ? "bg-emerald-500/20 text-emerald-200" : i === c.index ? "chosen font-semibold" : "tile text-stone-500"}`}>
             {i < c.index ? "✓" : i === 6 ? "👑" : i + 1}
           </span>
         ))}
       </div>
       <div className="mt-2 flex items-center justify-between gap-2 text-xs">
         <span className="flex flex-wrap items-center gap-1 text-stone-300"><Cost cost={g.bag} have={PLENTY} />{g.reputation ? <span>+{g.reputation} ⭐</span> : null}</span>
-        <button onClick={onClaim} className="shrink-0 rounded-lg bg-amber-400 px-3 py-1 font-semibold text-slate-950 hover:bg-amber-300">Claim</button>
+        <button onClick={onClaim} className="shrink-0 rounded-lg btn-main px-3 py-1 font-semibold">Claim</button>
       </div>
       <p className="mt-1 text-[11px] text-stone-500">Miss a day and the week starts over.</p>
     </aside>
@@ -248,10 +249,10 @@ export function GoalCard({ state, analysis, now, onClaim, onShow }: {
   return (
     <aside className="pointer-events-auto w-full max-w-full space-y-2 sm:w-72">
       {advice && (
-        <div className="rounded-xl border border-amber-300/30 bg-amber-950/80 px-3 py-2 text-xs text-amber-100 shadow-xl backdrop-blur-md">{advice}</div>
+        <div className="rounded-xl border border-amber-300/30 bg-amber-950/80 card px-3 py-2 text-xs text-amber-100 shadow-xl backdrop-blur-md">{advice}</div>
       )}
       {g && (
-        <div className={`rounded-xl border bg-slate-950/80 px-3 py-2 shadow-xl backdrop-blur-md ${met ? "border-emerald-400/50" : "border-white/10"}`}>
+        <div className={`rounded-xl border card px-3 py-2 shadow-xl backdrop-blur-md ${met ? "border-emerald-400/50" : "border-veil/10"}`}>
           <button onClick={() => setFolded((v) => !v)} className="flex w-full items-center justify-between gap-2 text-left">
             <span className="text-sm font-semibold text-amber-100">🎯 {g.title}</span>
             <span className="shrink-0 text-[11px] tabular-nums text-stone-400">{goalIndex(state) + 1}/{GOALS.length} {folded ? "▸" : "▾"}</span>
@@ -267,10 +268,10 @@ export function GoalCard({ state, analysis, now, onClaim, onShow }: {
               <p className="mt-1 text-xs text-stone-300">{goalIndex(state) < 6 && <span className="text-amber-100/80">{STEWARD.icon} </span>}{g.hint}</p>
               {short && <p className="mt-1 text-xs text-amber-200">{short}</p>}
               {g.show && !met && (
-                <button onClick={() => onShow(g.show!)} className="mt-1.5 rounded-lg bg-sky-400/20 px-2 py-0.5 text-[11px] text-sky-100 hover:bg-sky-400/30">👉 Show me</button>
+                <button onClick={() => onShow(g.show!)} className="mt-1.5 rounded-lg btn-gold px-2 py-0.5 text-[11px] text-sky-100 ">👉 Show me</button>
               )}
               <div className="mt-2 flex items-center gap-2">
-                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-veil/10">
                   <div className={`h-full rounded-full ${met ? "bg-emerald-400" : "bg-amber-300"}`} style={{ width: `${(have / want) * 100}%` }} />
                 </div>
                 <span className="text-[11px] tabular-nums text-stone-400">{fmt(have)}/{fmt(want)}</span>
@@ -278,7 +279,7 @@ export function GoalCard({ state, analysis, now, onClaim, onShow }: {
               <div className="mt-2 flex items-center justify-between gap-2 text-xs">
                 <span className="flex items-center gap-1 text-stone-400">Reward <Cost cost={g.reward} have={PLENTY} /></span>
                 <button disabled={!met} onClick={onClaim}
-                  className="rounded-lg bg-emerald-500/90 px-2.5 py-1 font-semibold text-white transition hover:bg-emerald-400 disabled:bg-white/10 disabled:text-stone-500">
+                  className="rounded-lg btn-main px-2.5 py-1 font-semibold transition">
                   Claim
                 </button>
               </div>
@@ -318,10 +319,10 @@ export function VisitorCard({ state, storage, now, onAccept, onDismiss }: {
       {gloomy && <p className="mt-1 text-[11px] text-amber-300">The town&apos;s mood is {Math.round(contentmentOf(state))}: cheer it up first.</p>}
       <div className="mt-2 flex justify-end gap-2 text-xs">
         {v.kind !== "wolves" && (
-          <button onClick={onDismiss} className="rounded-lg px-2.5 py-1 text-stone-400 hover:bg-white/10 hover:text-white">Send away</button>
+          <button onClick={onDismiss} className="rounded-lg px-2.5 py-1 text-stone-400 hover:bg-veil/10 hover:text-white">Send away</button>
         )}
         <button disabled={!afford || gloomy || full} onClick={onAccept}
-          className="rounded-lg bg-violet-500/90 px-2.5 py-1 font-semibold text-white transition hover:bg-violet-400 disabled:bg-white/10 disabled:text-stone-500">
+          className="rounded-lg btn-main px-2.5 py-1 font-semibold transition">
           {meta.accept}
         </button>
       </div>
@@ -333,7 +334,7 @@ export function VisitorCard({ state, storage, now, onAccept, onDismiss }: {
 export function PathCard({ state, analysis, onChoose }: { state: GameState; analysis: Analysis; onChoose: (p: TownPath) => void }) {
   if (state.path || analysis.townhallLevel < PATH_TOWNHALL) return null;
   return (
-    <div className="pointer-events-auto w-full rounded-xl border border-sky-300/40 bg-sky-950/85 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
+    <div className="pointer-events-auto w-full rounded-xl border border-sky-300/40 bg-sky-950/85 card px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
       <span className="text-sm font-semibold text-stone-100">🧭 Choose the town&apos;s path</span>
       <p className="mt-1 text-xs text-stone-300">Your town has grown into a real town. Which way will it go? This is for good.</p>
       <div className="mt-2 space-y-1.5">
@@ -362,7 +363,7 @@ export function DilemmaCard({ state, now, onChoose }: { state: GameState; now: n
     e.risk ? `${Math.round(e.risk.chance * 100)}% risk: ${e.risk.reputation} reputation` : "",
   ].filter(Boolean).join(" · ");
   return (
-    <div className="pointer-events-auto w-full rounded-xl border border-amber-300/40 bg-amber-950/85 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
+    <div className="pointer-events-auto w-full rounded-xl border border-amber-300/40 bg-amber-950/85 card px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-semibold text-stone-100">{meta.icon} {meta.title}</span>
         <span className="text-[11px] tabular-nums text-stone-400">{fmtTime((d.until - now) / 1000)} to decide</span>
@@ -374,7 +375,7 @@ export function DilemmaCard({ state, now, onChoose }: { state: GameState; now: n
           const last = i === d.options.length - 1;
           return (
             <button key={i} disabled={!afford} onClick={() => onChoose(i)}
-              className={`block w-full rounded-lg px-2.5 py-1.5 text-left text-xs transition disabled:opacity-40 ${last ? "bg-white/10 hover:bg-white/20" : "bg-amber-400/25 hover:bg-amber-400/35"}`}>
+              className={`block w-full rounded-lg px-2.5 py-1.5 text-left text-xs transition disabled:opacity-40 ${last ? "btn-plain" : "bg-amber-400/25 hover:bg-amber-400/35"}`}>
               <span className="font-semibold text-stone-100">{o.label}</span>
               {(o.effect.cost || o.effect.gives) && (
                 <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-stone-400">
@@ -408,7 +409,7 @@ function HistoryChart({ samples, pick, label, format = (v) => fmt(v) }: {
   const path = vals.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
   const i = hover ?? vals.length - 1;
   return (
-    <div className="rounded-xl bg-white/5 p-2.5 ring-1 ring-white/10">
+    <div className="rounded-xl tile p-2.5 ring-1 ring-veil/10">
       <div className="flex items-baseline justify-between text-xs">
         <span className="text-stone-300">{label}</span>
         <span className="tabular-nums text-stone-100">{format(vals[i])} <span className="text-stone-500">· {seasonLabel(samples[i].season)}</span></span>
@@ -423,7 +424,7 @@ function HistoryChart({ samples, pick, label, format = (v) => fmt(v) }: {
         <line x1={pad} x2={W - pad} y1={y(lo)} y2={y(lo)} stroke="rgba(255,255,255,0.12)" strokeWidth={1} />
         <path d={path} fill="none" stroke="#fcd34d" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
         {hover !== null && <line x1={x(i)} x2={x(i)} y1={pad} y2={H - pad} stroke="rgba(255,255,255,0.35)" strokeWidth={1} />}
-        <circle cx={x(i)} cy={y(vals[i])} r={4} fill="#fcd34d" stroke="#0f172a" strokeWidth={2} />
+        <circle cx={x(i)} cy={y(vals[i])} r={4} fill="#fcd34d" stroke="#181107" strokeWidth={2} />
       </svg>
     </div>
   );
@@ -435,7 +436,7 @@ function GazetteView({ state }: { state: GameState }) {
   const [season, setSeason] = useState<number | null>(papers[0] ?? null);
   const year = pick ?? years[0];
   const g = year ? gazetteFor(state, year) : null, page = season === null ? null : paperFor(state, season);
-  const chip = (on: boolean) => `min-h-8 rounded-lg px-2 py-0.5 text-xs ${on ? "bg-amber-300/30 text-amber-100" : "bg-white/5 text-stone-300 hover:bg-white/10"}`;
+  const chip = (on: boolean) => `min-h-8 rounded-lg px-2 py-0.5 text-xs ${on ? "bg-amber-300/30 text-amber-100" : "tile text-stone-300 hover:bg-veil/10"}`;
   const shelf = papers.length > 0 && <div className="mt-3 flex flex-wrap gap-1">
     {papers.map((k) => <button key={k} onClick={() => setSeason(k)} aria-pressed={k === season} className={chip(k === season)}>{paperName(k)}</button>)}
     {g && <button onClick={() => setSeason(null)} aria-pressed={season === null} className={chip(season === null)}>The year in review</button>}
@@ -449,7 +450,7 @@ function GazetteView({ state }: { state: GameState }) {
         <div className="mb-2 flex flex-wrap gap-1">
           {years.map((y) => (
             <button key={y} onClick={() => setPick(y)} aria-pressed={y === year}
-              className={`rounded-lg px-2 py-0.5 text-xs ${y === year ? "bg-amber-300/30 text-amber-100" : "bg-white/5 text-stone-300 hover:bg-white/10"}`}>Year {y}</button>
+              className={`rounded-lg px-2 py-0.5 text-xs ${y === year ? "bg-amber-300/30 text-amber-100" : "tile text-stone-300 hover:bg-veil/10"}`}>Year {y}</button>
           ))}
         </div>
       )}
@@ -479,15 +480,16 @@ export function ChroniclePanel({ state, onClose }: { state: GameState; onClose: 
     <aside className={PANEL}>
       <div className="flex items-start justify-between">
         <div>
-          <h2 className="font-display text-2xl text-amber-100">Chronicle</h2>
+          <h2 className="font-display text-2xl text-amber-200">Chronicle</h2>
           <p className="text-xs text-stone-400">The story of the town, as the scribes wrote it</p>
         </div>
-        <button onClick={onClose} className="rounded-lg px-2 text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
+        <button onClick={onClose} className="rounded-lg px-2 text-stone-400 hover:bg-veil/10 hover:text-white">✕</button>
       </div>
-      <div className="mt-3 flex gap-1 rounded-xl bg-white/5 p-1 text-sm">
+      <div className="rule mt-1" />
+      <div className="mt-3 flex gap-1 rounded-xl tile p-1 text-sm">
         {([["story", "📖 Story"], ["graphs", "📈 Graphs"], ["gazette", "📰 Gazette"]] as const).map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)} aria-pressed={tab === k}
-            className={`flex-1 rounded-lg py-1 ${tab === k ? "bg-amber-300/25 text-amber-100" : "text-stone-300 hover:bg-white/10"}`}>{l}</button>
+            className={`flex-1 rounded-lg py-1 ${tab === k ? "bg-amber-300/25 text-amber-100" : "text-stone-300 hover:bg-veil/10"}`}>{l}</button>
         ))}
       </div>
       {tab === "graphs" && (h.length < 2
@@ -527,12 +529,13 @@ export function BridgesPanel({ state, analysis, now, onBuild, onRoute, onSend, o
     <aside className={PANEL}>
       <div className="flex items-start justify-between">
         <div>
-          <h2 className="font-display text-2xl text-amber-100">Trade</h2>
+          <h2 className="font-display text-2xl text-amber-200">Trade</h2>
           <p className="text-xs text-stone-400">Pay for a bridge to a town below, then send loads every hour and get paid in kind, 15% over the odds</p>
         </div>
-        <button onClick={onClose} className="rounded-lg px-2 text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
+        <button onClick={onClose} className="rounded-lg px-2 text-stone-400 hover:bg-veil/10 hover:text-white">✕</button>
       </div>
-      {!hasPost && <p className="mt-3 rounded-xl bg-white/5 p-3 text-sm text-stone-300">Build a <b>Trading Post</b> (Production tab, Town Hall 3) to open the road to these towns.</p>}
+      <div className="rule mt-1" />
+      {!hasPost && <p className="mt-3 rounded-xl tile p-3 text-sm text-stone-300">Build a <b>Trading Post</b> (Production tab, Town Hall 3) to open the road to these towns.</p>}
       {hasPost && !running && <p className="mt-3 rounded-xl bg-rose-500/15 p-3 text-sm text-rose-200">The Trading Post has nobody working there (or it is on fire, flooded or on strike): no route runs until it is staffed.</p>}
       <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-amber-200/10 p-3 text-sm ring-1 ring-amber-200/20">
         <span className="text-stone-200"><span className="text-amber-200">✦</span> {fmt(Math.floor(state.resources.fine))} fine goods <span className="text-xs text-stone-400">· {FINE_VALUE} coins each</span></span>
@@ -548,7 +551,7 @@ export function BridgesPanel({ state, analysis, now, onBuild, onRoute, onSend, o
           const quest = questsOf(state, analysis.townhallLevel).find((q) => q.town.id === nb.id);
           const friends = friendshipOf(state, nb.id);
           return (
-            <li key={nb.id} className="rounded-xl bg-white/5 p-3 ring-1 ring-white/10">
+            <li key={nb.id} className="rounded-xl tile p-3 ring-1 ring-veil/10">
               <div className="flex items-baseline justify-between">
                 <span className="font-display text-lg text-amber-100">{nb.name}</span>
                 {open && <span className={`text-xs ${live.has(nb.id) ? "text-emerald-300" : "text-stone-400"}`}>{live.has(nb.id) ? "trading" : v ? "waiting" : "route closed"}</span>}
@@ -574,7 +577,7 @@ export function BridgesPanel({ state, analysis, now, onBuild, onRoute, onSend, o
               <p className="text-xs text-stone-400">Each load: {out} {RESOURCE_META[nb.wants].label.toLowerCase()} → {fmt(back)} {RESOURCE_META[nb.sells].label.toLowerCase()} an hour</p>
               {!open ? (
                 <button disabled={!hasPost || !canAfford(state.resources, nb.cost)} onClick={() => onBuild(nb.id)}
-                  className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-amber-300/20 py-2 text-sm font-medium text-amber-100 hover:bg-amber-300/30 disabled:opacity-40">
+                  className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl btn-gold py-2 text-sm font-medium text-amber-100 disabled:opacity-40">
                   🌉 Build the bridge <Cost cost={nb.cost} have={state.resources} />
                 </button>
               ) : (
@@ -582,7 +585,7 @@ export function BridgesPanel({ state, analysis, now, onBuild, onRoute, onSend, o
                   <span className="text-stone-300">Loads an hour</span>
                   {Array.from({ length: MAX_VOLUME + 1 }, (_, i) => (
                     <button key={i} onClick={() => onRoute(nb.id, i)} aria-pressed={v === i}
-                      className={`h-8 w-8 rounded-lg tabular-nums ${v === i ? "bg-amber-300/30 text-amber-100 ring-1 ring-amber-200/50" : "bg-white/5 text-stone-300 hover:bg-white/10"}`}>{i}</button>
+                      className={`h-8 w-8 rounded-lg tabular-nums ${v === i ? "chosen" : "tile text-stone-300 hover:bg-veil/10"}`}>{i}</button>
                   ))}
                 </div>
               )}
@@ -600,7 +603,7 @@ export function BridgesPanel({ state, analysis, now, onBuild, onRoute, onSend, o
 function Merchant({ state, analysis, now, onBuy }: { state: GameState; analysis: Analysis; now: number; onBuy: (good: MerchantGood) => void }) {
   const goods = (Object.keys(MERCHANT_GOODS) as MerchantGood[]).filter((g) => analysis.townhallLevel >= MERCHANT_GOODS[g]);
   return (
-    <section className="mt-3 rounded-xl bg-white/5 p-3 ring-1 ring-white/10">
+    <section className="mt-3 rounded-xl tile p-3 ring-1 ring-veil/10">
       <h3 className="font-display text-lg text-amber-100">Builders&apos; merchant</h3>
       <p className="text-xs text-stone-400">Building goods for coins. Each lot of the same good costs more; prices settle in {fmtTime((nextPriceChange(state, now) - now) / 1000)}.</p>
       <div className="mt-2 grid grid-cols-2 gap-1.5">
@@ -608,7 +611,7 @@ function Merchant({ state, analysis, now, onBuy }: { state: GameState; analysis:
           const lot = merchantLot(state, analysis.townhallLevel, g, now), why = merchantBlocker(state, analysis, g, now);
           return (
             <button key={g} disabled={!!why} title={why ?? undefined} onClick={() => onBuy(g)} aria-label={`Buy ${lot.amount} ${RESOURCE_META[g].label.toLowerCase()} for ${lot.coins} coins`}
-              className="rounded-lg bg-amber-400/20 px-2 py-2 text-xs tabular-nums text-amber-50 hover:bg-amber-400/30 disabled:bg-white/5 disabled:text-stone-400">
+              className="rounded-lg bg-amber-400/20 px-2 py-2 text-xs tabular-nums text-amber-50 hover:bg-amber-400/30 disabled:bg-veil/5 disabled:text-stone-400">
               <span className="flex items-center justify-between gap-1">
                 <span className="flex items-center gap-1"><ResIcon r={g} size={18} />{fmt(lot.amount)}</span>
                 <span className="flex items-center gap-1"><ResIcon r="coins" size={16} />{fmt(lot.coins)}</span>
@@ -639,11 +642,11 @@ function Diplomacy({ state, analysis, now, id, name, friends, onDiplo }: {
       <div className="mt-2 rounded-lg bg-rose-500/10 px-2.5 py-2 text-xs ring-1 ring-rose-300/20">
         <div className="flex items-center justify-between gap-2">
           <span className="font-semibold text-rose-100">⚔️ Rivals {r.wins || r.losses ? <span className="font-normal text-stone-400">· won {r.wins ?? 0}, lost {r.losses ?? 0}</span> : null}</span>
-          <button onClick={() => onDiplo("peace", id)} disabled={state.resources.coins < peaceCost(state).coins} className={`${btn} bg-white/10 text-stone-200 hover:bg-white/20`}>Make peace ({peaceCost(state).coins} 🪙)</button>
+          <button onClick={() => onDiplo("peace", id)} disabled={state.resources.coins < peaceCost(state).coins} className={`${btn} btn-plain text-stone-200`}>Make peace ({peaceCost(state).coins} 🪙)</button>
         </div>
         <p className="mt-1 text-stone-300">They claim {theirs} people; you have {analysis.residents}. No trade runs while you are rivals.</p>
         <button onClick={() => onDiplo("contest", id)} disabled={wait > 0}
-          className={`${btn} mt-1.5 w-full ${analysis.residents > theirs ? "bg-emerald-400 text-slate-950 hover:bg-emerald-300" : "bg-rose-400/80 text-slate-950 hover:bg-rose-300"}`}>
+          className={`${btn} mt-1.5 w-full ${analysis.residents > theirs ? "btn-main" : "bg-rose-400/80 text-slate-950 hover:bg-rose-300"}`}>
           {wait > 0 ? `Next contest in ${fmtTime(wait / 1000)}` : analysis.residents > theirs ? "Hold the day's contest (you would win)" : "Hold the day's contest (you would lose)"}
         </button>
       </div>
@@ -656,8 +659,8 @@ function Diplomacy({ state, analysis, now, id, name, friends, onDiplo }: {
         className={`${btn} bg-emerald-400/20 text-emerald-100 hover:bg-emerald-400/30`}>🤝 Alliance ({allyCost(state).coins} 🪙{friends < ALLY_AT ? `, needs ♥${ALLY_AT}` : ""})</button>
       {confirm ? (
         <>
-          <button onClick={() => { setConfirm(false); onDiplo("rival", id); }} className={`${btn} bg-rose-400 text-slate-950 hover:bg-rose-300`}>Yes, stop trade with {name}</button>
-          <button onClick={() => setConfirm(false)} className={`${btn} bg-white/10 text-stone-200`}>No</button>
+          <button onClick={() => { setConfirm(false); onDiplo("rival", id); }} className={`${btn} btn-main`}>Yes, stop trade with {name}</button>
+          <button onClick={() => setConfirm(false)} className={`${btn} bg-veil/10 text-stone-200`}>No</button>
         </>
       ) : (
         <button onClick={() => setConfirm(true)} className={`${btn} bg-rose-400/15 text-rose-100 hover:bg-rose-400/25`}>⚔️ Declare rivalry</button>
@@ -675,11 +678,12 @@ export function HonoursPanel({ state, analysis, now, onClose, onClaimWeekly }: {
     <aside className={PANEL}>
       <div className="flex items-start justify-between">
         <div>
-          <h2 className="font-display text-2xl text-amber-100">Honours</h2>
+          <h2 className="font-display text-2xl text-amber-200">Honours</h2>
           <p className="text-xs text-stone-400">{got.size} of {ACHIEVEMENTS.length} achievements · each adds 1 reputation</p>
         </div>
-        <button onClick={onClose} className="rounded-lg px-2 text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
+        <button onClick={onClose} className="rounded-lg px-2 text-stone-400 hover:bg-veil/10 hover:text-white">✕</button>
       </div>
+      <div className="rule mt-1" />
       <div className="mt-3 rounded-xl bg-amber-300/10 p-3 text-sm">
         <div className="flex items-center gap-2">
           <span className="h-3 w-3 rounded-sm" style={{ background: TITLES[t].flag }} />
@@ -711,7 +715,7 @@ export function HonoursPanel({ state, analysis, now, onClose, onClaimWeekly }: {
                   : <span className="text-xs tabular-nums text-stone-400">{c.progress} / {c.target}</span>}
               </div>
               <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-black/40">
-                <div className="h-full rounded-full bg-sky-300" style={{ width: `${(c.progress / c.target) * 100}%` }} />
+                <div className="h-full rounded-full bg-amber-300" style={{ width: `${(c.progress / c.target) * 100}%` }} />
               </div>
             </li>
           ))}
@@ -719,7 +723,7 @@ export function HonoursPanel({ state, analysis, now, onClose, onClaimWeekly }: {
       </div>
       <ul className="mt-3 grid gap-1.5">
         {ACHIEVEMENTS.map((a) => (
-          <li key={a.id} className={`flex items-center gap-3 rounded-xl p-2 text-sm ${got.has(a.id) ? "bg-emerald-500/10" : "bg-white/5 opacity-60"}`}>
+          <li key={a.id} className={`flex items-center gap-3 rounded-xl p-2 text-sm ${got.has(a.id) ? "bg-emerald-500/10" : "tile opacity-60"}`}>
             <span className={`text-xl ${got.has(a.id) ? "" : "grayscale"}`}>{a.icon}</span>
             <span className="flex-1">
               <span className={got.has(a.id) ? "text-emerald-100" : "text-stone-200"}>{a.name}</span>
@@ -744,7 +748,7 @@ function CaravanMarkets({ state, analysis, now, onSend }: {
   const load = caravanLoad(analysis);
   const out = state.caravans ?? [];
   return (
-    <section className="mt-4 border-t border-white/10 pt-3">
+    <section className="mt-4 border-t border-veil/10 pt-3">
       <h3 className="font-display text-xl text-amber-100">Distant markets</h3>
       <p className="text-xs text-stone-400">
         Send a caravan of up to {load.toLocaleString("en")} goods. Prices change in {fmtTime((nextPriceChange(state, now) - now) / 1000)}; the price is fixed when it leaves. {out.length}/{maxCaravans(state)} on the road.
@@ -772,7 +776,7 @@ function CaravanMarkets({ state, analysis, now, onSend }: {
           const soldiers = sizeOf(readyForce(state)) > 0, how = guard[m.id] === "army" && !soldiers ? "none" : guard[m.id] ?? "none", guarded = how === "guards";
           const why = caravanBlocker(state, analysis, m, good, n) ?? (guarded && state.resources.coins < guardCost(coins) ? "Not enough coins for guards" : null);
           return (
-            <li key={m.id} className={`rounded-xl bg-white/5 p-3 ring-1 ring-white/10 ${locked ? "opacity-50" : ""}`}>
+            <li key={m.id} className={`rounded-xl tile p-3 ring-1 ring-veil/10 ${locked ? "opacity-50" : ""}`}>
               <div className="flex items-baseline justify-between">
                 <span className="font-display text-lg text-amber-100">{m.icon} {m.name}</span>
                 <span className="text-xs text-stone-400">{fmtTime(tripTime(m, analysis.horses) / 1000)} there and back{analysis.horses > 0 ? " 🐎" : ""}</span>
@@ -784,7 +788,7 @@ function CaravanMarkets({ state, analysis, now, onSend }: {
                     {m.buys.map((g) => (
                       <button key={g} onClick={() => setPick({ ...pick, [m.id]: g })} aria-pressed={good === g}
                         title={`${RESOURCE_META[g].label}: ${marketPrice(state, m, g, now).toFixed(1)} coins each`}
-                        className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs tabular-nums ${good === g ? "bg-amber-300/30 text-amber-100 ring-1 ring-amber-200/50" : "bg-white/5 text-stone-300 hover:bg-white/10"}`}>
+                        className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs tabular-nums ${good === g ? "chosen" : "tile text-stone-300 hover:bg-veil/10"}`}>
                         <ResIcon r={g} /> {marketPrice(state, m, g, now).toFixed(1)}
                       </button>
                     ))}
@@ -798,7 +802,7 @@ function CaravanMarkets({ state, analysis, now, onSend }: {
                     <div className="mt-2 space-y-1.5">
                       <div className={`grid gap-1.5 ${soldiers ? "grid-cols-3" : "grid-cols-2"}`}>
                         {(["none", "guards", ...(soldiers ? ["army"] as const : [])] as const).map((g) => (
-                          <button key={g} onClick={() => setGuard({ ...guard, [m.id]: g })} aria-pressed={how === g} className={`rounded-lg px-1.5 py-1.5 text-xs font-medium ${how === g ? "bg-amber-300 text-slate-950" : "bg-white/10 text-stone-200 hover:bg-white/20"}`}>
+                          <button key={g} onClick={() => setGuard({ ...guard, [m.id]: g })} aria-pressed={how === g} className={`rounded-lg px-1.5 py-1.5 text-xs font-medium ${how === g ? "chosen" : "btn-plain text-stone-200"}`}>
                             {g === "none" ? "No guard" : g === "guards" ? "🛡️ Hire" : "⚔️ Soldiers"}
                           </button>
                         ))}
@@ -809,7 +813,7 @@ function CaravanMarkets({ state, analysis, now, onSend }: {
                     </div>
                   )}
                   {how !== "army" && <button disabled={!!why || n < 1} onClick={() => onSend(m.id, good, n, guarded)} title={why ?? undefined}
-                    className="mt-2 w-full rounded-xl bg-amber-300/20 py-2 text-sm font-medium text-amber-100 hover:bg-amber-300/30 disabled:opacity-40">
+                    className="mt-2 w-full rounded-xl btn-gold py-2 text-sm font-medium text-amber-100 disabled:opacity-40">
                     🐪 Send for {fmt(coins)} coins
                   </button>}
                   {how !== "army" && why && n >= 1 && <p className="mt-1 text-[11px] text-rose-200">{why}</p>}
@@ -831,7 +835,7 @@ export function AdvisorCard({ advice, onFix }: { advice: Advice[]; onFix: (f: Ad
   const shown = open ? advice.slice(0, 6) : top.slice(0, 1);
   const tone = (l: number) => (l === 3 ? "text-rose-200" : l === 2 ? "text-amber-100" : "text-stone-300");
   return (
-    <div className={`pointer-events-auto w-full rounded-xl border px-3 py-2 shadow-xl backdrop-blur-md sm:w-72 ${top[0]?.level === 3 ? "border-rose-400/50 bg-rose-950/85" : top.length ? "border-amber-300/40 bg-slate-950/85" : "border-white/10 bg-slate-950/70"}`}>
+    <div className={`pointer-events-auto w-full rounded-xl border px-3 py-2 shadow-xl backdrop-blur-md sm:w-72 ${top[0]?.level === 3 ? "border-rose-400/50 bg-rose-950/85" : top.length ? "border-amber-300/40 bg-slate-950/85" : "border-veil/10 bg-slate-950/70"}`}>
       <button onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between text-left">
         <span className="text-xs font-semibold text-stone-100">🧭 Advisor</span>
         <span className="text-[11px] text-stone-400">{top.length ? (advice.length > 1 ? `${advice.length} things ${open ? "▾" : "▸"}` : "") : `${advice.length} ${advice.length === 1 ? "tip" : "tips"} ${open ? "▾" : "▸"}`}</span>
@@ -840,7 +844,7 @@ export function AdvisorCard({ advice, onFix }: { advice: Advice[]; onFix: (f: Ad
         {shown.map((a, i) => (
           <li key={i} className="flex items-center justify-between gap-2 text-xs">
             <span className={tone(a.level)}>{a.icon} {a.text}</span>
-            {a.fix && <button onClick={() => onFix(a.fix!)} className="shrink-0 rounded-lg bg-white/10 px-2 py-0.5 text-[11px] text-stone-100 hover:bg-white/20">{a.fixLabel ?? "Fix"}</button>}
+            {a.fix && <button onClick={() => onFix(a.fix!)} className="shrink-0 rounded-lg btn-plain px-2 py-0.5 text-[11px] text-stone-100">{a.fixLabel ?? "Fix"}</button>}
           </li>
         ))}
       </ul>
@@ -854,18 +858,18 @@ export function FolkCard({ state, now, onHelp, onShow }: { state: GameState; now
   if (!id) return null;
   const f = FOLK[id], step = folkStep(state, id)!, why = folkBlocker(state, id, now);
   return (
-    <div className="pointer-events-auto w-full rounded-xl border border-violet-300/40 bg-violet-950/85 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
+    <div className="pointer-events-auto w-full rounded-xl border border-violet-300/40 bg-violet-950/85 card px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
       <div className="text-sm font-semibold text-stone-100">{f.icon} {f.name} <span className="font-normal text-stone-400">· {f.role}</span></div>
       <p className="mt-1 text-xs italic text-stone-200">&ldquo;{step.says}&rdquo;</p>
       <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-300">
         {step.wants && <span className="flex items-center gap-1">Wants <Cost cost={step.wants} have={state.resources} /></span>}
         {step.needs && <span>Needs: {step.needs[0]}</span>}
-        {step.needs && !step.needs[1](state) && <button onClick={() => onShow(step.needs![2])} className="rounded-lg bg-sky-400/20 px-2 py-0.5 text-sky-100 hover:bg-sky-400/30">👉 Show me</button>}
+        {step.needs && !step.needs[1](state) && <button onClick={() => onShow(step.needs![2])} className="rounded-lg btn-gold px-2 py-0.5 text-sky-100 ">👉 Show me</button>}
         <span className="flex items-center gap-1 text-stone-400">Gives <Cost cost={step.reward} have={PLENTY} /></span>
       </div>
       <div className="mt-1.5 flex items-center justify-between gap-2">
         <span className="text-[10px] text-stone-500">Step {(state.folk?.[id]?.step ?? 0) + 1} of {f.steps.length} · then: {f.perk.text.split(": ")[1]}</span>
-        <button disabled={!!why} title={why ?? ""} onClick={() => onHelp(id)} className="shrink-0 rounded-lg bg-violet-400/80 px-2.5 py-1 text-xs font-semibold text-slate-950 hover:bg-violet-300 disabled:bg-white/10 disabled:text-stone-500">Help</button>
+        <button disabled={!!why} title={why ?? ""} onClick={() => onHelp(id)} className="shrink-0 rounded-lg btn-main px-2.5 py-1 text-xs font-semibold">Help</button>
       </div>
     </div>
   );
@@ -878,19 +882,19 @@ export function ExpeditionCard({ state, analysis, now, always, onSend, onReturn 
   state: GameState; analysis: Analysis; now: number; onSend: (k: ExpeditionKind) => void; onReturn: () => void;
 }) {
   const [unfolded, setOpen] = useState(useContext(Unfolded)), open = always || unfolded;
-  if (analysis.townhallLevel < EXPEDITION_TOWNHALL) return always ? <p className="mt-3 rounded-xl bg-white/5 p-3 text-sm text-stone-300">Parties set out from Town Hall level {EXPEDITION_TOWNHALL}.</p> : null;
+  if (analysis.townhallLevel < EXPEDITION_TOWNHALL) return always ? <p className="mt-3 rounded-xl tile p-3 text-sm text-stone-300">Parties set out from Town Hall level {EXPEDITION_TOWNHALL}.</p> : null;
   const e = state.expedition;
   const frag = state.fragments ?? 0;
   if (e && now >= e.back) {
     return (
       <div className="pointer-events-auto w-full rounded-xl border border-teal-300/50 bg-teal-950/85 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
         <div className="text-sm font-semibold text-stone-100">{EXPEDITIONS[e.kind].icon} The {EXPEDITIONS[e.kind].name.toLowerCase()} is back!</div>
-        <button onClick={onReturn} className="mt-1.5 w-full rounded-lg bg-teal-400/80 py-1 text-xs font-semibold text-slate-950 hover:bg-teal-300">Hear what they found</button>
+        <button onClick={onReturn} className="mt-1.5 w-full rounded-lg btn-main py-1 text-xs font-semibold">Hear what they found</button>
       </div>
     );
   }
   return (
-    <div className="pointer-events-auto w-full rounded-xl border border-white/10 bg-slate-950/75 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
+    <div className="pointer-events-auto w-full rounded-xl border border-amber-300/40 card px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
       <button hidden={always && !e} disabled={always} onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between text-left">
         <span className="text-xs font-semibold text-stone-100">🗺️ {always ? "The party" : "Expeditions"}</span>
         <span className="text-[11px] text-stone-400">{e ? `back in ${fmtTime((e.back - now) / 1000)}` : frag ? `map ${frag}/${FRAGMENTS_FOR_RUIN} ${open ? "▾" : "▸"}` : open ? "▾" : "▸"}</span>
@@ -900,10 +904,10 @@ export function ExpeditionCard({ state, analysis, now, always, onSend, onReturn 
           {(Object.keys(EXPEDITIONS) as ExpeditionKind[]).map((k) => {
             const x = EXPEDITIONS[k], why = expeditionBlocker(state, k);
             return (
-              <div key={k} className="rounded-lg bg-white/5 px-2 py-1.5 text-xs">
+              <div key={k} className="rounded-lg tile px-2 py-1.5 text-xs">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium text-stone-100">{x.icon} {x.name}</span>
-                  <button disabled={!!why} title={why ?? ""} onClick={() => onSend(k)} className="rounded-md bg-teal-400/80 px-2 py-0.5 text-[11px] font-semibold text-slate-950 hover:bg-teal-300 disabled:bg-white/10 disabled:text-stone-500">Send</button>
+                  <button disabled={!!why} title={why ?? ""} onClick={() => onSend(k)} className="rounded-md btn-main px-2 py-0.5 text-[11px] font-semibold">Send</button>
                 </div>
                 <p className="mt-0.5 text-[11px] text-stone-400">{x.blurb}</p>
                 <div className="mt-0.5"><Cost cost={x.cost} have={state.resources} /></div>
@@ -931,17 +935,18 @@ export function LawsPanel({ state, now, onClose, onPass }: { state: GameState; n
     <aside className={PANEL}>
       <div className="flex items-start justify-between">
         <div>
-          <h2 className="font-display text-2xl text-amber-100">Laws</h2>
+          <h2 className="font-display text-2xl text-amber-200">Laws</h2>
           <p className="text-xs text-stone-400">A law, once passed, stands for good. {wait > 0 ? `The council can pass another in ${fmtTime(wait / 1000)}.` : "The council is ready."}</p>
         </div>
-        <button onClick={onClose} className="rounded-lg px-2 text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
+        <button onClick={onClose} className="rounded-lg px-2 text-stone-400 hover:bg-veil/10 hover:text-white">✕</button>
       </div>
+      <div className="rule mt-1" />
       <div className="mt-3 space-y-2">
         {LAW_IDS.map((id) => {
           const l = LAWS[id], on = passed.includes(id), why = on ? null : lawBlocker(state, id, now);
           const barred = !on && !!l.excludes && passed.includes(l.excludes);
           return (
-            <div key={id} className={`rounded-xl p-3 text-sm ${on ? "bg-emerald-400/10 ring-1 ring-emerald-300/30" : barred ? "bg-white/5 opacity-50" : "bg-white/5"}`}>
+            <div key={id} className={`rounded-xl p-3 text-sm ${on ? "bg-emerald-400/10 ring-1 ring-emerald-300/30" : barred ? "tile opacity-50" : "tile"}`}>
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-stone-100">{l.icon} {l.name}</span>
                 <span className={`text-xs tabular-nums ${l.mood > 0 ? "text-emerald-300" : "text-rose-300"}`}>{effect(id)}</span>
@@ -952,11 +957,11 @@ export function LawsPanel({ state, now, onClose, onPass }: { state: GameState; n
                 : asking === id ? (
                   <div className="mt-2 flex gap-2">
                     <button onClick={() => { onPass(id); setAsking(null); }} className="flex-1 rounded-lg bg-amber-400/30 py-1.5 text-xs font-semibold text-amber-50 hover:bg-amber-400/40">Pass it for good</button>
-                    <button onClick={() => setAsking(null)} className="rounded-lg bg-white/10 px-3 py-1.5 text-xs hover:bg-white/15">Not yet</button>
+                    <button onClick={() => setAsking(null)} className="rounded-lg btn-plain px-3 py-1.5 text-xs">Not yet</button>
                   </div>
                 ) : (
                   <button disabled={!!why} onClick={() => setAsking(id)} title={why ?? undefined}
-                    className="mt-2 w-full rounded-lg bg-white/10 py-1.5 text-xs hover:bg-white/15 disabled:cursor-not-allowed disabled:text-stone-500">{why ?? "Put it to the council"}</button>
+                    className="mt-2 w-full rounded-lg btn-plain py-1.5 text-xs disabled:cursor-not-allowed disabled:text-stone-500">{why ?? "Put it to the council"}</button>
                 )}
             </div>
           );
@@ -977,19 +982,20 @@ export function CouncilPanel({ state, analysis, now, onClose, onAppoint, onBack 
     <aside className={PANEL}>
       <div className="flex items-start justify-between">
         <div>
-          <h2 className="font-display text-2xl text-amber-100">Council</h2>
+          <h2 className="font-display text-2xl text-amber-200">Council</h2>
           <p className="text-xs text-stone-400">
             {th < COUNCIL_TOWNHALL ? `The council sits from Town Hall ${COUNCIL_TOWNHALL}.`
               : `Each councillor is paid ${COUNCIL_WAGE * th} coins an hour.${wage ? ` The council costs ${wage} an hour.` : ""}`}
           </p>
         </div>
-        <button onClick={onClose} className="rounded-lg px-2 text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
+        <button onClick={onClose} className="rounded-lg px-2 text-stone-400 hover:bg-veil/10 hover:text-white">✕</button>
       </div>
+      <div className="rule mt-1" />
       <div className="mt-3 space-y-2">
         {SEAT_IDS.map((seat) => {
           const sitting = state.council?.[seat];
           return (
-            <div key={seat} className="rounded-xl bg-white/5 p-3 text-sm">
+            <div key={seat} className="rounded-xl tile p-3 text-sm">
               <div className="flex items-center justify-between">
                 <span className="font-semibold text-stone-100">{SEATS[seat].icon} {SEATS[seat].name}</span>
                 {sitting && <span className="text-xs text-emerald-300">{SEATS[seat].text(skillOf(state, sitting, seat), th)}</span>}
@@ -1005,7 +1011,7 @@ export function CouncilPanel({ state, analysis, now, onClose, onAppoint, onBack 
               })()}
               <select disabled={th < COUNCIL_TOWNHALL} value={sitting ?? ""} aria-label={`${SEATS[seat].name} seat`}
                 onChange={(e) => onAppoint(seat, (e.target.value || null) as Councillor | null)}
-                className="mt-2 w-full rounded-lg bg-white/10 px-2 py-1.5 text-sm text-stone-100 disabled:opacity-50">
+                className="mt-2 w-full rounded-lg bg-veil/10 px-2 py-1.5 text-sm text-stone-100 disabled:opacity-50">
                 <option value="">— empty —</option>
                 {who.map((c) => (
                   <option key={c} value={c}>
@@ -1032,7 +1038,7 @@ function FactionsView({ state, analysis, now, th, onBack }: { state: GameState; 
   const mayor = state.mayor;
   return (
     <div className="mt-4">
-      <h3 className="text-sm font-semibold text-stone-100">🗳️ Factions and the mayor</h3>
+      <h3 className="text-sm sect">🗳️ Factions and the mayor</h3>
       <p className="mt-0.5 text-[11px] text-stone-400">
         {th < COUNCIL_TOWNHALL ? `Elections start at Town Hall ${COUNCIL_TOWNHALL}.`
           : <>Next vote when the year turns, in {fmtTime(Math.ceil(toVote / 1000))}. {mayor ? <>Mayor: <b className="text-amber-100">{FACTIONS[mayor.faction].icon} {FACTIONS[mayor.faction].name}</b> ({FACTIONS[mayor.faction].mayor}).</> : "No mayor yet."}</>}
@@ -1041,16 +1047,16 @@ function FactionsView({ state, analysis, now, th, onBack }: { state: GameState; 
         {FACTION_IDS.map((f) => {
           const why = backBlocker(state, f, now);
           return (
-            <div key={f} className="rounded-xl bg-white/5 p-2.5 text-xs">
+            <div key={f} className="rounded-xl tile p-2.5 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-stone-100">{FACTIONS[f].icon} {FACTIONS[f].name}{f === lead && th >= COUNCIL_TOWNHALL && <span className="ml-1 text-[10px] font-normal text-emerald-300">leading</span>}</span>
                 <span className="tabular-nums text-stone-300">{fav[f].favour}</span>
               </div>
-              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-amber-300" style={{ width: `${fav[f].favour}%` }} /></div>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-veil/10"><div className="h-full rounded-full bg-amber-300" style={{ width: `${fav[f].favour}%` }} /></div>
               <p className="mt-1 text-stone-400">Wants: {fav[f].wants}. Their mayor: {FACTIONS[f].mayor}.</p>
               {th >= COUNCIL_TOWNHALL && (
                 <button disabled={!!why} title={why ?? undefined} onClick={() => onBack(f)}
-                  className="mt-1.5 rounded-lg bg-sky-400/20 px-2 py-0.5 text-[11px] text-sky-100 hover:bg-sky-400/30 disabled:bg-white/5 disabled:text-stone-500">
+                  className="mt-1.5 rounded-lg btn-gold px-2 py-0.5 text-[11px] text-sky-100  disabled:bg-veil/5 disabled:text-stone-500">
                   {state.backing?.faction === f ? "✓ Backed this year" : `Back them: ${backingCost(th)} coins, +${BACKING_FAVOUR} favour`}
                 </button>
               )}
@@ -1070,7 +1076,7 @@ export function NightMarketCard({ state, now, onBuy }: { state: GameState; now: 
   const lots = nightLots(state, now), done = dealsTonight(state, now), odds = Math.round(catchChance(state, now) * 100);
   const closes = nightEdge(now).at;
   return (
-    <aside className="pointer-events-auto w-full rounded-xl border border-indigo-300/30 bg-slate-950/85 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
+    <aside className="pointer-events-auto w-full rounded-xl border border-indigo-300/30 card px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
       <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between text-left">
         <span className="text-sm font-semibold text-indigo-100">🌙 The smuggler&apos;s night market</span>
         <span className="text-[11px] tabular-nums text-stone-400">{open ? "▾" : `${3 - done.length} lot${3 - done.length === 1 ? "" : "s"} ▸`}</span>
@@ -1085,7 +1091,7 @@ export function NightMarketCard({ state, now, onBuy }: { state: GameState; now: 
                 <div key={i} className="flex items-center justify-between gap-2 text-xs">
                   <span className="text-stone-200"><ResIcon r={l.res} size={18} /> {l.amount} {RESOURCE_META[l.res].label.toLowerCase()}</span>
                   <button disabled={!!why} title={why ?? undefined} onClick={() => onBuy(i)}
-                    className="shrink-0 rounded-lg bg-indigo-400/80 px-2.5 py-0.5 font-semibold text-slate-950 hover:bg-indigo-300 disabled:bg-white/10 disabled:text-stone-500">
+                    className="shrink-0 rounded-lg btn-main px-2.5 py-0.5 font-semibold">
                     {done.includes(i) ? "Bought" : <>Buy · {l.price} coins</>}
                   </button>
                 </div>
@@ -1106,7 +1112,7 @@ export function MidwinterCard({ state, now, onGift, onFeast }: { state: GameStat
   const days = midwinterDaysLeft(now);
   const ready = !!gift || !!feast;
   return (
-    <aside className="pointer-events-auto w-full rounded-xl border border-emerald-300/40 bg-slate-950/85 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
+    <aside className="pointer-events-auto w-full rounded-xl border border-emerald-300/40 card px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
       <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between text-left">
         <span className="text-sm font-semibold text-emerald-100">🎄 Midwinter festival</span>
         <span className="text-[11px] tabular-nums text-stone-400">{days} day{days === 1 ? "" : "s"} left {open ? "▾" : ready ? "· ✨ ▸" : "▸"}</span>
@@ -1115,15 +1121,15 @@ export function MidwinterCard({ state, now, onGift, onFeast }: { state: GameStat
         <div className="mt-2 space-y-2 text-xs">
           <div className="flex items-center justify-between gap-2">
             <span className="text-stone-300">{gift ? <>🎁 Gift {gift.n + 1}: <span className="inline-flex flex-wrap items-center gap-1 align-middle"><Cost cost={gift.bag} have={PLENTY} /></span>{gift.reputation ? ` +${gift.reputation} ⭐` : ""}</> : "🎁 Today's gift is open. Another tomorrow."}</span>
-            {gift && <button onClick={onGift} className="shrink-0 rounded-lg bg-emerald-400 px-2.5 py-0.5 font-semibold text-slate-950 hover:bg-emerald-300">Open</button>}
+            {gift && <button onClick={onGift} className="shrink-0 rounded-lg btn-main px-2.5 py-0.5 font-semibold">Open</button>}
           </div>
           {feast ? (
-            <div className="rounded-lg bg-white/5 p-2">
+            <div className="rounded-lg tile p-2">
               <div className="text-stone-200">🍖 Send to the Midwinter feast</div>
               <div className="mt-1 flex flex-wrap items-center gap-1"><Cost cost={feast.wants} have={state.resources} /></div>
               <div className="mt-1 flex items-center justify-between gap-2">
                 <span className="text-stone-400">{fmt(feast.coins)} coins, +{FEAST_REPUTATION} ⭐ and an hour of festival</span>
-                <button onClick={onFeast} disabled={!canAfford(state.resources, feast.wants)} className="shrink-0 rounded-lg bg-amber-400 px-2.5 py-0.5 font-semibold text-slate-950 hover:bg-amber-300 disabled:bg-white/10 disabled:text-stone-500">Send</button>
+                <button onClick={onFeast} disabled={!canAfford(state.resources, feast.wants)} className="shrink-0 rounded-lg btn-main px-2.5 py-0.5 font-semibold">Send</button>
               </div>
             </div>
           ) : <p className="text-stone-500">🍖 Today&apos;s feast is sent. Another tomorrow.</p>}
@@ -1143,9 +1149,9 @@ export function StoryCard({ state, analysis, onStage, onEnding, onShow }: { stat
   const why = stage ? stageBlocker(state, analysis) : null;
   const steps = stage?.steps?.(state, analysis), next = steps?.find((x) => !x.done);
   const short = stage?.wants ? shortOf(state, stage.wants)[0] : undefined, maker = short && makerOf(state, analysis, short[0]);
-  const go = "shrink-0 rounded-lg bg-sky-400/20 px-2 py-0.5 text-[11px] text-sky-100 hover:bg-sky-400/30";
+  const go = "shrink-0 rounded-lg btn-gold px-2 py-0.5 text-[11px] text-sky-100 ";
   return (
-    <aside className="pointer-events-auto w-full rounded-xl border border-violet-300/40 bg-slate-950/85 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
+    <aside className="pointer-events-auto w-full rounded-xl border border-violet-300/40 card px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
       <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between text-left">
         <span className="text-sm font-semibold text-violet-100">{c.icon} {c.title}</span>
         <span className="text-[11px] tabular-nums text-stone-400">{stage ? `${st.stage + 1} of ${c.stages.length}` : "the ending"} {open ? "▾" : !why ? "· ✨ ▸" : "▸"}</span>
@@ -1156,7 +1162,7 @@ export function StoryCard({ state, analysis, onStage, onEnding, onShow }: { stat
           {stage ? (
             <>
               <p className="text-stone-300">{stage.text}</p>
-              <div className="rounded-lg bg-white/5 p-2">
+              <div className="rounded-lg tile p-2">
                 <div className="font-semibold text-stone-100">{stage.task}</div>
                 {stage.wants && <div className="mt-1 flex flex-wrap items-center gap-1"><Cost cost={stage.wants} have={state.resources} /></div>}
                 {steps && (
@@ -1181,7 +1187,7 @@ export function StoryCard({ state, analysis, onStage, onEnding, onShow }: { stat
                   <div className="mt-1.5 flex items-center justify-between gap-2">
                     <span className={why ? "text-stone-400" : "text-emerald-300"}>{why ?? (stage.wants ? "Ready to send" : "All done!")}</span>
                     {why && maker ? <button onClick={() => onShow(maker.show)} className={go}>👉 {maker.label}</button>
-                      : <button onClick={onStage} disabled={!!why} className="shrink-0 rounded-lg bg-violet-400 px-2.5 py-0.5 font-semibold text-slate-950 hover:bg-violet-300 disabled:bg-white/10 disabled:text-stone-500">{stage.wants ? "Send" : "Next part"}</button>}
+                      : <button onClick={onStage} disabled={!!why} className="shrink-0 rounded-lg btn-main px-2.5 py-0.5 font-semibold">{stage.wants ? "Send" : "Next part"}</button>}
                   </div>
                 )}
               </div>
@@ -1190,7 +1196,7 @@ export function StoryCard({ state, analysis, onStage, onEnding, onShow }: { stat
             <>
               <p className="text-stone-300">How does the story end? The choice lasts.</p>
               {c.endings.map((e, i) => (
-                <button key={i} onClick={() => onEnding(i)} className="w-full rounded-lg bg-white/5 p-2 text-left hover:bg-violet-400/20">
+                <button key={i} onClick={() => onEnding(i)} className="w-full rounded-lg tile p-2 text-left hover:bg-violet-400/20">
                   <div className="font-semibold text-violet-100">{e.label}</div>
                   <div className="text-emerald-300">{e.perkText}</div>
                 </button>
@@ -1212,13 +1218,13 @@ export function ChallengeCard({ state, analysis, now, best, onLeave }: { state: 
   const took = challengeTime(state);
   const over = !challengeCurrent(state, now);
   return (
-    <aside className="pointer-events-auto w-full rounded-xl border border-sky-300/50 bg-slate-950/85 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
+    <aside className="pointer-events-auto w-full rounded-xl border border-sky-300/50 card px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
       <div className="flex items-center justify-between">
         <span className="text-sm font-semibold text-sky-100">🏁 Weekly challenge</span>
         <span className="text-[11px] tabular-nums text-stone-400">{over ? "this week is over" : `ends in ${fmtTime((weekEndsAt(now) - now) / 1000)}`}</span>
       </div>
       <div className="mt-1.5 text-xs text-stone-200">{g.icon} {g.text}</div>
-      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
+      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-veil/10">
         <div className={`h-full rounded-full ${took !== null ? "bg-emerald-400" : "bg-sky-400"}`} style={{ width: `${Math.round((have / want) * 100)}%` }} />
       </div>
       <div className="mt-1 flex items-center justify-between text-[11px] tabular-nums">
@@ -1226,7 +1232,7 @@ export function ChallengeCard({ state, analysis, now, best, onLeave }: { state: 
         <span className={took !== null ? "font-semibold text-emerald-300" : "text-stone-300"}>{took !== null ? `✅ Done in ${fmtTime(took / 1000)}` : `⏱️ ${fmtTime((now - c.startedAt) / 1000)}`}</span>
       </div>
       {best !== null && <div className="mt-0.5 text-[11px] text-amber-200">🏆 Your best this week: {fmtTime(best / 1000)}</div>}
-      <button onClick={onLeave} className="mt-2 w-full rounded-lg bg-white/10 py-1 text-xs text-stone-100 hover:bg-white/20">🏠 Back to my town</button>
+      <button onClick={onLeave} className="mt-2 w-full rounded-lg btn-plain py-1 text-xs text-stone-100">🏠 Back to my town</button>
     </aside>
   );
 }

@@ -14,11 +14,11 @@ import { Cost, PANEL, fmt, fmtTime } from "./ui";
 
 /** The first standing frame of a soldier's sheet (104 x 96 cells), or a rider's picture. */
 function TroopPic({ t }: { t: Troop }) {
-  if (t === "horse") return <span aria-hidden className="h-14 w-12 shrink-0 rounded-lg bg-white/10 bg-contain bg-center bg-no-repeat" style={{ backgroundImage: "url(/sprites/lancer_b_xp.png)" }} />;
-  return <span aria-hidden className="h-14 w-12 shrink-0 rounded-lg bg-white/10" style={{ backgroundImage: `url(/sprites/char_soldier_${t}.png)`, backgroundPosition: "-28px -214px" }} />;
+  if (t === "horse") return <span aria-hidden className="h-14 w-12 shrink-0 rounded-lg bg-veil/10 bg-contain bg-center bg-no-repeat" style={{ backgroundImage: "url(/sprites/lancer_b_xp.png)" }} />;
+  return <span aria-hidden className="h-14 w-12 shrink-0 rounded-lg bg-veil/10" style={{ backgroundImage: `url(/sprites/char_soldier_${t}.png)`, backgroundPosition: "-28px -214px" }} />;
 }
 
-const small = "h-8 min-w-8 rounded-lg bg-white/10 px-2 text-sm font-semibold text-stone-100 hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-35";
+const small = "h-8 min-w-8 rounded-lg btn-plain px-2 text-sm font-semibold text-stone-100 disabled:cursor-not-allowed disabled:opacity-35";
 
 /** Who they brought, and what they mean to do if anybody is watching. */
 export function FoeLine({ foe, known, hint = "staff a watchtower to see it" }: { foe: Foe; known: boolean; hint?: string }) {
@@ -35,7 +35,7 @@ function TacticPicker({ value, onPick }: { value: Tactic; onPick: (t: Tactic) =>
     <div>
       <div className="grid grid-cols-3 gap-1.5">
         {TACTICS.map((k) => (
-          <button key={k} onClick={() => onPick(k)} aria-pressed={value === k} className={`rounded-lg px-1.5 py-1.5 text-xs font-medium ${value === k ? "bg-amber-300 text-slate-950" : "bg-white/10 text-stone-200 hover:bg-white/20"}`}>
+          <button key={k} onClick={() => onPick(k)} aria-pressed={value === k} className={`rounded-lg px-1.5 py-1.5 text-xs font-medium ${value === k ? "chosen" : "btn-plain text-stone-200"}`}>
             {TACTIC_META[k].icon} {TACTIC_META[k].name}
           </button>
         ))}
@@ -68,7 +68,7 @@ export function Planner({ state, foe, known, most, support = 0, haul, go, stop, 
       {sizeOf(ready) > 0 && (
         <div className="grid grid-cols-3 gap-1.5">
           {TROOPS.map((t) => (
-            <div key={t} className="rounded-lg bg-white/5 p-1.5 text-center text-xs text-stone-300">
+            <div key={t} className="rounded-lg tile p-1.5 text-center text-xs text-stone-300">
               {TROOP_META[t].name}
               <div className="mt-0.5 flex items-center justify-between">
                 <button className={small} aria-label={`Send fewer ${TROOP_META[t].name.toLowerCase()}`} disabled={send[t] < 1} onClick={() => setStay({ ...stay, [t]: ready[t] - send[t] + 1 })}>−</button>
@@ -82,7 +82,7 @@ export function Planner({ state, foe, known, most, support = 0, haul, go, stop, 
       <TacticPicker value={tactic} onPick={setPlan} />
       {children}
       {own > 0 && (
-        <div className="flex items-center justify-between gap-2 rounded-lg bg-white/5 p-1.5 text-xs text-stone-300">
+        <div className="flex items-center justify-between gap-2 rounded-lg tile p-1.5 text-xs text-stone-300">
           <span>🪨 Catapults: {cats ? `the foe is ${Math.round(BREACH * 100 * cats)}% weaker` : "none"}</span>
           <span className="flex shrink-0 items-center gap-2">
             <button className={small} aria-label="Take fewer catapults" disabled={cats < 1} onClick={() => setLeft(own - cats + 1)}>−</button>
@@ -126,7 +126,7 @@ export function ArmyPanel({ state, analysis, now, onTrain, onDismiss, onTactic, 
         {TROOPS.map((t) => {
           const m = TROOP_META[t], stop = trainBlocker(state, analysis, t, 1), five = trainBlocker(state, analysis, t, 5), busy = state.army?.training?.find((x) => x.troop === t);
           return (
-            <li key={t} className="flex gap-2 rounded-xl bg-white/5 p-2">
+            <li key={t} className="flex gap-2 rounded-xl tile p-2">
               <TroopPic t={t} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between"><span className="text-sm font-semibold text-stone-100">{m.name}</span><span className="text-lg font-semibold tabular-nums text-amber-100">{ready[t]}</span></div>
@@ -158,10 +158,10 @@ export function ArmyPanel({ state, analysis, now, onTrain, onDismiss, onTactic, 
         <div className="mt-2 space-y-2">
           {camps.length > 1 && (
             <div className="flex flex-wrap gap-1.5">{camps.map((c) => (
-              <button key={c.id} onClick={() => setPick(c.id)} aria-pressed={c.id === camp.id} className={`rounded-lg px-2 py-1 text-xs ${c.id === camp.id ? "bg-amber-300 text-slate-950" : "bg-white/10 text-stone-200"}`}>{c.den ? "🏴 Stronghold" : "⛺ Camp"} · {c.strength}</button>
+              <button key={c.id} onClick={() => setPick(c.id)} aria-pressed={c.id === camp.id} className={`rounded-lg px-2 py-1 text-xs ${c.id === camp.id ? "chosen" : "bg-veil/10 text-stone-200"}`}>{c.den ? "🏴 Stronghold" : "⛺ Camp"} · {c.strength}</button>
             ))}</div>
           )}
-          <div className="rounded-xl bg-white/5 p-2">
+          <div className="rounded-xl tile p-2">
             <div className="mb-1 text-sm font-semibold text-stone-100">{camp.den ? "🏴 A bandit stronghold" : "⛺ A bandit camp"} of {camp.strength}</div>
             <FoeLine foe={foe} known={known} />
             <div className="mt-1 flex items-center gap-1 text-xs text-stone-300">Holds <Cost cost={campLoot(camp)} have={{ ...state.resources, ...campLoot(camp) } as GameState["resources"]} size={15} /></div>
@@ -221,10 +221,10 @@ export function BattleView({ battle, onOver, onClose }: { battle: Battle; onOver
   const loot = Object.entries(b.loot ?? {}).filter(([, v]) => v).map(([r, v]) => `${fmt(v as number)} ${RESOURCE_META[r as Resource].label.toLowerCase()}`).join(", ");
   return (
     <div role="dialog" aria-modal="true" aria-label={titleOf(b)} className="absolute inset-0 z-40 flex items-center justify-center bg-slate-950/70 p-3 backdrop-blur-sm" onClick={onClose}>
-      <div className="w-full max-w-2xl overflow-hidden rounded-2xl border border-white/10 bg-slate-950/95 text-stone-200 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      <div className="w-full max-w-2xl overflow-hidden frame text-stone-200 shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-2">
           <h2 className="font-display text-xl text-amber-100">{titleOf(b)}</h2>
-          <button onClick={onClose} aria-label="Close" className="h-9 w-9 rounded-lg text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
+          <button onClick={onClose} aria-label="Close" className="h-9 w-9 rounded-lg text-stone-400 hover:bg-veil/10 hover:text-white">✕</button>
         </div>
         <canvas ref={ref} aria-label="The battle" className="block h-64 w-full sm:h-80" />
         <div className="flex justify-between gap-3 px-4 pt-2 text-xs">
@@ -240,7 +240,7 @@ export function BattleView({ battle, onOver, onClose }: { battle: Battle; onOver
               </p>
               <div className="mt-2 flex justify-end gap-2">
                 <button className={GO} onClick={() => { setOver(false); setRun((n) => n + 1); }}>Again</button>
-                <button className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-300" onClick={onClose}>Done</button>
+                <button className="rounded-xl btn-main px-4 py-2 text-sm font-semibold" onClick={onClose}>Done</button>
               </div>
             </>
           ) : <button className="text-xs text-stone-400 underline hover:text-stone-200" onClick={() => { setOver(true); told.current?.(b.won); told.current = undefined; }}>Skip to the end</button>}

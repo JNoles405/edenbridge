@@ -5,14 +5,14 @@
 
 import { STOCK, birthsDue, hayNeed, hayShare, herdOf, roomOf, seasonAt, stockMult, youngOf, type GameState, type Stock } from "@/game";
 
-const BTN = "flex-1 rounded-lg bg-amber-300/20 py-1.5 text-xs font-medium text-amber-100 hover:bg-amber-300/30 disabled:cursor-not-allowed disabled:opacity-40";
+const BTN = "flex-1 rounded-lg btn-gold py-1.5 text-xs font-medium text-amber-100 disabled:cursor-not-allowed disabled:opacity-40";
 
 export function HerdView({ state, kind, now, onTrade }: { state: GameState; kind: Stock; now: number; onTrade: (n: number) => void }) {
   const d = STOCK[kind], have = herdOf(state, kind), room = roomOf(state, kind), free = room - have, young = youngOf(state, kind, now);
   const winter = seasonAt(state, now).season === "winter", births = birthsDue(state, kind), hungry = hayShare(state) < 0.99;
   const some = Math.min(5, free, Math.floor(state.resources.coins / d.buy));
   return (
-    <div className="mt-3 rounded-xl bg-white/5 p-3 text-sm">
+    <div className="mt-3 rounded-xl tile p-3 text-sm">
       <div className="flex justify-between">
         <span>{d.icon} The town&apos;s {d.many}</span><span className="tabular-nums">{have} of {room}</span>
       </div>

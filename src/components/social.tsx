@@ -224,16 +224,17 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
   const goods = RESOURCES.filter((r) => r !== "coins");
   const link = typeof location !== "undefined" ? `${location.origin}/?invite=${encodeURIComponent(owner)}` : "";
   const tabBtn = (t: Tab, label: string) => (
-    <button onClick={() => setTab(t)} className={`rounded-lg px-2 py-1 text-xs ${tab === t ? "bg-amber-300/25 text-amber-100" : "bg-white/5 text-stone-300 hover:bg-white/10"}`}>{label}</button>
+    <button onClick={() => setTab(t)} className={`rounded-lg px-2 py-1 text-xs ${tab === t ? "bg-amber-300/25 text-amber-100" : "tile text-stone-300 hover:bg-veil/10"}`}>{label}</button>
   );
-  const sel = "rounded bg-white/10 px-1 py-0.5 text-xs text-stone-100";
+  const sel = "rounded bg-veil/10 px-1 py-0.5 text-xs text-stone-100";
 
   return (
     <aside className={PANEL}>
       <div className="flex items-start justify-between">
-        <h2 className="font-display text-2xl text-amber-100">Neighbours</h2>
+        <h2 className="font-display text-2xl text-amber-200">Neighbours</h2>
         <button onClick={onClose} className="text-stone-400 hover:text-stone-100" aria-label="Close">✕</button>
       </div>
+      <div className="rule mt-1" />
       <div className="mt-2 flex flex-wrap gap-1">{tabBtn("towns", "🏘️ Towns")}{tabBtn("ranks", "🏆 Ranks")}{tabBtn("guild", "🛡️ Guild")}{tabBtn("war", "⚔️ War")}{tabBtn("market", "⚖️ Market")}{tabBtn("auction", "🔨 Auction")}{tabBtn("relief", "🆘 Relief")}{tabBtn("invite", "💌 Invite")}</div>
 
       {tab === "towns" && (
@@ -249,14 +250,14 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
             </div>
           )}
           {towns?.map((t) => (
-            <div key={t.owner} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/5 px-3 py-2">
+            <div key={t.owner} className="flex flex-wrap items-center justify-between gap-2 rounded-xl tile px-3 py-2">
               <div className="min-w-0">
                 <div className="truncate text-sm text-amber-100">{t.name}</div>
                 <div className="text-[11px] text-stone-400">{t.title} · {fmt(t.residents)} residents · Town Hall {t.townhall}</div>
               </div>
               <div className="flex shrink-0 gap-1">
-                <button onClick={() => onVisit(t.owner)} className="rounded-lg bg-white/10 px-2 py-1 text-xs hover:bg-white/20">Visit</button>
-                <button disabled={helped.has(t.owner)} onClick={() => help(t.owner)} className="rounded-lg bg-emerald-400/20 px-2 py-1 text-xs text-emerald-100 hover:bg-emerald-400/30 disabled:opacity-40">🤝 Help</button>
+                <button onClick={() => onVisit(t.owner)} className="rounded-lg btn-plain px-2 py-1 text-xs">Visit</button>
+                <button disabled={helped.has(t.owner)} onClick={() => help(t.owner)} className="rounded-lg btn-gold px-2 py-1 text-xs text-emerald-100  disabled:opacity-40">🤝 Help</button>
                 <button onClick={() => setGiftTo(giftTo === t.owner ? null : t.owner)} aria-label="Send a gift" className="rounded-lg bg-pink-400/20 px-2 py-1 text-xs text-pink-100 hover:bg-pink-400/30">🎁</button>
                 <button onClick={() => setCaravanTo(caravanTo === t.owner ? null : t.owner)} aria-label="Send a caravan" className="rounded-lg bg-amber-400/20 px-2 py-1 text-xs text-amber-100 hover:bg-amber-400/30">🐪</button>
               </div>
@@ -264,7 +265,7 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
                 <div className="flex w-full flex-wrap items-center gap-1 text-xs">
                   <input type="number" min={1} max={CONVOY_MAX} value={form.camount} onChange={(e) => setForm({ ...form, camount: Math.floor(+e.target.value) })} className={`${sel} w-16`} />
                   <select value={form.cgood} onChange={(e) => setForm({ ...form, cgood: e.target.value as Resource })} className={sel}>{goods.map((r) => <option key={r} value={r}>{RESOURCE_META[r].label}</option>)}</select>
-                  <button onClick={() => sendConvoy(t)} className="rounded-lg bg-amber-400/80 px-2 py-0.5 font-semibold text-slate-950 hover:bg-amber-300">Send</button>
+                  <button onClick={() => sendConvoy(t)} className="rounded-lg btn-main px-2 py-0.5 font-semibold">Send</button>
                   <span className="text-[10px] text-stone-500">{CONVOYS_PER_DAY} a day, up to {CONVOY_MAX}{me ? ` · ${convoyHours(me, t.owner)} h on the road` : ""}</span>
                 </div>
               )}
@@ -287,7 +288,7 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
           {ranks === null && <p className="text-xs text-stone-400">Loading…</p>}
           {ranks?.map((r) => (
             <button key={r.owner} onClick={() => r.owner !== owner && onVisit(r.owner)}
-              className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-xs ${r.owner === owner ? "bg-amber-300/20 text-amber-100" : "bg-white/5 hover:bg-white/10"}`}>
+              className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-xs ${r.owner === owner ? "bg-amber-300/20 text-amber-100" : "tile hover:bg-veil/10"}`}>
               <span className="w-6 text-right tabular-nums text-stone-400">{r.rank <= 3 ? ["🥇", "🥈", "🥉"][r.rank - 1] : r.rank}</span>
               <span className="min-w-0 flex-1 truncate">{r.name} <span className="text-stone-500">· {r.title}</span></span>
               <span className="tabular-nums">{fmt(r.residents)}</span>
@@ -305,15 +306,15 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
                 <div className="text-[11px] text-stone-400">Level {state.guild.level ?? 0} · {state.guild.members} members · taxes +{Math.round((guildTaxMult(state) - 1) * 100)}%</div>
               </div>
               {project && (
-                <div className="rounded-xl bg-white/5 p-2 text-xs">
+                <div className="rounded-xl tile p-2 text-xs">
                   <div className="flex justify-between text-stone-300"><span>🏗️ Guild project</span><span className="tabular-nums">{fmt(project.progress)} / {fmt(project.goal)}</span></div>
-                  <div className="mt-1 h-1.5 rounded-full bg-white/10"><div className="h-full rounded-full bg-amber-300" style={{ width: `${Math.min(100, (project.progress / project.goal) * 100)}%` }} /></div>
+                  <div className="mt-1 h-1.5 rounded-full bg-veil/10"><div className="h-full rounded-full bg-amber-300" style={{ width: `${Math.min(100, (project.progress / project.goal) * 100)}%` }} /></div>
                   <p className="mt-1 text-[10px] text-stone-500">Goods count at their trade value. Each finished project raises the guild a level: +3% taxes for every member.</p>
                   <div className="mt-1 flex flex-wrap items-center gap-1">
                     <input type="number" min={1} value={form.pamount} onChange={(e) => setForm({ ...form, pamount: Math.floor(+e.target.value) })} className={`${sel} w-16`} />
                     <select value={form.pgood} onChange={(e) => setForm({ ...form, pgood: e.target.value as Resource })} className={sel}>{RESOURCES.map((r) => <option key={r} value={r}>{RESOURCE_META[r].label}</option>)}</select>
                     <span className="text-stone-400">= {fmt(projectValue(form.pgood, form.pamount || 0))}</span>
-                    <button onClick={contribute} className="ml-auto rounded-lg bg-amber-400 px-2 py-0.5 font-semibold text-slate-950 hover:bg-amber-300">Give</button>
+                    <button onClick={contribute} className="ml-auto rounded-lg btn-main px-2 py-0.5 font-semibold">Give</button>
                   </div>
                 </div>
               )}
@@ -324,16 +325,16 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
             <>
               <p className="text-[11px] text-stone-400">A guild raises every member&apos;s taxes by 2% for each other member, up to 20%.</p>
               {guilds.map((g) => (
-                <div key={g.id} className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2">
+                <div key={g.id} className="flex items-center justify-between rounded-xl tile px-3 py-2">
                   <span className="text-xs">[{g.tag}] {g.name} · {g.members}</span>
-                  <button onClick={() => guildDo({ action: "joinGuild", id: g.id })} className="rounded-lg bg-white/10 px-2 py-1 text-xs hover:bg-white/20">Join</button>
+                  <button onClick={() => guildDo({ action: "joinGuild", id: g.id })} className="rounded-lg btn-plain px-2 py-1 text-xs">Join</button>
                 </div>
               ))}
               <div className="flex gap-1">
-                <input value={form.gname} onChange={(e) => setForm({ ...form, gname: e.target.value })} placeholder="Guild name" maxLength={24} className="min-w-0 flex-1 rounded bg-white/10 px-2 py-1 text-xs" />
-                <input value={form.gtag} onChange={(e) => setForm({ ...form, gtag: e.target.value })} placeholder="TAG" maxLength={4} className="w-14 rounded bg-white/10 px-2 py-1 text-xs uppercase" />
+                <input value={form.gname} onChange={(e) => setForm({ ...form, gname: e.target.value })} placeholder="Guild name" maxLength={24} className="min-w-0 flex-1 rounded bg-veil/10 px-2 py-1 text-xs" />
+                <input value={form.gtag} onChange={(e) => setForm({ ...form, gtag: e.target.value })} placeholder="TAG" maxLength={4} className="w-14 rounded bg-veil/10 px-2 py-1 text-xs uppercase" />
               </div>
-              <button onClick={() => guildDo({ action: "createGuild", name: form.gname, tag: form.gtag })} className="w-full rounded-xl bg-amber-400 py-1.5 text-xs font-semibold text-slate-950 hover:bg-amber-300">Found a guild</button>
+              <button onClick={() => guildDo({ action: "createGuild", name: form.gname, tag: form.gtag })} className="w-full rounded-xl btn-main py-1.5 text-xs font-semibold">Found a guild</button>
             </>
           )}
         </div>
@@ -341,7 +342,7 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
 
       {tab === "market" && (
         <div className="mt-3 space-y-2">
-          <div className="rounded-xl bg-white/5 p-2 text-xs">
+          <div className="rounded-xl tile p-2 text-xs">
             <div className="mb-1 text-stone-300">Offer goods for others to take (they leave your store until taken or withdrawn).</div>
             <div className="flex flex-wrap items-center gap-1">
               Give <input type="number" min={1} value={form.giveAmount} onChange={(e) => setForm({ ...form, giveAmount: Math.floor(+e.target.value) })} className={`${sel} w-16`} />
@@ -349,7 +350,7 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
               for <input type="number" min={1} value={form.wantAmount} onChange={(e) => setForm({ ...form, wantAmount: Math.floor(+e.target.value) })} className={`${sel} w-16`} />
               <select value={form.want} onChange={(e) => setForm({ ...form, want: e.target.value as Resource })} className={sel}>{RESOURCES.map((r) => <option key={r} value={r}>{RESOURCE_META[r].label}</option>)}</select>
             </div>
-            <button onClick={post} className="mt-2 w-full rounded-lg bg-amber-400 py-1 font-semibold text-slate-950 hover:bg-amber-300">Post the offer</button>
+            <button onClick={post} className="mt-2 w-full rounded-lg btn-main py-1 font-semibold">Post the offer</button>
           </div>
           {mine.filter((o) => !o.taker).map((o) => (
             <div key={o.id} className="flex items-center justify-between rounded-xl bg-amber-300/10 px-3 py-1.5 text-xs">
@@ -359,9 +360,9 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
           ))}
           {offers.length === 0 && <p className="text-xs text-stone-400">No offers from others right now.</p>}
           {offers.map((o) => (
-            <div key={o.id} className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-1.5 text-xs">
+            <div key={o.id} className="flex items-center justify-between rounded-xl tile px-3 py-1.5 text-xs">
               <span>{o.giveAmount} {RESOURCE_META[o.give].label} for {o.wantAmount} {RESOURCE_META[o.want].label}</span>
-              <button onClick={() => take(o)} className="rounded-lg bg-emerald-400/20 px-2 py-0.5 text-emerald-100 hover:bg-emerald-400/30">Take</button>
+              <button onClick={() => take(o)} className="rounded-lg btn-gold px-2 py-0.5 text-emerald-100 ">Take</button>
             </div>
           ))}
         </div>
@@ -373,7 +374,7 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
           {!state.guild && <p className="text-amber-200">Join or found a guild to fight in the war.</p>}
           <div className="text-stone-300">This week</div>
           {war?.standings.length ? war.standings.map((g, i) => (
-            <div key={g.guildId} className={`flex justify-between rounded-xl px-3 py-1.5 ${g.guildId === state.guild?.id ? "bg-amber-300/15 text-amber-100" : "bg-white/5"}`}>
+            <div key={g.guildId} className={`flex justify-between rounded-xl px-3 py-1.5 ${g.guildId === state.guild?.id ? "bg-amber-300/15 text-amber-100" : "tile"}`}>
               <span>{["🥇", "🥈", "🥉"][i] ?? `${i + 1}.`} [{g.tag}] {g.name}</span><span className="tabular-nums">{fmt(g.score)}</span>
             </div>
           )) : <p className="text-stone-500">No guild has given anything yet this week.</p>}
@@ -383,25 +384,25 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
 
       {tab === "auction" && (
         <div className="mt-3 space-y-2 text-xs">
-          <div className="rounded-xl bg-white/5 p-2">
+          <div className="rounded-xl tile p-2">
             <div className="mb-1 text-stone-300">Put goods up for {AUCTION_HOURS} hours. The highest bid wins; with no bids, they come back.</div>
             <div className="flex flex-wrap items-center gap-1">
               <input type="number" min={1} value={lotForm.amount} onChange={(e) => setLotForm({ ...lotForm, amount: Math.floor(+e.target.value) })} className={`${sel} w-16`} />
               <select value={lotForm.good} onChange={(e) => setLotForm({ ...lotForm, good: e.target.value as Resource })} className={sel}>{goods.map((r) => <option key={r} value={r}>{RESOURCE_META[r].label}</option>)}</select>
               from <input type="number" min={1} value={lotForm.minBid} onChange={(e) => setLotForm({ ...lotForm, minBid: Math.floor(+e.target.value) })} className={`${sel} w-20`} /> coins
             </div>
-            <button onClick={postLot} className="mt-2 w-full rounded-lg bg-amber-400 py-1 font-semibold text-slate-950 hover:bg-amber-300">Put it up</button>
+            <button onClick={postLot} className="mt-2 w-full rounded-lg btn-main py-1 font-semibold">Put it up</button>
           </div>
           {myLots.filter((l) => l.endsAt > clock()).map((l) => (
             <div key={l.id} className="rounded-xl bg-amber-300/10 px-3 py-1.5">Yours: {l.amount} {RESOURCE_META[l.good].label} · {l.highBid ? `high bid ${fmt(l.highBid)}` : "no bids yet"} · ends in {Math.max(1, Math.round((l.endsAt - clock()) / 60_000))} min</div>
           ))}
           {lots.filter((l) => l.seller !== owner).length === 0 && <p className="text-stone-400">No other lots right now.</p>}
           {lots.filter((l) => l.seller !== owner).map((l) => (
-            <div key={l.id} className="flex flex-wrap items-center justify-between gap-1 rounded-xl bg-white/5 px-3 py-1.5">
+            <div key={l.id} className="flex flex-wrap items-center justify-between gap-1 rounded-xl tile px-3 py-1.5">
               <span>{l.amount} {RESOURCE_META[l.good].label} · {l.highBidder === owner ? "you lead at" : l.highBid ? "high bid" : "from"} {fmt(l.highBid || l.minBid)} · {Math.max(1, Math.round((l.endsAt - clock()) / 60_000))} min</span>
               <span className="flex items-center gap-1">
                 <input type="number" min={nextBid(l)} value={bids[l.id] ?? nextBid(l)} onChange={(e) => setBids({ ...bids, [l.id]: Math.floor(+e.target.value) })} className={`${sel} w-20`} />
-                <button onClick={() => bid(l)} disabled={l.highBidder === owner} className="rounded-lg bg-emerald-400/20 px-2 py-0.5 text-emerald-100 hover:bg-emerald-400/30 disabled:opacity-40">Bid</button>
+                <button onClick={() => bid(l)} disabled={l.highBidder === owner} className="rounded-lg btn-gold px-2 py-0.5 text-emerald-100  disabled:opacity-40">Bid</button>
               </span>
             </div>
           ))}
@@ -414,7 +415,7 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
           {trouble ? (
             <div className="rounded-xl bg-rose-500/15 p-2">
               <div className="text-rose-100">{trouble.text}.</div>
-              <button onClick={plead} className="mt-1 w-full rounded-lg bg-rose-400 py-1 font-semibold text-slate-950 hover:bg-rose-300">Call on the neighbours for help</button>
+              <button onClick={plead} className="mt-1 w-full rounded-lg btn-main py-1 font-semibold">Call on the neighbours for help</button>
             </div>
           ) : <p className="text-stone-400">When fire, flood or bandits strike, you can call on other towns for help here. Sending relief earns a point of reputation.</p>}
           <div className="flex flex-wrap items-center gap-1">
@@ -423,9 +424,9 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
           </div>
           {pleas.length === 0 && <p className="text-stone-500">No town is calling for help right now.</p>}
           {pleas.map((p) => (
-            <div key={p.owner} className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-1.5">
+            <div key={p.owner} className="flex items-center justify-between rounded-xl tile px-3 py-1.5">
               <span>{{ fire: "🔥", flood: "🌊", raid: "🗡️" }[p.kind]} {p.name}</span>
-              <button onClick={() => relieve(p)} className="rounded-lg bg-emerald-400/20 px-2 py-0.5 text-emerald-100 hover:bg-emerald-400/30">Send relief</button>
+              <button onClick={() => relieve(p)} className="rounded-lg btn-gold px-2 py-0.5 text-emerald-100 ">Send relief</button>
             </div>
           ))}
         </div>
@@ -434,8 +435,8 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
       {tab === "invite" && (
         <div className="mt-3 space-y-2 text-xs">
           <p className="text-stone-300">Send this link to a friend. When they found a city with it, they get a welcome gift and a settler brings you 500 coins and 2 reputation.</p>
-          <input readOnly value={link} onFocus={(e) => e.target.select()} className="w-full rounded bg-white/10 px-2 py-1 text-stone-100" />
-          <button onClick={() => { void navigator.clipboard?.writeText(link); flash("💌 Invite link copied", true); }} className="w-full rounded-xl bg-amber-400 py-1.5 font-semibold text-slate-950 hover:bg-amber-300">Copy the link</button>
+          <input readOnly value={link} onFocus={(e) => e.target.select()} className="w-full rounded bg-veil/10 px-2 py-1 text-stone-100" />
+          <button onClick={() => { void navigator.clipboard?.writeText(link); flash("💌 Invite link copied", true); }} className="w-full rounded-xl btn-main py-1.5 font-semibold">Copy the link</button>
         </div>
       )}
     </aside>
@@ -456,7 +457,7 @@ export function VisitModal({ owner, onClose, onHelp }: { owner: string; onClose:
   const x0 = Math.min(...xs, 99), y0 = Math.min(...ys, 99), w = Math.max(1, Math.max(...xs, 0) - x0), h = Math.max(1, Math.max(...ys, 0) - y0);
   return (
     <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm" onClick={onClose}>
-      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-slate-950/95 p-4 text-stone-200" onClick={(e) => e.stopPropagation()}>
+      <div className="w-full max-w-md frame p-4 text-stone-200" onClick={(e) => e.stopPropagation()}>
         {error && <p className="text-rose-200">{error}</p>}
         {!town && !error && <p className="text-stone-400">Travelling…</p>}
         {town && (
@@ -473,8 +474,8 @@ export function VisitModal({ owner, onClose, onHelp }: { owner: string; onClose:
               })}
             </div>
             <div className="mt-3 flex gap-2">
-              <button onClick={onClose} className="flex-1 rounded-xl bg-white/10 py-2 hover:bg-white/20">Go home</button>
-              <button onClick={() => { onHelp(owner); onClose(); }} className="flex-1 rounded-xl bg-emerald-400/30 py-2 text-emerald-50 hover:bg-emerald-400/40">🤝 Lend a hand</button>
+              <button onClick={onClose} className="flex-1 rounded-xl btn-plain py-2">Go home</button>
+              <button onClick={() => { onHelp(owner); onClose(); }} className="flex-1 rounded-xl btn-gold py-2 text-emerald-50 ">🤝 Lend a hand</button>
             </div>
           </>
         )}

@@ -98,11 +98,11 @@ export function PastimeView({ state, analysis, now, id, onPick, onDone, onHeard,
 
   return (
     <div role="dialog" aria-modal="true" aria-label={p ? p.name : "Games"} className="absolute inset-0 z-40 flex items-center justify-center bg-slate-950/75 p-2 backdrop-blur-sm sm:p-4">
-      <div className="flex max-h-full w-full max-w-md flex-col overflow-hidden rounded-2xl border border-white/10 bg-slate-950/95 text-stone-200 shadow-2xl">
+      <div className="flex max-h-full w-full max-w-md flex-col overflow-hidden frame text-stone-200 shadow-2xl">
         <div className="flex items-center gap-2 px-3 py-2">
           <h2 className="min-w-0 truncate font-display text-xl text-amber-100">{p ? `${p.icon} ${p.name}` : "Games"}</h2>
           {playing && <span className="ml-auto shrink-0 text-sm tabular-nums"><b className="text-amber-200">{shown.score}</b> <span className="text-stone-300">· {shown.left}</span></span>}
-          <button onClick={onClose} aria-label="Close" className={`h-9 w-9 shrink-0 rounded-lg text-stone-300 hover:bg-white/10 ${playing ? "" : "ml-auto"}`}>✕</button>
+          <button onClick={onClose} aria-label="Close" className={`h-9 w-9 shrink-0 rounded-lg text-stone-300 hover:bg-veil/10 ${playing ? "" : "ml-auto"}`}>✕</button>
         </div>
         {!p || !id ? (
           <ul className="space-y-2 overflow-y-auto px-3 pb-3">
@@ -110,7 +110,7 @@ export function PastimeView({ state, analysis, now, id, onPick, onDone, onHeard,
               const q = PASTIMES[g], no = pastimeBlocker(state, g, now), left = playsLeft(state, g, now), best = bestOf(state, g), built = !no || left <= 0;
               return (
                 <li key={g}>
-                  <button disabled={!built} onClick={() => { setPlay(null); setEnd(null); onPick(g); }} className="flex w-full items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3 text-left hover:border-amber-300/60 hover:bg-white/10 disabled:opacity-50">
+                  <button disabled={!built} onClick={() => { setPlay(null); setEnd(null); onPick(g); }} className="flex w-full items-center gap-3 rounded-xl border border-veil/10 tile p-3 text-left hover:border-amber-300/60 hover:bg-veil/10 disabled:opacity-50">
                     <span className="text-3xl" aria-hidden>{q.icon}</span>
                     <span className="min-w-0 flex-1"><b className="block text-amber-100">{q.name}</b><span className="text-xs text-stone-300">{!built ? no : left > 0 ? `${left} of ${PLAYS_A_DAY} prizes left today` : "Play for fun: more prizes tomorrow"}</span></span>
                     {best > 0 && <span className="shrink-0 text-right text-xs text-stone-300">Best<b className="block text-sm tabular-nums text-stone-100">{MEDALS[medalOf(g, best)]} {best}</b></span>}
@@ -126,7 +126,7 @@ export function PastimeView({ state, analysis, now, id, onPick, onDone, onHeard,
             {playing && shown.hint && <p className="pointer-events-none absolute inset-x-0 bottom-3 text-center"><span className="rounded-full bg-slate-950/75 px-3 py-1.5 text-sm font-medium text-amber-50">{shown.hint}</span></p>}
             {!playing && (
               <div className="absolute inset-0 grid place-items-center overflow-y-auto bg-slate-950/70 p-4">
-                <div className="w-full max-w-xs rounded-2xl border border-white/10 bg-slate-950/90 p-4 text-sm">
+                <div className="w-full max-w-xs frame p-4 text-sm">
                   {end ? (
                     <div aria-live="polite">
                       <p className="text-center font-display text-2xl text-amber-100">{MEDALS[medalOf(id, end.score)]} {end.score}</p>
@@ -135,10 +135,10 @@ export function PastimeView({ state, analysis, now, id, onPick, onDone, onHeard,
                     </div>
                   ) : (
                     <><ul className="space-y-1.5">{p.how.map((h) => <li key={h} className="flex gap-2"><span className="text-amber-300">•</span>{h}</li>)}</ul>
-                      <p className="mt-3 flex items-center justify-between gap-2 border-t border-white/10 pt-2">{medals(id)}<Goods bag={pastimePrize(id, p.marks[2], analysis)} /></p></>
+                      <p className="mt-3 flex items-center justify-between gap-2 border-t border-veil/10 pt-2">{medals(id)}<Goods bag={pastimePrize(id, p.marks[2], analysis)} /></p></>
                   )}
                   <button onClick={begin} className={DO}>{end ? "Play again" : "Play"}{why ? " for fun" : ` · ${playsLeft(state, id, now)} left today`}</button>
-                  <button onClick={() => { setPlay(null); setEnd(null); onPick(null); }} className="mt-2 w-full rounded-lg bg-white/10 py-1.5 text-xs hover:bg-white/20">Other games</button>
+                  <button onClick={() => { setPlay(null); setEnd(null); onPick(null); }} className="mt-2 w-full rounded-lg btn-plain py-1.5 text-xs">Other games</button>
                 </div>
               </div>
             )}

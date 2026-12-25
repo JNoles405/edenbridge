@@ -18,7 +18,7 @@ export function ShareButton({ text, label, quiet }: { text: string; label: strin
   };
   return (
     <>
-      <button onClick={share} className={quiet ? "mt-2 w-full rounded-lg bg-white/10 py-1.5 text-sm hover:bg-white/20" : DO}><span aria-live="polite">{done === "copied" ? "✓ Copied: paste it to a friend" : label}</span></button>
+      <button onClick={share} className={quiet ? "mt-2 w-full rounded-lg btn-plain py-1.5 text-sm" : DO}><span aria-live="polite">{done === "copied" ? "✓ Copied: paste it to a friend" : label}</span></button>
       {done === "by hand" && <textarea readOnly value={text} rows={5} onFocus={(e) => e.target.select()} aria-label="Copy this" className="mt-2 w-full select-text rounded-lg bg-black/40 p-2 text-xs text-stone-200" />}
     </>
   );

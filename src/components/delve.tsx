@@ -44,10 +44,10 @@ export function DelveView({ state, now, onStart, onGo, onDo, onHome, onClose }: 
 
   const left = tripsLeft(state, now), up = run ? climb(run) : 0, tight = !!run && !run.end && run.lamps <= up + 1;
   const bag = run ? (Object.entries(run.bag) as [Resource, number][]).filter(([, v]) => v > 0) : [];
-  const pick = "flex w-full items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-left hover:border-amber-300/60 hover:bg-white/10 disabled:opacity-40";
+  const pick = "flex w-full items-center gap-3 rounded-xl border border-veil/10 tile px-3 py-2 text-left hover:border-amber-300/60 hover:bg-veil/10 disabled:opacity-40";
   return (
     <div role="dialog" aria-modal="true" aria-label="The old mine" className="pointer-events-auto absolute inset-0 z-40 flex items-center justify-center bg-slate-950/75 p-2 backdrop-blur-sm sm:p-4">
-      <div className="flex max-h-full w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-white/10 bg-slate-950/95 text-stone-200 shadow-2xl">
+      <div className="flex max-h-full w-full max-w-xl flex-col overflow-hidden frame text-stone-200 shadow-2xl">
         <div className="flex items-center gap-3 px-3 py-2">
           <h2 className="min-w-0 truncate font-display text-xl text-amber-100">⛏️ <span className={run && !run.end ? "hidden sm:inline" : ""}>The old mine</span></h2>
           {run && !run.end && <span className="ml-auto flex shrink-0 items-center gap-3 text-sm tabular-nums">
@@ -55,7 +55,7 @@ export function DelveView({ state, now, onStart, onGo, onDo, onHome, onClose }: 
             <span aria-label={`${run.hearts} of ${HEARTS} knocks left`}>{"❤️".repeat(run.hearts)}<span className="opacity-25 grayscale">{"❤️".repeat(HEARTS - run.hearts)}</span></span>
             <span className={tight ? "text-red-300" : ""}>🏮 <b>{run.lamps}</b></span>
           </span>}
-          <button onClick={onClose} aria-label="Close" className={`h-9 w-9 shrink-0 rounded-lg text-stone-300 hover:bg-white/10 ${run && !run.end ? "" : "ml-auto"}`}>✕</button>
+          <button onClick={onClose} aria-label="Close" className={`h-9 w-9 shrink-0 rounded-lg text-stone-300 hover:bg-veil/10 ${run && !run.end ? "" : "ml-auto"}`}>✕</button>
         </div>
         {!run ? (
           <div className="space-y-2 overflow-y-auto px-3 pb-3 text-sm">
@@ -81,9 +81,9 @@ export function DelveView({ state, now, onStart, onGo, onDo, onHome, onClose }: 
               <p aria-live="polite" className={run.luck < 0 ? "text-red-200" : run.luck > 0 ? "text-emerald-200" : "text-stone-200"}>{run.room && !run.end && <b className="block font-display text-lg text-amber-100">{DELVE_ROOMS[run.room].name}</b>}{run.said}</p>
               {run.end ? (
                 <>
-                  <div className="flex flex-wrap items-center gap-2 rounded-xl bg-white/5 px-3 py-2"><span className="text-stone-300">{run.end === "home" ? "Brought home" : "Saved from the bag"}</span>{bag.length ? <Goods bag={run.bag} /> : <span className="text-stone-400">nothing but the story</span>}{run.saved > 0 && <span className="text-emerald-200">and {run.saved} {run.saved === 1 ? "miner" : "miners"}</span>}</div>
+                  <div className="flex flex-wrap items-center gap-2 rounded-xl tile px-3 py-2"><span className="text-stone-300">{run.end === "home" ? "Brought home" : "Saved from the bag"}</span>{bag.length ? <Goods bag={run.bag} /> : <span className="text-stone-400">nothing but the story</span>}{run.saved > 0 && <span className="text-emerald-200">and {run.saved} {run.saved === 1 ? "miner" : "miners"}</span>}</div>
                   <button onClick={() => setShut(d!.n)} className={DO}>Another trip · {left > 0 ? `${left} left today` : "for a quarter"}</button>
-                  <button onClick={onClose} className="w-full rounded-lg bg-white/10 py-2 text-xs hover:bg-white/20">Back to town</button>
+                  <button onClick={onClose} className="w-full rounded-lg btn-plain py-2 text-xs">Back to town</button>
                 </>
               ) : (
                 <>
@@ -92,7 +92,7 @@ export function DelveView({ state, now, onStart, onGo, onDo, onHome, onClose }: 
                   )) : delveChoices(run).map((c, i) => (
                     <button key={c.label} disabled={(c.lamps ?? 0) > run.lamps || (c.bread ?? 0) > state.resources.bread} onClick={() => onDo(i)} className={pick}><span><b className="block text-amber-100">{c.label}</b><span className="text-xs text-stone-300">{c.note}</span></span></button>
                   ))}
-                  <button onClick={onHome} className={`w-full rounded-lg py-2 text-xs ${tight ? "bg-amber-300 font-semibold text-slate-950 hover:bg-amber-200" : "bg-white/10 hover:bg-white/20"}`}>Head home · {up} {up === 1 ? "lamp" : "lamps"}{run.lamps < up ? ": not enough, and the dark takes its share" : ""}</button>
+                  <button onClick={onHome} className={`w-full rounded-lg py-2 text-xs ${tight ? "chosen font-semibold" : "btn-plain"}`}>Head home · {up} {up === 1 ? "lamp" : "lamps"}{run.lamps < up ? ": not enough, and the dark takes its share" : ""}</button>
                 </>
               )}
             </div>
