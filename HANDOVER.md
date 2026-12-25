@@ -641,6 +641,9 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 - **The tavern's kitchen** (`src/game/kitchen.ts`, `src/components/kitchen.tsx`): two or three of eight foods in a pot (84 pots, 17 of them dishes); `cookSays` gives a true hint for a bad one, and a bad pot is never sold to the player twice. The dish on the menu works through `menuMult` and `menuMood` for 24 hours, and its end is an event (`nextMenu`).
 - **`scripts/props/edenbridge_year.py`** (`year.sh`) holds every model of this round: dishes, masterpieces, the flower and produce show, snow walls, the balloon and what is seen from it, the time capsule.
 
+- **Apprentices** (`src/game/apprentice.ts`, `src/components/apprentice.tsx`): one child at a time from a real household, four lessons half an hour apart, one finished master to each trade. The way most lessons went is their gift (`giftMult`, `giftMood`). Nothing is timed by events: the next lesson is only a time to wait for.
+- **`src/render/year.ts`** finds where masterpieces stand (`openBeside`: the nearest open grass to the workshop, not hidden behind a building). It is worked out, not saved.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1302,6 +1305,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - Opening the bake page with no `?only=` starts baking all 769 sprites. Send it straight to `?only=name,name`.
 - The test player called an ordinary two-person mystery unsolvable: until one of the pair is named, two people fit. Its rule now knows.
 
+- The built-in browser pane lets service workers fetch nothing, so a page there comes from the worker's kept copy and is one build old. In the pane, unregister the worker and delete the caches before testing a new build. Chrome is not affected (checked by comparing the script names).
+
 ## 8. How things are verified
 
 - Server groundwork (2026-12-21). Tests: real saves accepted; bad JSON, an unknown version, a save an hour in the future, negative coins, an unknown building type and an oversized save refused; versions 1 then 2, a stale version-1 save refused with the current version returned, a second first-upload refused, accounts kept apart; the Postgres store issues an insert-if-absent for a first save, an update guarded by `version = expected` after, and reads the row on a conflict; a command over the network gives exactly the browser's result; unknown commands, `toString`, `__proto__`, fractional, missing and huge arguments refused without throwing; every building type passes the argument check; the five sign-in cases. On the dev server: GET and PUT /api/city both answer 503 "Cloud saves are not set up yet". **Not tested**: the SQL against a real Neon database.
@@ -1782,6 +1787,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - The first hour played by its own buttons, steps 1 to 20, with the page clock moved on. A grown town (Town Hall 8, 415 buildings) looked over in Chrome, every panel. Offline: the page opened with the server stopped, and all 13 program files are in the worker's store after one visit. A lost bucket chain and a pet out walking seen in Chrome (largest step between frames 5.5 px over 562 frames).
 
 - Kitchen: every one of the 84 pots tried by a test, hints checked against the recipes; cooked, served and seen on desktop and at phone size.
+
+- Apprentices: a whole apprenticeship played on desktop with the page's clock moved on, to the unveiling and the lantern on the map; the choosing sheet at phone size.
 
 ## 9. Outstanding
 

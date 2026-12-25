@@ -289,7 +289,8 @@ export interface GameState {
   paperRead?: number;
   /** The stray about town, and the pets families have taken in (pets.ts). */
   pets?: import("./pets").TownPets;
-  /** The tavern's cookbook, and what is on the menu today (kitchen.ts). */
+  /** Who is learning a trade, and those who have finished (apprentice.ts). `kitchen`: the tavern's cookbook, and what is on the menu today (kitchen.ts). */
+  learning?: import("./apprentice").Apprentices;
   kitchen?: import("./kitchen").Kitchen;
   /** What is missing this season, what went missing last, and how many have been solved (mystery.ts). */
   mystery?: import("./mystery").Mystery;

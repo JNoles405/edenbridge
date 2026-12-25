@@ -18,6 +18,7 @@ import { drawHorse, heroDraws, riderDraws } from "./horses";
 import { drawBuilding, drawCamp, drawGate, drawReeds, drawLamp, drawRoads, drawPaving, drawStreetLamp, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
 import { critterDraws, petsAbout } from "./critters";
 import { petDraws } from "./pets";
+import { yearDraws } from "./year";
 import { herdDraws, penCount } from "./herd";
 import { findDraws, parkDraws } from "./ages";
 import { HELD_MS, patrolDraws } from "./patrol";
@@ -517,6 +518,10 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
       objs.push({ depth: x + y + 0.03, draw: () => drawHorse(ctx, "horse", x, y, c.dx * way, c.dy * way, t + r.seed * 90, 260) });
     }
   }
+  // Masterpieces by the workshops (year.ts).
+  const about = yearDraws(ctx, f.state, f.analysis, f.terrain, visible);
+  objs.push(...about.objs);
+  lights.push(...about.lights);
   // The planned festival: stalls, musicians and the crowd (festival.ts).
   const fest = festivalDraws(ctx, f.state, f.analysis, f.terrain, f.now, t, f.villagers !== false, visible);
   objs.push(...fest.objs);

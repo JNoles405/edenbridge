@@ -58,7 +58,7 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(
       fetch(req).then((res) => {
         const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put("/", copy));
+        if (res.ok) caches.open(CACHE).then((c) => c.put("/", copy));
         return res;
       }).catch(() => caches.match("/").then((hit) => hit || Response.error())),
     );

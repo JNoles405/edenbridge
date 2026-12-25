@@ -112,4 +112,5 @@ export * from "./away";
 export * from "./buckets";
 export * from "./pets";
 export * from "./kitchen";
+export * from "./apprentice";
 export * from "./paper";
