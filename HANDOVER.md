@@ -648,6 +648,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **The snowball fight** is the fourth hands-on game (`Snowballs` in `src/render/pastimes.ts`, `snow` in `src/game/pastimes.ts`), at the Town Hall and only in winter. `s.snowfight` keeps the last one for a year: townsfolk talk about it (`snowTalk` in people.ts), and the notice comes once a winter (`snowCalls`).
 
+- **The balloon** (`src/game/balloon.ts`, `src/render/balloon.ts`, `src/components/balloon.tsx`): building `balloon` at Town Hall 8. It drifts by the wall clock along a figure of eight round the town's middle (`wayOver`) and comes home at dusk. A ride is client state only (`Ride`); the command `rideBalloon` takes the list of what was spotted, pays, and with four or more reveals a plot through `reveal` (explore.ts), which scouting uses too. `hideSpies` never hides a thing behind a building.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1315,6 +1317,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 
 - A scripted player reacts in a quarter of a second and scores 340 to 390 at snowballs. Set medals by hand play, not by the script: gold is 150.
 
+- A new command argument type also needs a line in `value()` of `src/sim/fuzz.ts` (the random one) as well as in `check` of `src/server/commands.ts`, or the test player throws at `Object.keys`.
+
 ## 8. How things are verified
 
 - Server groundwork (2026-12-21). Tests: real saves accepted; bad JSON, an unknown version, a save an hour in the future, negative coins, an unknown building type and an oversized save refused; versions 1 then 2, a stale version-1 save refused with the current version returned, a second first-upload refused, accounts kept apart; the Postgres store issues an insert-if-absent for a first save, an update guarded by `version = expected` after, and reads the row on a conflict; a command over the network gives exactly the browser's result; unknown commands, `toString`, `__proto__`, fractional, missing and huge arguments refused without throwing; every building type passes the argument check; the five sign-in cases. On the dev server: GET and PUT /api/city both answer 503 "Cloud saves are not set up yet". **Not tested**: the SQL against a real Neon database.
@@ -1801,6 +1805,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - The show: entered, tended and won on desktop with the page's clock moved on, tables and arch seen on the map; the entry sheet at phone size.
 
 - Snowballs: 30 seeds by the scripted player end inside 46 s; a round played with pointer events on desktop (three hits taken, bronze, paid 185 coins, notice gone).
+
+- Balloon: 25 seeds have all six things on open grass within 8 tiles of the way; a swept ride on a 375 px phone found six of six. A full ride pays 240 coins for each Town Hall level.
 
 ## 9. Outstanding
 

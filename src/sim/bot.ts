@@ -314,7 +314,7 @@ function city(s: GameState, now: number, note: (k: string) => void): GameState {
 }
 
 /** Built once each, when coins pile up. */
-const EXTRAS: BuildingType[] = ["chapel", "fountain", "museum", "herbalist", "watchtower", "watchhouse", "gardens", "colossus", "observatory", "theatre", "university", "statue"];
+const EXTRAS: BuildingType[] = ["chapel", "fountain", "museum", "herbalist", "watchtower", "watchhouse", "gardens", "colossus", "observatory", "theatre", "university", "statue", "balloon"];
 
 /** One hour of play. */
 export function botHour(s0: GameState, now: number, o: BotOptions = {}): GameState {

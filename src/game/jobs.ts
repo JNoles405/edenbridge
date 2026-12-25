@@ -51,7 +51,7 @@ const COINS = [40, 60, 120];
 export const YARD_FULL_COINS = 200;
 
 /** Not asked for: laid by the dozen, seasonal, or useless on their own. */
-const NOT_ASKED = new Set<BuildingType>(["townhall", "road", "bridge", "wall", "levee", "drain", "aqueduct", "bathhouse", "midwinter", "gardens", "colossus", "observatory", "siege", ...WORK_TYPES]);
+const NOT_ASKED = new Set<BuildingType>(["townhall", "road", "bridge", "wall", "levee", "drain", "aqueduct", "bathhouse", "midwinter", "gardens", "colossus", "observatory", "balloon", "siege", ...WORK_TYPES]);
 const label = (t: BuildingType) => (t === "tradepost" ? BUILDINGS[t].name : BUILDINGS[t].name.toLowerCase());
 /** "a bakery", "an iron mine". */
 export const aBuilding = (t: BuildingType) => `${/^[aeio]/i.test(BUILDINGS[t].name) ? "an" : "a"} ${label(t)}`;

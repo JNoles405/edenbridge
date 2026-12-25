@@ -113,5 +113,6 @@ export * from "./buckets";
 export * from "./pets";
 export * from "./kitchen";
 export * from "./bloom";
+export * from "./balloon";
 export * from "./apprentice";
 export * from "./paper";

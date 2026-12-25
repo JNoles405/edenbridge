@@ -325,6 +325,7 @@ function baseKey(b: Pick<Building, "id" | "type" | "level" | "form">): string | 
     case "house": return hash(b.id, 17) > 0.5 ? "house_b" : "house_a";
     case "townhouse": return hash(b.id, 17) > 0.5 ? "townhouse_b" : "townhouse_a";
     case "weaver": case "brewery": case "mine": case "smithy": case "school": case "watchtower": case "gardens": case "colossus": case "observatory": return b.type;
+    case "balloon": return "balloon_field";
     // Made in Blender (scripts/blender/edenbridge_models.py).
     case "manor": case "glassworks": case "jeweller": case "printer": case "stables": case "tavern": case "harbour": case "shipyard": case "museum": case "university": case "watermill": case "landing": case "barracks": case "range": case "dairy": case "watchhouse": case "theatre": case "siege": case "bathhouse": case "chapel": case "lodge": case "park": return b.type;
     case "bridge": return "bridge_x";
@@ -342,6 +343,7 @@ function baseKey(b: Pick<Building, "id" | "type" | "level" | "form">): string | 
 export function levelLook(b: Building) {
   const max = BUILDINGS[b.type].maxLevel;
   const lvl = Math.max(1, b.level);
+  if (b.type === "balloon") return { scale: 1.4, flags: 0, color: "" };
   if (max <= 1 || b.type === "park" || isWork(b.type)) return { scale: 1, flags: 0, color: "" };
   if (TIERED.has(b.type)) return { scale: 1 + 0.012 * (lvl - [1, 4, 8][tierOf(lvl) - 1]), flags: lvl >= 10 ? 1 : 0, color: "#f5c542" };
   const scale = 1 + 0.015 * (lvl - 1);

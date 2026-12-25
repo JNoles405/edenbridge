@@ -7,7 +7,7 @@ import {
   ANIMALS, BUILDINGS, CENTER, COLONY_TRADES, DELVE_LEADS, ENGINES, EXPEDITIONS, FEST, FOLK, HEROES, HOLDING_SITES, HUNT_PLANS, LAWS, MAP_SIZE, MERCHANT_GOODS, OUTPOSTS, PARTS, PASTIMES, PLAYS, PREPS,
   RESOURCES, SCOPES, SEATS, SIEGE_PREPS, SKILLS, STOCK, TACTICS, TECHS, TOOLS, TRADES, TROOPS, VALE_TAXES,
   buyLand, CHALLENGES, HUES, FLAGS, STEPS, answerAsk, answerDilemma, answerVale, checkPlacement, layLane, settleStrike, MARKETS, PORTS, SPECS, FORMS, DESIGN_SIDE, neighbourTowns, campsAt, LOST_PLACES, buyablePlots, wetPlots, holdingSpot, WORK_TYPES, isHome,
-  advance, advise, analyze, assignWorkers, footprint, inbox, insideOf, isWay, jobsAt, jobsReady, migrate, awaitsJudging, mysteryStep, needsChain, takers, ALL_POTS, DISHES, LARDER, kitchenNews, apprenticeNews, showNews, snowCalls, CROP_IDS, hopefuls, openTrades, BENTS, netRates, newGame, newScenarioTown, onlyOne,
+  advance, advise, analyze, assignWorkers, footprint, inbox, insideOf, isWay, jobsAt, jobsReady, migrate, awaitsJudging, mysteryStep, needsChain, takers, ALL_POTS, DISHES, LARDER, kitchenNews, apprenticeNews, showNews, rideBlocker, SPY_IDS, snowCalls, CROP_IDS, hopefuls, openTrades, BENTS, netRates, newGame, newScenarioTown, onlyOne,
   type BuildingType, type GameState, type Result,
 } from "@/game";
 import { COMMANDS } from "@/server/commands";
@@ -132,6 +132,7 @@ function asked(s: GameState, r: () => number): [string, unknown[]] | null {
   if (dug >= 0) return ["takeFind", [dug]];
   if (p?.stray) return p.stray.fed ? ["adoptStray", [takers(s)[0]?.id ?? 0, "Moss"]] : ["feedStray", []];
   if (r() < 0.4 && snowCalls(s, s.time)) return ["playPastime", ["snow", Math.floor(r() * 120)]];
+  if (r() < 0.4 && !rideBlocker(s, s.time)) return ["rideBalloon", [SPY_IDS.filter(() => r() < 0.6)]];
   const show = showNews(s, analyze(s), s.time);
   if (show && r() < 0.6) return show.stage === "enter" ? ["enterShow", [CROP_IDS[Math.floor(r() * 3)]]] : show.stage === "tend" ? ["tendShow", [Math.floor(r() * 3)]] : ["seeShow", []];
   const pupil = apprenticeNews(s, analyze(s), s.time);
@@ -198,6 +199,7 @@ export function fuzz(seed: number, steps: number, stopAt = 5): FuzzReport {
       case "scope": return pick(SCOPES);
       case "crop": return pick(CROP_IDS);
       case "bent": return pick(BENTS);
+      case "spies": return SPY_IDS.filter(() => r() < 0.5);
       case "pot": return [pick(LARDER), pick(LARDER), pick(LARDER)].slice(0, 2 + int(2));
       case "dish": return pick(keys(DISHES));
       case "troop": return pick(TROOPS);

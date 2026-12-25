@@ -293,6 +293,8 @@ export interface GameState {
   /** This year's entry at the flower and produce show, and the blue ribbons won (bloom.ts). */
   bloom?: import("./bloom").Bloom;
   ribbons?: number;
+  /** Rides in the balloon (balloon.ts). */
+  balloon?: { flownAt: number; rides: number; best: number };
   /** The last snowball fight with the children, and whether the mayor won (pastimes.ts). */
   snowfight?: { at: number; won: boolean };
   /** Who is learning a trade, and those who have finished (apprentice.ts). `kitchen`: the tavern's cookbook, and what is on the menu today (kitchen.ts). */

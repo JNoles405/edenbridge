@@ -4,7 +4,7 @@ import { CrestDesigner } from "./crest";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   ANIMALS, showFor, BASKETS, FINDS, WORKS, STAGE_HOURS, buildPen, doFavour, findsOpen, giveToWork, pickFind, refuseFavour, isWork, buyFromShip, loadCrate, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
-  judge, freshPaper, openPaper, type Paper, enterShow, tendShow, seeShow, takeApprentice, takeLesson, showMasterpiece, GIFTS, type Trade, cook, serveDish, DISHES, feedStray, adoptStray, takeFind, fightFire, chainBlocker, awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
+  judge, freshPaper, openPaper, type Paper, PLOT, plotXY, rideBalloon, rideBlocker, ridePay, balloonField, enterShow, tendShow, seeShow, takeApprentice, takeLesson, showMasterpiece, GIFTS, type Trade, cook, serveDish, DISHES, feedStray, adoptStray, takeFind, fightFire, chainBlocker, awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
   dayOf, PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, delveBlocker, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
   inbox, asking, favoursReady, todayShare,
@@ -24,6 +24,8 @@ import { BucketsView, FireCard } from "./buckets";
 import { PetCard, PetSheet } from "./pets";
 import { KitchenCard } from "./kitchen";
 import { BloomCard, BloomSheet } from "./bloom";
+import { BalloonCard, RideBar, RideSheet, type RideNews } from "./balloon";
+import { hideSpies, rideAt, spyAt, type Ride } from "@/render/balloon";
 import { ApprenticeCard, ApprenticeSheet, MasterpieceSheet } from "./apprentice";
 import { bloomSpot, standing } from "@/render/year";
 import { PaperCard, PaperSheet } from "./paper";
@@ -296,6 +298,9 @@ function Town() {
   const [petSheet, setPetSheet] = useState(false);
   const [learning, setLearning] = useState(false);
   const [blooming, setBlooming] = useState(false);
+  /** Up in the balloon, and what was seen from it. */
+  const [ride, setRide] = useState<Ride | null>(null);
+  const [rideNews, setRideNews] = useState<RideNews | null>(null);
   const [unveiled, setUnveiled] = useState<Trade | null>(null);
   /** The newspaper on the table, and whether a friend sent it. */
   const [paper, setPaper] = useState<{ page: Paper; from?: boolean } | null>(null);
@@ -315,9 +320,10 @@ function Town() {
   useEffect(() => {
     // The renderer reads window.edenPhase (daylight.ts) to pin the time of day.
     const w = window as { edenPhase?: number };
-    if (photo && photoPhase !== null) w.edenPhase = photoPhase;
+    if (ride) w.edenPhase = 0.35; // Always by daylight.
+    else if (photo && photoPhase !== null) w.edenPhase = photoPhase;
     else delete w.edenPhase;
-  }, [photo, photoPhase]);
+  }, [photo, photoPhase, ride]);
   const savePhoto = () => {
     const c = canvasRef.current;
     if (!c) return;
@@ -835,9 +841,9 @@ function Town() {
 
   // Render loop reads the latest values through a ref.
   const landPrice = state && mode.kind === "land" ? Object.entries(landCost(state)).map(([r, v]) => `${fmt(v as number)} ${RESOURCE_META[r as Resource].label.toLowerCase()}`).join(", ") : null;
-  const frame = useRef({ state, analysis, terrain, ghost, stamp, box: null as ReturnType<typeof boxOf> | null, hover, selectedId, movingId: null as number | null, landMode: null as { price: string; drain: string } | null, exploreMode: false, person, follow, prefs, suggest: null as { x: number; y: number; size: number } | null, photo: null as { season: Season | null } | null });
+  const frame = useRef({ state, analysis, terrain, ghost, stamp, box: null as ReturnType<typeof boxOf> | null, hover, selectedId, movingId: null as number | null, landMode: null as { price: string; drain: string } | null, exploreMode: false, person, follow, prefs, suggest: null as { x: number; y: number; size: number } | null, photo: null as { season: Season | null } | null, ride: null as Ride | null });
   useEffect(() => {
-    frame.current = { state: lapseState ?? state, analysis: lapseAnalysis ?? analysis, terrain, ghost, stamp, box: corner && hover && mode.kind === "copy" ? boxOf(corner, hover) : null, hover: photo ? null : hover, selectedId: photo ? null : selectedId, movingId: mode.kind === "move" ? mode.id : null, landMode: landPrice ? { price: landPrice, drain: Object.entries(drainCost(state!)).map(([r, v]) => `${fmt(v as number)} ${RESOURCE_META[r as Resource].label.toLowerCase()}`).join(", ") } : null, exploreMode: mode.kind === "explore", person: photo ? null : person, follow, prefs, suggest: photo ? null : shownSuggest, photo: photo ? { season: photoSeason } : null };
+    frame.current = { state: lapseState ?? state, analysis: lapseAnalysis ?? analysis, terrain, ghost, stamp, box: corner && hover && mode.kind === "copy" ? boxOf(corner, hover) : null, hover: photo || ride ? null : hover, selectedId: photo || ride ? null : selectedId, movingId: mode.kind === "move" ? mode.id : null, landMode: landPrice ? { price: landPrice, drain: Object.entries(drainCost(state!)).map(([r, v]) => `${fmt(v as number)} ${RESOURCE_META[r as Resource].label.toLowerCase()}`).join(", ") } : null, exploreMode: mode.kind === "explore", person: photo ? null : person, follow, prefs, suggest: photo ? null : shownSuggest, photo: photo ? { season: photoSeason } : null, ride };
   });
 
   useEffect(() => {
@@ -860,6 +866,8 @@ function Town() {
         camera.current.y += step;
         glide.current -= step;
       }
+      // Up in the balloon it goes where the wind does.
+      if (f.ride && f.state) { const at = centerOn(...rideAt(f.state, f.ride, Date.now())), k = 0.12; camera.current.x += (at.x - camera.current.x) * k; camera.current.y += (at.y - camera.current.y) * k; }
       // The camera goes with whoever is followed, easing after them; it waits while they are indoors.
       if (f.person && f.follow && !drag.current && !pinch.current) {
         const at = placeOf(f.person), k = 0.08, sheet = canvas.clientWidth < 640 ? canvas.clientHeight * 0.2 / camera.current.zoom : 0;
@@ -868,7 +876,7 @@ function Town() {
       if (f.state && f.analysis && f.terrain && !elsewhere.current) {
         drawFrame(ctx, {
           state: f.state, analysis: f.analysis, terrain: f.terrain, now: Date.now(), camera: camera.current,
-          hover: f.hover, ghost: f.ghost, stamp: f.stamp, box: f.box, selectedId: f.selectedId, movingId: f.movingId, landMode: f.landMode, exploreMode: f.exploreMode, suggest: f.suggest, photo: f.photo, person: f.person, weatherFx: f.prefs.weatherFx, colourBlind: f.prefs.colourBlind, villagers: f.prefs.villagers,
+          hover: f.hover, ghost: f.ghost, stamp: f.stamp, box: f.box, selectedId: f.selectedId, movingId: f.movingId, landMode: f.landMode, exploreMode: f.exploreMode, suggest: f.suggest, photo: f.photo, ride: f.ride, person: f.person, weatherFx: f.prefs.weatherFx, colourBlind: f.prefs.colourBlind, villagers: f.prefs.villagers,
         });
       }
       raf = requestAnimationFrame(loop);
@@ -926,6 +934,12 @@ function Town() {
   };
 
   const onPointerDown = (e: React.PointerEvent) => {
+    if (ride) {
+      const r = canvasRef.current!.getBoundingClientRect(), z = camera.current.zoom;
+      const id = spyAt(ride, (e.clientX - r.left - r.width / 2) / z + camera.current.x, (e.clientY - r.top - r.height / 2) / z + camera.current.y, Math.max(26, 34 / z));
+      if (id) { sound.play("coin"); setRide((v) => v && (v.found.includes(id) ? v : { ...v, found: [...v.found, id] })); }
+      return;
+    }
     if (e.button === 2) {
       setMode({ kind: "none" });
       return;
@@ -1149,10 +1163,26 @@ function Town() {
   };
 
   const onWheel = (e: React.WheelEvent) => {
+    if (ride) return;
     const r = canvasRef.current!.getBoundingClientRect();
     zoomAt(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2, Math.exp(-e.deltaY * 0.0015));
   };
 
+  const goUp = () => {
+    if (!state || !analysis || !terrain) return;
+    const why = rideBlocker(state, Date.now());
+    if (why) return flash(why);
+    setMode({ kind: "none" }); setSelectedId(null); setLeft(null); setPerson(null); setMenuOpen(false);
+    camera.current.zoom = phone ? 1.15 : 1.5;
+    setRide({ start: Date.now(), spies: hideSpies(state, analysis, terrain), found: [] });
+    sound.play("place");
+  };
+  const comeDown = () => {
+    if (!ride || !state) return;
+    setRide(null);
+    const r = rideBalloon(state, ride.found, Date.now());
+    if (apply(r) && r.ok) setRideNews({ found: ride.found, pay: ridePay(state, ride.found), land: (r.state.explored?.length ?? 0) > (state.explored?.length ?? 0) });
+  };
   const selected = state?.buildings.find((b) => b.id === selectedId) ?? null;
   const roomBuilding = insideId === null ? null : state?.buildings.find((b) => b.id === insideId) ?? null;
   // Not what was done in another town, before going to this one.
@@ -1332,6 +1362,7 @@ function Town() {
         <button onClick={() => setGame({ id: "snow" })} className="mt-2 min-h-9 w-full rounded-lg bg-amber-400 px-2 py-1 text-xs font-semibold text-slate-950 hover:bg-amber-300">Go out and play</button>
       </div>
     ),
+    balloon: state && <BalloonCard onRide={goUp} onGo={() => { const b = balloonField(state); if (b) lookAt(b.x + 1, b.y + 1); }} />,
     bloom: state && analysis && terrain && <BloomCard state={state} analysis={analysis} now={now} onOpen={() => setBlooming(true)} onGo={() => { const at = bloomSpot(state, analysis, terrain, now); if (at) lookAt(at[0] + 0.5, at[1] + 0.5); }} />,
     apprentice: state && analysis && <ApprenticeCard state={state} analysis={analysis} now={now} onOpen={() => setLearning(true)} onGo={lookBy} />,
     kitchen: state && analysis && <KitchenCard state={state} analysis={analysis} now={now} onOpen={() => { selectId(null); setLeft("tavern"); }} />,
@@ -1546,7 +1577,7 @@ function Town() {
                 }} onShow={goTo} onClose={() => setPerson(null)} />
             )}
             {selected && mode.kind === "none" && (
-              <Inspector state={state} analysis={analysis} building={selected} now={now} onInside={() => setInsideId(selected.id)} onLane={() => { if (apply(layLane(state, selected.id, Date.now()))) { sound.play("place"); flash("🛤️ The road reaches the town", true); } }} onMine={state.challenge ? undefined : () => setMine(true)} onGame={state.challenge ? undefined : (id) => setGame({ id })}
+              <Inspector state={state} analysis={analysis} building={selected} now={now} onInside={() => setInsideId(selected.id)} onLane={() => { if (apply(layLane(state, selected.id, Date.now()))) { sound.play("place"); flash("🛤️ The road reaches the town", true); } }} onMine={state.challenge ? undefined : () => setMine(true)} onRide={goUp} onGame={state.challenge ? undefined : (id) => setGame({ id })}
                 onPen={(a) => { if (apply(buildPen(state, a, Date.now()))) { sound.play("fanfare"); flash(`${ANIMALS[a].icon} ${ANIMALS[a].names[0]} has moved in`, true); } }}
                 onGive={(goods) => {
                   let s = state, started = false;
@@ -1653,7 +1684,8 @@ function Town() {
         </div>
       )}
 
-      {phone && state && analysis && rates && !photo && (
+      {ride && <RideBar start={ride.start} found={ride.found} there={ride.spies.map((v) => v.id)} onDown={comeDown} />}
+      {phone && state && analysis && rates && !photo && !ride && (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center gap-1.5 p-1.5">
           <PhoneStrip state={state} analysis={analysis} rates={rates} onOpen={() => toggleLeft("town")} />
           <div className="flex min-h-0 w-full flex-1 items-end justify-center landscape:justify-start">
@@ -1705,7 +1737,7 @@ function Town() {
         }} />}
       {battle && <BattleView key={battle.b.at} battle={battle.b} onOver={battle.fresh ? (won) => sound.play(won ? "fanfare" : "thunder") : undefined} onClose={() => setBattle(null)} />}
 
-      {!phone && state && analysis && rates && !photo && (
+      {!phone && state && analysis && rates && !photo && !ride && (
         <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3">
           <TopBar state={state} analysis={analysis} rates={rates} now={now} pins={pins} open={left} onOpen={toggleLeft} />
 
@@ -1761,6 +1793,7 @@ function Town() {
         onDo={(i) => { const r = delveDo(state, i, Date.now()); if (apply(r) && r.ok) { const l = r.state.delve?.run?.luck ?? 0; sound.play(l < 0 ? "error" : l > 0 ? "coin" : "click"); } }}
         onHome={() => { const r = delveHome(state, Date.now()); if (apply(r) && r.ok) sound.play(r.state.delve?.run?.end === "home" ? "fanfare" : "error"); }} />}
       {paper && <PaperSheet paper={paper.page} from={paper.from} onClose={() => setPaper(null)} />}
+      {rideNews && <RideSheet news={rideNews} onClose={() => setRideNews(null)} onMap={() => { setRideNews(null); const p = state?.explored?.at(-1); if (p !== undefined) { const { px, py } = plotXY(p); lookAt((px + 0.5) * PLOT, (py + 0.5) * PLOT); } }} />}
       {blooming && state && analysis && <BloomSheet state={state} analysis={analysis} now={now} onClose={() => setBlooming(false)}
         onEnter={(c) => { if (apply(enterShow(state, c, Date.now()))) sound.play("place"); }}
         onTend={(w) => { if (apply(tendShow(state, w, Date.now()))) sound.play(w === 0 ? "chime" : w === 1 ? "place" : "error"); }}
@@ -1783,7 +1816,7 @@ function Town() {
         onDone={(id, score) => { if (pastimeBlocker(state, id, Date.now())) return false; const r = playPastime(state, id, score, Date.now()); if (r.ok && medalOf(id, score) === 3) sound.play("fanfare"); return apply(r); }} />}
       {atHolding && state?.colony && analysis && <HoldingVisit state={state} analysis={analysis} now={now} apply={apply} say={flash} sound={(n) => sound.play(n)} onColony={orderColony} onClose={() => setAtHolding(false)} weatherFx={prefs.weatherFx} villagers={prefs.villagers} colourBlind={prefs.colourBlind} />}
 
-      {toast && !photo && (
+      {toast && !photo && !ride && (
         <div className={`pointer-events-none z-40 absolute left-1/2 top-12 w-max max-w-[90vw] -translate-x-1/2 rounded-2xl text-center sm:top-20 sm:max-w-[min(34rem,42vw)] px-4 py-2 text-sm font-medium text-white shadow-lg ${toast.good ? "bg-emerald-600/90" : "bg-rose-600/90"}`}>
           {toast.msg}
         </div>

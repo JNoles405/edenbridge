@@ -19,6 +19,7 @@ import { drawBuilding, drawCamp, drawGate, drawReeds, drawLamp, drawRoads, drawP
 import { critterDraws, petsAbout } from "./critters";
 import { petDraws } from "./pets";
 import { yearDraws } from "./year";
+import { balloonDraws, type Ride } from "./balloon";
 import { herdDraws, penCount } from "./herd";
 import { findDraws, parkDraws } from "./ages";
 import { HELD_MS, patrolDraws } from "./patrol";
@@ -74,6 +75,8 @@ export interface FrameInput {
   settlers?: boolean;
   /** Photo mode: no marks over the town, and the season to show it in (null: as it is). */
   photo?: { season: Season | null } | null;
+  /** A ride in the balloon: no marks, and what is hidden in the town (balloon.ts). */
+  ride?: Ride | null;
   /** The steward's suggested spot for "Show me" (guide.ts), drawn as a pulsing outline. */
   suggest?: { x: number; y: number; size: number } | null;
 }
@@ -162,7 +165,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   const real = seasonAt(f.state, f.now), posed = f.photo?.season ?? null, season = posed ? { ...real, season: posed } : real;
   setScene(season.season, posed ? Infinity : f.now - real.startsAt);
   /** Bars, badges and bubbles over the buildings: not in a photo. */
-  const marks = !f.photo;
+  const marks = !f.photo && !f.ride;
 
   // Sky.
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -522,6 +525,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   const about = yearDraws(ctx, f.state, f.analysis, f.terrain, f.now, visible);
   objs.push(...about.objs);
   lights.push(...about.lights);
+  objs.push(...balloonDraws(ctx, f.state, f.now, t, glow, f.ride ?? null, !!f.ghost));
   // The planned festival: stalls, musicians and the crowd (festival.ts).
   const fest = festivalDraws(ctx, f.state, f.analysis, f.terrain, f.now, t, f.villagers !== false, visible);
   objs.push(...fest.objs);

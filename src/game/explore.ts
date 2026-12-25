@@ -96,6 +96,11 @@ export function resolveScouting(s: GameState, now: number) {
   if (!s.scouting || s.scouting.back > now) return;
   const { plot, back } = s.scouting;
   delete s.scouting;
+  reveal(s, plot, back, "The scouts found");
+}
+
+/** A piece of land becomes known, with whatever it holds (mutates). `who` starts the line in the chronicle. */
+export function reveal(s: GameState, plot: number, back: number, who: string) {
   s.explored = [...(s.explored ?? []), plot];
   const kind = siteAt(s.seed, plot);
   if (!kind) chronicle(s, back, "The scouts came back from the borderlands: nothing out of the ordinary.");
@@ -104,8 +109,8 @@ export function resolveScouting(s: GameState, now: number) {
     const coins = 300 * th;
     s.resources.coins += coins;
     s.reputation = (s.reputation ?? 0) + 2;
-    chronicle(s, back, `The scouts found an old ruin and brought back ${coins} coins of treasure.`);
-  } else chronicle(s, back, `The scouts found a ${SITES[kind].name.toLowerCase()}. ${SITES[kind].text}`);
+    chronicle(s, back, `${who} an old ruin, and the town has ${coins} coins of treasure from it.`);
+  } else chronicle(s, back, `${who} a ${SITES[kind].name.toLowerCase()}. ${SITES[kind].text}`);
 }
 
 export const siteTypesText = (kind: SiteKind) => (SITES[kind].types ?? []).map((t) => BUILDINGS[t].name.toLowerCase()).join(", ");
