@@ -625,6 +625,9 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 - **The player who tries everything** (`src/sim/fuzz.ts`): random commands with real ids in small towns, scenario towns and grown ones (one of everything), burned, emptied, struck and left alone. `faults(s)` is what must never be true of a state, `stuck(s)` is what must always be possible. Add to those two when a new kind of bug turns up. `fuzz.test.ts` plays three towns on every test run; `node scripts/fuzz.mjs [seed] [towns] [steps]` plays as many as you like and prints which commands never worked.
 - **What went wrong while away** (`away.ts`): `awayNews(before, after)` compares the save as it was left with the town now. Nothing is stored; a new kind of trouble that should be told of needs a line there.
 
+- **Bucket chains and repairs** (`buckets.ts`, `render/buckets.ts`, `components/buckets.tsx`): `fightFire(id, score)` takes the game's score; 100 puts the fire out, less holds it back once and the chain rests 3 minutes. A fire that burns out sets `Building.burned` to the level lost, and while `repairing(b)` the next level is a repair: `nextLevelCost` × 0.4 and `nextLevelTime` × 0.5. Always use `nextLevelTime`, not `buildTime(level + 1)`, for a standing building.
+- `PlayCanvas` (pastimes.tsx) is the canvas, thumb and keys shared by every hands-on game.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -981,6 +984,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 - **A bug hunt**: over 150 towns played at random by the test player found no new fault after the woodcutter one. With that bug put back, it is found within a few steps.
 - **Welcome back says what went wrong**: fires, strikes, floods, burned levels, thefts, raids, lost mood and sickness, worst first, each with Show me.
 
+- **Fight fires yourself**: a notice and a button in the burning building call out a bucket chain, a one-thumb game of handing buckets on in time. What burns anyway is repaired for less. New Blender models: buckets, a dug hole, and four new breeds of cat and dog for the pets to come.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1258,6 +1263,9 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - Anything that lowers a building's level must call `trimCrew`: `workers` over `jobsAt` hides idle people, since `analyze` counts them as assigned.
 
 - A test player that finds nothing may simply be blind. Put a known bug back in a copy and see that it is caught, and read the list of commands that never worked: half the kinds of building were missing from the grown towns until they bought land first.
+
+- With the Browser pane hidden, `requestAnimationFrame` does not run, so a game stands still. Replace it in the page with a timer that passes a made-up clock before pressing Start, and the game can be played by a script.
+- Loading a test save clears the sound setting: set `edenbridge.audio.v1` to `{"music":false,"sound":false}` in the same script. The owner wants test copies silent.
 
 ## 8. How things are verified
 
@@ -1725,6 +1733,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - `crew.test.ts` (3 tests), and an overfull woodcutter opened and emptied by one in the browser.
 
 - `fuzz.test.ts` (4), `away.test.ts` (3); the report and its Show me button seen at phone size with one burned building and two on fire.
+
+- `buckets.test.ts` (4): a steady hand wins in 12 to 32 s, over 34 of 40 fair players win, under 30 of 40 wild ones do, nobody tapping loses. Played to a win at phone size; the repair button seen. The test player went through 259 towns, then 86 fuller ones, with no fault.
 
 ## 9. Outstanding
 

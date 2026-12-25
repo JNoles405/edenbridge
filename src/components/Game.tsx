@@ -4,7 +4,7 @@ import { CrestDesigner } from "./crest";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   ANIMALS, BASKETS, FINDS, WORKS, STAGE_HOURS, buildPen, doFavour, findsOpen, giveToWork, pickFind, refuseFavour, isWork, buyFromShip, loadCrate, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
-  awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
+  fightFire, chainBlocker, awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
   dayOf, PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, delveBlocker, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
   inbox, asking, favoursReady, todayShare,
@@ -19,6 +19,7 @@ import { campSpot } from "@/render/siege";
 import { LordCard } from "./lord";
 import type { ColonyOrder } from "./colony";
 import { HoldingVisit } from "./holding";
+import { BucketsView, FireCard } from "./buckets";
 import { PastimeView } from "./pastimes";
 import { DelveView } from "./delve";
 import { PlanSwitch, PlansCard } from "./plans";
@@ -272,6 +273,7 @@ function Town() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [worldOpen, setWorldOpen] = useState(false);
   /** The hands-on games: the list (null) or one of them. */
+  const [fighting, setFighting] = useState<number | null>(null), burning = fighting !== null ? state?.buildings.find((b) => b.id === fighting) : undefined;
   const [game, setGame] = useState<{ id: PastimeId | null } | null>(null);
   /** At the second settlement: the town's own canvas rests meanwhile. */
   const [atHolding, setAtHolding] = useState(false);
@@ -686,7 +688,7 @@ function Town() {
     const fresh = state.buildings.filter((b) => b.fire && !before.has(`${b.id}:${b.fire.since}`));
     if (fresh.length) {
       const b = fresh[0];
-      flash(`🔥 Fire at the ${BUILDINGS[b.type].name}!${b.fire!.doused ? " The well is close, so it will be out soon." : " Wells put fires out."}`);
+      flash(`🔥 Fire at the ${BUILDINGS[b.type].name}!${b.fire!.doused ? " The well is close, so it will be out soon." : " Open it to call out a bucket chain."}`);
     }
   }, [state, flash]);
 
@@ -1327,6 +1329,9 @@ function Town() {
               <CampsCard state={state} now={now} onPlan={hasArmy ? () => toggleLeft("army") : undefined}
                 onAttack={(id) => { const r = attackCamp(state, id, Date.now()); if (apply(r) && r.ok) { const l = r.state.lastCamp; if (l?.won) { sound.play("fanfare"); flash(`⛺ The camp is burned! +${l.coins} coins, +2 reputation`, true); } else flash("⛺ The militia was beaten back"); } }} />
     ),
+    fire: (
+              <FireCard state={state} now={now} onFight={setFighting} onGo={goTo} />
+    ),
     raid: (
               <RaidCard state={state} analysis={analysis} now={now}
                 onMilitia={() => { if (apply(callMilitia(state, Date.now()))) flash("🛡️ The militia takes up arms", true); }} />
@@ -1500,6 +1505,7 @@ function Town() {
                 onHunt={(p) => { if (apply(setHunt(state, p, Date.now()))) flash(`${HUNT_PLANS[p].icon} ${HUNT_PLANS[p].text}`, true); }}
                 onPlace={(p) => { toggleLeft(p); if (narrow()) setSelectedId(null); }}
                 onTrade={() => { toggleLeft("bridges"); if (narrow()) setSelectedId(null); }}
+                onFight={() => setFighting(selected.id)}
                 onUpgrade={(stone) => apply(upgrade(state, selected.id, Date.now(), stone))}
                 onAssign={(n) => apply(assignWorkers(state, selected.id, n, Date.now()))}
                 onCourse={(t) => { if (apply(startCourse(state, t, Date.now()))) flash(`🎓 A course in ${TRADES[t].name.toLowerCase()} has begun`, true); }}
@@ -1700,6 +1706,9 @@ function Town() {
         onGo={(i) => { const r = delveGo(state, i, Date.now()); if (apply(r)) sound.play(r.ok && r.state.delve?.run?.end ? "error" : "click"); }}
         onDo={(i) => { const r = delveDo(state, i, Date.now()); if (apply(r) && r.ok) { const l = r.state.delve?.run?.luck ?? 0; sound.play(l < 0 ? "error" : l > 0 ? "coin" : "click"); } }}
         onHome={() => { const r = delveHome(state, Date.now()); if (apply(r) && r.ok) sound.play(r.state.delve?.run?.end === "home" ? "fanfare" : "error"); }} />}
+      {burning && state && <BucketsView key={burning.id} building={burning} onClose={() => setFighting(null)}
+        onHeard={(n) => sound.play(n === "good" ? "coin" : n === "bad" ? "error" : n === "bite" ? "chime" : n === "loose" ? "click" : n === "thud" ? "chop" : "place", 0.8)}
+        onDone={(score) => { if (chainBlocker(state, burning.id, Date.now())) return false; const ok = apply(fightFire(state, burning.id, score, Date.now())); if (ok) sound.play(score === 100 ? "fanfare" : "error"); return !!ok; }} />}
       {game && state && analysis && <PastimeView state={state} analysis={analysis} now={now} id={game.id} onPick={(id) => setGame({ id })} onClose={() => setGame(null)}
         onHeard={(n) => sound.play(n === "good" ? "coin" : n === "bad" ? "error" : n === "bite" ? "chime" : n === "loose" ? "click" : n === "thud" ? "chop" : "place", 0.8)}
         onDone={(id, score) => { if (pastimeBlocker(state, id, Date.now())) return false; const r = playPastime(state, id, score, Date.now()); if (r.ok && medalOf(id, score) === 3) sound.play("fanfare"); return apply(r); }} />}

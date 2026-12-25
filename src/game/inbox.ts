@@ -22,12 +22,14 @@ import { openChapter, stageBlocker } from "./story";
 import { FOLK, folkBlocker, folkWaiting } from "./townsfolk";
 import { valeText } from "./vale";
 import { VISITOR_META } from "./visitors";
+import { BUILDINGS } from "./config";
+import { needsChain } from "./buckets";
 import { LORD, LORD_CHAPTERS } from "./warlord";
 import { askText } from "./weddings";
 
 export type InboxId =
   | "scenario" | "raid" | "lord" | "vale" | "advice" | "goal" | "visitor" | "dilemma" | "family" | "path" | "expeditions" | "daily"
-  | "midwinter" | "story" | "folk" | "jobs" | "challenge" | "camps" | "plans" | "night" | "mystery";
+  | "midwinter" | "story" | "folk" | "jobs" | "challenge" | "camps" | "plans" | "night" | "mystery" | "fire";
 
 export interface InboxItem {
   id: InboxId;
@@ -53,6 +55,7 @@ export function inbox(s: GameState, a: Analysis = analyze(s), advice: Advice[] =
 
   if (run) add("scenario", rulesOf(run).icon, rulesOf(run).name, 20);
   if (s.raid && s.raid.at > now) add("raid", "🗡️", "Bandits on the road", 12, true);
+  if (needsChain(s, now)) add("fire", "🔥", `Fire at the ${BUILDINGS[needsChain(s, now)!.type].name.toLowerCase()}`, 14, true);
   if (s.lord && s.lord.stage !== "done") {
     const l = s.lord.stage;
     add("lord", LORD.icon, LORD_CHAPTERS[l], l === "march" ? 13 : l === "quiet" || l === "eve" ? 2 : 9, l !== "quiet" && l !== "eve");

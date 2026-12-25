@@ -222,6 +222,10 @@ def beast(kind, pose):
             "cat_tabby": dict(l=0.1, w=0.044, z=0.105, leg=0.012, coat="tabby", dark="tabby_b", low="bib"),
             "dog_cream": dict(l=0.115, w=0.056, z=0.135, leg=0.017, coat="cream", dark="cream_b", low="bib"),
             "dog_collie": dict(l=0.13, w=0.062, z=0.16, leg=0.018, coat="collie", dark="collie", low="bib"),
+            "dog_spot": dict(l=0.115, w=0.052, z=0.13, leg=0.015, coat="bib", dark="hound_b", low="bib"),
+            "dog_soot": dict(l=0.13, w=0.06, z=0.165, leg=0.018, coat="inkcat", dark="inkcat", low="hound"),
+            "cat_patch": dict(l=0.1, w=0.044, z=0.105, leg=0.012, coat="bib", dark="ginger", low="bib"),
+            "cat_cream": dict(l=0.1, w=0.046, z=0.105, leg=0.012, coat="cream", dark="hound_b", low="cream"),
             "fox": dict(l=0.13, w=0.05, z=0.14, leg=0.014, coat="fox", dark="fox_b", low="bib"),
             "wolf": dict(l=0.165, w=0.066, z=0.2, leg=0.018, coat="wolf", dark="wolf_b", low="wolf_c"),
             "deer": dict(l=0.17, w=0.07, z=0.29, leg=0.017, coat="deer", dark="deer_b", low="belly_pale"),
@@ -288,6 +292,12 @@ def beast(kind, pose):
                 rod(f"as{e}", p0, (p0[0] + 0.06, p0[1] + e * 0.02, p0[2] + 0.06), 0.007, "antler", n=5)
         if kind == "dog_collie":
             ball("ruff", sx + 0.01, 0, sz + 0.02, w * 1.08, "bib", sub=2)
+        if kind in ("dog_spot", "cat_patch"):
+            # Patches over the back, the rump and one eye.
+            a, c = ("hound_b", "hound_b") if kind == "dog_spot" else ("ginger", "inkcat")
+            back = z * 0.62 if sit else z
+            for i, (px, py, pz, pr, m) in enumerate(((-l * (0.5 if sit else 0.6), w * 0.42, back + w * 0.42, w * 0.72, a), (l * 0.1, -w * 0.4, (z * 0.86 if sit else z) + w * 0.42, w * 0.66, c), (nx - 0.002, hr * 0.42, nz + hr * 0.5, hr * 0.7, a))):
+                ball(f"patch{i}", px, py, pz, pr, m, sub=2)
         # Tail.
         rx, rz = (-l * 0.62, z * 0.42) if sit else (-l * 1.0, z + w * 0.3)
         if species == "cat":
@@ -763,7 +773,7 @@ for p in "abs":
 for t in (1, 2, 3):
     e = "" if t == 1 else f"_{t}"
     MODELS.update({f"shipyard{e}": shipyard(t), f"museum{e}": museum(t)})
-for kind in ("cat_ginger", "cat_ink", "dog_hound", "dog_collie", "cat_tabby", "dog_cream", "fox", "deer", "stag"):
+for kind in ("cat_ginger", "cat_ink", "dog_hound", "dog_collie", "cat_tabby", "dog_cream", "dog_spot", "dog_soot", "cat_patch", "cat_cream", "fox", "deer", "stag"):
     for pose in "ab" if kind == "fox" else "abs":
         MODELS[f"{kind}_{pose}"] = beast(kind, pose)
 MODELS.update({f"lost_{k}": f for k, f in (("ruin", lost_ruin), ("tower", lost_tower), ("shrine", lost_shrine), ("stones", lost_stones), ("mine", lost_mine), ("cave", lost_cave))})

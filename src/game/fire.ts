@@ -16,6 +16,8 @@ export interface Fire {
   endsAt: number;
   /** Within reach of a well: out quickly, no damage, no spread. */
   doused: boolean;
+  /** When a bucket chain last failed to put it out (buckets.ts). */
+  tried?: number;
 }
 
 /** A deterministic roll in [0, 1) from integers (the seed, a building, a tick). */
@@ -98,7 +100,7 @@ export function resolveFires(s: GameState, t: number): Building[] {
       if (b.level === 1) lost.add(b.id);
     }
     if (!b.fire.doused && b.level > 1) {
-      b.level--;
+      b.burned = Math.max(b.burned ?? 0, b.level--);
       damaged.push(b);
     }
     delete b.fire;

@@ -128,8 +128,34 @@ def game_crate():
         ball(f"f{i}", 0.06 + 0.42 * math.cos(a), -0.03 + 0.38 * math.sin(a), 0.004, 0.045, "foam", sz=0.3, sub=2)
 
 
+def bucket(full):
+    """A leather-handled wooden bucket, with water to the brim or without."""
+    def make():
+        for i in range(10):
+            a, w = i * PI / 5, 0.085
+            rod(f"st{i}", (0.062 * math.cos(a), 0.062 * math.sin(a), 0.004), (w * math.cos(a), w * math.sin(a), 0.15), 0.028, "timber_light" if i % 2 else "tim", n=6)
+        rod("bottom", (0, 0, 0.0), (0, 0, 0.02), 0.06, "tim", n=12)
+        for z, r in ((0.035, 0.093), (0.115, 0.107)):
+            rod(f"hoop{z}", (0, 0, z), (0, 0, z + 0.016), r, "iron", n=14)
+        rod("in", (0, 0, 0.13), (0, 0, 0.152 if full else 0.146), 0.088, "water" if full else "bark", n=14)
+        if full:
+            ball("w", 0.02, 0.015, 0.152, 0.04, "foam", sz=0.18, sub=2)
+        for i in range(6):
+            a, b = i * PI / 6, (i + 1) * PI / 6
+            rod(f"h{i}", (0.1 * math.cos(a), 0, 0.14 + 0.12 * math.sin(a)), (0.1 * math.cos(b), 0, 0.14 + 0.12 * math.sin(b)), 0.011, "bark", n=5)
+    return make
+
+
+def game_dig():
+    """Where a dog has been digging: a hole and the earth thrown behind it."""
+    ball("hole", 0, 0, 0.002, 0.11, "bark", sz=0.12, sub=2)
+    for i in range(9):
+        a = 1.9 + i * 0.36
+        ball(f"e{i}", 0.13 * math.cos(a), 0.12 * math.sin(a), 0.012, 0.045 + 0.018 * (i % 3), "timber_light" if i % 4 == 1 else "tim", sz=0.6, sub=2)
+
+
 MODELS = {f"game_rock_{k}": rocks(k) for k in (1, 2, 3)}
-MODELS.update({f.__name__: f for f in (game_pier, game_rod, game_float, game_butt, game_shaft, game_log, game_crate)})
+MODELS.update({f.__name__: f for f in (game_pier, game_rod, game_float, game_butt, game_shaft, game_log, game_crate, game_dig)}, game_bucket=bucket(False), game_bucket_full=bucket(True))
 
 
 if __name__ == "__main__":

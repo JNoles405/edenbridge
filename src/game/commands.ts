@@ -1,3 +1,4 @@
+import { REPAIR_TIME, repairCost, repairing } from "./buckets";
 import { marshBlocker } from "./marsh";
 import { midwinterTreeAllowed } from "./midwinter";
 import { PATHS, PATH_TOWNHALL, pathCost, type TownPath } from "./paths";
@@ -104,8 +105,12 @@ export function place(state: GameState, type: BuildingType, x: number, y: number
 /** What the next level costs here, with a keystone or without. */
 export function nextLevelCost(state: GameState, b: Building, keystone = false) {
   const cost = pathCost(state, upgradeCost(b.type, b.level + 1));
+  if (repairing(b)) return repairCost(cost);
   return keystone ? keystoneCost(cost) : cost;
 }
+
+/** How long it takes, in seconds. */
+export const nextLevelTime = (s: GameState, b: Building) => Math.round(buildTime(s, b.type, b.level + 1) * (repairing(b) ? REPAIR_TIME : 1));
 
 export function upgradeBlocker(state: GameState, id: number, keystone = false): string | null {
   const b = state.buildings.find((x) => x.id === id);
@@ -116,6 +121,7 @@ export function upgradeBlocker(state: GameState, id: number, keystone = false): 
   if (b.fire) return "Wait until the fire is out";
   if (b.flood) return "Wait until the water goes down";
   if (b.level >= def.maxLevel) return "Max level";
+  if (keystone && repairing(b)) return "A repair needs no keystone";
   if (keystone && !state.keystones) return "No keystone in the yard";
   const th = state.buildings.find((x) => x.type === "townhall")!;
   if (b.type !== "townhall" && b.level >= th.level) return `Town Hall must reach level ${b.level + 1}`;
@@ -132,7 +138,7 @@ export function upgrade(state: GameState, id: number, now: number, keystone = fa
   const b = next.buildings.find((x) => x.id === id)!;
   pay(next, nextLevelCost(next, b, keystone));
   if (keystone) next.keystones = next.keystones! - 1;
-  b.construction = { toLevel: b.level + 1, startedAt: now, endsAt: now + buildTime(s, b.type, b.level + 1) * 1000 };
+  b.construction = { toLevel: b.level + 1, startedAt: now, endsAt: now + nextLevelTime(s, b) * 1000 };
   return { ok: true, state: next };
 }
 

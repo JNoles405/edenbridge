@@ -2,6 +2,7 @@
 
 import { createContext, useEffect, useMemo, useRef, useState } from "react";
 import { FestivalCard } from "./festival";
+import { ChainButton } from "./buckets";
 import { ResIcon } from "./goods";
 import { EnginesView } from "./engines";
 import { StreetView } from "./streets";
@@ -15,7 +16,7 @@ import { HuntView } from "./hunting";
 import { ParkView, WorkView } from "./great";
 import { BuildingThumb } from "./thumb";
 import {
-  type AwayNews, nameProblem, NAME_MAX, LEGACY_CAP, LEGACY_COINS, LEGACY_OUTPUT, HEIRLOOMS, heirloomChoices, heirloomsOf, type HeirloomId,
+  type AwayNews, nextLevelTime, repairing, nameProblem, NAME_MAX, LEGACY_CAP, LEGACY_COINS, LEGACY_OUTPUT, HEIRLOOMS, heirloomChoices, heirloomsOf, type HeirloomId,
   PATHS,
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCE_META, buildTime, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoosts, hasTech, TECHS,
@@ -217,7 +218,7 @@ function LayRoad({ state, id, onLay }: { state: GameState; id: number; onLay: ()
   );
 }
 
-export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock, onPlay, onEngine, onStrengthen, onPave, onHunt, onInside, onGame, onMine, onDress, onForm, onLane, onPen, onGive }: {
+export function Inspector({ state, analysis, building, now, onFight, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock, onPlay, onEngine, onStrengthen, onPave, onHunt, onInside, onGame, onMine, onDress, onForm, onLane, onPen, onGive }: {
   onPen?: (a: AnimalId) => void;
   onGive?: (goods: Resource[]) => void;
   onInside?: () => void;
@@ -241,6 +242,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
   state: GameState; analysis: Analysis; building: Building; now: number; onTrade?: () => void; onShift?: (on: boolean) => void; onPace?: (p: Pace | null) => void;
   onSpec?: (spec: string) => void;
   onCourse?: (t: Trade) => void; onCancelCourse?: () => void;
+  /** Calls out a bucket chain. */ onFight?: () => void;
   onUpgrade: (keystone: boolean) => void; onAssign: (count: number) => void; onMove: () => void; onDemolish: () => void; onSettle: () => void; onClose: () => void;
 }) {
   const def = BUILDINGS[building.type];
@@ -324,6 +326,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
                 ? "No well in reach: when it burns out, it drops a level. Fires can spread to neighbours."
                 : "No well in reach. At level 1 it loses nothing, but it makes nothing while it burns, and fire can spread."}
           </p>
+          {!building.fire.doused && onFight && <ChainButton state={state} id={building.id} now={now} onFight={onFight} />}
         </div>
       )}
 
@@ -568,18 +571,18 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
       {nextCost && !c && def.maxLevel > 1 && !isWork(building.type) && (
         <div className="mt-3 rounded-xl bg-white/5 p-3">
           <div className="mb-2 flex justify-between text-sm">
-            <span>Upgrade to {building.level + 1}</span>
-            <span className="text-stone-400">⏱ {fmtTime(buildTime(state, building.type, building.level + 1))}</span>
+            <span>{repairing(building) ? `Repair the fire damage: back to level ${building.level + 1}` : `Upgrade to ${building.level + 1}`}</span>
+            <span className="text-stone-400">⏱ {fmtTime(nextLevelTime(state, building))}</span>
           </div>
           <Cost cost={nextCost} have={state.resources} />
-          {!!state.keystones && (
+          {!!state.keystones && !repairing(building) && (
             <button aria-pressed={stone} onClick={() => setStone(!stone)} className={`mt-2 w-full rounded-lg px-2 py-1.5 text-xs ${stone ? "bg-amber-300/25 text-amber-100" : "bg-white/5 text-stone-300 hover:bg-white/10"}`}>
               {stone ? "✓ Using a keystone" : "Use a keystone"}: {Math.round(KEYSTONE_OFF * 100)}% less material ({state.keystones} left)
             </button>
           )}
           <button onClick={() => { onUpgrade(stone); setStone(false); }} disabled={!!blocker}
             className="mt-3 w-full rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 py-2 font-semibold text-slate-900 shadow transition hover:brightness-110 disabled:cursor-not-allowed disabled:from-stone-600 disabled:to-stone-700 disabled:text-stone-400">
-            {blocker ?? "Upgrade"}
+            {blocker ?? (repairing(building) ? "Repair" : "Upgrade")}
           </button>
         </div>
       )}

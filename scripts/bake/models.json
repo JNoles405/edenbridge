@@ -5386,6 +5386,165 @@
       "file": "blender/step_bench.glb",
       "k": 1,
       "origin": true
+    },
+    "game_bucket": {
+      "file": "blender/game_bucket.glb",
+      "k": 1.9,
+      "origin": true
+    },
+    "game_bucket_full": {
+      "file": "blender/game_bucket_full.glb",
+      "k": 1.9,
+      "origin": true
+    },
+    "game_dig": {
+      "file": "blender/game_dig.glb",
+      "k": 1.1,
+      "origin": true
+    },
+    "pet_dog_spot_a_xp": {
+      "file": "blender/dog_spot_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_dog_spot_a_yn": {
+      "file": "blender/dog_spot_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_dog_spot_b_xp": {
+      "file": "blender/dog_spot_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_dog_spot_b_yn": {
+      "file": "blender/dog_spot_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_dog_spot_s_xp": {
+      "file": "blender/dog_spot_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_dog_spot_s_yn": {
+      "file": "blender/dog_spot_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_dog_soot_a_xp": {
+      "file": "blender/dog_soot_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_dog_soot_a_yn": {
+      "file": "blender/dog_soot_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_dog_soot_b_xp": {
+      "file": "blender/dog_soot_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_dog_soot_b_yn": {
+      "file": "blender/dog_soot_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_dog_soot_s_xp": {
+      "file": "blender/dog_soot_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_dog_soot_s_yn": {
+      "file": "blender/dog_soot_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_cat_patch_a_xp": {
+      "file": "blender/cat_patch_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_cat_patch_a_yn": {
+      "file": "blender/cat_patch_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_cat_patch_b_xp": {
+      "file": "blender/cat_patch_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_cat_patch_b_yn": {
+      "file": "blender/cat_patch_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_cat_patch_s_xp": {
+      "file": "blender/cat_patch_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_cat_patch_s_yn": {
+      "file": "blender/cat_patch_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_cat_cream_a_xp": {
+      "file": "blender/cat_cream_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_cat_cream_a_yn": {
+      "file": "blender/cat_cream_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_cat_cream_b_xp": {
+      "file": "blender/cat_cream_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_cat_cream_b_yn": {
+      "file": "blender/cat_cream_b.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
+    },
+    "pet_cat_cream_s_xp": {
+      "file": "blender/cat_cream_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "pet_cat_cream_s_yn": {
+      "file": "blender/cat_cream_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 90
     }
   }
 }

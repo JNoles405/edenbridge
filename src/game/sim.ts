@@ -105,6 +105,8 @@ export interface Building {
   gate?: boolean;
   /** Set while it burns: it produces nothing (see fire.ts). */
   fire?: Fire;
+  /** The level it had before a fire: up to there, building is a repair (buckets.ts). */
+  burned?: number;
   /** Set while flood water stands in it: it produces nothing (see floods.ts). */
   flood?: Flood;
   /** A flooded farm's fertile silt lasts until this time (output × SILT_MULT). */
@@ -812,6 +814,7 @@ export function advance(state: GameState, now: number): GameState {
       if (b.construction && b.construction.endsAt <= t) {
         b.level = b.construction.toLevel;
         delete b.construction;
+        if (b.burned && b.level >= b.burned) delete b.burned;
         finished.push(b);
         workFinished(s, b, t);
       }

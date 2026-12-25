@@ -109,3 +109,4 @@ export * from "./designs";
 export * from "./made";
 export * from "./mystery";
 export * from "./away";
+export * from "./buckets";
