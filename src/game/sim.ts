@@ -291,6 +291,9 @@ export interface GameState {
   /** What is missing this season, what went missing last, and how many have been solved (mystery.ts). */
   mystery?: import("./mystery").Mystery;
   lastMissing?: number;
+  /** The kind of case it was, and the feathers that lead to the Magpie. */
+  lastCase?: "plain" | "lie" | "pair";
+  magpie?: import("./mystery").Magpie;
   solved?: number;
   /** Streets kept to draw again (designs.ts). */
   designs?: import("./designs").Design[];

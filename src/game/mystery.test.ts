@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MYSTERY_AFTER_MS, SEASON_MS, SUSPECTS, THINGS, advance, askPerson, contentmentOf, interiorOf, mysteryStep, nameThief, newScenarioTown, onlyOne, searchRoom, standsFor, type GameState } from "./index";
+import { MYSTERY_AFTER_MS, SEASON_MS, SUSPECTS, THINGS, advance, askPerson, contentmentOf, interiorOf, mysteryStep, nameThief, newScenarioTown, onlyOne, searchRoom, FEATHERS, claim, judge, known, remarkBy, type Mystery, standsFor, type GameState } from "./index";
 
 const T = 1_700_000_000_000;
 /** A town with people at work, taken out of its scenario. */
@@ -75,5 +75,63 @@ describe("the mystery of the season", () => {
     for (let t = T; t <= T + 1_200_000; t += 13_000) s = advance(s, t);
     expect(advance(s, T + 1_200_000).mystery?.cast).toEqual(advance(town(), T + 1_200_000).mystery?.cast);
     expect(advance(newScenarioTown("siege", T), T + 1_200_000).mystery).toBeUndefined();
+  });
+  /** A bigger town that has solved `n` cases. */
+  const later = (seed: number, n: number, feathers = 0) => { const s = town(seed); s.solved = n; if (feathers) s.magpie = { feathers }; s.buildings.find((b) => b.type === "townhall")!.level = 6; return advance(s, T + MYSTERY_AFTER_MS); };
+  const all = (pick: (m: Mystery) => boolean, n = 5) => Array.from({ length: 40 }, (_, i) => later(i + 1, n)).filter((s) => s.mystery && pick(s.mystery));
+
+  it("a liar fits nothing they say, and one word from somebody else gives them away, and only them", () => {
+    const list = all((m) => m.lie !== undefined);
+    expect(list.length).toBeGreaterThan(8);
+    for (const s of list) {
+      const m = follow(s).mystery!, k = known(m);
+      // By their own word, nobody did it.
+      expect(m.cast.some((_, i) => k.every((v, t) => v === claim(m, i, t)))).toBe(false);
+      const caught = m.cast.map((_, j) => remarkBy(m, j)!).filter((r) => m.cast[r.of].traits[r.t] !== claim(m, r.of, r.t));
+      expect(caught.map((r) => r.of)).toEqual([m.thief]);
+      expect(new Set(m.cast.map((_, j) => remarkBy(m, j)!.of)).size).toBe(SUSPECTS);
+      expect(m.cast.every((_, j) => remarkBy(m, j)!.of !== j)).toBe(true);
+      expect(onlyOne(m)).toBe(m.thief);
+    }
+  });
+  it("two who did it together are the only two that fit, every clue is needed, and both must be named", () => {
+    const list = all((m) => m.partner !== undefined);
+    expect(list.length).toBeGreaterThan(8);
+    for (const s0 of list) {
+      let s = follow(s0);
+      const m = s.mystery!, k = known(m), fit = (skip: number) => m.cast.map((_, i) => i).filter((i) => k.every((v, t) => t === skip || v === null || v === m.cast[i].traits[t]));
+      expect(fit(-1).sort()).toEqual([m.thief, m.partner!].sort());
+      for (const t of [1, 2]) expect(fit(m.order[t]).length).toBeGreaterThan(2);
+      expect(m.cast[m.thief].traits[m.order[0]]).not.toBe(m.cast[m.partner!].traits[m.order[0]]);
+      const coins = s.resources.coins;
+      s = ok(nameThief(s, m.partner!, s.time));
+      expect(s.mystery!.over).toBeUndefined();
+      expect(s.resources.coins).toBe(coins);
+      expect(nameThief(s, m.partner!, s.time).ok).toBe(false);
+      expect(onlyOne(s.mystery!)).toBe(m.thief);
+      s = ok(nameThief(s, m.thief, s.time));
+      expect(s.mystery!.over).toBe("solved");
+      expect(s.chronicle!.at(-1)!.text).toContain(` and ${m.cast[m.partner!].name} `);
+    }
+  });
+  it("feathers lead to the Magpie, who is caught once and judged once", () => {
+    let s = later(3, 0);
+    for (let i = 0; i < 30 && !s.magpie?.caught; i++) {
+      const feathers = s.magpie?.feathers ?? 0, m = s.mystery!;
+      expect(!!m.big).toBe(feathers === FEATHERS);
+      s = follow(s);
+      if (m.partner !== undefined) s = ok(nameThief(s, m.partner, s.time));
+      s = ok(nameThief(s, m.thief, s.time));
+      if (m.big) break;
+      expect(s.magpie!.feathers).toBe(feathers + 1);
+      Object.assign(s.resources, { bread: 90000, fish: 90000, wood: 90000 });
+      const next = m.season + SEASON_MS + MYSTERY_AFTER_MS;
+      s = advance(s, next);
+    }
+    expect(s.magpie!.caught).toBe(s.mystery!.cast[s.mystery!.thief].name);
+    const coins = s.resources.coins, fined = ok(judge(s, false, s.time));
+    expect(fined.resources.coins).toBeGreaterThan(coins);
+    expect(judge(fined, true, s.time).ok).toBe(false);
+    expect(contentmentOf(ok(judge(s, true, s.time)))).toBeGreaterThanOrEqual(contentmentOf(s));
   });
 });

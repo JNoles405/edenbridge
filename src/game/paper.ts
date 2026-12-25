@@ -21,6 +21,7 @@ const RULES: Rule[] = [
   [/The siege is over/, "war", 99, "The siege is broken", "wall"],
   [/pitched camp in sight/, "war", 76, "An army at the gates", "wall"],
   [/under a black raven banner/, "war", 60, "A black banner on the road"],
+  [/^The Magpie is caught: (.+)\.$/, "magpie", 97, "The Magpie is caught", "townhall"],
   [/named a (.+), and the crown/, "title", 95, "We are a $1", "townhall"],
   [/^Fire! The (.+) burned and fell/, "fire", 90, "The $1 burns"],
   [/bucket chain saved the (.+) from the fire/, "fire", 91, "Buckets save the $1"],

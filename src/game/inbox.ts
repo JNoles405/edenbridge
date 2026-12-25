@@ -11,7 +11,7 @@ import { EXPEDITIONS, EXPEDITION_TOWNHALL } from "./expeditions";
 import { currentGoal, goalMet, seasonAdvice } from "./goals";
 import { jobsReady } from "./jobs";
 import { feastOrder, isMidwinter, midwinterGift } from "./midwinter";
-import { THINGS } from "./mystery";
+import { THINGS, awaitsJudging } from "./mystery";
 import { opened } from "./opening";
 import { PATH_TOWNHALL } from "./paths";
 import { plansOf } from "./plans";
@@ -95,7 +95,8 @@ export function inbox(s: GameState, a: Analysis = analyze(s), advice: Advice[] =
   if (paper) add("paper", "📰", `The paper: ${paper.lead.head}`, 5, true);
   const pet = petNews(s);
   if (pet) add("pets", pet.icon, pet.title, 6, true);
-  if (s.mystery && !s.mystery.over) add("mystery", "🔎", `Missing: ${THINGS[s.mystery.thing].name}`, 5, true);
+  if (s.mystery && awaitsJudging(s.mystery)) add("mystery", "🪶", "The Magpie waits to be judged", 6, true);
+  else if (s.mystery && !s.mystery.over) add("mystery", "🔎", `Missing: ${THINGS[s.mystery.thing].name}`, 5, true);
   if (s.jobs) { const ready = jobsReady(s, a) > 0; add("jobs", "📋", "Things to do", ready ? 6 : 5, ready); }
   if (s.challenge && !plight) add("challenge", "🏁", "Weekly challenge", 9);
   const camps = campsAt(s, now).length;
