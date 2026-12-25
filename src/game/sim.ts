@@ -52,6 +52,7 @@ import { nextScenario, resolveScenario } from "./scenarios";
 import { nextGround, resolveGround } from "./shape";
 import { nextMystery, resolveMystery } from "./mystery";
 import { nextPets, resolvePets } from "./pets";
+import { nextMenu } from "./kitchen";
 import { nextPlan, workPlans } from "./plans";
 import { mayorTaxMult, resolveElection, type Faction } from "./factions";
 import type { Daily } from "./daily";
@@ -288,6 +289,8 @@ export interface GameState {
   paperRead?: number;
   /** The stray about town, and the pets families have taken in (pets.ts). */
   pets?: import("./pets").TownPets;
+  /** The tavern's cookbook, and what is on the menu today (kitchen.ts). */
+  kitchen?: import("./kitchen").Kitchen;
   /** What is missing this season, what went missing last, and how many have been solved (mystery.ts). */
   mystery?: import("./mystery").Mystery;
   lastMissing?: number;
@@ -782,7 +785,7 @@ export function advance(state: GameState, now: number): GameState {
     for (const m of s.modifiers ?? []) if (m.until > t) nextEvent = Math.min(nextEvent, m.until);
     // Bandits may be sighted on a raid tick, and fight when they arrive.
     nextEvent = Math.min(nextEvent, nextRaidTick(s, t), nextTheftTick(s, t), nextCurtain(s, t), nextEngine(s, t), nextColony(s, t), nextHolding(s, t), nextWeds(s, t), nextWoods(s, t), nextVale(s, t));
-    nextEvent = Math.min(nextEvent, nextScenario(s, t), nextPlan(s, t), nextGround(s, t), nextMystery(s, t), nextPets(s, t));
+    nextEvent = Math.min(nextEvent, nextScenario(s, t), nextPlan(s, t), nextGround(s, t), nextMystery(s, t), nextPets(s, t), nextMenu(s, t));
     if (s.raid && s.raid.at > t) nextEvent = Math.min(nextEvent, s.raid.at);
     // The weather changes output, and a storm may strike as it begins.
     nextEvent = Math.min(nextEvent, nextWeatherChange(s, t));

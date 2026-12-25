@@ -145,7 +145,8 @@
     "vgoats",
     "vadit",
     "vinn",
-    "vmules"
+    "vmules",
+    "balloon_field"
   ],
   "sprites": {
     "townhall": {
@@ -5545,6 +5546,256 @@
       "k": 1,
       "origin": true,
       "rotate": 90
+    },
+    "balloon": {
+      "file": "blender/balloon.glb",
+      "k": 1,
+      "origin": true
+    },
+    "balloon_field": {
+      "file": "blender/balloon_field.glb",
+      "k": 1,
+      "origin": true
+    },
+    "capsule_chest": {
+      "file": "blender/capsule_chest.glb",
+      "k": 1,
+      "origin": true
+    },
+    "capsule_stone": {
+      "file": "blender/capsule_stone.glb",
+      "k": 1,
+      "origin": true
+    },
+    "dish_alebread": {
+      "file": "blender/dish_alebread.glb",
+      "k": 1,
+      "origin": true
+    },
+    "dish_cheesecake": {
+      "file": "blender/dish_cheesecake.glb",
+      "k": 1,
+      "origin": true
+    },
+    "dish_chowder": {
+      "file": "blender/dish_chowder.glb",
+      "k": 1,
+      "origin": true
+    },
+    "dish_cider": {
+      "file": "blender/dish_cider.glb",
+      "k": 1,
+      "origin": true
+    },
+    "dish_feastpie": {
+      "file": "blender/dish_feastpie.glb",
+      "k": 1,
+      "origin": true
+    },
+    "dish_fishpie": {
+      "file": "blender/dish_fishpie.glb",
+      "k": 1,
+      "origin": true
+    },
+    "dish_gingerbread": {
+      "file": "blender/dish_gingerbread.glb",
+      "k": 1,
+      "origin": true
+    },
+    "dish_honeycake": {
+      "file": "blender/dish_honeycake.glb",
+      "k": 1,
+      "origin": true
+    },
+    "dish_kedgeree": {
+      "file": "blender/dish_kedgeree.glb",
+      "k": 1,
+      "origin": true
+    },
+    "dish_mead": {
+      "file": "blender/dish_mead.glb",
+      "k": 1,
+      "origin": true
+    },
+    "dish_mystery": {
+      "file": "blender/dish_mystery.glb",
+      "k": 1,
+      "origin": true
+    },
+    "dish_ploughman": {
+      "file": "blender/dish_ploughman.glb",
+      "k": 1,
+      "origin": true
+    },
+    "dish_porridge": {
+      "file": "blender/dish_porridge.glb",
+      "k": 1,
+      "origin": true
+    },
+    "dish_rarebit": {
+      "file": "blender/dish_rarebit.glb",
+      "k": 1,
+      "origin": true
+    },
+    "dish_salad": {
+      "file": "blender/dish_salad.glb",
+      "k": 1,
+      "origin": true
+    },
+    "dish_sandwich": {
+      "file": "blender/dish_sandwich.glb",
+      "k": 1,
+      "origin": true
+    },
+    "dish_tart": {
+      "file": "blender/dish_tart.glb",
+      "k": 1,
+      "origin": true
+    },
+    "dish_toast": {
+      "file": "blender/dish_toast.glb",
+      "k": 1,
+      "origin": true
+    },
+    "grow_honey_1": {
+      "file": "blender/grow_honey_1.glb",
+      "k": 1,
+      "origin": true
+    },
+    "grow_honey_2": {
+      "file": "blender/grow_honey_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "grow_honey_3": {
+      "file": "blender/grow_honey_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "grow_marrow_1": {
+      "file": "blender/grow_marrow_1.glb",
+      "k": 1,
+      "origin": true
+    },
+    "grow_marrow_2": {
+      "file": "blender/grow_marrow_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "grow_marrow_3": {
+      "file": "blender/grow_marrow_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "grow_rose_1": {
+      "file": "blender/grow_rose_1.glb",
+      "k": 1,
+      "origin": true
+    },
+    "grow_rose_2": {
+      "file": "blender/grow_rose_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "grow_rose_3": {
+      "file": "blender/grow_rose_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "mp_crafts": {
+      "file": "blender/mp_crafts.glb",
+      "k": 1,
+      "origin": true
+    },
+    "mp_farming": {
+      "file": "blender/mp_farming.glb",
+      "k": 1,
+      "origin": true
+    },
+    "mp_fishing": {
+      "file": "blender/mp_fishing.glb",
+      "k": 1,
+      "origin": true
+    },
+    "mp_masonry": {
+      "file": "blender/mp_masonry.glb",
+      "k": 1,
+      "origin": true
+    },
+    "mp_milling": {
+      "file": "blender/mp_milling.glb",
+      "k": 1,
+      "origin": true
+    },
+    "mp_woodcraft": {
+      "file": "blender/mp_woodcraft.glb",
+      "k": 1,
+      "origin": true
+    },
+    "show_arch": {
+      "file": "blender/show_arch.glb",
+      "k": 1,
+      "origin": true
+    },
+    "show_honey": {
+      "file": "blender/show_honey.glb",
+      "k": 1,
+      "origin": true
+    },
+    "show_marrow": {
+      "file": "blender/show_marrow.glb",
+      "k": 1,
+      "origin": true
+    },
+    "show_rose": {
+      "file": "blender/show_rose.glb",
+      "k": 1,
+      "origin": true
+    },
+    "snow_ball": {
+      "file": "blender/snow_ball.glb",
+      "k": 1,
+      "origin": true
+    },
+    "snow_pile": {
+      "file": "blender/snow_pile.glb",
+      "k": 1,
+      "origin": true
+    },
+    "snow_wall": {
+      "file": "blender/snow_wall.glb",
+      "k": 1,
+      "origin": true
+    },
+    "spy_chest": {
+      "file": "blender/spy_chest.glb",
+      "k": 1,
+      "origin": true
+    },
+    "spy_goat": {
+      "file": "blender/spy_goat.glb",
+      "k": 1,
+      "origin": true
+    },
+    "spy_kite": {
+      "file": "blender/spy_kite.glb",
+      "k": 1,
+      "origin": true
+    },
+    "spy_nest": {
+      "file": "blender/spy_nest.glb",
+      "k": 1,
+      "origin": true
+    },
+    "spy_scarecrow": {
+      "file": "blender/spy_scarecrow.glb",
+      "k": 1,
+      "origin": true
+    },
+    "spy_wash": {
+      "file": "blender/spy_wash.glb",
+      "k": 1,
+      "origin": true
     }
   }
 }

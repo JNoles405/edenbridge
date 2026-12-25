@@ -638,6 +638,9 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **Tapping a building** (`src/render/pick.ts`): the building whose picture is under the pointer wins, front-most first, and the tile only decides when no picture is there. **"Show me" for a goal** goes through `showFor` (goals.ts): it deals with what already stands (no road, being built, nobody working there) before it offers another, and stops offering at the goal's `of`. A building put on the steward's gold mark gets its road laid with it.
 
+- **The tavern's kitchen** (`src/game/kitchen.ts`, `src/components/kitchen.tsx`): two or three of eight foods in a pot (84 pots, 17 of them dishes); `cookSays` gives a true hint for a bad one, and a bad pot is never sold to the player twice. The dish on the menu works through `menuMult` and `menuMood` for 24 hours, and its end is an event (`nextMenu`).
+- **`scripts/props/edenbridge_year.py`** (`year.sh`) holds every model of this round: dishes, masterpieces, the flower and produce show, snow walls, the balloon and what is seen from it, the time capsule.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1296,6 +1299,9 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - The service worker takes over after the first visit's program files have loaded, so it never saw them: the page now tells it which to keep. The built-in browser pane refuses service workers; use Chrome to check offline play.
 - Measuring a sprite's place by its left edge shows a jump each time it is mirrored. Measure its middle.
 
+- Opening the bake page with no `?only=` starts baking all 769 sprites. Send it straight to `?only=name,name`.
+- The test player called an ordinary two-person mystery unsolvable: until one of the pair is named, two people fit. Its rule now knows.
+
 ## 8. How things are verified
 
 - Server groundwork (2026-12-21). Tests: real saves accepted; bad JSON, an unknown version, a save an hour in the future, negative coins, an unknown building type and an oversized save refused; versions 1 then 2, a stale version-1 save refused with the current version returned, a second first-upload refused, accounts kept apart; the Postgres store issues an insert-if-absent for a first save, an update guarded by `version = expected` after, and reads the row on a conflict; a command over the network gives exactly the browser's result; unknown commands, `toString`, `__proto__`, fractional, missing and huge arguments refused without throwing; every building type passes the argument check; the five sign-in cases. On the dev server: GET and PUT /api/city both answer 503 "Cloud saves are not set up yet". **Not tested**: the SQL against a real Neon database.
@@ -1773,7 +1779,9 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - Balance run after all six pieces: Town Hall 43, 1,439 people, 10,500 coins an hour (before: 43, 1,430, 11,026). The test player found no fault in 15 more towns, now that it solves mysteries, takes in strays and fights fires. The new screens seen at 1366 wide too.
 
-- The first hour played by its own buttons, steps 1 to 20, with the page clock moved on. A grown town (Town Hall 8, 415 buildings) looked over in Chrome, every panel. Offline: the page opened with the server stopped, and all 13 program files are in the worker's store after one visit. A lost bucket chain and a pet out walking seen in Chrome (largest step between frames under 2 px; see the numbers in the commit).
+- The first hour played by its own buttons, steps 1 to 20, with the page clock moved on. A grown town (Town Hall 8, 415 buildings) looked over in Chrome, every panel. Offline: the page opened with the server stopped, and all 13 program files are in the worker's store after one visit. A lost bucket chain and a pet out walking seen in Chrome (largest step between frames 5.5 px over 562 frames).
+
+- Kitchen: every one of the 84 pots tried by a test, hints checked against the recipes; cooked, served and seen on desktop and at phone size.
 
 ## 9. Outstanding
 

@@ -4,7 +4,7 @@ import { CrestDesigner } from "./crest";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   ANIMALS, showFor, BASKETS, FINDS, WORKS, STAGE_HOURS, buildPen, doFavour, findsOpen, giveToWork, pickFind, refuseFavour, isWork, buyFromShip, loadCrate, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
-  judge, freshPaper, openPaper, type Paper, feedStray, adoptStray, takeFind, fightFire, chainBlocker, awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
+  judge, freshPaper, openPaper, type Paper, cook, serveDish, DISHES, feedStray, adoptStray, takeFind, fightFire, chainBlocker, awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
   dayOf, PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, delveBlocker, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
   inbox, asking, favoursReady, todayShare,
@@ -22,6 +22,7 @@ import type { ColonyOrder } from "./colony";
 import { HoldingVisit } from "./holding";
 import { BucketsView, FireCard } from "./buckets";
 import { PetCard, PetSheet } from "./pets";
+import { KitchenCard } from "./kitchen";
 import { PaperCard, PaperSheet } from "./paper";
 import { PastimeView } from "./pastimes";
 import { DelveView } from "./delve";
@@ -1318,6 +1319,7 @@ function Town() {
     ),
     paper: state && fresh && <PaperCard paper={fresh} onOpen={() => { setPaper({ page: fresh }); apply(openPaper(state, Date.now())); }} />,
     pets: state && <PetCard state={state} onOpen={() => setPetSheet(true)} onGo={lookBy} />,
+    kitchen: state && analysis && <KitchenCard state={state} analysis={analysis} now={now} onOpen={() => { selectId(null); setLeft("tavern"); }} />,
     mystery: state && <MysteryCard state={state} onGo={mysteryGo} onBook={() => setBook({ who: null })} />,
     folk: (
               <FolkCard state={state} now={now} onShow={showFix} onHelp={(id) => {
@@ -1486,6 +1488,8 @@ function Town() {
               onWatch={(b) => setBattle({ b, fresh: false })} />}
             {left === "museum" && <MuseumPanel state={state} onClose={() => setLeft(null)} />}
             {left === "tavern" && <TavernPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
+              onCook={(pot) => { const r = cook(state, pot, Date.now()); if (apply(r)) sound.play(!r.dish ? "error" : r.fresh ? "fanfare" : "place"); return r; }}
+              onServe={(d) => { if (apply(serveDish(state, d, Date.now()))) { sound.play("coin"); flash(`🍲 ${DISHES[d].name} for everybody: ${DISHES[d].good}`, true); } }}
               onHire={(id, days) => { if (apply(hireHero(state, id, days, Date.now()))) { sound.play("coin"); flash(`🍺 ${HEROES[id].name} joins the town for ${days === 1 ? "a day" : `${days} days`}`, true); } }} />}
             {left === "stables" && <StablesPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
               onPrepare={(p) => { if (apply(prepareRace(state, p, Date.now()))) flash(`${PREPS[p].icon} ${horseName(state)} is in better form`, true); }} />}

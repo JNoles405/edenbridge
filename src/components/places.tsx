@@ -6,10 +6,11 @@
 import { useEffect, useRef, useState } from "react";
 import {
   CURIOS, RESOURCE_META, SHIP_REPUTATION, harbourLevel, nextShip, settlerRoom, settlersCost, shipBonus, shipIn, HEROES, STAYS, heroBlocker, heroCost, heroOffers, heroRooms, type HeroId, PREPS, PREP_ORDER, RACE_SHOW_MS, canAfford, haulMult, horseName, nextRace, prepsFor, raceOdds, racePrize, tripMult,
-  type Analysis, type GameState, type Prep, type RaceResult,
+  type Analysis, type Cooked, type DishId, type Food, type GameState, type Prep, type RaceResult,
 } from "@/game";
 import { drawRace, silkOf } from "@/render/horses";
 import { ResIcon } from "./goods";
+import { KitchenView } from "./kitchen";
 import { Cost, PANEL, fmt, fmtTime } from "./ui";
 
 export function PanelHead({ title, onClose }: { title: string; onClose: () => void }) {
@@ -80,15 +81,20 @@ function Portrait({ id }: { id: HeroId }) {
   return <span aria-hidden className="h-[60px] w-12 shrink-0 rounded-lg bg-white/10" style={{ backgroundImage: `url(/sprites/char_hero_${id}.png)`, backgroundPosition: "0 -120px", backgroundRepeat: "no-repeat" }} />;
 }
 
-export function TavernPanel({ state, analysis, now, onHire, onClose }: {
-  state: GameState; analysis: Analysis; now: number; onHire: (id: HeroId, days: number) => void; onClose: () => void;
+export function TavernPanel({ state, analysis, now, onHire, onCook, onServe, onClose }: {
+  state: GameState; analysis: Analysis; now: number; onHire: (id: HeroId, days: number) => void; onCook: (pot: Food[]) => Cooked; onServe: (d: DishId) => void; onClose: () => void;
 }) {
+  const [tab, setTab] = useState<"kitchen" | "heroes">("kitchen");
   const rooms = heroRooms(state, analysis), offers = heroOffers(state, now), here = (state.heroes ?? []).filter((h) => h.until > now);
   const inn = offers.heroes.filter((id) => !here.some((h) => h.id === id));
   return (
     <aside className={PANEL}>
       <PanelHead title="Tavern" onClose={onClose} />
       {rooms === 0 && <p className="mt-2 rounded-xl bg-rose-500/15 p-3 text-sm text-rose-200">The tavern is closed: it needs workers and a road to the Town Hall.</p>}
+      <div role="tablist" className="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-white/5 p-1 text-sm">
+        {([["kitchen", "🍲 Kitchen"], ["heroes", "🍺 Heroes"]] as const).map(([id, name]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`min-h-9 rounded-lg ${tab === id ? "bg-amber-300/25 text-amber-50" : "text-stone-300 hover:bg-white/10"}`}>{name}</button>)}
+      </div>
+      {tab === "kitchen" ? <KitchenView state={state} analysis={analysis} now={now} onCook={onCook} onServe={onServe} /> : <>
       {here.length > 0 && (
         <>
           <h3 className="mt-3 text-sm text-stone-400">In the town&apos;s service ({here.length} of {Math.max(rooms, here.length)})</h3>
@@ -132,6 +138,7 @@ export function TavernPanel({ state, analysis, now, onHire, onClose }: {
         })}
         {inn.length === 0 && <li className="rounded-xl bg-white/5 p-3 text-sm text-stone-300">Everyone here already works for the town. New faces come in later.</li>}
       </ul>
+      </>}
     </aside>
   );
 }

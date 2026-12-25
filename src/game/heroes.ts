@@ -38,7 +38,8 @@ export interface Hired { id: HeroId; until: number }
 
 export const heroHere = (s: GameState, id: HeroId, t = s.time) => !!s.heroes?.some((h) => h.id === id && h.until > t);
 
-const tavernLevel = (s: GameState, a: Analysis) =>
+/** The best working tavern's level, or 0. */
+export const tavernLevel = (s: GameState, a: Analysis) =>
   s.buildings.reduce((n, b) => (b.type === "tavern" && a.reports.get(b.id)?.active && (a.reports.get(b.id)?.staffed ?? 0) > 0 && !b.strike && !b.fire && !b.flood ? Math.max(n, b.level) : n), 0);
 /** Heroes the town can keep at once: 1, then 2 at tavern level 4 and 3 at level 8. */
 export const heroRooms = (s: GameState, a: Analysis) => { const l = tavernLevel(s, a); return l >= 8 ? 3 : l >= 4 ? 2 : l >= 1 ? 1 : 0; };

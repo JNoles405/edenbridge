@@ -198,7 +198,7 @@ const PLACES: Partial<Record<BuildingType, { panel: PlacePanel; label: string }>
   range: { panel: "army", label: "⚔️ The army" },
   museum: { panel: "museum", label: "🏺 The collection" },
   university: { panel: "research", label: "📚 Studies" },
-  tavern: { panel: "tavern", label: "🍺 Heroes for hire" },
+  tavern: { panel: "tavern", label: "🍲 Kitchen and heroes" },
 };
 
 /** The cheapest road back to town, its price and the button for it, or what is in the way. */
