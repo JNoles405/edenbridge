@@ -11,7 +11,7 @@ import { townHealth } from "./health";
 import { floodRisk } from "./floods";
 import { flammable, ignite, roll } from "./fire";
 import { careCapacity } from "./sickness";
-import { TODAY_MINUTES, todayRules } from "./today";
+import { MARK_MINUTES, TODAY_MINUTES, todayRules } from "./today";
 import type { Analysis, Building, GameState } from "./sim";
 
 export type ScenarioId = "drowned" | "siege" | "hunger" | "fire" | "plague" | "rival" | "daily";
@@ -25,6 +25,8 @@ export interface ScenarioRun {
   day?: number;
   /** The last thing that happened, for the card. */
   news?: string;
+  /** The town of the day: the stars it had at each of MARK_MINUTES. */
+  marks?: number[];
   /** Troubles that have come so far (floods or bands). */
   come: number;
   /** Buildings flooded or burned out, bands that broke in, people ill with nobody to nurse them, or counts the rival won. */
@@ -165,11 +167,13 @@ export function nextTrouble(s: GameState): number | null {
   const r = scenarioOf(s), m = r && !r.over ? rulesOf(r).trouble?.at[r.come] : undefined;
   return m === undefined ? null : started(s) + m * MIN;
 }
+/** The town of the day: when its stars are next noted. */
+const nextMark = (s: GameState, r: ScenarioRun) => (r.id === "daily" && (r.marks?.length ?? 0) < MARK_MINUTES.length ? started(s) + MARK_MINUTES[r.marks?.length ?? 0] * MIN : Infinity);
 /** The first moment after `t` that this scenario cares about. */
 export function nextScenario(s: GameState, t: number): number {
   const r = scenarioOf(s);
   if (!r || r.over) return Infinity;
-  const next = Math.min(scenarioEnds(s), nextTrouble(s) ?? Infinity);
+  const next = Math.min(scenarioEnds(s), nextTrouble(s) ?? Infinity, nextMark(s, r));
   return next > t ? next : Infinity;
 }
 /** Why it cannot be built in this scenario, or null. */
@@ -212,6 +216,7 @@ export function resolveScenario(s: GameState, a: Analysis, t: number, held?: boo
     chronicle(s, t, under.length ? `The water rose over ${under.length === 1 ? "one building" : `${under.length} buildings`}.` : "The water rose, and the levees held.");
   }
   if (r.id === "fire") while ((nextTrouble(s) ?? Infinity) <= t) sparks(s, t, SPARKS[r.come++] ?? 0);
+  while (nextMark(s, r) <= t) r.marks = [...(r.marks ?? []), starsNow(s, a).filter(Boolean).length];
   if (r.id === "daily") while ((nextTrouble(s) ?? Infinity) <= t) { r.come++; sparks(s, t, 2); }
   if (r.id === "plague") while ((nextTrouble(s) ?? Infinity) <= t) {
     // The cart finds the last lot's sick: those no herbalist could tend are counted.

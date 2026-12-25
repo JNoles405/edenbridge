@@ -611,6 +611,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 - **Notices** are ordered by `inbox()` in `src/game/inbox.ts` (weight, and `ask` for what the badge counts). The first three stand open (two on a phone or a screen under 900 px high) and the rest are one line each (`src/components/inbox.tsx`). A new notice card needs an id, a rule in `inbox()` **identical to the card's own rule for showing**, and an entry in `cards` in `Game.tsx`.
 - **Pictures ship in packs.** `scripts/pack.mjs` runs before every build (`prebuild`) and turns `public/sprites/*.png` into WebP joined into a few files in `public/packs` (not in git). `src/render/packs.ts` reads them and falls back to the PNG for anything missing or newer, so `npm run dev` works without packing.
 
+- **Sharing**: `ShareButton` in `src/components/share.tsx` (phone share sheet, else clipboard, else a box to copy from) is the one way to hand text to a friend. `/?today` opens the scenario list with the town of the day on top.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -950,6 +952,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 - **Notices tidied**: ranked, three open, the rest folded to a line; the badge counts only what wants an answer (a big town went from 37 to 8).
 - **Faster start**: about 680 picture requests and 10 MB became 15 requests and 3.7 MB; pictures of rooms, indoor figures and roof snow come only when wanted.
 - `docs/SERVER_SETUP.md`: Clerk's live keys need an own domain; use development keys on `vercel.app`.
+
+- **The daily result can be shared**: score, stars, a square for every 3 minutes of the run (`ScenarioRun.marks`), days in a row and a link. Kept in `edenbridge.today` so it can be sent later from the list.
 
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.

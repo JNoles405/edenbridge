@@ -4,8 +4,9 @@
 // scenario town, and how it ended.
 
 import { useEffect, useState } from "react";
-import { ALL_STARS, DAY_MS, FORMS, SCENARIOS, SCENARIO_IDS, dayOf, rulesOf, todayRules, type Scenario, nextTrouble, scenarioEnds, scenarioOf, starsNow, type Analysis, type GameState, type ScenarioId } from "@/game";
+import { ALL_STARS, DAY_MS, FORMS, SCENARIOS, SCENARIO_IDS, dayOf, rulesOf, todayRules, type Scenario, nextTrouble, scenarioEnds, scenarioOf, starsNow, todayShare, type Analysis, type GameState, type ScenarioId } from "@/game";
 import { fmtTime } from "./ui";
+import { ShareButton } from "./share";
 import { SpriteThumb } from "./thumb";
 import { DO } from "./ventures";
 
@@ -17,26 +18,29 @@ export const starsWon = (): Won => { try { return (JSON.parse(localStorage.getIt
 /** Scenarios with a star at least: their prizes may stand in the town (looks.ts). */
 export const prizesWon = () => ([...SCENARIO_IDS, "daily"] as ScenarioId[]).filter((id) => (starsWon()[id] ?? 0) > 0);
 /** How the town of the day went: the day, the best that day, and how many days in a row have had a star. */
-export interface TodayRecord { day: number; stars: number; run: number }
+export interface TodayRecord { day: number; stars: number; run: number; /** The best try, to send to a friend. */ share?: string }
 const TODAY_KEY = "edenbridge.today";
 export const todayRecord = (): TodayRecord | null => { try { return JSON.parse(localStorage.getItem(TODAY_KEY) ?? "null") as TodayRecord | null; } catch { return null; } };
 /** The run as it stands on `day`: a day missed ends it. */
 export const runOn = (r: TodayRecord | null, day: number) => (r && r.day >= day - 1 ? r.run : 0);
-function keepToday(day: number, stars: number): boolean {
+function keepToday(day: number, stars: number, share?: (run: number) => string): boolean {
   const old = todayRecord();
   if (old && (old.day > day || (old.day === day && stars <= old.stars))) return false;
   const before = old?.day === day ? old.run - (old.stars > 0 ? 1 : 0) : runOn(old, day);
-  localStorage.setItem(TODAY_KEY, JSON.stringify({ day, stars, run: stars > 0 ? before + 1 : before }));
+  const run = stars > 0 ? before + 1 : before;
+  localStorage.setItem(TODAY_KEY, JSON.stringify({ day, stars, run, share: share?.(run) }));
   return stars > 0;
 }
 /** Keeps the best; says whether this one beat it. The town of the day is only measured against the same day. */
-export function keepStars(id: ScenarioId, stars: number, day?: number): boolean {
-  if (day !== undefined) { const best = keepToday(day, stars); keepStars(id, stars); return best; }
+export function keepStars(id: ScenarioId, stars: number, day?: number, share?: (run: number) => string): boolean {
+  if (day !== undefined) { const best = keepToday(day, stars, share); keepStars(id, stars); return best; }
   const won = starsWon();
   if (stars <= (won[id] ?? 0)) return false;
   localStorage.setItem(STARS_KEY, JSON.stringify({ ...won, [id]: stars }));
   return true;
 }
+/** The address that opens the town of the day (Game.tsx reads it). */
+export const todayLink = () => `${location.origin}/?today`;
 const underWay = (id: ScenarioId, day?: number) => { try { const s = JSON.parse(localStorage.getItem(scenarioKey(id)) ?? "null") as GameState | null; return !!s && !scenarioOf(s)?.over && scenarioOf(s)?.day === day; } catch { return false; } };
 const lasts = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ""}`);
 
@@ -57,7 +61,7 @@ function Sheet({ label, onClose, children }: { label: string; onClose: () => voi
 }
 
 /** One of them, to start or to go back to. */
-function Choice({ id, c, stars, sub, on, here, onStart, onResume, lit }: { id: ScenarioId; c: Scenario; stars: number; sub: string; on: boolean; here: boolean; onStart: (id: ScenarioId) => void; onResume: (id: ScenarioId) => void; lit?: boolean }) {
+function Choice({ id, c, stars, sub, on, here, onStart, onResume, lit, share }: { id: ScenarioId; c: Scenario; stars: number; sub: string; on: boolean; here: boolean; onStart: (id: ScenarioId) => void; onResume: (id: ScenarioId) => void; lit?: boolean; share?: string }) {
   const prize = Object.values(FORMS.ornament!).find((f) => f.prize === id);
   return (
             <li className={`rounded-xl border p-3 ${lit ? "border-amber-300/50 bg-amber-300/10" : "border-white/10 bg-white/5"}`}>
@@ -74,8 +78,9 @@ function Choice({ id, c, stars, sub, on, here, onStart, onResume, lit }: { id: S
               </details>
               <div className="flex gap-2">
                 {on && <button onClick={() => onResume(id)} className={DO}>Carry on</button>}
-                <button onClick={() => onStart(id)} className={on ? "mt-2 w-full rounded-lg bg-white/10 py-1.5 text-sm hover:bg-white/20" : DO}>{on || here ? "Start over" : "Start"}</button>
+                <button onClick={() => onStart(id)} className={on ? "mt-2 w-full rounded-lg bg-white/10 py-1.5 text-sm hover:bg-white/20" : DO}>{on || here ? "Start over" : stars && lit ? "Play it again" : "Start"}</button>
               </div>
+              {share && <ShareButton text={share} label="📣 Share today's result" quiet />}
             </li>
   );
 }
@@ -93,7 +98,7 @@ export function ScenarioPicker({ here, onStart, onResume, onClose }: { here: Sce
       <p className="mt-1 text-sm text-stone-300">Another town, one great trouble, and an ending. Your own town is left as it is. The clock stops when you leave.</p>
       <ul className="mt-3 space-y-3">
         <Choice id="daily" c={{ ...todayRules(today), name: "The town of the day" }} stars={rec?.day === today ? rec.stars : 0} lit
-          sub={`Lasts 15 min. A new one in ${fmtTime(((today + 1) * DAY_MS - opened) / 1000)}${run > 1 ? `. ${run} days in a row` : ""}`} on={here !== "daily" && underWay("daily", today)} here={here === "daily"} onStart={onStart} onResume={onResume} />
+          sub={`Lasts 15 min. A new one in ${fmtTime(((today + 1) * DAY_MS - opened) / 1000)}${run > 1 ? `. ${run} days in a row` : ""}`} on={here !== "daily" && underWay("daily", today)} here={here === "daily"} share={rec?.day === today ? rec.share : undefined} onStart={onStart} onResume={onResume} />
         {SCENARIO_IDS.map((id) => {
           const c = SCENARIOS[id], on = id !== here && underWay(id);
           return (
@@ -130,6 +135,8 @@ export function ScenarioCard({ state, analysis, now, onLeave }: { state: GameSta
 
 export function ScenarioEnd({ state, analysis, best, onAgain, onLeave, onClose }: { state: GameState; analysis: Analysis; best: boolean; onAgain: () => void; onLeave: () => void; onClose: () => void }) {
   const r = scenarioOf(state);
+  // Written once: the town lives on behind this sheet.
+  const [share] = useState(() => (r?.over && r.id === "daily" ? todayShare(state, analysis, runOn(todayRecord(), r.day ?? 0), todayLink()) : null));
   if (!r?.over) return null;
   const c = rulesOf(r), met = starsNow(state, analysis);
   return (
@@ -140,7 +147,8 @@ export function ScenarioEnd({ state, analysis, best, onAgain, onLeave, onClose }
         <p className="mt-1 text-sm">{r.over.how}{best ? " Your best yet!" : ""}</p>
       </div>
       <ul className="mx-auto mt-3 max-w-xs space-y-1 text-sm">{c.stars.map((x, i) => <li key={x.text} className={met[i] ? "" : "text-stone-400"}>{met[i] ? "✅" : "▫️"} {x.text}</li>)}</ul>
-      <button onClick={onLeave} className={DO}>Back to my town</button>
+      {share && <><p className="mt-3 whitespace-pre-line rounded-lg bg-white/5 px-3 py-2 text-center text-sm">{share.split("\n").slice(0, -1).join("\n")}</p><ShareButton text={share} label="📣 Share this result" /></>}
+      <button onClick={onLeave} className={share ? "mt-2 w-full rounded-lg bg-white/10 py-1.5 text-sm hover:bg-white/20" : DO}>Back to my town</button>
       <div className="flex gap-2">
         <button onClick={onAgain} className="mt-2 w-full rounded-lg bg-white/10 py-1.5 text-sm hover:bg-white/20">Try again</button>
         <button onClick={onClose} className="mt-2 w-full rounded-lg bg-white/10 py-1.5 text-sm hover:bg-white/20">Look around</button>

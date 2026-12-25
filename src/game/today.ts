@@ -10,6 +10,8 @@ import type { Analysis, GameState } from "./sim";
 import type { HomeIsland } from "./terrain";
 
 export const TODAY_MINUTES = 15;
+/** The town of the day keeps how many stars it had at each of these minutes, to tell the story of the run. */
+export const MARK_MINUTES = [3, 6, 9, 12, 15];
 
 interface Aim { icon: string; task: string; noun: string; stars: [number, number, number]; have: (s: GameState, a: Analysis) => number }
 const roofs = (s: GameState) => s.buildings.filter((b) => b.level >= 1 && (b.workers !== undefined || isHome(b.type)));
@@ -54,4 +56,17 @@ export function todayStart(day: number): { seed: number; island: HomeIsland; hal
     seed: Math.floor(roll(day, 4241) * 2 ** 31), island: pick(day, 4242, ISLANDS), hall: 2, built: ["house", "house", "woodcutter"],
     purse: Object.fromEntries(Object.entries(PURSE).map(([r, v]) => [r, Math.round(v! * w.purse)])),
   };
+}
+
+const SQUARES = ["⬜", "🟨", "🟧", "🟩"];
+/** How a finished town of the day went, in a few lines to send to a friend. It gives nothing away about how it was done. */
+export function todayShare(s: GameState, a: Analysis, run: number, link: string): string {
+  const r = s.challenge!.scenario!, day = r.day ?? 0, g = aimOf(day), stars = r.over?.stars ?? 0;
+  const date = new Date(day * 86_400_000).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+  return [
+    `Edenbridge, the town of ${date}`,
+    `${g.icon} ${g.have(s, a)} ${g.noun} ${stars ? "⭐".repeat(stars) : "no stars"}`,
+    [(r.marks ?? []).map((n) => SQUARES[n] ?? SQUARES[0]).join(""), run > 1 ? `🔥 ${run} days in a row` : ""].filter(Boolean).join(" "),
+    link,
+  ].filter(Boolean).join("\n");
 }

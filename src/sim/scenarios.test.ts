@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SCENARIOS, SCENARIO_IDS, SIEGE_FALLS, advance, analyze, checkPlacement, newScenarioTown, nextTrouble, todayRules, scenarioEnds, scenarioOf, seasonAt, wake, type ScenarioId } from "@/game";
+import { SCENARIOS, SCENARIO_IDS, SIEGE_FALLS, advance, analyze, checkPlacement, newScenarioTown, nextTrouble, todayRules, todayShare, scenarioEnds, scenarioOf, seasonAt, wake, type ScenarioId } from "@/game";
 import { playScenario } from "./hand";
 
 const T0 = Date.UTC(2026, 0, 5), MIN = 60_000;
@@ -43,7 +43,15 @@ describe("scenarios", () => {
       expect(newScenarioTown("daily", at + 5 * 60 * MIN).buildings).toEqual(s.buildings);
       expect(todayRules(day + 1).task).not.toBe(todayRules(day).task);
       expect(scenarioOf(advance(s, at + 20 * MIN))!.over?.stars, `idle, day ${d}`).toBe(0);
-      expect(scenarioOf(playScenario(s))!.over?.stars, `played, day ${d}`).toBe(3);
+      const end = playScenario(s), r = scenarioOf(end)!;
+      expect(r.over?.stars, `played, day ${d}`).toBe(3);
+      expect(r.marks).toHaveLength(5);
+      expect(r.marks!.at(-1)).toBe(3);
+      const told = todayShare(end, analyze(end), 4, "https://x/?today").split("\n");
+      expect(told[0]).toMatch(/^Edenbridge, the town of \d+ \w+$/);
+      expect(told[1]).toMatch(/\d+ .* ⭐⭐⭐$/);
+      expect(told[2]).toMatch(/🟩 🔥 4 days in a row$/);
+      expect(told[3]).toBe("https://x/?today");
     }
   });
   it("end once, and stay ended", () => {

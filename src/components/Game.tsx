@@ -7,7 +7,7 @@ import {
   explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
   dayOf, PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, delveBlocker, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
-  inbox, asking, favoursReady,
+  inbox, asking, favoursReady, todayShare,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
 import { personAt, placeOf } from "@/render/folk";
@@ -21,7 +21,7 @@ import { PastimeView } from "./pastimes";
 import { DelveView } from "./delve";
 import { PlanSwitch, PlansCard } from "./plans";
 import { Openings } from "./hints";
-import { ScenarioCard, ScenarioEnd, ScenarioPicker, prizesWon, keepStars, scenarioKey } from "./scenarios";
+import { ScenarioCard, ScenarioEnd, ScenarioPicker, prizesWon, keepStars, scenarioKey, todayLink } from "./scenarios";
 import { ArmyPanel, BattleView } from "./army";
 import { InsideView } from "./inside";
 import { PersonCard } from "./person";
@@ -334,6 +334,7 @@ function Town() {
     seenTown.current = key;
   }, [state]);
 
+  const [scenarios, setScenarios] = useState(false);
   // Load once on the client (localStorage is not available during SSR).
   useEffect(() => {
     const l = load();
@@ -342,6 +343,8 @@ function Town() {
     setState(l.state);
     setAway(l.away);
     setNow(Date.now());
+    // A friend's result links to the town of the day.
+    if (new URLSearchParams(location.search).has("today")) { setScenarios(true); history.replaceState(null, "", location.pathname); }
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
@@ -395,7 +398,6 @@ function Town() {
     flash(town ? "🏁 Back to the challenge town" : "🏁 A new challenge town: good luck!", true);
   };
   // Scenarios: separate towns too, whose clock stops while the player is away.
-  const [scenarios, setScenarios] = useState(false);
   /** Shown once when a scenario ends: whether it beat the best before it. */
   const [ending, setEnding] = useState<{ best: boolean } | null>(null);
   const scenarioOver = state?.challenge?.scenario?.over?.at;
@@ -406,7 +408,7 @@ function Town() {
     if (!r.over) { scenarioWatched.current = r.id; return; }
     if (scenarioWatched.current !== r.id) return; // it was over already when the town was opened
     scenarioWatched.current = null;
-    setEnding({ best: keepStars(r.id, r.over.stars, r.day) });
+    setEnding({ best: keepStars(r.id, r.over.stars, r.day, (run) => todayShare(state, analyze(state), run, todayLink())) });
     sound.play(r.over.stars ? "fanfare" : "error");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state?.challenge?.scenario?.id, state?.challenge?.startedAt, scenarioOver]);
