@@ -8,11 +8,11 @@ import {
   VALE_TAXES, answerVale, taxVale, guardVale, recallVale, type ValeTax, HUNT_PLANS, setHunt, type HuntPlan, answerAsk, pave, MERCHANT_GOODS, buyMaterials, type MerchantGood, COLONY_TRADES, foundColony, growColony, supplyColony, retrainColony, type ColonyTrade, ENGINES, makeEngine, strengthenWalls, toggleGate, STOCK, tradeStock, PLAYS, putOn, type Engine, type Stock, type PlayId,
   TACTICS, TROOPS, dismissTroops, escortCaravan, marchOnCamp, marchOnPlace, setTactic, trainTroops, type Tactic, type Troop,
   answerEnvoy, accuse, searchTown, prepareSiege, meetLord, endLord, SIEGE_PREPS, type SiegePrep, FEST, FEST_PARTS, type FestFood, type FestGame, type FestMusic, demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, prepareRace, explorePlace, growOutpost, OUTPOSTS, type OutpostKind, buildBoat, sendBoat, buyFromShip, loadShip, welcomeSettlers, hireHero, HEROES, type HeroId, PREPS, type Prep, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, foundDaughterTown, helpFolk, FOLK, type FolkId, startExpedition, returnExpedition, EXPEDITIONS, type ExpeditionKind, CHALLENGES, claimWeekly, type Metric, LAWS, passLaw, type LawId, specialise, SEATS, SKILLS, appoint, type Seat, type Councillor, scout, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, type TownPath, settleStrike, startResearch, upgrade,
-  loadCrate, upgradeWithKeystone, claimJob, swapJob, completeStage, chooseEnding,
+  loadCrate, upgradeWithKeystone, claimJob, swapJob, doFavour, refuseFavour, pickFind, buildPen, giveToWork, ANIMALS, type AnimalId, completeStage, chooseEnding,
   type BuildingType, type GameState, type Result, type TechId,
 } from "../game";
 
-type Arg = "levy" | "hunt" | "material" | "craft" | "engine" | "stock" | "play" | "troop" | "tactic" | "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path" | "name" | "folk" | "expedition" | "weekly" | "law" | "spec" | "seat" | "councillor" | "prep" | "hero" | "outpost" | "fest" | "siege";
+type Arg = "animal" | "good" | "levy" | "hunt" | "material" | "craft" | "engine" | "stock" | "play" | "troop" | "tactic" | "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path" | "name" | "folk" | "expedition" | "weekly" | "law" | "spec" | "seat" | "councillor" | "prep" | "hero" | "outpost" | "fest" | "siege";
 interface Spec {
   args: Arg[];
   run: (s: GameState, a: never[], now: number) => Result;
@@ -34,6 +34,8 @@ const check: Record<Arg, (v: unknown) => boolean> = {
   tech: (v) => typeof v === "string" && Object.hasOwn(TECHS, v),
   bool: (v) => typeof v === "boolean",
   trade: (v) => typeof v === "string" && Object.hasOwn(TRADES, v),
+  animal: (v) => typeof v === "string" && Object.hasOwn(ANIMALS, v),
+  good: (v) => typeof v === "string" && (RESOURCES as readonly string[]).includes(v),
   resource: (v) => typeof v === "string" && (RESOURCES as readonly string[]).includes(v) && v !== "coins",
   pace: (v) => v === null || v === "rush" || v === "careful",
   path: (v) => v === "trade" || v === "craft" || v === "faith",
@@ -77,6 +79,11 @@ export const COMMANDS: Record<string, Spec> = {
   cancelResearch: spec<[TechId]>(["tech"], (s, [id], n) => cancelResearch(s, n, id)),
   claimGoal: spec<[]>([], (s, _, n) => claimGoal(s, n)),
   claimJob: spec<[number]>(["int"], (s, [i], n) => claimJob(s, i, n)),
+  doFavour: spec<[number]>(["int"], (s, [i], n) => doFavour(s, i, n)),
+  refuseFavour: spec<[number]>(["int"], (s, [i], n) => refuseFavour(s, i, n)),
+  pickFind: spec<[number]>(["int"], (s, [i], n) => pickFind(s, i, n)),
+  buildPen: spec<[AnimalId]>(["animal"], (s, [a], n) => buildPen(s, a, n)),
+  giveToWork: spec<[number, Resource]>(["int", "good"], (s, [id, r], n) => giveToWork(s, id, r, n)),
   swapJob: spec<[number]>(["int"], (s, [i], n) => swapJob(s, i, n)),
   completeStage: spec<[]>([], (s, _, n) => completeStage(s, n)),
   chooseEnding: spec<[number]>(["int"], (s, [i], n) => chooseEnding(s, i, n)),

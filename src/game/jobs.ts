@@ -9,7 +9,10 @@ import { neighbourTowns } from "./bridges";
 import { nextLevelCost, type Result } from "./commands";
 import { roll } from "./fire";
 import { GOALS, goalIndex, type GoalShow } from "./goals";
+import { homeless, parkOf, pensAt } from "./animals";
+import { foundInAll } from "./finds";
 import { suggestSpot } from "./guide";
+import { WORK_TOP, WORK_TYPES, WORKS_TOWNHALL, isWork } from "./works";
 import { LAW_IDS, lawBlocker, nextLawAt } from "./laws";
 import { contentmentOf } from "./mood";
 import { KEYSTONE_MAX } from "./packet";
@@ -17,7 +20,7 @@ import { openStudies, studiesOf } from "./research";
 import { advance, analyze, netRates, type Analysis, type GameState } from "./sim";
 import { metrics } from "./weekly";
 
-export type JobKind = "orders" | "study" | "bridge" | "law" | "store" | "new" | "raise" | "people" | "hall" | "levels" | "mood";
+export type JobKind = "orders" | "study" | "bridge" | "law" | "store" | "new" | "raise" | "people" | "hall" | "levels" | "mood" | "favour" | "find" | "pen" | "work";
 export interface Job {
   kind: JobKind;
   /** Where the count stood when the job was given, and where it must get to. */
@@ -37,7 +40,7 @@ export interface Jobs {
 }
 
 /** What each slot may ask for: something small, something to build, something bigger. */
-export const JOB_SLOTS: JobKind[][] = [["orders", "study", "bridge", "law"], ["new", "raise"], ["hall", "levels", "people", "mood"]];
+export const JOB_SLOTS: JobKind[][] = [["orders", "study", "bridge", "law", "favour", "find"], ["new", "raise", "pen"], ["hall", "levels", "people", "mood", "work"]];
 /** From this Town Hall level the jobs open even if a guided goal is still waiting. */
 export const JOBS_TOWNHALL = 4;
 /** Every tenth job earns a keystone (packet.ts). */
@@ -47,7 +50,7 @@ const COINS = [40, 60, 120];
 export const YARD_FULL_COINS = 200;
 
 /** Not asked for: laid by the dozen, seasonal, or useless on their own. */
-const NOT_ASKED = new Set<BuildingType>(["townhall", "road", "bridge", "wall", "levee", "drain", "aqueduct", "bathhouse", "midwinter", "gardens", "colossus", "observatory", "siege"]);
+const NOT_ASKED = new Set<BuildingType>(["townhall", "road", "bridge", "wall", "levee", "drain", "aqueduct", "bathhouse", "midwinter", "gardens", "colossus", "observatory", "siege", ...WORK_TYPES]);
 const label = (t: BuildingType) => (t === "tradepost" ? BUILDINGS[t].name : BUILDINGS[t].name.toLowerCase());
 /** "a bakery", "an iron mine". */
 export const aBuilding = (t: BuildingType) => `${/^[aeio]/i.test(BUILDINGS[t].name) ? "an" : "a"} ${label(t)}`;
@@ -67,6 +70,10 @@ function countOf(s: GameState, a: Analysis, j: Pick<Job, "kind" | "type" | "id" 
     case "hall": return a.townhallLevel;
     case "levels": return metrics(s).levels;
     case "mood": return Math.floor(contentmentOf(s));
+    case "favour": return s.favours?.done ?? 0;
+    case "find": return foundInAll(s);
+    case "pen": return s.park?.homes.length ?? 0;
+    case "work": return s.buildings.reduce((n, b) => n + (isWork(b.type) ? b.level : 0), 0);
   }
 }
 
@@ -87,6 +94,12 @@ function offer(s: GameState, a: Analysis, kind: JobKind, seq: number): Job | nul
     case "levels": return s.buildings.reduce((n, b) => n + Math.max(0, Math.min(BUILDINGS[b.type].maxLevel, th) - b.level), 0) >= 12 ? more(5) : null;
     case "people": return s.buildings.some((b) => BUILDINGS[b.type].residents && b.type !== "townhall" && b.level < Math.min(th, BUILDINGS[b.type].maxLevel)) || suggestSpot(s, "house") ? more(Math.max(4, Math.round(now * 0.1))) : null;
     case "mood": return now < 75 ? { kind, from: now, want: Math.min(80, now + 5) } : null;
+    case "favour": return s.favours ? more(2) : null;
+    case "find": return s.finds ? more(4) : null;
+    // An animal waits, and there is a pen for it.
+    case "pen": return homeless(s).length && now < pensAt(parkOf(s)?.level ?? 0) ? more(1) : null;
+    // The first stage of a new one, or the next stage of one that stands.
+    case "work": return th >= WORKS_TOWNHALL && s.buildings.filter((b) => isWork(b.type) && b.level >= WORK_TOP).length < WORK_TYPES.length ? more(1) : null;
     case "new": {
       const own = new Set(s.buildings.map((b) => b.type));
       const types = (Object.keys(BUILDINGS) as BuildingType[]).filter((t) => !own.has(t) && !NOT_ASKED.has(t) && BUILDINGS[t].unlockAt <= th)
@@ -169,6 +182,13 @@ export function jobText(s: GameState, a: Analysis, j: Job): JobText {
     }
     case "levels": return { icon: "🔨", title: `Raise buildings by ${add} levels in all`, hint: "Tap any building and press Upgrade. A new building counts as one level." };
     case "mood": return { icon: "😊", title: `Lift the town's mood to ${j.want}`, hint: `It is ${Math.floor(contentmentOf(s))} now. The Mood panel lists what pleases people and what does not.`, show: { panel: "mood" } };
+    case "favour": return { icon: "🤝", title: `Do ${add} favours for the neighbours`, hint: "Three neighbours at a time ask for something small. They remember who helped.", show: { panel: "favours" } };
+    case "find": return { icon: "🌼", title: `Pick up ${add} finds about the town`, hint: "Flowers, finds and leaping fish turn up in the grass and by the bank. Tap one to pick it up. A new one comes every quarter of an hour.", show: { panel: "finds" } };
+    case "pen": return { icon: "🦌", title: "Give a rescued animal a home", hint: "One is waiting at the animal park. Pick it in the park's panel and press “Build a home”.", show: { select: "park" } };
+    case "work": {
+      const site = s.buildings.find((b) => isWork(b.type) && b.level < WORK_TOP);
+      return { icon: "🏛️", title: "Finish a stage of a great work", hint: site ? (site.construction ? "The masons are at work on it." : "Hand over what the stage wants in its panel. The masons do the rest.") : "Mark out a cathedral, a palace or a lighthouse: under Wonders in the Build menu. Marking one out counts.", show: site ? { id: site.id } : { build: "cathedral" } };
+    }
   }
 }
 

@@ -847,11 +847,13 @@ export function FolkCard({ state, now, onHelp, onShow }: { state: GameState; now
 }
 
 /** Expeditions (expeditions.ts): send a party out, then hear them out. */
-export function ExpeditionCard({ state, analysis, now, onSend, onReturn }: {
+export function ExpeditionCard({ state, analysis, now, always, onSend, onReturn }: {
+  /** In a panel of its own: never folded. */
+  always?: boolean;
   state: GameState; analysis: Analysis; now: number; onSend: (k: ExpeditionKind) => void; onReturn: () => void;
 }) {
-  const [open, setOpen] = useState(false);
-  if (analysis.townhallLevel < EXPEDITION_TOWNHALL) return null;
+  const [unfolded, setOpen] = useState(false), open = always || unfolded;
+  if (analysis.townhallLevel < EXPEDITION_TOWNHALL) return always ? <p className="mt-3 rounded-xl bg-white/5 p-3 text-sm text-stone-300">Parties set out from Town Hall level {EXPEDITION_TOWNHALL}.</p> : null;
   const e = state.expedition;
   const frag = state.fragments ?? 0;
   if (e && now >= e.back) {
@@ -864,8 +866,8 @@ export function ExpeditionCard({ state, analysis, now, onSend, onReturn }: {
   }
   return (
     <div className="pointer-events-auto w-full rounded-xl border border-white/10 bg-slate-950/75 px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
-      <button onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between text-left">
-        <span className="text-xs font-semibold text-stone-100">🗺️ Expeditions</span>
+      <button hidden={always && !e} disabled={always} onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between text-left">
+        <span className="text-xs font-semibold text-stone-100">🗺️ {always ? "The party" : "Expeditions"}</span>
         <span className="text-[11px] text-stone-400">{e ? `back in ${fmtTime((e.back - now) / 1000)}` : frag ? `map ${frag}/${FRAGMENTS_FOR_RUIN} ${open ? "▾" : "▸"}` : open ? "▾" : "▸"}</span>
       </button>
       {open && !e && (

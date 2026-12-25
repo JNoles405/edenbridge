@@ -9,6 +9,7 @@ import { chronicle } from "./chronicle";
 import { roll } from "./fire";
 import { RELICS, addRelic, wildRelic, type RelicId } from "./relics";
 import { advance, analyze, type GameState } from "./sim";
+import { ANIMALS, metAnimal, takeIn, type AnimalId } from "./animals";
 import { canAfford, type Result } from "./commands";
 
 export type ExpeditionKind = "scouts" | "trek";
@@ -78,7 +79,7 @@ export function startExpedition(state: GameState, kind: ExpeditionKind, now: num
 }
 
 /** Hear the party out once they are back: settle what they found. */
-export function returnExpedition(state: GameState, now: number): Result & { find?: Find; relic?: RelicId | null } {
+export function returnExpedition(state: GameState, now: number): Result & { find?: Find; relic?: RelicId | null; animal?: AnimalId | null } {
   const s = advance(state, now);
   const e = s.expedition;
   if (!e) return { ok: false, error: "No party is out" };
@@ -110,5 +111,11 @@ export function returnExpedition(state: GameState, now: number): Result & { find
   }
   const relic = wildRelic(next, e.n, e.kind === "trek");
   if (relic && addRelic(next, relic, now)) chronicle(next, now, `The ${party} also brought ${RELICS[relic].name.replace(/^The /, "the ").replace(/^A /, "a ")} for the museum.`);
-  return { ok: true, state: next, find, relic };
+  const animal = metAnimal(next, e.n, e.kind === "trek", analyze(next).townhallLevel);
+  if (animal) {
+    const x = ANIMALS[animal], second = !!next.park?.found[animal];
+    takeIn(next, animal);
+    chronicle(next, now, `The ${party} came upon ${second ? x.again : x.found}, and would not leave it there.`);
+  }
+  return { ok: true, state: next, find, relic, animal };
 }

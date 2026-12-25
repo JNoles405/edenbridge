@@ -6,7 +6,7 @@
 
 import { isMidwinter } from "../game/midwinter";
 import { drawFireworks, lifeDraws } from "./life";
-import { pavedOf, waterworks, festivalOn, isWay, stockOf, watchReach, ballistaSpots, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap, type Who } from "@/game";
+import { isWork, pavedOf, waterworks, festivalOn, isWay, stockOf, watchReach, ballistaSpots, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap, type Who } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
 import { drawBirds, drawFireflies } from "./wings";
 import { isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
@@ -18,6 +18,7 @@ import { drawHorse, heroDraws, riderDraws } from "./horses";
 import { drawBuilding, drawCamp, drawGate, drawReeds, drawLamp, drawRoads, drawPaving, drawStreetLamp, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
 import { critterDraws } from "./critters";
 import { herdDraws, penCount } from "./herd";
+import { findDraws, parkDraws } from "./ages";
 import { HELD_MS, patrolDraws } from "./patrol";
 import { stageDraws } from "./stage";
 import { weddingDraws } from "./wedding";
@@ -429,6 +430,8 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
         if (b.construction) {
           const p = staged
             ? Math.min(1, Math.max(0, (f.now - b.construction.startedAt) / (b.construction.endsAt - b.construction.startedAt)))
+            // A great work's own model shows its scaffolding.
+            : isWork(b.type) ? Math.min(1, Math.max(0, (f.now - b.construction.startedAt) / (b.construction.endsAt - b.construction.startedAt)))
             : scaffolding(ctx, b, f.now);
           progressBar(ctx, P(b.x + s / 2, b.y + s / 2, 34 + s * 12), p);
           // Occasional dust from the work site.
@@ -458,6 +461,9 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
       },
     });
   }
+  const park = f.state.park?.homes.length ? f.state.buildings.find((b) => b.type === "park" && b.level >= 1 && b.id !== f.movingId) : undefined;
+  if (park && visible(...P(park.x + 2, park.y + 2))) objs.push(...parkDraws(ctx, park, f.state, t, season.season === "winter"));
+  objs.push(...findDraws(ctx, f.state, t, visible));
   if (f.villagers !== false) objs.push(...workerDraws(ctx, t, night, visible));
   // Grazing animals (herd.ts), kept in while a fair or a camp is on their grass; boats and ducks (life.ts).
   if (season.season !== "winter") {

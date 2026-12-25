@@ -4,15 +4,20 @@
 // building likes nearby, and close to the Town Hall. Pure: reads the state only.
 
 import { BUILDINGS, MAP_SIZE, type BuildingType, isWay } from "./config";
+import { gap } from "./fire";
 import { onBank } from "./floods";
 import { wheelSide } from "./river";
 import { landOf, plotOf } from "./land";
 import { analyze, type GameState } from "./sim";
 import { terrainAt, terrainOf } from "./terrain";
 
+/** How near a neighbour's home a thing they ask for must stand, in tiles (favours.ts). */
+export const NEAR = 4;
+
 export interface Suggestion { x: number; y: number; /** False when the spot has no road yet: the player must lay one. */ road: boolean }
 
-export function suggestSpot(s: GameState, type: BuildingType): Suggestion | null {
+/** The best free spot for a building; with `near`, one close to that home (favours.ts). */
+export function suggestSpot(s: GameState, type: BuildingType, near?: number): Suggestion | null {
   const def = BUILDINGS[type];
   const terrain = terrainOf(s), a = analyze(s, terrain), n = def.size;
   if (a.townhallLevel < def.unlockAt || isWay(type)) return null;
@@ -21,6 +26,7 @@ export function suggestSpot(s: GameState, type: BuildingType): Suggestion | null
   const road = new Uint8Array(MAP_SIZE * MAP_SIZE);
   for (const b of s.buildings) if (isWay(b.type) && b.level > 0 && a.reports.get(b.id)?.connected !== false) road[b.y * MAP_SIZE + b.x] = 1;
   const hall = s.buildings.find((b) => b.type === "townhall")!;
+  const home = near === undefined ? undefined : s.buildings.find((b) => b.id === near);
   let best: (Suggestion & { score: number }) | null = null;
   for (let y = 0; y + n <= MAP_SIZE; y++) for (let x = 0; x + n <= MAP_SIZE; x++) {
     let ok = true;
@@ -28,7 +34,7 @@ export function suggestSpot(s: GameState, type: BuildingType): Suggestion | null
       const tx = x + dx, ty = y + dy;
       if (terrainAt(terrain, tx, ty) !== "grass" || !own.has(plotOf(tx, ty)) || a.occupancy[ty * MAP_SIZE + tx]) ok = false;
     }
-    if (!ok) continue;
+    if (!ok || (home && gap({ id: 0, type, level: 1, x, y }, home) >= NEAR)) continue;
     if (def.onWater && !onBank(s, { id: 0, type, level: 1, x, y })) continue;
     if (type === "watermill" && !wheelSide(terrain, x, y)) continue;
     let touches = false;

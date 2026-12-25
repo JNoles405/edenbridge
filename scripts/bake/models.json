@@ -106,7 +106,31 @@
     "lodge_3",
     "map_colony_1",
     "map_colony_2",
-    "map_colony_3"
+    "map_colony_3",
+    "park",
+    "park_2",
+    "park_3",
+    "pen_bear",
+    "pen_lynx",
+    "pen_beaver",
+    "pen_owl",
+    "pen_heron",
+    "pen_ibex",
+    "cathedral_1",
+    "cathedral_2",
+    "cathedral_3",
+    "cathedral_4",
+    "cathedral_5",
+    "palace_1",
+    "palace_2",
+    "palace_3",
+    "palace_4",
+    "palace_5",
+    "lighthouse_1",
+    "lighthouse_2",
+    "lighthouse_3",
+    "lighthouse_4",
+    "lighthouse_5"
   ],
   "sprites": {
     "townhall": {
@@ -4566,6 +4590,350 @@
       "k": 1,
       "origin": true,
       "rotate": 90
+    },
+    "find_bluebell": {
+      "file": "blender/find_bluebell.glb",
+      "k": 1.35,
+      "origin": true
+    },
+    "find_primrose": {
+      "file": "blender/find_primrose.glb",
+      "k": 1.35,
+      "origin": true
+    },
+    "find_eggshell": {
+      "file": "blender/find_eggshell.glb",
+      "k": 1.35,
+      "origin": true
+    },
+    "find_trout": {
+      "file": "blender/find_trout.glb",
+      "k": 1.35,
+      "origin": true
+    },
+    "find_poppy": {
+      "file": "blender/find_poppy.glb",
+      "k": 1.35,
+      "origin": true
+    },
+    "find_strawberry": {
+      "file": "blender/find_strawberry.glb",
+      "k": 1.35,
+      "origin": true
+    },
+    "find_shell": {
+      "file": "blender/find_shell.glb",
+      "k": 1.35,
+      "origin": true
+    },
+    "find_perch": {
+      "file": "blender/find_perch.glb",
+      "k": 1.35,
+      "origin": true
+    },
+    "find_toadstool": {
+      "file": "blender/find_toadstool.glb",
+      "k": 1.35,
+      "origin": true
+    },
+    "find_chestnut": {
+      "file": "blender/find_chestnut.glb",
+      "k": 1.35,
+      "origin": true
+    },
+    "find_pumpkin": {
+      "file": "blender/find_pumpkin.glb",
+      "k": 1.35,
+      "origin": true
+    },
+    "find_salmon": {
+      "file": "blender/find_salmon.glb",
+      "k": 1.35,
+      "origin": true
+    },
+    "find_snowdrop": {
+      "file": "blender/find_snowdrop.glb",
+      "k": 1.35,
+      "origin": true
+    },
+    "find_holly": {
+      "file": "blender/find_holly.glb",
+      "k": 1.35,
+      "origin": true
+    },
+    "find_mitten": {
+      "file": "blender/find_mitten.glb",
+      "k": 1.35,
+      "origin": true
+    },
+    "find_pike": {
+      "file": "blender/find_pike.glb",
+      "k": 1.35,
+      "origin": true
+    },
+    "zoo_bear_a_xp": {
+      "file": "blender/zoo_bear_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "zoo_bear_a_yp": {
+      "file": "blender/zoo_bear_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 270
+    },
+    "zoo_bear_s_xp": {
+      "file": "blender/zoo_bear_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "zoo_bear_s_yp": {
+      "file": "blender/zoo_bear_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 270
+    },
+    "zoo_lynx_a_xp": {
+      "file": "blender/zoo_lynx_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "zoo_lynx_a_yp": {
+      "file": "blender/zoo_lynx_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 270
+    },
+    "zoo_lynx_s_xp": {
+      "file": "blender/zoo_lynx_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "zoo_lynx_s_yp": {
+      "file": "blender/zoo_lynx_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 270
+    },
+    "zoo_beaver_a_xp": {
+      "file": "blender/zoo_beaver_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "zoo_beaver_a_yp": {
+      "file": "blender/zoo_beaver_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 270
+    },
+    "zoo_beaver_s_xp": {
+      "file": "blender/zoo_beaver_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "zoo_beaver_s_yp": {
+      "file": "blender/zoo_beaver_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 270
+    },
+    "zoo_owl_a_xp": {
+      "file": "blender/zoo_owl_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "zoo_owl_a_yp": {
+      "file": "blender/zoo_owl_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 270
+    },
+    "zoo_owl_s_xp": {
+      "file": "blender/zoo_owl_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "zoo_owl_s_yp": {
+      "file": "blender/zoo_owl_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 270
+    },
+    "zoo_heron_a_xp": {
+      "file": "blender/zoo_heron_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "zoo_heron_a_yp": {
+      "file": "blender/zoo_heron_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 270
+    },
+    "zoo_heron_s_xp": {
+      "file": "blender/zoo_heron_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "zoo_heron_s_yp": {
+      "file": "blender/zoo_heron_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 270
+    },
+    "zoo_ibex_a_xp": {
+      "file": "blender/zoo_ibex_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "zoo_ibex_a_yp": {
+      "file": "blender/zoo_ibex_a.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 270
+    },
+    "zoo_ibex_s_xp": {
+      "file": "blender/zoo_ibex_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 0
+    },
+    "zoo_ibex_s_yp": {
+      "file": "blender/zoo_ibex_s.glb",
+      "k": 1,
+      "origin": true,
+      "rotate": 270
+    },
+    "park": {
+      "file": "blender/park.glb",
+      "k": 1,
+      "origin": true
+    },
+    "park_2": {
+      "file": "blender/park_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "park_3": {
+      "file": "blender/park_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "pen_bear": {
+      "file": "blender/pen_bear.glb",
+      "k": 1,
+      "origin": true
+    },
+    "pen_lynx": {
+      "file": "blender/pen_lynx.glb",
+      "k": 1,
+      "origin": true
+    },
+    "pen_beaver": {
+      "file": "blender/pen_beaver.glb",
+      "k": 1,
+      "origin": true
+    },
+    "pen_owl": {
+      "file": "blender/pen_owl.glb",
+      "k": 1,
+      "origin": true
+    },
+    "pen_heron": {
+      "file": "blender/pen_heron.glb",
+      "k": 1,
+      "origin": true
+    },
+    "pen_ibex": {
+      "file": "blender/pen_ibex.glb",
+      "k": 1,
+      "origin": true
+    },
+    "cathedral_1": {
+      "file": "blender/cathedral_1.glb",
+      "k": 1,
+      "origin": true
+    },
+    "cathedral_2": {
+      "file": "blender/cathedral_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "cathedral_3": {
+      "file": "blender/cathedral_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "cathedral_4": {
+      "file": "blender/cathedral_4.glb",
+      "k": 1,
+      "origin": true
+    },
+    "cathedral_5": {
+      "file": "blender/cathedral_5.glb",
+      "k": 1,
+      "origin": true
+    },
+    "palace_1": {
+      "file": "blender/palace_1.glb",
+      "k": 1,
+      "origin": true
+    },
+    "palace_2": {
+      "file": "blender/palace_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "palace_3": {
+      "file": "blender/palace_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "palace_4": {
+      "file": "blender/palace_4.glb",
+      "k": 1,
+      "origin": true
+    },
+    "palace_5": {
+      "file": "blender/palace_5.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lighthouse_1": {
+      "file": "blender/lighthouse_1.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lighthouse_2": {
+      "file": "blender/lighthouse_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lighthouse_3": {
+      "file": "blender/lighthouse_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lighthouse_4": {
+      "file": "blender/lighthouse_4.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lighthouse_5": {
+      "file": "blender/lighthouse_5.glb",
+      "k": 1,
+      "origin": true
     }
   }
 }

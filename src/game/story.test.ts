@@ -65,6 +65,25 @@ describe("story chapters", () => {
     s.story = { chapter: 3, stage: 0, endings: [1, 0, 0] };
     expect(storyMood(s)).toBe(3 + 4);
     expect(storyDefence(s)).toBe(20 * 5);
-    expect(openChapter(s)).toBeNull();
+    expect(openChapter(s)?.id).toBe("players");
+    expect(openChapter({ ...s, story: { chapter: CHAPTERS.length, stage: 0, endings: [] } })).toBeNull();
+  });
+
+  it("there is a chapter for every Town Hall level from 3 to 10, in order", () => {
+    expect(CHAPTERS.map((c) => c.townhall)).toEqual([3, 4, 5, 5, 6, 7, 8, 9, 10]);
+    expect(new Set(CHAPTERS.map((c) => c.id)).size).toBe(CHAPTERS.length);
+  });
+
+  it("every step can be asked of the town at that level, says what to do, and has a button", () => {
+    for (const c of CHAPTERS) {
+      const s = town(c.townhall), a = analyze(s);
+      for (const g of c.stages) {
+        expect(!!g.wants || !!g.steps).toBe(true);
+        for (const x of g.steps?.(s, a) ?? []) {
+          expect(x.text).not.toMatch(/opens at Town Hall/);
+          if (!x.done && c.id !== "crown") expect(x.show && x.label, x.text).toBeTruthy();
+        }
+      }
+    }
   });
 });

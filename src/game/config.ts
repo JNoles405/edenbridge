@@ -92,7 +92,11 @@ export type BuildingType =
   | "university"
   | "orchard"
   | "apiary"
-  | "midwinter";
+  | "midwinter"
+  | "park"
+  | "cathedral"
+  | "palace"
+  | "lighthouse";
 
 /** Per-hour rates at level 1; scaled by `levelScale(level)`. */
 export interface BuildingDef {
@@ -411,6 +415,26 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     size: 2, maxLevel: 10, unlockAt: 3, cost: { coins: 450, stone: 180, planks: 60 }, buildSeconds: 90,
     workers: 1, needsRoad: true, harmony: 8, harmonyRadius: 4, limit: 1,
   },
+  park: {
+    type: "park", name: "Animal Park", blurb: "A home for the animals your expeditions rescue: each kind gets a place of its own, and people pay to come and see them. Every kind living here lifts the town's mood. A bigger park has more pens.",
+    size: 4, maxLevel: 10, unlockAt: 4, cost: { coins: 600, wood: 200, planks: 80, stone: 80 }, buildSeconds: 120,
+    produces: { coins: 14 }, consumes: { grain: 3 }, workers: 2, needsRoad: true, harmony: 8, harmonyRadius: 4, limit: 1,
+  },
+  cathedral: {
+    type: "cathedral", name: "Cathedral", blurb: "A great work, raised in four stages over days. Hand over what each stage wants as you have it, and the masons do the rest. Each finished stage adds +2 to the whole town's mood. One per town.",
+    size: 4, maxLevel: 5, unlockAt: 10, cost: { coins: 8000, stone: 2000, planks: 500 }, buildSeconds: 1800,
+    needsRoad: false, limit: 1, beauty: 2,
+  },
+  palace: {
+    type: "palace", name: "Crown Palace", blurb: "A great work, raised in four stages over days. Hand over what each stage wants as you have it, and the masons do the rest. Each finished stage adds +4% to every home's taxes. One per town.",
+    size: 4, maxLevel: 5, unlockAt: 10, cost: { coins: 8000, stone: 2000, planks: 500 }, buildSeconds: 1800,
+    needsRoad: false, limit: 1, beauty: 2,
+  },
+  lighthouse: {
+    type: "lighthouse", name: "Great Lighthouse", blurb: "A great work, raised in four stages over days, on the riverbank. Hand over what each stage wants as you have it, and the masons do the rest. Each finished stage lets every boat carry 8% more. One per town.",
+    size: 3, maxLevel: 5, unlockAt: 10, cost: { coins: 8000, stone: 2000, planks: 500 }, buildSeconds: 1800,
+    needsRoad: false, limit: 1, beauty: 2, onWater: true,
+  },
   bathhouse: {
     type: "bathhouse", name: "Bathhouse", blurb: "Hot baths for the town. Needs an aqueduct at its side, wood for the furnace and attendants. Homes within 8 tiles fall ill much less often and pay to bathe, and it is a pleasure to live near.",
     size: 2, maxLevel: 10, unlockAt: 5, cost: { coins: 700, stone: 220, planks: 80 }, buildSeconds: 120,
@@ -432,6 +456,7 @@ export const BUILD_ORDER: BuildingType[] = [
   "road", "bridge", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery", "flowerbed", "banner", "statue", "tradepost",
   "townhouse", "lodge", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "school", "watchtower", "watchhouse", "chapel", "theatre", "barracks", "range", "siege", "wall", "drain", "aqueduct", "bathhouse", "gardens", "colossus", "observatory",
   "glassworks", "jeweller", "printer", "midwinter", "manor", "orchard", "apiary", "stables", "tavern", "harbour", "shipyard", "museum", "university", "watermill", "landing", "dairy",
+  "park", "cathedral", "palace", "lighthouse",
 ];
 
 /** Tiles that carry traffic: roads, and the bridges that take them over water. */
@@ -446,8 +471,8 @@ export const BUILD_GROUPS: { id: string; icon: string; name: string; types: Buil
   { id: "iron", icon: "⚒️", name: "Iron & fine crafts", types: ["mine", "smithy", "glassworks", "jeweller", "printer"] },
   { id: "safety", icon: "🏥", name: "Care & school", types: ["well", "drain", "aqueduct", "bathhouse", "herbalist", "levee", "chapel", "school", "university", "museum", "theatre"] },
   { id: "army", icon: "🛡️", name: "Defence", types: ["watchtower", "watchhouse", "wall", "barracks", "range", "siege"] },
-  { id: "decor", icon: "🌷", name: "Decor", types: ["flowerbed", "garden", "banner", "fountain", "statue", "midwinter"] },
-  { id: "wonders", icon: "🏛️", name: "Wonders", types: ["gardens", "colossus", "observatory"] },
+  { id: "decor", icon: "🌷", name: "Decor", types: ["flowerbed", "garden", "banner", "fountain", "statue", "midwinter", "park"] },
+  { id: "wonders", icon: "🏛️", name: "Wonders", types: ["gardens", "colossus", "observatory", "cathedral", "palace", "lighthouse"] },
 ];
 
 

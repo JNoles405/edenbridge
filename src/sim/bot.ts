@@ -8,7 +8,7 @@ import {
   BUILDINGS, CENTER, MAP_SIZE, PLOTS, buyLand, buyablePlots, RESOURCES, advance, analyze, assignWorkers, checkPlacement, claimGoal, claimJob, currentGoal,
   pave, MERCHANT_GOODS, buyMaterials, merchantBlocker, merchantLot, TECHS, fulfilOrder, openStudies, scholarsFree, startResearch, jobsAt, netRates, upgradeCost, place, settleStrike, upgrade, upgradeBlocker,
   COLONY_TOP, TROOP_META, answerAsk, answerVale, armyPower, askOptions, bedsOf, colonyBlocker, COLONY_TIERS, foundColony, gameShare, growColony, guardVale, planOf, readyForce, recallVale, setHunt, sizeOf, soldiersOf, supplyColony, supplyOf, trainBlocker, trainTroops, valeMilitia, valeOptions, valeThreat,
-  loadCrate, packetIn, upgradeWithKeystone,
+  loadCrate, packetIn, upgradeWithKeystone, pickFind, doFavour, favourMet, startExpedition, returnExpedition, expeditionBlocker, buildPen, homeless, penBlocker, rescued, ANIMALS, EXPEDITIONS, suggestSpot,
   type Analysis, type BuildingType, type GameState, type HuntPlan, type Resource, type ResourceBag,
 } from "@/game";
 
@@ -172,7 +172,7 @@ export function hallWait(s: GameState): string {
 }
 
 /** Which of the later features to leave alone, to measure what they do, and a book of what they cost and brought. */
-export interface BotOptions { skip?: ("lodge" | "chapel" | "colony" | "guard" | "packet" | "jobs")[]; plan?: HuntPlan; book?: Record<string, number> }
+export interface BotOptions { skip?: ("lodge" | "chapel" | "colony" | "guard" | "packet" | "jobs" | "finds" | "favours" | "park")[]; plan?: HuntPlan; book?: Record<string, number> }
 
 /** The woods, the families and the settlement: once an hour, like everything else. */
 function abroad(s: GameState, now: number, o: BotOptions): GameState {
@@ -190,6 +190,20 @@ function abroad(s: GameState, now: number, o: BotOptions): GameState {
     if (c.full || s.resources[c.good] < 1.5 * c.amount || (keep[c.good] ?? 0) > s.resources[c.good] - c.amount) continue;
     const r = loadCrate(s, i, now);
     if (r.ok) { s = r.state; note("crates"); note("crate " + c.gives, c.brings); }
+  }
+  // Whatever lies about, and whatever the neighbours ask for that it has twice over.
+  if (!o.skip?.includes("finds")) for (const f of s.finds?.out ?? []) { const r = pickFind(s, f.n, now); if (r.ok) { s = r.state; note("finds"); note("find coins", r.picked!.coins); if (r.picked!.basket) note("baskets"); } }
+  if (!o.skip?.includes("favours")) for (const i of [0, 1, 2]) {
+    const f = s.favours?.slots[i]?.favour, before = s.resources.coins;
+    if (!f || !favourMet(s, f) || (f.kind === "goods" && (s.resources[f.good!] < 2 * f.amount! || (keep[f.good!] ?? 0) > s.resources[f.good!] - f.amount!))) continue;
+    const r = doFavour(s, i, now);
+    if (r.ok) { s = r.state; note("favours"); note("favour coins", s.resources.coins - before); if (r.friends) note("friends"); }
+  }
+  if (!o.skip?.includes("park") && analyze(s).townhallLevel >= 4) {
+    if (s.expedition && now >= s.expedition.back) { s = ok(returnExpedition(s, now), s); if (o.book) o.book.rescued = rescued(s); }
+    if (rescued(s) < 12 && !expeditionBlocker(s, "scouts") && easy(EXPEDITIONS.scouts.cost)) { s = ok(startExpedition(s, "scouts", now), s); note("parties"); }
+    if (rescued(s) && !have(s, "park") && easy(BUILDINGS.park.cost)) { const at = suggestSpot(s, "park"); if (at?.road) s = ok(place(s, "park", at.x, at.y, now), s); }
+    for (const a of homeless(s)) if (!penBlocker(s, a) && easy(ANIMALS[a].cost)) { s = ok(buildPen(s, a, now), s); note("animal homes"); }
   }
   if (s.weds?.ask) {
     const ask = s.weds.ask, list = askOptions(ask), i = list.findIndex((x) => easy(x.cost)), at = i < 0 ? list.length - 1 : i;
@@ -290,7 +304,7 @@ export function botHour(s0: GameState, now: number, o: BotOptions = {}): GameSta
       const c = upgradeCost(b.type, b.level + 1);
       return RESOURCES.every((res) => s.resources[res] >= (c[res] ?? 0) + (hallCost[res] ?? 0));
     };
-    const cand = s.buildings.filter((b) => ["house", "townhouse", "farm", "bakery", "woodcutter", "quarry", "sawmill", "warehouse", "mine", "smithy", "lodge", "barracks", ...EXTRAS].includes(b.type) && !upgradeBlocker(s, b.id) && spare(b)).sort((p, q) => p.level - q.level)[0];
+    const cand = s.buildings.filter((b) => ["house", "townhouse", "farm", "bakery", "woodcutter", "quarry", "sawmill", "warehouse", "mine", "smithy", "lodge", "barracks", "park", ...EXTRAS].includes(b.type) && !upgradeBlocker(s, b.id) && spare(b)).sort((p, q) => p.level - q.level)[0];
     if (cand) s = ok(upgrade(s, cand.id, now), s);
     else break;
   }

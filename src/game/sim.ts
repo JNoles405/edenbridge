@@ -1,6 +1,6 @@
 import {
   ADJACENCY_BONUS, ADJACENCY_CAP, SMOKE, SMOKE_RADIUS, SMOKE_TAX_CAP, BASE_STORAGE, DISTRICT_BONUS, DISTRICT_CAP, DISTRICT_TYPES, BUILDINGS, MAP_SIZE, RESOURCES, RESOURCE_META, START_RESOURCES,
-  BLOOM_BONUS, BLOOM_CAP, BLOOM_RADIUS, BLOOM_TYPES, POLLINATION, TREATS, TREAT_GOODS, TREAT_TAX, type Treat, isWay, CONTENTMENT_START, CLASSES, LUXURIES, luxTax, UNFED_HOUSE_FACTOR, isHome, levelScale, type BuildingType, type Resource,
+  BLOOM_BONUS, BLOOM_CAP, BLOOM_RADIUS, BLOOM_TYPES, POLLINATION, TREATS, TREAT_GOODS, TREAT_TAX, type Treat, isWay, CONTENTMENT_START, CLASSES, LUXURIES, luxTax, UNFED_HOUSE_FACTOR, isHome, levelScale, type BuildingType, type Resource, type ResourceBag,
 } from "./config";
 import { outputMult, stepMood } from "./mood";
 import type { Legacy } from "./legacy";
@@ -59,6 +59,10 @@ import { fineShare } from "./fine";
 import type { TownPath } from "./paths";
 import { resolveQuests, type QuestSlot } from "./quests";
 import { resolveJobs, type Jobs } from "./jobs";
+import { resolveFavours, type Favours } from "./favours";
+import { resolveFinds, type Finds } from "./finds";
+import { parkMult, type Park } from "./animals";
+import { isWork, workFinished, worksTaxMult, type Work } from "./works";
 import { nextDilemmaTick, resolveDilemmas, type Dilemma, type Modifier } from "./dilemmas";
 import { nextWeatherChange } from "./weather";
 import { nextOmenChange } from "./omens";
@@ -211,6 +215,14 @@ export interface GameState {
   goal?: number;
   /** The steward's three open jobs, which follow the guided goals (see jobs.ts). */
   jobs?: Jobs;
+  /** What the neighbours ask for, and who remembers it (favours.ts). */
+  favours?: Favours;
+  /** The four seasonal baskets (finds.ts). */
+  finds?: Finds;
+  /** Rescued animals and their homes (animals.ts). */
+  park?: Park;
+  /** Goods handed over for the stage each great work is on (works.ts). */
+  works?: Partial<Record<Work, ResourceBag>>;
   /** The tech tree: finished studies and the one under way (see research.ts). */
   research?: Research;
   /** Bandits on their way, and how the last raid went (see raids.ts). */
@@ -485,7 +497,8 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
   const pre: { b: Building; connected: boolean; active: boolean }[] = [];
   for (const b of state.buildings) {
     const def = BUILDINGS[b.type];
-    if (b.construction && !isWay(b.type)) buildersBusy++;
+    // The masons of a great work are its own.
+    if (b.construction && !isWay(b.type) && !(isWork(b.type) && b.level > 0)) buildersBusy++;
     const connected = !def.needsRoad || touchesRoad(b);
     const active = b.level >= 1 && connected;
     pre.push({ b, connected, active });
@@ -550,7 +563,7 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
     if (active) {
       const ls = levelScale(b.level);
       // A bathhouse with no water stays shut.
-      const work = b.type === "bathhouse" && !fed.has(b.id) ? 0 : (def.workers ? staffed / jobs : 1) * (b.type === "lodge" ? huntMult(state) : 1);
+      const work = b.type === "bathhouse" && !fed.has(b.id) ? 0 : (def.workers ? staffed / jobs : 1) * (b.type === "lodge" ? huntMult(state) : b.type === "park" ? parkMult(state) : 1);
       storage += Math.round((def.storage ?? 0) * ls * work);
       if (active && DISTRICT_TYPES.includes(b.type)) {
       const near = pre.filter((o) => o.active && o.b !== b && o.b.type === b.type && gap(o.b, b) <= 2).length;
@@ -756,6 +769,7 @@ export function advance(state: GameState, now: number): GameState {
         b.level = b.construction.toLevel;
         delete b.construction;
         finished.push(b);
+        workFinished(s, b, t);
       }
     }
     for (const id of resolveResearch(s, t)) chronicle(s, t, `The scholars completed ${TECHS[id].name}.`);
@@ -836,6 +850,8 @@ export function advance(state: GameState, now: number): GameState {
   resolveCouncilXp(s, state.time, now);
   resolveChallenge(s, now);
   resolveElection(s, state.time, now);
+  resolveFinds(s, now);
+  resolveFavours(s, now);
   resolveJobs(s);
   return s;
 }
@@ -861,7 +877,7 @@ export function migrate(state: GameState): GameState {
 
 /** Net per-hour rates at full supply, for the HUD. */
 /** Every town-wide multiplier on home taxes: wonders, the guild, laws, the council and the mayor. */
-export const taxMult = (state: GameState) => wonderTaxMult(state) * guildTaxMult(state) * lawTaxMult(state) * councilTaxMult(state) * mayorTaxMult(state) * relicTaxMult(state) * techTaxMult(state);
+export const taxMult = (state: GameState) => wonderTaxMult(state) * guildTaxMult(state) * lawTaxMult(state) * councilTaxMult(state) * mayorTaxMult(state) * relicTaxMult(state) * techTaxMult(state) * worksTaxMult(state);
 
 export function netRates(state: GameState, a: Analysis = analyze(state)) {
   const net = Object.fromEntries(RESOURCES.map((r) => [r, 0])) as Record<Resource, number>;

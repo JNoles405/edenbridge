@@ -19,7 +19,7 @@ export interface Goal {
   show?: GoalShow;
 }
 
-export type GoalShow = { build: BuildingType } | { select: BuildingType } | { id: number } | { panel: "orders" | "research" | "mood" | "bridges" | "laws" | "stores" };
+export type GoalShow = { build: BuildingType; /** A home it should stand close to. */ near?: number } | { select: BuildingType } | { id: number } | { panel: "orders" | "research" | "mood" | "bridges" | "laws" | "stores" | "army" | "favours" | "finds" | "expeditions" };
 
 /** The steward who guides a new town through its first goals. */
 export const STEWARD = { name: "Steward Hale", icon: "🧑‍🌾" };

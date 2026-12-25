@@ -6,6 +6,7 @@ import { loadImage, loadJson, retryWait } from "./assets";
 import { spriteKey } from "./buildings";
 import { WING_SPRITES } from "./wings";
 import { HERD_SPRITES } from "./herd";
+import { AGE_SPRITES } from "./ages";
 import { WORLD_SPRITES } from "./worldart";
 
 const manifest = JSON.parse(readFileSync("public/sprites/manifest.json", "utf8")) as { sprites: Record<string, { v?: string; snow?: string }> };
@@ -42,7 +43,7 @@ describe("loading art", () => {
 describe("baked sprites", () => {
   it("has every sprite the game asks for by name", () => {
     const wanted = new Set<string>();
-    for (const type of Object.keys(BUILDINGS) as BuildingType[]) for (let id = 0; id < 20; id++) for (const level of [1, 4, 8]) { const k = spriteKey({ id, type, level }); if (k) wanted.add(k); }
+    for (const type of Object.keys(BUILDINGS) as BuildingType[]) for (let id = 0; id < 20; id++) for (const level of [1, 2, 3, 4, 5, 8]) { const k = spriteKey({ id, type, level }); if (k) wanted.add(k); }
     for (const file of ["buildings", "effects", "carts", "life", "renderer"]) {
       const code = readFileSync(`src/render/${file}.ts`, "utf8");
       for (const m of code.matchAll(/drawSprite(?:At)?\(ctx, (?:[^"`,]+ \? )?"([a-z_0-9]+)"(?: : "([a-z_0-9]+)")?/g)) for (const k of [m[1], m[2]]) if (k) wanted.add(k);
@@ -52,7 +53,7 @@ describe("baked sprites", () => {
     for (const c of ["blue", "purple", "gold"]) range(`pennant_${c}_`, 6);
     for (const d of ["xp", "xn", "yp", "yn"]) wanted.add(`cart_${d}`);
     for (const l of ["logs", "stone", "sacks", "barrels", "crates"]) wanted.add(`load_${l}`);
-    for (const k of [...WORLD_SPRITES, ...WING_SPRITES, ...HERD_SPRITES]) wanted.add(k);
+    for (const k of [...WORLD_SPRITES, ...WING_SPRITES, ...HERD_SPRITES, ...AGE_SPRITES]) wanted.add(k);
     expect(wanted).toContain("snowman");
     expect(wanted.size).toBeGreaterThan(90);
     expect([...wanted].filter((k) => !manifest.sprites[k])).toEqual([]);

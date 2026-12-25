@@ -4,6 +4,8 @@
 // an achievement adds a point of reputation. Pure: reads the state, and
 // resolveHonours mutates only the state it is given.
 
+import { ANIMAL_IDS, PAIR_MAX } from "./animals";
+import { WORK_TOP, isWork } from "./works";
 import { BEAUTY_CAP, BUILDINGS } from "./config";
 import { chronicle } from "./chronicle";
 import { GOALS } from "./goals";
@@ -71,6 +73,11 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "merchant", name: "Merchant Venturer", icon: "🐪", text: "Bring 10 caravans home from distant markets.", met: (s) => (s.caravansDone ?? 0) >= 10 },
   { id: "far_horizons", name: "Far Horizons", icon: "🌴", text: "Bring a caravan home safe from Sunreach.", met: (s) => !!s.farthest },
   { id: "wonder", name: "Wonder of the Age", icon: "🏛️", text: "Raise a wonder to level 5.", met: (s) => s.buildings.some((b) => (b.type === "gardens" || b.type === "colossus" || b.type === "observatory") && b.level >= 5) },
+  { id: "first_basket", name: "Basket Case", icon: "🧺", text: "Fill one of the four seasonal baskets with finds from about the town.", met: (s) => (s.finds?.sets.length ?? 0) >= 1 },
+  { id: "four_baskets", name: "All the Year Round", icon: "🌻", text: "Fill all four seasonal baskets.", met: (s) => (s.finds?.sets.length ?? 0) >= 4 },
+  { id: "good_neighbour", name: "Good Neighbour", icon: "🤝", text: "Do 10 favours for the neighbours.", met: (s) => (s.favours?.done ?? 0) >= 10 },
+  { id: "keeper", name: "Two by Two", icon: "🐻", text: "Rescue a pair of every animal, and give each kind a home.", met: (s) => (s.park?.homes.length ?? 0) >= ANIMAL_IDS.length && ANIMAL_IDS.every((x) => (s.park?.found[x] ?? 0) >= PAIR_MAX) },
+  { id: "great_work", name: "For the Ages", icon: "⛪", text: "Finish a great work: the cathedral, the palace or the lighthouse.", met: (s) => s.buildings.some((b) => isWork(b.type) && b.level >= WORK_TOP) },
   { id: "landlord", name: "Broad Acres", icon: "🗺️", text: "Buy 6 plots of land.", met: (s) => (s.land?.length ?? 0) >= 22 },
   { id: "faithful", name: "Faithful", icon: "🎁", text: "Claim the daily gift seven days in a row.", met: (s) => (s.daily?.streak ?? 0) >= 7 },
   { id: "graduate", name: "Well Taught", icon: "🎯", text: "Finish every guided goal.", met: (s) => (s.goal ?? 0) >= GOALS.length },

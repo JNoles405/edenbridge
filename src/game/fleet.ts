@@ -9,6 +9,7 @@ import { chronicle } from "./chronicle";
 import { roll } from "./fire";
 import { RELICS, addRelic, relicCargoMult, type RelicId } from "./relics";
 import { cargoMult, sailMult, termsMult } from "./research";
+import { worksCargoMult } from "./works";
 import { seasonAt } from "./seasons";
 // Types only: sim imports this module, so a runtime import back would be circular.
 import type { Analysis, GameState } from "./sim";
@@ -44,7 +45,7 @@ export const yardLevel = (s: GameState, a: Analysis) =>
 /** Boats a yard can keep: 1, then 2 at level 4 and 3 at level 7. */
 export const berths = (level: number) => (level >= 7 ? 3 : level >= 4 ? 2 : level >= 1 ? 1 : 0);
 export const boatCost = (owned: number): ResourceBag => ({ coins: 600 * (owned + 1), planks: 100 * (owned + 1), cloth: 15 * (owned + 1) });
-export const holdOf = (s: GameState, a: Pick<Analysis, "townhallLevel">) => HOLD * Math.max(1, a.townhallLevel) * cargoMult(s);
+export const holdOf = (s: GameState, a: Pick<Analysis, "townhallLevel">) => HOLD * Math.max(1, a.townhallLevel) * cargoMult(s) * worksCargoMult(s);
 /** There and back. */
 export const voyageTime = (s: GameState, p: Port) => Math.round(p.tripMs * sailMult(s));
 

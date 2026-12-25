@@ -14,6 +14,7 @@ import { lostPlace } from "./wilds";
 import { portById } from "./fleet";
 import { askText } from "./weddings";
 import type { GameState } from "./sim";
+import { WORKS, WORK_TOP, isWork } from "./works";
 
 export interface Notice {
   title: string;
@@ -30,10 +31,11 @@ export function notices(prev: GameState, next: GameState): Notice[] {
   const done: string[] = [];
   for (const b of next.buildings) {
     const p = before.get(b.id);
-    if (p?.construction && !b.construction && !isWay(b.type)) done.push(`${BUILDINGS[b.type].name}${b.level > 1 ? ` (level ${b.level})` : ""}`);
+    if (p?.construction && !b.construction && !isWay(b.type) && !(isWork(b.type) && b.level > 1)) done.push(`${BUILDINGS[b.type].name}${b.level > 1 ? ` (level ${b.level})` : ""}`);
     if (b.fire && !p?.fire) out.push({ title: "🔥 Fire!", body: `The ${BUILDINGS[b.type].name.toLowerCase()} in ${name(next)} is burning.`, tag: `fire-${b.id}` });
     if (b.strike && !p?.strike) out.push({ title: "✊ Strike", body: `Workers at the ${BUILDINGS[b.type].name.toLowerCase()} have put down their tools.`, tag: `strike-${b.id}` });
   }
+  for (const b of next.buildings) if (isWork(b.type) && b.level > (before.get(b.id)?.level ?? 0) && b.level > 1) out.push({ title: "🏛️ A stage is finished", body: b.level >= WORK_TOP ? WORKS[b.type].done : `${WORKS[b.type].stages[b.level - 2].name}: done. The ${BUILDINGS[b.type].name.toLowerCase()} in ${name(next)} is ready for its next stage.`, tag: `work-${b.type}` });
   if (done.length) out.push({ title: "🔨 Building finished", body: `${done.join(", ")} ${done.length === 1 ? "is" : "are"} ready in ${name(next)}.`, tag: "built" });
   for (const study of studiesOf(prev)) if (hasTech(next, study.id)) out.push({ title: "📚 Study complete", body: `${TECHS[study.id].name} is done. Time to pick the next one.`, tag: "research" });
   const exp = next.expedition;

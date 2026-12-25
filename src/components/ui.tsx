@@ -11,6 +11,7 @@ import { TheatreView } from "./theatre";
 import { WatchView } from "./watch";
 import { ChapelView } from "./weddings";
 import { HuntView } from "./hunting";
+import { ParkView, WorkView } from "./great";
 import { BuildingThumb } from "./thumb";
 import {
   nameProblem, NAME_MAX, LEGACY_CAP, LEGACY_COINS, LEGACY_OUTPUT, HEIRLOOMS, heirloomChoices, heirloomsOf, type HeirloomId,
@@ -21,7 +22,7 @@ import {
   ISLANDS, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, KEYSTONE_OFF, nextLevelCost, upgradeBlocker, upgradeCost, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, interiorOf, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
   SMOKE, SMOKE_RADIUS, smokeMult, WORLD_EVENTS, worldEventAt,
-  stockOf, type Stock, type PlayId, type Engine, GRADES, gradeOf, strengthenPlan, strengthenBlocker, shelterOf, MILL_RADIUS, LANDING_RADIUS, MILLED, HAULED, gap, type HuntPlan
+  stockOf, type Stock, type PlayId, type Engine, GRADES, gradeOf, strengthenPlan, strengthenBlocker, shelterOf, MILL_RADIUS, LANDING_RADIUS, MILLED, HAULED, gap, type HuntPlan, type AnimalId, WORKS, isWork
 } from "@/game";
 
 export function fmt(n: number) {
@@ -179,7 +180,7 @@ export function BuildMenu({ state, analysis, active, onPick, onPeek, onHide }: {
 }
 
 /** Buildings with a panel of their own (places.tsx). */
-export type PlacePanel = "research" | "stables" | "tavern" | "harbour" | "shipyard" | "museum" | "army" | "packet";
+export type PlacePanel = "research" | "stables" | "tavern" | "harbour" | "shipyard" | "museum" | "army" | "packet" | "favours" | "finds" | "expeditions";
 const PLACES: Partial<Record<BuildingType, { panel: PlacePanel; label: string }>> = {
   stables: { panel: "stables", label: "🏇 Horses and the race" },
   landing: { panel: "packet", label: "🛶 The river barge" },
@@ -192,7 +193,9 @@ const PLACES: Partial<Record<BuildingType, { panel: PlacePanel; label: string }>
   tavern: { panel: "tavern", label: "🍺 Heroes for hire" },
 };
 
-export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock, onPlay, onEngine, onStrengthen, onPave, onHunt, onInside }: {
+export function Inspector({ state, analysis, building, now, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock, onPlay, onEngine, onStrengthen, onPave, onHunt, onInside, onPen, onGive }: {
+  onPen?: (a: AnimalId) => void;
+  onGive?: (goods: Resource[]) => void;
   onInside?: () => void;
   onHunt?: (p: HuntPlan) => void;
   onPave: (id: number) => void;
@@ -241,7 +244,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
       <div className="flex items-start justify-between">
         <div>
           <h2 className="font-display text-2xl text-amber-100">{def.name}</h2>
-          <p className="text-xs text-stone-400">{building.type === "wall" ? GRADES[gradeOf(building)].name : `Level ${building.level} / ${def.maxLevel}`}{building.type === "townhall" && state.path && <> · {PATHS[state.path].icon} {PATHS[state.path].name}</>}</p>
+          <p className="text-xs text-stone-400">{building.type === "wall" ? GRADES[gradeOf(building)].name : isWork(building.type) ? `${Math.max(0, building.level - 1)} of 4 stages finished` : `Level ${building.level} / ${def.maxLevel}`}{building.type === "townhall" && state.path && <> · {PATHS[state.path].icon} {PATHS[state.path].name}</>}</p>
         </div>
         <button onClick={onClose} className="rounded-lg px-2 text-stone-400 hover:bg-white/10 hover:text-white">✕</button>
       </div>
@@ -250,7 +253,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
       {c && (
         <div className="mt-3 rounded-xl bg-amber-400/10 p-3">
           <div className="flex justify-between text-sm">
-            <span>{building.level === 0 ? "Constructing" : `Upgrading to ${c.toLevel}`}</span>
+            <span>{building.level === 0 ? "Constructing" : isWork(building.type) ? `Masons at work: ${WORKS[building.type].stages[building.level - 1].name.toLowerCase()}` : `Upgrading to ${c.toLevel}`}</span>
             <span className="tabular-nums text-amber-200">{fmtTime((c.endsAt - now) / 1000)}</span>
           </div>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-black/40">
@@ -417,6 +420,8 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
       {building.type === "siege" && building.level >= 1 && <EnginesView state={state} now={now} onMake={onEngine} />}
       {building.type === "theatre" && building.level >= 1 && <TheatreView state={state} analysis={analysis} now={now} onPlay={onPlay} />}
       {building.type === "lodge" && building.level >= 1 && <HuntView state={state} now={now} onHunt={onHunt} />}
+      {building.type === "park" && building.level >= 1 && onPen && <ParkView state={state} building={building} open={!!analysis.reports.get(building.id)?.connected} onPen={onPen} onExpedition={() => onPlace?.("expeditions")} />}
+      {isWork(building.type) && building.level >= 1 && onGive && <WorkView state={state} building={building} onGive={onGive} />}
       {building.type === "chapel" && building.level >= 1 && <ChapelView state={state} building={building} now={now} />}
       {building.type === "watchhouse" && building.level >= 1 && <WatchView state={state} building={building} now={now} />}
       {stockOf(building.type) && building.level >= 1 && <HerdView state={state} kind={stockOf(building.type)!} now={now} onTrade={(n) => onStock(stockOf(building.type)!, n)} />}
@@ -518,7 +523,7 @@ export function Inspector({ state, analysis, building, now, onUpgrade, onAssign,
         </div>
       )}
 
-      {nextCost && !c && def.maxLevel > 1 && (
+      {nextCost && !c && def.maxLevel > 1 && !isWork(building.type) && (
         <div className="mt-3 rounded-xl bg-white/5 p-3">
           <div className="mb-2 flex justify-between text-sm">
             <span>Upgrade to {building.level + 1}</span>

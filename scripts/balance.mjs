@@ -34,7 +34,7 @@ for (const r of runs) {
   md.push("");
 }
 md.push("## The lodge, the chapel and the settlement", "", ...runs.map((r) => `- ${r.label}: ${Object.entries(r.late).map(([k, v]) => `${k} ${v}`).join(", ")}`), "");
-// BALANCE_SKIP=lodge,chapel,colony,guard leaves features out, to see what they do; such a run only prints.
+// BALANCE_SKIP=lodge,chapel,colony,guard,packet,jobs,finds,favours,park leaves features out, to see what they do; such a run only prints.
 if (!process.env.BALANCE_SKIP) writeFileSync("docs/balance-runs.md", md.join("\n"));
 console.log(md.slice(4, 6 + runs.length).join("\n"));
 console.log(runs.map((r) => `${r.label}: ${JSON.stringify(r.late)}`).join("\n"));

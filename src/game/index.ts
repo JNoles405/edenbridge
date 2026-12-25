@@ -88,3 +88,7 @@ export * from "./inside";
 export * from "./expeditions";
 export * from "./stores";
 export * from "./jobs";
+export * from "./finds";
+export * from "./favours";
+export * from "./animals";
+export * from "./works";

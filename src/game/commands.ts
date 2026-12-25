@@ -23,6 +23,7 @@ import { dayOf, giftFor, nextClaim } from "./daily";
 import { militiaCost, militiaSize } from "./raids";
 import { seasonAt } from "./seasons";
 import { printStudyMult, wonderStudyMult } from "./wonders";
+import { isWork } from "./works";
 import { landBlocker, landCost, landOf, plotOf } from "./land";
 import { caravanBlocker, guardCost, marketById, marketPrice, tripTime } from "./caravans";
 import { keystoneCost, packetIn } from "./packet";
@@ -105,6 +106,7 @@ export function upgradeBlocker(state: GameState, id: number, keystone = false): 
   const b = state.buildings.find((x) => x.id === id);
   if (!b) return "No such building";
   const def = BUILDINGS[b.type];
+  if (isWork(b.type)) return "Raised in stages: hand over what it wants";
   if (b.construction) return "Already under construction";
   if (b.fire) return "Wait until the fire is out";
   if (b.flood) return "Wait until the water goes down";

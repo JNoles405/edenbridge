@@ -3,12 +3,13 @@
 import { CrestDesigner } from "./crest";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
-  buyFromShip, loadCrate, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
+  ANIMALS, BASKETS, FINDS, WORKS, STAGE_HOURS, buildPen, doFavour, findsOpen, giveToWork, pickFind, refuseFavour, isWork, buyFromShip, loadCrate, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
 import { personAt, placeOf } from "@/render/folk";
+import { findAt } from "@/render/ages";
 import { campSpot } from "@/render/siege";
 import { LordCard } from "./lord";
 import type { ColonyOrder } from "./colony";
@@ -18,7 +19,7 @@ import { PersonCard } from "./person";
 import { MuseumPanel, ShipyardPanel } from "./ventures";
 import { PacketPanel } from "./packet";
 import { HarbourPanel, StablesPanel, TavernPanel } from "./places";
-import { type PlacePanel, AwayModal, BuildInfo, BuildMenu, DaughterTownDialog, Inspector, MoodPanel, NewCityDialog, OrdersBoard, fmt, fmtTime, ordersReady } from "./ui";
+import { type PlacePanel, AwayModal, BuildInfo, BuildMenu, DaughterTownDialog, Inspector, MoodPanel, NewCityDialog, OrdersBoard, PANEL, fmt, fmtTime, ordersReady } from "./ui";
 import { sound, type AudioSettings } from "@/audio/sound";
 import { daylight } from "@/render/daylight";
 import { CLOUD, CloudMenu, CloudSync, type CloudStatus } from "./cloud";
@@ -33,6 +34,8 @@ import { townHold, type Hold } from "./onetab";
 import { InvitationCard } from "./weddings";
 import { ValeCard } from "./vale";
 import { JobsCard } from "./jobs";
+import { BoardLine, BoardPanel } from "./board";
+import { PanelHead } from "./places";
 import { AdvisorCard, ExpeditionCard, FolkCard, BridgesPanel, ChroniclePanel, DailyCard, DilemmaCard, PathCard, RaidCard, HonoursPanel, GoalCard, ResearchPanel, VisitorCard, LawsPanel, CouncilPanel, CampsCard, NightMarketCard, MidwinterCard, StoryCard, ChallengeCard } from "./research";
 
 const SAVE_KEY = "edenbridge.save.v1";
@@ -168,8 +171,8 @@ function Town() {
       return;
     }
     setSelectedId(null); setInfoHidden(narrow()); setMode({ kind: "build", type: f.build });
-    const spot = suggestSpot(state, f.build);
-    setSuggest(spot && { x: spot.x, y: spot.y, size: BUILDINGS[f.build].size, type: f.build });
+    const near = "near" in f ? f.near : undefined, spot = suggestSpot(state, f.build, near);
+    setSuggest(spot && { x: spot.x, y: spot.y, size: BUILDINGS[f.build].size, type: f.build, near });
     if (spot) {
       const c = centerOn(spot.x + BUILDINGS[f.build].size / 2, spot.y + BUILDINGS[f.build].size / 2);
       panTo.current = c;
@@ -198,7 +201,7 @@ function Town() {
   const panTo = useRef<{ x: number; y: number } | null>(null);
   // How far down (world units) the camera still has to glide.
   const glide = useRef(0);
-  const [suggest, setSuggest] = useState<{ x: number; y: number; size: number; type: BuildingType } | null>(null);
+  const [suggest, setSuggest] = useState<{ x: number; y: number; size: number; type: BuildingType; near?: number } | null>(null);
   const shownSuggest = suggest && mode.kind === "build" && mode.type === suggest.type ? suggest : null;
   useEffect(() => { if (CLOUD) catchInvite(); }, []);
   // Installable and offline-capable in production builds (public/sw.js). Not in dev: it would cache hot-reloaded files.
@@ -866,6 +869,17 @@ function Town() {
     if (!endPointer(e)) drag.current = null;
   };
 
+  const pickUp = (n: number) => {
+    if (!state) return;
+    const r = pickFind(state, n, Date.now());
+    if (!apply(r) || !r.picked) return;
+    const p = r.picked, set = p.basket ?? p.gold;
+    sound.play(set ? "fanfare" : "coin");
+    flash(p.basket ? `${BASKETS[p.basket].icon} The ${BASKETS[p.basket].name.toLowerCase()} is full! ${BASKETS[p.basket].perkText}, for good. +${fmt(p.coins)} coins${p.keystone ? " and a keystone" : ""}`
+      : p.gold ? `🎀 A gold ribbon for the ${BASKETS[p.gold].name.toLowerCase()}! +${fmt(p.coins)} coins`
+      : `${p.fresh ? "New for the basket" : "You picked up"}: ${FINDS[p.find].one}. +${fmt(p.coins)} coins`, true);
+  };
+
   const onPointerUp = (e: React.PointerEvent) => {
     if (endPointer(e)) return;
     const d = drag.current;
@@ -881,7 +895,8 @@ function Town() {
         setUndo({ before: state, label: BUILDINGS[mode.type].name, at: Date.now() });
         // The gold mark moves on to the next good spot, if the steward was showing one.
         if (shownSuggest && r.ok) {
-          const next = suggestSpot(r.state, mode.type);
+          // Something a neighbour asked for is wanted once: no second mark.
+          const next = shownSuggest.near === undefined ? suggestSpot(r.state, mode.type) : null;
           setSuggest(next && { x: next.x, y: next.y, size: BUILDINGS[mode.type].size, type: mode.type });
         }
       }
@@ -913,6 +928,12 @@ function Town() {
       }
       if (apply(buyLand(state, p, Date.now()))) { sound.play("fanfare"); flash(wetPlot(state, p) ? "🗺️ New land, but it is marsh: tap it again to drain it before building" : "🗺️ New land! Build on it right away", true); }
       return;
+    }
+    // A flower or a fish waiting to be picked up is small: it goes before everything.
+    {
+      const box = canvasRef.current!.getBoundingClientRect(), cam = camera.current;
+      const n = findAt(state, (e.clientX - box.left - box.width / 2) / cam.zoom + cam.x, (e.clientY - box.top - box.height / 2) / cam.zoom + cam.y, e.pointerType === "touch" ? 6 / cam.zoom : 0);
+      if (n !== null) { pickUp(n); return; }
     }
     // People stand in front of buildings, so they are asked first.
     if (prefs.villagers !== false) {
@@ -1010,6 +1031,7 @@ function Town() {
     { group: "town", tone: "amber", icon: "📖", label: "Town chronicle", hint: "The town's story so far, and its yearly figures", short: "Chronicle", run: () => toggleLeft("chronicle") },
     { group: "town", tone: "amber", icon: "🏅", label: "Honours", hint: "Titles, achievements and weekly challenges", run: () => toggleLeft("honours") },
     { group: "town", tone: "amber", icon: "⚖️", label: "Laws", hint: "Rules that help in one way and cost in another", run: () => toggleLeft("laws") },
+    ...(state && analysis && findsOpen(state, analysis.townhallLevel) ? [{ group: "town", tone: "amber", icon: "🤝", label: "Town board", hint: "Favours for the neighbours, and the seasonal baskets", short: "Board", run: () => toggleLeft(analysis.townhallLevel >= 3 ? "favours" : "finds") } as MenuItem] : []),
     { group: "town", tone: "amber", icon: "🏛️", label: "Council", hint: "Seats, factions and the yearly vote", rail: true, run: () => toggleLeft("council") },
     { group: "game", tone: "amber", icon: "📷", label: "Photo mode", hint: "Hide everything and take a picture", short: "Photo", run: () => { setPhoto(true); setSelectedId(null); setMode({ kind: "none" }); } },
     ...(hasArmy ? [{ group: "world", tone: "amber", icon: "⚔️", label: "Army", hint: "Soldiers, standing orders and marches", rail: true, run: () => toggleLeft("army") } as MenuItem] : []),
@@ -1044,6 +1066,17 @@ function Town() {
   ];
   // The pieces both layouts share: the desktop puts them around the map, a phone in one sheet at a time.
   const ready = state && analysis && rates;
+  const expeditions = (always: boolean) => ready && (
+              <ExpeditionCard state={state} analysis={analysis} now={now} always={always}
+                onSend={(k) => { if (apply(startExpedition(state, k, Date.now()))) flash(`${EXPEDITIONS[k].icon} The ${EXPEDITIONS[k].name.toLowerCase()} sets out`, true); }}
+                onReturn={() => {
+                  const r = returnExpedition(state, Date.now());
+                  if (!apply(r) || !r.ok) return;
+                  sound.play("fanfare");
+                  const told = (r.state.chronicle ?? []).slice(-1 - (r.relic ? 1 : 0) - (r.animal ? 1 : 0)).map((c) => c.text).join(" ");
+                  flash(`${r.animal ? ANIMALS[r.animal].icon : "🗺️"} ${told}${r.animal && !state.buildings.some((b) => b.type === "park") ? " Build an animal park for it: it is under Decor." : ""}`, true);
+                }} />
+  );
   const cards = ready && (
     <>
               <AdvisorCard advice={advice} onFix={showFix} />
@@ -1069,12 +1102,7 @@ function Town() {
                   flash(last ? `${f.icon} ${f.perk.text}` : `${f.icon} ${f.name} thanks you`, true);
                 }
               }} />
-              <ExpeditionCard state={state} analysis={analysis} now={now}
-                onSend={(k) => { if (apply(startExpedition(state, k, Date.now()))) flash(`${EXPEDITIONS[k].icon} The ${EXPEDITIONS[k].name.toLowerCase()} sets out`, true); }}
-                onReturn={() => {
-                  const r = returnExpedition(state, Date.now());
-                  if (apply(r)) { sound.play("fanfare"); flash(`🗺️ ${r.ok ? (r.state.chronicle ?? []).slice(r.relic ? -2 : -1).map((c) => c.text).join(" ") : ""}`, true); }
-                }} />
+              {left !== "expeditions" && expeditions(false)}
               <PathCard state={state} analysis={analysis}
                 onChoose={(p) => { if (apply(choosePath(state, p, Date.now()))) { sound.play("fanfare"); flash(`${PATHS[p].icon} The town takes the ${PATHS[p].name}`, true); } }} />
               <InvitationCard state={state} now={now}
@@ -1131,6 +1159,7 @@ function Town() {
                   flash(n % JOBS_PER_KEYSTONE === 0 ? `🎯 ${n} jobs done: ${(r.state.keystones ?? 0) > (state.keystones ?? 0) ? "the masons cut you a keystone!" : "your yard is full of keystones, so here is a purse instead"}` : "🎯 Job done. The steward has another", true);
                 }}
                 onSwap={(i) => apply(swapJob(state, i, Date.now()))} />
+              <BoardLine state={state} analysis={analysis} now={now} onOpen={toggleLeft} />
   </>);
   const panels = ready && (
     <>
@@ -1169,6 +1198,18 @@ function Town() {
                 onBuild={(id) => { if (apply(buildBridge(state, id, Date.now()))) flash("🌉 The bridge is built: goods start moving within the hour", true); }}
                 onRoute={(id, v) => apply(setRoute(state, id, v, Date.now()))} />
             )}
+            {(left === "favours" || left === "finds") && (
+              <BoardPanel state={state} analysis={analysis} now={now} tab={left} onTab={setLeft} onShow={showFix} onClose={() => setLeft(null)}
+                onDo={(i) => {
+                  const who = state.favours?.slots[i]?.favour, r = doFavour(state, i, Date.now());
+                  if (!apply(r) || !who) return;
+                  sound.play(r.friends ? "fanfare" : "coin");
+                  flash(r.friends ? `🤝 The ${who.surname}s are friends of the town now: +1 mood, for good` : `🤝 ${who.name} ${who.surname} will remember that`, true);
+                }}
+                onRefuse={(i) => apply(refuseFavour(state, i, Date.now()))}
+                onLook={(x, y, f) => { lookAt(x, y); flash(`Tap ${FINDS[f].one} to pick it up`, true); }} />
+            )}
+            {left === "expeditions" && <aside className={PANEL}><PanelHead title="Expeditions" onClose={() => setLeft(null)} /><div className="mt-3">{expeditions(true)}</div></aside>}
             {left === "neighbours" && CLOUD && cloud?.signedIn && (
               <NeighboursPanel state={state} apply={applyWith} flash={flash} onVisit={setVisiting} onClose={() => setLeft(null)} />
             )}
@@ -1234,6 +1275,13 @@ function Town() {
             )}
             {selected && mode.kind === "none" && (
               <Inspector state={state} analysis={analysis} building={selected} now={now} onInside={() => setInsideId(selected.id)}
+                onPen={(a) => { if (apply(buildPen(state, a, Date.now()))) { sound.play("fanfare"); flash(`${ANIMALS[a].icon} ${ANIMALS[a].names[0]} has moved in`, true); } }}
+                onGive={(goods) => {
+                  let s = state, started = false;
+                  for (const g of goods) { const r = giveToWork(s, selected.id, g, Date.now()); if (!apply(r) || !r.ok) return; s = r.state; started = !!r.started; }
+                  sound.play(started ? "fanfare" : "place");
+                  if (started && isWork(selected.type)) flash(`${WORKS[selected.type].icon} The masons begin: ${WORKS[selected.type].stages[selected.level - 1].name.toLowerCase()}, ready in ${STAGE_HOURS[selected.level - 1]} hours`, true);
+                }}
                 onHunt={(p) => { if (apply(setHunt(state, p, Date.now()))) flash(`${HUNT_PLANS[p].icon} ${HUNT_PLANS[p].text}`, true); }}
                 onPlace={(p) => { toggleLeft(p); if (narrow()) setSelectedId(null); }}
                 onTrade={() => { toggleLeft("bridges"); if (narrow()) setSelectedId(null); }}
@@ -1245,7 +1293,7 @@ function Town() {
                 onPace={(p) => { if (apply(setPace(state, selected.id, p, Date.now()))) flash(p === "rush" ? "🔥 The crew is pushed hard" : p === "careful" ? "🪶 The crew works carefully, sparing materials" : "⚖️ Back to a steady pace", true); }}
                 onShift={(on) => { if (apply(setShift(state, selected.id, on, Date.now()))) flash(on ? "🌙 The crew will work through the night" : "☀️ Back to day work only", true); }}
                 onMove={() => setMode({ kind: "move", id: selected.id })}
-                onCopy={selected.type === "townhall" ? undefined : copySelected}
+                onCopy={BUILDINGS[selected.type].limit === 1 ? undefined : copySelected}
                 onGate={() => { const was = selected.gate; if (apply(toggleGate(state, selected.id, Date.now()))) { sound.play("place"); flash(was ? "The gate is down" : "🚪 A gate hangs on the road: carts pass, bandits do not", true); } }}
                 onDemolish={() => {
                   if (confirm(`Demolish this ${BUILDINGS[selected.type].name}? Nothing is refunded.`)) {

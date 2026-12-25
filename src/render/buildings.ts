@@ -3,7 +3,7 @@
 // moves or shines: smoke, flames, sparks, glows, water. Until a sprite has
 // arrived its building shows as a bare plot: there is no drawn stand-in.
 
-import { BUILDINGS, specOf, type Building } from "@/game";
+import { BUILDINGS, WORK_TOP, isWork, specOf, type Building } from "@/game";
 import { P, TH, TW, castShadow, hash, line, poly, tileDiamond, type Ctx, type Pt } from "./draw";
 import { drawHeading } from "./horses";
 import { drawSprite, drawSpriteAt, hasSprite, spriteHeight } from "./sprites";
@@ -308,7 +308,7 @@ export const tierOf = (level: number) => (level >= 8 ? 3 : level >= 4 ? 2 : 1);
 
 /** Buildings with a model for each tier. */
 const TIERED = new Set<Building["type"]>(["townhall", "house", "townhouse", "manor", "woodcutter", "quarry", "farm", "sheepfarm", "dairy", "bakery", "sawmill", "warehouse", "herbalist",
-  "fishery", "weaver", "brewery", "mine", "smithy", "school", "watchtower", "glassworks", "jeweller", "printer", "stables", "tavern", "harbour", "shipyard", "museum", "university", "watermill", "barracks", "range", "watchhouse", "theatre", "siege", "bathhouse", "chapel", "lodge"]);
+  "fishery", "weaver", "brewery", "mine", "smithy", "school", "watchtower", "glassworks", "jeweller", "printer", "stables", "tavern", "harbour", "shipyard", "museum", "university", "watermill", "barracks", "range", "watchhouse", "theatre", "siege", "bathhouse", "chapel", "lodge", "park"]);
 const tiered = (key: string, level: number) => (tierOf(level) > 1 ? `${key}_${tierOf(level)}` : key);
 
 /** Which baked sprite stands for a building. Null for those built up from several (drawBuildingBody). */
@@ -317,13 +317,15 @@ export function spriteKey(b: Pick<Building, "id" | "type" | "level">): string | 
   return key && TIERED.has(b.type) ? tiered(key, b.level) : key;
 }
 
-function baseKey(b: Pick<Building, "id" | "type">): string | null {
+function baseKey(b: Pick<Building, "id" | "type" | "level">): string | null {
+  // A great work has a model for every stage.
+  if (isWork(b.type)) return `${b.type}_${Math.min(WORK_TOP, Math.max(1, b.level))}`;
   switch (b.type) {
     case "house": return hash(b.id, 17) > 0.5 ? "house_b" : "house_a";
     case "townhouse": return hash(b.id, 17) > 0.5 ? "townhouse_b" : "townhouse_a";
     case "weaver": case "brewery": case "mine": case "smithy": case "school": case "watchtower": case "gardens": case "colossus": case "observatory": return b.type;
     // Made in Blender (scripts/blender/edenbridge_models.py).
-    case "manor": case "glassworks": case "jeweller": case "printer": case "stables": case "tavern": case "harbour": case "shipyard": case "museum": case "university": case "watermill": case "landing": case "barracks": case "range": case "dairy": case "watchhouse": case "theatre": case "siege": case "bathhouse": case "chapel": case "lodge": return b.type;
+    case "manor": case "glassworks": case "jeweller": case "printer": case "stables": case "tavern": case "harbour": case "shipyard": case "museum": case "university": case "watermill": case "landing": case "barracks": case "range": case "dairy": case "watchhouse": case "theatre": case "siege": case "bathhouse": case "chapel": case "lodge": case "park": return b.type;
     case "bridge": return "bridge_x";
     case "townhall": case "woodcutter": case "quarry": case "bakery":
     case "sawmill": case "warehouse": case "fountain": case "well": case "herbalist": case "levee": case "fishery": case "banner": case "tradepost": return b.type;
@@ -338,7 +340,7 @@ function baseKey(b: Pick<Building, "id" | "type">): string | null {
 export function levelLook(b: Building) {
   const max = BUILDINGS[b.type].maxLevel;
   const lvl = Math.max(1, b.level);
-  if (max <= 1) return { scale: 1, flags: 0, color: "" };
+  if (max <= 1 || b.type === "park" || isWork(b.type)) return { scale: 1, flags: 0, color: "" };
   if (TIERED.has(b.type)) return { scale: 1 + 0.012 * (lvl - [1, 4, 8][tierOf(lvl) - 1]), flags: lvl >= 10 ? 1 : 0, color: "#f5c542" };
   const scale = 1 + 0.015 * (lvl - 1);
   const flags = lvl >= 10 ? 1 : lvl >= 7 ? 2 : lvl >= 4 ? 1 : 0;
@@ -476,7 +478,9 @@ function drawSpriteBuilding(ctx: Ctx, b: Building, key: string, L: Look): Light[
   }
   // Higher levels stand a little taller and fly pennants (see levelLook).
   const look = levelLook(b);
-  castShadow(ctx, x0 + inset, y0 + inset, x1 - inset, y1 - inset, spriteHeight(key) * 0.75 * look.scale, L.sun);
+  // A park or a building site casts none worth drawing; the lighthouse is a slim one.
+  const slim = b.type === "lighthouse" ? 0.95 : inset;
+  if (b.type !== "park" && !(isWork(b.type) && b.level < 3)) castShadow(ctx, x0 + slim, y0 + slim, x1 - slim, y1 - slim, spriteHeight(key) * (isWork(b.type) ? 0.45 : 0.75) * look.scale, L.sun);
   const turning = L.active && L.season !== "winter";
   if (b.type === "watermill" && L.wheel === -1) waterwheel(ctx, b, -1, L.t, turning);
   // Snow lies on the roofs all winter, as it does on the ground.
@@ -493,7 +497,7 @@ function drawSpriteBuilding(ctx: Ctx, b: Building, key: string, L: Look): Light[
   if (b.type === "townhall" && L.festival) drawSprite(ctx, "bunting", x0 + s / 2, y0 + s / 2);
   if (isHome(b) && L.season === "winter") snowman(ctx, x0, y1, b.id);
   if (look.flags) pennants(ctx, b, spriteHeight(key) * look.scale, look, L.t);
-  if (BUILDINGS[b.type].maxLevel > 1 && b.level >= 5) frontage(ctx, x0, y1, s, b.level, L, lights);
+  if (BUILDINGS[b.type].maxLevel > 1 && b.level >= 5 && !isWork(b.type)) frontage(ctx, x0, y1, s, b.level, L, lights);
   if (b.type === "townhall") braziers(ctx, x0, y1, L.t, lights);
   if (b.type === "lodge" && L.active) {
     const k = tierOf(b.level);
@@ -513,6 +517,13 @@ function drawSpriteBuilding(ctx: Ctx, b: Building, key: string, L: Look): Light[
     smoke(ctx, P(x0 + s / 2 + sx * look.scale, y0 + s / 2 + sy * look.scale, sz * Z * look.scale), L.t + b.id * 700);
   }
   // Warm window light spilling out the front at night.
+  if (isWork(b.type)) {
+    if (L.glow <= 0 || b.level < WORK_TOP) return lights;
+    // The lantern (its middle is 3.42 tiles up), or a great many windows.
+    if (b.type === "lighthouse") lights.push([x0 + s / 2 - 0.12, y0 + s / 2 - 0.2, 3.42 * Z, 90]);
+    else for (const [dx, dy, z] of [[0.6, 1.5, 0.6], [-0.7, 1.4, 0.6], [1.5, 0.2, 0.6], [1.4, -0.9, 0.7]]) lights.push([x0 + s / 2 + dx, y0 + s / 2 + dy, z * Z, 38]);
+    return lights;
+  }
   if (L.glow > 0) lights.push([x0 + s / 2, y1 - 0.25, 10, 26 + s * 12]);
   return lights;
 }

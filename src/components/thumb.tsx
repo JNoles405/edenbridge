@@ -4,7 +4,7 @@
 // always shows what will stand on the map.
 
 import { useEffect, useRef } from "react";
-import { BUILDINGS, type BuildingType } from "@/game";
+import { BUILDINGS, WORK_TOP, isWork, type BuildingType } from "@/game";
 import { drawBuilding, spriteKey } from "@/render/buildings";
 import { TH, TW, P, hash, type Ctx } from "@/render/draw";
 import { drawSpriteAt, hasSprite, spriteBox } from "@/render/sprites";
@@ -36,7 +36,8 @@ export function BuildingThumb({ type, w, h, className }: { type: BuildingType; w
     const paint = () => {
       const ctx = ref.current?.getContext("2d");
       if (!ctx) return;
-      const b = { id: 1, type, level: 1, x: 0, y: 0 };
+      // A great work shows what it will be, not the building site.
+      const b = { id: 1, type, level: isWork(type) ? WORK_TOP : 1, x: 0, y: 0 };
       const key = spriteKey(b), box = key ? spriteBox(key) : null;
       ctx.setTransform(2, 0, 0, 2, 0, 0);
       ctx.clearRect(0, 0, w, h);
