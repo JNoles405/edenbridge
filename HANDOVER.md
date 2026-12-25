@@ -628,6 +628,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 - **Bucket chains and repairs** (`buckets.ts`, `render/buckets.ts`, `components/buckets.tsx`): `fightFire(id, score)` takes the game's score; 100 puts the fire out, less holds it back once and the chain rests 3 minutes. A fire that burns out sets `Building.burned` to the level lost, and while `repairing(b)` the next level is a repair: `nextLevelCost` × 0.4 and `nextLevelTime` × 0.5. Always use `nextLevelTime`, not `buildTime(level + 1)`, for a standing building.
 - `PlayCanvas` (pastimes.tsx) is the canvas, thumb and keys shared by every hands-on game.
 
+- **Town pets** (`game/pets.ts`, `render/pets.ts`, `components/pets.tsx`): `state.pets` holds a stray, if one is about, and the pets kept. A stray comes 25 minutes into a season and leaves when it ends; kept pets dig something up at 70 minutes and hold on to it until `takeFind`. A pet belongs to a home (`petHome` finds another if it is taken down). On the map it walks in the footsteps of somebody of its house (`heel`, which only ever uses places that person has been), and has a street by its home to stroll in when they are indoors.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -986,6 +988,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Fight fires yourself**: a notice and a button in the burning building call out a bucket chain, a one-thumb game of handing buckets on in time. What burns anyway is repaired for less. New Blender models: buckets, a dug hole, and four new breeds of cat and dog for the pets to come.
 
+- **Town pets**: a stray cat or dog turns up, you feed it, name it and choose who takes it in. It goes about with its family and digs something up each season. Tap one with a bubble over it to see what it wants.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1266,6 +1270,9 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 
 - With the Browser pane hidden, `requestAnimationFrame` does not run, so a game stands still. Replace it in the page with a timer that passes a made-up clock before pressing Start, and the game can be played by a script.
 - Loading a test save clears the sound setting: set `edenbridge.audio.v1` to `{"music":false,"sound":false}` in the same script. The owner wants test copies silent.
+
+- The test for whether something on the map is hidden behind a building is a rough one, and says yes to things that can be seen beside a chimney. Anything with a bubble over it should answer a tap anyway (`Pet.wants`).
+- `DUG_UP` is what pets find; `FINDS` was already the flowers and fish of finds.ts.
 
 ## 8. How things are verified
 
@@ -1735,6 +1742,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - `fuzz.test.ts` (4), `away.test.ts` (3); the report and its Show me button seen at phone size with one burned building and two on fire.
 
 - `buckets.test.ts` (4): a steady hand wins in 12 to 32 s, over 34 of 40 fair players win, under 30 of 40 wild ones do, nobody tapping loses. Played to a win at phone size; the repair button seen. The test player went through 259 towns, then 86 fuller ones, with no fault.
+
+- `pets.test.ts` in game (3) and render (1): the pet keeps to its person's path round a corner, within a tile of them, and sits when they stop. Seen at phone size: feeding, naming, the dog at its hole, the terrier in the field with its farmer. The test player's run on fuller towns ended with 217 towns and no fault.
 
 ## 9. Outstanding
 

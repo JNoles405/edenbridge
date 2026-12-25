@@ -17,6 +17,7 @@ import { drawBarges, drawBridges, drawPacket, packetAt } from "./river";
 import { drawHorse, heroDraws, riderDraws } from "./horses";
 import { drawBuilding, drawCamp, drawGate, drawReeds, drawLamp, drawRoads, drawPaving, drawStreetLamp, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
 import { critterDraws, petsAbout } from "./critters";
+import { petDraws } from "./pets";
 import { herdDraws, penCount } from "./herd";
 import { findDraws, parkDraws } from "./ages";
 import { HELD_MS, patrolDraws } from "./patrol";
@@ -532,6 +533,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   if (f.villagers !== false) objs.push(...patrolDraws(ctx, f.state, f.analysis, f.now, t, night, visible, lights));
   // Pets in the streets and wild animals in the woods (critters.ts).
   if (f.villagers !== false) objs.push(...critterDraws(ctx, f.state, f.analysis, f.terrain, t, day.sun, visible));
+  if (f.villagers !== false) objs.push(...petDraws(ctx, f.state, f.analysis, f.now, t, day.sun, visible));
   // Riders from the stables, and the field on race day (horses.ts).
   if (f.villagers !== false) objs.push(...riderDraws(ctx, f.state, f.analysis, f.now, t, night, visible), ...heroDraws(ctx, f.state, f.analysis, f.now, t, visible));
   for (const wk of f.villagers === false ? [] : walkers) {

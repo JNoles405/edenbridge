@@ -24,12 +24,13 @@ import { valeText } from "./vale";
 import { VISITOR_META } from "./visitors";
 import { BUILDINGS } from "./config";
 import { needsChain } from "./buckets";
+import { petNews } from "./pets";
 import { LORD, LORD_CHAPTERS } from "./warlord";
 import { askText } from "./weddings";
 
 export type InboxId =
   | "scenario" | "raid" | "lord" | "vale" | "advice" | "goal" | "visitor" | "dilemma" | "family" | "path" | "expeditions" | "daily"
-  | "midwinter" | "story" | "folk" | "jobs" | "challenge" | "camps" | "plans" | "night" | "mystery" | "fire";
+  | "midwinter" | "story" | "folk" | "jobs" | "challenge" | "camps" | "plans" | "night" | "mystery" | "fire" | "pets";
 
 export interface InboxItem {
   id: InboxId;
@@ -89,6 +90,8 @@ export function inbox(s: GameState, a: Analysis = analyze(s), advice: Advice[] =
     if (c) { const ready = !stageBlocker(s, a); add("story", c.icon, c.title, ready ? 6 : 3, ready); }
     if (who) { const ready = !folkBlocker(s, who, now); add("folk", FOLK[who].icon, `${FOLK[who].name} asks a favour`, ready ? 6 : 3, ready); }
   }
+  const pet = petNews(s);
+  if (pet) add("pets", pet.icon, pet.title, 6, true);
   if (s.mystery && !s.mystery.over) add("mystery", "🔎", `Missing: ${THINGS[s.mystery.thing].name}`, 5, true);
   if (s.jobs) { const ready = jobsReady(s, a) > 0; add("jobs", "📋", "Things to do", ready ? 6 : 5, ready); }
   if (s.challenge && !plight) add("challenge", "🏁", "Weekly challenge", 9);

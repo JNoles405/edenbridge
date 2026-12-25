@@ -20,7 +20,7 @@ type Walk = { path: [number, number][]; kind: string; seed: number };
 let pets: { key: GameState["buildings"]; walks: Walk[] } | null = null;
 
 /** A stroll of up to nine road tiles, starting beside a home. */
-function stroll(x: number, y: number, seed: number, isRoad: (x: number, y: number) => boolean) {
+export function stroll(x: number, y: number, seed: number, isRoad: (x: number, y: number) => boolean) {
   const path: [number, number][] = [[x, y]], seen = new Set([y * MAP_SIZE + x]);
   while (path.length < 9) {
     const [cx, cy] = path[path.length - 1];
@@ -72,7 +72,7 @@ export function petSpot(path: [number, number][], at: number): [number, number] 
   return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f];
 }
 
-export interface Pet { home: number; name: string; coat: string; cat: boolean }
+export interface Pet { home: number; name: string; coat: string; cat: boolean; /** One without a home, or which of the pets families have taken in (pets.ts). */ stray?: boolean; kept?: number; /** It has a bubble over it: a tap on that counts, whatever stands in front. */ wants?: boolean }
 /** The pets on the last frame, for a tap; and which one was petted, and when. */
 let about: (Pet & { px: number; py: number; x: number; y: number })[] = [], petted: { home: number; at: number } | null = null;
 const PETTED_MS = 3500;
@@ -81,15 +81,18 @@ const PETTED_MS = 3500;
 export function petAt(wx: number, wy: number, slack: number, hidden: (x: number, y: number) => boolean): Pet | null {
   let best: Pet | null = null, near = Infinity;
   for (const p of about) {
-    const d = Math.hypot(wx - p.px, wy - (p.py - 5));
-    if (d < 9 + slack && d < near && !hidden(p.x, p.y)) { near = d; best = p; }
+    const d = Math.min(Math.hypot(wx - p.px, wy - (p.py - 5)), p.wants ? Math.hypot(wx - p.px, wy - (p.py - 26)) : Infinity);
+    if (d < 9 + slack && d < near && (p.wants || !hidden(p.x, p.y))) { near = d; best = p; }
   }
   return best;
 }
 export const petsAbout = () => about;
+/** Somebody else's animal, drawn this frame (pets.ts). */
+export const seePet = (p: (typeof about)[number]) => { about.push(p); };
+export const isStroked = (home: number, t: number) => petted?.home === home && t - petted.at < PETTED_MS;
 export const strokePet = (p: Pet) => { petted = { home: p.home, at: performance.now() }; };
 
-function animal(ctx: Ctx, key: string, x: number, y: number, dx: number, dy: number, w: number) {
+export function animal(ctx: Ctx, key: string, x: number, y: number, dx: number, dy: number, w: number) {
   const [px, py] = P(x, y);
   ctx.fillStyle = "rgba(20,30,20,0.2)";
   ctx.beginPath();
@@ -141,7 +144,7 @@ export function critterDraws(ctx: Ctx, s: GameState, a: Analysis, terrain: Terra
     const dx = (x1 - x0) * o.way, dy = (y1 - y0) * o.way, [x, y] = petSpot(path, o.at), [px, py] = P(x, y);
     if (!visible(px, py)) continue;
     about.push({ home: seed, name: NAMES[Math.floor(hash(seed, 17) * NAMES.length)], coat: COATS[kind], cat, px, py, x, y });
-    const loved = petted?.home === seed && t - petted.at < PETTED_MS;
+    const loved = isStroked(seed, t);
     const pose = o.resting ? "s" : Math.floor(t / (cat ? 230 : 190) + seed) % 2 ? "a" : "b";
     out.push({ depth: x + y + 0.03, draw: () => { animal(ctx, `${kind}_${pose}`, x, y, dx, dy, cat ? 5 : 6.5); if (loved) emojiBubble(ctx, P(x, y, 26), "❤️", t, "#f472b6"); } });
   }

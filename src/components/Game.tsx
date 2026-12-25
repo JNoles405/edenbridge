@@ -4,7 +4,7 @@ import { CrestDesigner } from "./crest";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   ANIMALS, BASKETS, FINDS, WORKS, STAGE_HOURS, buildPen, doFavour, findsOpen, giveToWork, pickFind, refuseFavour, isWork, buyFromShip, loadCrate, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
-  fightFire, chainBlocker, awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
+  feedStray, adoptStray, takeFind, fightFire, chainBlocker, awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
   dayOf, PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, delveBlocker, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
   inbox, asking, favoursReady, todayShare,
@@ -20,6 +20,7 @@ import { LordCard } from "./lord";
 import type { ColonyOrder } from "./colony";
 import { HoldingVisit } from "./holding";
 import { BucketsView, FireCard } from "./buckets";
+import { PetCard, PetSheet } from "./pets";
 import { PastimeView } from "./pastimes";
 import { DelveView } from "./delve";
 import { PlanSwitch, PlansCard } from "./plans";
@@ -213,6 +214,14 @@ function Town() {
     panTo.current = centerOn(x, y);
     if (narrow()) setLeft(null);
   };
+  /** Look at a building without opening it, so that what is beside it can be seen. */
+  const lookBy = (id: number) => {
+    const b = state?.buildings.find((x) => x.id === id);
+    if (!b) return;
+    selectId(null);
+    const half = BUILDINGS[b.type].size / 2 + 0.7;
+    lookAt(b.x + half, b.y + half);
+  };
   /** Select a building and bring it to the middle of the screen. */
   const goTo = (id: number) => {
     const b = state?.buildings.find((x) => x.id === id);
@@ -274,6 +283,7 @@ function Town() {
   const [worldOpen, setWorldOpen] = useState(false);
   /** The hands-on games: the list (null) or one of them. */
   const [fighting, setFighting] = useState<number | null>(null), burning = fighting !== null ? state?.buildings.find((b) => b.id === fighting) : undefined;
+  const [petSheet, setPetSheet] = useState(false);
   const [game, setGame] = useState<{ id: PastimeId | null } | null>(null);
   /** At the second settlement: the town's own canvas rests meanwhile. */
   const [atHolding, setAtHolding] = useState(false);
@@ -1083,6 +1093,7 @@ function Town() {
       });
       const pet = petAt((e.clientX - box.left - box.width / 2) / cam.zoom + cam.x, (e.clientY - box.top - box.height / 2) / cam.zoom + cam.y, e.pointerType === "touch" ? 6 / cam.zoom : 0, hidden);
       if (pet) {
+        if (pet.stray || (pet.kept !== undefined && state.pets?.kept[pet.kept]?.find !== undefined)) { sound.play("click"); setPetSheet(true); return; }
         const home = state.buildings.find((b) => b.id === pet.home);
         strokePet(pet);
         sound.play("chime");
@@ -1285,6 +1296,7 @@ function Town() {
                 onEnd={(i) => { if (apply(endLord(state, i, Date.now()))) flash(`🦅 ${LORD_ENDINGS[i].perkText}`, true); }}
                 onLook={() => { const c = terrain && campSpot(state, analysis, terrain); if (c) lookAt(c.x + 2.5, c.y + 2.5); }} />
     ),
+    pets: state && <PetCard state={state} onOpen={() => setPetSheet(true)} onGo={lookBy} />,
     mystery: state && <MysteryCard state={state} onGo={mysteryGo} onBook={() => setBook({ who: null })} />,
     folk: (
               <FolkCard state={state} now={now} onShow={showFix} onHelp={(id) => {
@@ -1706,6 +1718,10 @@ function Town() {
         onGo={(i) => { const r = delveGo(state, i, Date.now()); if (apply(r)) sound.play(r.ok && r.state.delve?.run?.end ? "error" : "click"); }}
         onDo={(i) => { const r = delveDo(state, i, Date.now()); if (apply(r) && r.ok) { const l = r.state.delve?.run?.luck ?? 0; sound.play(l < 0 ? "error" : l > 0 ? "coin" : "click"); } }}
         onHome={() => { const r = delveHome(state, Date.now()); if (apply(r) && r.ok) sound.play(r.state.delve?.run?.end === "home" ? "fanfare" : "error"); }} />}
+      {petSheet && state && (state.pets?.stray || state.pets?.kept.some((k) => k.find !== undefined)) && <PetSheet key={state.pets.stray ? "stray" : "find"} state={state} now={now} onClose={() => setPetSheet(false)}
+        onFeed={() => { if (apply(feedStray(state, Date.now()))) sound.play("place"); }}
+        onAdopt={(home, name) => { const r = adoptStray(state, home, name, Date.now()); if (apply(r)) { sound.play("fanfare"); setPetSheet(false); flash(`❤️ ${name.trim()} has a home`, true); lookBy(home); } }}
+        onFind={(i) => { if (apply(takeFind(state, i, Date.now()))) { sound.play("coin"); setPetSheet(false); } }} />}
       {burning && state && <BucketsView key={burning.id} building={burning} onClose={() => setFighting(null)}
         onHeard={(n) => sound.play(n === "good" ? "coin" : n === "bad" ? "error" : n === "bite" ? "chime" : n === "loose" ? "click" : n === "thud" ? "chop" : "place", 0.8)}
         onDone={(score) => { if (chainBlocker(state, burning.id, Date.now())) return false; const ok = apply(fightFire(state, burning.id, score, Date.now())); if (ok) sound.play(score === 100 ? "fanfare" : "error"); return !!ok; }} />}

@@ -16,7 +16,7 @@ import { HuntView } from "./hunting";
 import { ParkView, WorkView } from "./great";
 import { BuildingThumb } from "./thumb";
 import {
-  type AwayNews, nextLevelTime, repairing, nameProblem, NAME_MAX, LEGACY_CAP, LEGACY_COINS, LEGACY_OUTPUT, HEIRLOOMS, heirloomChoices, heirloomsOf, type HeirloomId,
+  BREEDS, petsAt, type AwayNews, nextLevelTime, repairing, nameProblem, NAME_MAX, LEGACY_CAP, LEGACY_COINS, LEGACY_OUTPUT, HEIRLOOMS, heirloomChoices, heirloomsOf, type HeirloomId,
   PATHS,
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCE_META, buildTime, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoosts, hasTech, TECHS,
@@ -989,6 +989,7 @@ function FamilyView({ state, analysis, building, now }: { state: GameState; anal
         ))}
       </ul>
       {fam.lodgers > 0 && <p className="mt-1 text-[11px] text-stone-400">…and {fam.lodgers} lodger{fam.lodgers === 1 ? "" : "s"}.</p>}
+      {petsAt(state, building.id).map((p, i) => <p key={i} className="mt-1 text-xs text-stone-200">{BREEDS[p.breed].cat ? "🐈" : "🐕"} {p.name}, the {BREEDS[p.breed].name}</p>)}
       <HealthLine state={state} building={building} />
       <p className="mt-2 text-xs"><span className="text-stone-400">Wants next:</span> <span className={wants.startsWith("Nothing") ? "text-emerald-300" : "text-amber-200"}>{wants}</span></p>
     </div>
