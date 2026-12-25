@@ -17,8 +17,8 @@ export const NEAR = 4;
 
 export interface Suggestion { x: number; y: number; /** False when the spot has no road yet: the player must lay one. */ road: boolean }
 
-/** The best free spot for a building; with `near`, one close to that home (favours.ts). */
-export function suggestSpot(s: GameState, type: BuildingType, near?: number): Suggestion | null {
+/** The best free spot for a building; with `near`, one close to that home (favours.ts); with `plot`, one that counts as standing on that plot (explore.ts). */
+export function suggestSpot(s: GameState, type: BuildingType, near?: number, plot?: number): Suggestion | null {
   const def = BUILDINGS[type];
   const terrain = terrainOf(s), a = analyze(s, terrain), n = def.size;
   if (a.townhallLevel < def.unlockAt || isWay(type)) return null;
@@ -45,7 +45,7 @@ export function suggestSpot(s: GameState, type: BuildingType, near?: number): Su
   const home = near === undefined ? undefined : s.buildings.find((b) => b.id === near);
   let best: (Suggestion & { score: number }) | null = null;
   for (let y = 0; y + n <= MAP_SIZE; y++) for (let x = 0; x + n <= MAP_SIZE; x++) {
-    let ok = true;
+    let ok = plot === undefined || plotOf(x, y) === plot;
     for (let dy = 0; dy < n && ok; dy++) for (let dx = 0; dx < n && ok; dx++) {
       const tx = x + dx, ty = y + dy;
       if (terrainAt(terrain, tx, ty) !== "grass" || !own.has(plotOf(tx, ty)) || a.occupancy[ty * MAP_SIZE + tx]) ok = false;

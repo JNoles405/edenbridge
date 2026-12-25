@@ -652,6 +652,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **The time capsule** (`src/game/capsule.ts`, `src/components/capsule.tsx`): `s.capsule` holds the note, the keepsake and every building packed as one JSON string (about 4 KB for 190 pieces), so cloning the state stays cheap. `townThen` turns it back into a town. The two pictures are `drawFrame` with `still: true`: no pops, dust, clouds, fog or marsh, and the live town's per-frame memory is left alone. Both use today's terrain, so ground shaped since then looks as it does now.
 
+- **Badges on the map** (`src/render/badges.ts`): `badgeOn` says which badge a building wears, `badgeSpot` and `siteSpot` where it floats, `badgeAt` which is under a tap. The renderer draws from the same functions, so a badge is tapped where it is seen. A new kind of badge goes there, with an answer in Game.tsx: no badge may be on the map without saying what it is when tapped. Special places open `SiteSheet` (components/badges.tsx).
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1020,6 +1022,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Accounts switched on, 2026-12-25.** The owner made the Neon database and the Clerk app and put the keys in Vercel; the live site was redeployed with them. Clerk runs on test keys (a `vercel.app` address cannot use live ones). Sign-in: email and password, or Discord, Facebook or Google.
 
+- **Tapping a badge explains it** (the owner asked what the tree, the wolf and the house were, and nothing in the game said). A special place says what it does, whether a building there has the bonus, and offers only what fits, with the gold mark on a spot that gets it (`suggestSpot` takes a plot). Wolves and visitors open their card. New command `searchRuin`.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1333,6 +1337,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - `fetch` with `keepalive` fails above 64 KB; a Town Hall 8 town is already 44 KB as sent. Larger ones are sent without it, so the very last save may be lost when the tab closes (the browser's copy is not).
 
 - A cloud save also writes the public profile (db/social.sql), and a fault there does not fail the save. It was silent; it now logs `The public profile was not saved:`. Look for that line first if a town does not show up on others' maps.
+
+- Land bought before scouts reached it never paid out its ruin: only `reveal` paid, and `buyLand` does not call it. The ruin now waits to be searched, on land bought long ago too, and loses its marker afterwards.
 
 ## 8. How things are verified
 
@@ -1832,6 +1838,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Live: the page answers 200, `/api/city` answers 401 to anybody signed out (503 before). The Clerk window opened over the game at 375 px on a local build with the public key.
 
 - First real sign-in and cloud save, by the owner on the live site, 2026-12-25: the menu said Saved, which it does only once the `cities` row has come back from Neon with its version. No runtime errors in the two hours around it.
+
+- Badges: 4 tests (found where drawn, near and far; the spot offered gets the bonus; a ruin pays once). In the browser at 375 px: wolves, grove, meadow, a hop garden built on the mark with its road. At 1280 px: a ruin searched (+2,400 coins), and a place outside the land leading to the land for sale.
 
 ## 9. Outstanding
 

@@ -5,7 +5,7 @@
 
 import {
   BUILDINGS, TECHS, acceptVisitor, assignWorkers, buildBridge, cancelResearch, claimGoal, declineOrder, deliverFair,
-  FACTIONS, backFaction, buySmuggled, drainMarsh, openMidwinterGift, sendFeast, setCrest, type Crest, type Faction,
+  FACTIONS, searchRuin, backFaction, buySmuggled, drainMarsh, openMidwinterGift, sendFeast, setCrest, type Crest, type Faction,
   buryCapsule, openCapsule, KEEPSAKES, CAPSULE_NOTE, type Keepsake, rideBalloon, SPIES, type SpyId, judge, openPaper, cook, serveDish, DISHES, LARDER, type DishId, enterShow, tendShow, seeShow, CROPS, type Crop, takeApprentice, takeLesson, showMasterpiece, BENTS, type Bent, feedStray, adoptStray, takeFind, fightFire, searchRoom, askPerson, nameThief, checkDesign, keepDesign, dropDesign, stampDesign, type Design, shapeLand, stopGround, TOOLS, type Tool, planAt, rubOut, planFirst, pausePlans, PARTS, SCOPES, dressUp, setForm, type Dress, type Part, type Scope, DELVE_LEADS, startDelve, delveGo, delveDo, delveHome, type DelveLead,
   VALE_TAXES, answerVale, taxVale, guardVale, recallVale, type ValeTax, HUNT_PLANS, setHunt, type HuntPlan, answerAsk, pave, MERCHANT_GOODS, buyMaterials, type MerchantGood, COLONY_TRADES, layLane, PASTIMES, playPastime, type PastimeId, HOLDING_SITES, isHolding, chooseSite, buildHolding, joinHolding, raiseHolding, moveHolding, clearHolding, type HoldingSite, type HoldingType, foundColony, growColony, supplyColony, retrainColony, type ColonyTrade, ENGINES, makeEngine, strengthenWalls, toggleGate, STOCK, tradeStock, PLAYS, putOn, type Engine, type Stock, type PlayId,
   TACTICS, TROOPS, dismissTroops, escortCaravan, marchOnCamp, marchOnPlace, setTactic, trainTroops, type Tactic, type Troop,
@@ -140,6 +140,7 @@ export const COMMANDS: Record<string, Spec> = {
   claimWeekly: spec<[Metric]>(["weekly"], (s, [m], n) => claimWeekly(s, m, n)),
   passLaw: spec<[LawId]>(["law"], (s, [l], n) => passLaw(s, l, n)),
   scout: spec<[number]>(["int"], (s, [p], n) => scout(s, p, n)),
+  searchRuin: spec<[number]>(["int"], (s, [p], n) => searchRuin(s, p, n)),
   trainTroops: spec<[Troop, number]>(["troop", "int"], (s, [t, k], n) => trainTroops(s, t, k, n)),
   dismissTroops: spec<[Troop, number]>(["troop", "int"], (s, [t, k], n) => dismissTroops(s, t, k, n)),
   setTactic: spec<[Tactic]>(["tactic"], (s, [t], n) => setTactic(s, t, n)),

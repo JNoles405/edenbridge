@@ -46,6 +46,21 @@ export function knownSites(s: GameState): { plot: number; kind: SiteKind; owned:
   });
 }
 
+/** A ruin on land that was bought before any scouts came: its treasure is still in it. */
+export const ruinWaiting = (s: GameState, plot: number) => siteAt(s.seed, plot) === "ruin" && landOf(s).includes(plot) && !(s.explored ?? []).includes(plot);
+/** The sites worth a marker on the map: a ruin that has been searched is only stones. */
+export const siteMarks = (s: GameState) => knownSites(s).filter((k) => k.kind !== "ruin" || ruinWaiting(s, k.plot));
+/** The coins in a ruin. */
+export const ruinPay = (s: GameState) => 300 * (s.buildings.find((b) => b.type === "townhall")?.level ?? 1);
+
+export function searchRuin(state: GameState, plot: number, now: number): Result {
+  const s = advance(state, now);
+  if (!ruinWaiting(s, plot)) return { ok: false, error: "There is no ruin here to search" };
+  const next = structuredClone(s);
+  reveal(next, plot, now, "The townsfolk searched");
+  return { ok: true, state: next };
+}
+
 /** Plots in sight: owned, explored, or beside either. Beyond them lies fog. */
 export function seenPlots(s: GameState) {
   const known = knownPlots(s), out = new Set(known);
@@ -105,8 +120,7 @@ export function reveal(s: GameState, plot: number, back: number, who: string) {
   const kind = siteAt(s.seed, plot);
   if (!kind) chronicle(s, back, "The scouts came back from the borderlands: nothing out of the ordinary.");
   else if (kind === "ruin") {
-    const th = s.buildings.find((b) => b.type === "townhall")?.level ?? 1;
-    const coins = 300 * th;
+    const coins = ruinPay(s);
     s.resources.coins += coins;
     s.reputation = (s.reputation ?? 0) + 2;
     chronicle(s, back, `${who} an old ruin, and the town has ${coins} coins of treasure from it.`);

@@ -4,7 +4,7 @@
 // nobody can get out of is found here and not by a player. Pure: no clock.
 
 import {
-  ANIMALS, BUILDINGS, CENTER, COLONY_TRADES, DELVE_LEADS, ENGINES, EXPEDITIONS, FEST, FOLK, HEROES, HOLDING_SITES, HUNT_PLANS, LAWS, MAP_SIZE, MERCHANT_GOODS, OUTPOSTS, PARTS, PASTIMES, PLAYS, PREPS,
+  ANIMALS, siteMarks, BUILDINGS, CENTER, COLONY_TRADES, DELVE_LEADS, ENGINES, EXPEDITIONS, FEST, FOLK, HEROES, HOLDING_SITES, HUNT_PLANS, LAWS, MAP_SIZE, MERCHANT_GOODS, OUTPOSTS, PARTS, PASTIMES, PLAYS, PREPS,
   RESOURCES, SCOPES, SEATS, SIEGE_PREPS, SKILLS, STOCK, TACTICS, TECHS, TOOLS, TRADES, TROOPS, VALE_TAXES,
   buyLand, CHALLENGES, HUES, FLAGS, STEPS, answerAsk, answerDilemma, answerVale, checkPlacement, layLane, settleStrike, MARKETS, PORTS, SPECS, FORMS, DESIGN_SIDE, neighbourTowns, campsAt, LOST_PLACES, buyablePlots, wetPlots, holdingSpot, WORK_TYPES, isHome,
   advance, advise, analyze, assignWorkers, footprint, inbox, insideOf, isWay, jobsAt, jobsReady, migrate, awaitsJudging, mysteryStep, needsChain, takers, ALL_POTS, DISHES, LARDER, kitchenNews, apprenticeNews, showNews, capsuleNews, KEEPSAKE_IDS, rideBlocker, SPY_IDS, snowCalls, CROP_IDS, hopefuls, openTrades, BENTS, netRates, newGame, newScenarioTown, onlyOne,
@@ -172,6 +172,7 @@ export function fuzz(seed: number, steps: number, stopAt = 5): FuzzReport {
           attackCamp: () => campsAt(s, s.time).map((c) => c.id), marchOnCamp: () => campsAt(s, s.time).map((c) => c.id), marchOnPlace: () => LOST_PLACES.map((p) => p.id), explorePlace: () => LOST_PLACES.map((p) => p.id),
           sendCaravan: () => MARKETS.map((m) => m.id), escortCaravan: () => MARKETS.map((m) => m.id), sendBoat: () => (s.fleet ?? []).map((f) => f.id), buyLand: () => buyablePlots(s), drainMarsh: () => wetPlots(s),
           giveToWork: () => s.buildings.filter((x) => (WORK_TYPES as readonly string[]).includes(x.type)).map((x) => x.id), specialise: () => s.buildings.filter((x) => SPECS[x.type]).map((x) => x.id), setForm: () => s.buildings.filter((x) => FORMS[x.type]).map((x) => x.id),
+          searchRuin: () => siteMarks(s).filter((k) => k.kind === "ruin").map((k) => k.plot),
           settleStrike: () => s.buildings.filter((x) => x.strike).map((x) => x.id), dressUp: () => s.buildings.filter((x) => isHome(x.type)).map((x) => x.id),
         };
         if (i === 0 && from[name] && roll < 0.95) { const l = from[name](); if (l.length) return pick(l); }

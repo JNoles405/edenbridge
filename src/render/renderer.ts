@@ -6,7 +6,7 @@
 
 import { isMidwinter } from "../game/midwinter";
 import { drawFireworks, lifeDraws } from "./life";
-import { groundOf, plansOf, isWork, pavedOf, waterworks, festivalOn, isWay, stockOf, watchReach, ballistaSpots, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, knownSites, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type Season, type TerrainMap, type Who } from "@/game";
+import { groundOf, plansOf, isWork, pavedOf, waterworks, festivalOn, isWay, stockOf, watchReach, ballistaSpots, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, siteMarks, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type Season, type TerrainMap, type Who } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
 import { drawBirds, drawFireflies } from "./wings";
 import { drawCharacter, isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
@@ -22,7 +22,8 @@ import { yearDraws } from "./year";
 import { balloonDraws, type Ride } from "./balloon";
 import { herdDraws, penCount } from "./herd";
 import { findDraws, parkDraws } from "./ages";
-import { HELD_MS, patrolDraws } from "./patrol";
+import { badgeOn, badgeSpot, siteRadius, siteSpot } from "./badges";
+import { patrolDraws } from "./patrol";
 import { stageDraws } from "./stage";
 import { weddingDraws } from "./wedding";
 import { campSpot, siegeDraws } from "./siege";
@@ -304,7 +305,6 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
 
   const ring = (x: number, y: number, s: number, r: number, fill: string, stroke: string, lw = 1.5) =>
     poly(ctx, [P(x - r, y - r), P(x + s + r, y - r), P(x + s + r, y + s + r), P(x - r, y + s + r)], fill, stroke, lw);
-  const visitor = f.state.visitor && f.now < f.state.visitor.leavesAt ? f.state.visitor : undefined;
   const sel = f.selectedId != null ? f.state.buildings.find((b) => b.id === f.selectedId) : undefined;
   if (sel) {
     const def = BUILDINGS[sel.type];
@@ -480,16 +480,14 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
           }
         } else if (!marks) {
           // Nothing over the roofs.
-        } else if (rep && !rep.connected) {
-          warnBadge(ctx, P(b.x + s / 2, b.y + s / 2, 34 + s * 10), t);
-        } else if (b.strike) {
-          strikeSign(ctx, P(b.x + s / 2, b.y + s / 2, 34 + s * 10), t);
-        } else if (visitor && b.type === "townhall") {
-          emojiBubble(ctx, P(b.x + s / 2, b.y + s / 2, 46 + s * 12), VISITOR_META[visitor.kind].icon, t, visitor.kind === "wolves" ? "#f43f5e" : "#a78bfa");
-        } else if (visitor?.kind === "wolves" && b.type === "woodcutter" && b.level >= 1) {
-          emojiBubble(ctx, P(b.x + s / 2, b.y + s / 2, 34 + s * 10), "🐺", t, "#f43f5e");
-        } else if (f.state.lastTheft?.id === b.id && !f.state.lastTheft.caught && f.now - f.state.lastTheft.at < HELD_MS) {
-          emojiBubble(ctx, P(b.x + s / 2, b.y + s / 2, 34 + s * 10), "💰", t, "#f43f5e");
+        } else {
+          const badge = badgeOn(f.state, f.analysis, b, f.now), at = badge && badgeSpot(b, badge);
+          if (!at) {
+            // It has nothing to say.
+          } else if (badge === "cut") warnBadge(ctx, at, t);
+          else if (badge === "strike") strikeSign(ctx, at, t);
+          else if (badge === "visitor") emojiBubble(ctx, at, VISITOR_META[f.state.visitor!.kind].icon, t, f.state.visitor!.kind === "wolves" ? "#f43f5e" : "#a78bfa");
+          else emojiBubble(ctx, at, badge === "wolves" ? "🐺" : "💰", t, "#f43f5e");
         }
         if (b.fire) {
           // Flames along the roof line, a few per building depending on its size.
@@ -636,11 +634,10 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     drawCamp(ctx, cx0, cy0, t, c.id);
   }
   // Known sites (explore.ts): a marker at the plot's centre.
-  for (const k of f.settlers || !marks ? [] : knownSites(f.state)) {
-    const { px, py } = plotXY(k.plot);
-    const [cx, cy] = P(px * PLOT + PLOT / 2, py * PLOT + PLOT / 2, 30);
+  for (const k of f.settlers || !marks ? [] : siteMarks(f.state)) {
+    const [cx, cy] = siteSpot(k.plot);
     if (!visible(cx, cy)) continue;
-    const r = 11 / Math.min(1, f.camera.zoom);
+    const r = siteRadius(f.camera.zoom);
     ctx.fillStyle = k.owned ? "rgba(20,60,40,0.8)" : "rgba(15,20,32,0.8)";
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);

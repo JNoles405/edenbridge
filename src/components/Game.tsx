@@ -3,7 +3,7 @@
 import { CrestDesigner } from "./crest";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
-  ANIMALS, showFor, BASKETS, FINDS, WORKS, STAGE_HOURS, buildPen, doFavour, findsOpen, giveToWork, pickFind, refuseFavour, isWork, buyFromShip, loadCrate, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
+  ANIMALS, SITES, searchRuin, ruinPay, siteAt, type SiteKind, showFor, BASKETS, FINDS, WORKS, STAGE_HOURS, buildPen, doFavour, findsOpen, giveToWork, pickFind, refuseFavour, isWork, buyFromShip, loadCrate, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   judge, freshPaper, openPaper, type Paper, buryCapsule, openCapsule, PLOT, plotXY, rideBalloon, rideBlocker, ridePay, balloonField, enterShow, tendShow, seeShow, takeApprentice, takeLesson, showMasterpiece, GIFTS, type Trade, cook, serveDish, DISHES, feedStray, adoptStray, takeFind, fightFire, chainBlocker, awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
   dayOf, PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, delveBlocker, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
@@ -16,6 +16,9 @@ import { buildingAt } from "@/render/pick";
 import { personAt, placeOf } from "@/render/folk";
 import { petAt, strokePet } from "@/render/critters";
 import { findAt } from "@/render/ages";
+import { badgeAt } from "@/render/badges";
+import { SiteSheet } from "./badges";
+import { Sheet } from "./scenarios";
 import { campSpot } from "@/render/siege";
 import { LordCard } from "./lord";
 import type { ColonyOrder } from "./colony";
@@ -297,6 +300,8 @@ function Town() {
   /** The hands-on games: the list (null) or one of them. */
   const [fighting, setFighting] = useState<number | null>(null), burning = fighting !== null ? state?.buildings.find((b) => b.id === fighting) : undefined;
   const [petSheet, setPetSheet] = useState(false);
+  /** The marker that was tapped: a special place, or the visitor over the Town Hall. */
+  const [marker, setMarker] = useState<{ plot: number; kind: SiteKind; owned: boolean } | "visitor" | null>(null);
   const [learning, setLearning] = useState(false);
   const [blooming, setBlooming] = useState(false);
   /** Up in the balloon, and what was seen from it. */
@@ -1116,7 +1121,7 @@ function Town() {
         if (apply(drainMarsh(state, p, Date.now()))) { sound.play("hammer"); flash(`💧 The marsh is drained: farms here yield ${Math.round((MARSH_MULT - 1) * 100)}% more`, true); }
         return;
       }
-      if (apply(buyLand(state, p, Date.now()))) { sound.play("fanfare"); flash(wetPlot(state, p) ? "🗺️ New land, but it is marsh: tap it again to drain it before building" : "🗺️ New land! Build on it right away", true); }
+      if (apply(buyLand(state, p, Date.now()))) { sound.play("fanfare"); flash(wetPlot(state, p) ? "🗺️ New land, but it is marsh: tap it again to drain it before building" : (() => { const k = siteAt(state.seed, p); return k ? `${SITES[k].icon} New land, and it holds ${/^[aeiou]/i.test(SITES[k].name) ? "an" : "a"} ${SITES[k].name.toLowerCase()}! Tap its marker to see what it does` : "🗺️ New land! Build on it right away"; })(), true); }
       return;
     }
     // A flower or a fish waiting to be picked up is small: it goes before everything.
@@ -1124,6 +1129,23 @@ function Town() {
       const box = canvasRef.current!.getBoundingClientRect(), cam = camera.current;
       const n = findAt(state, (e.clientX - box.left - box.width / 2) / cam.zoom + cam.x, (e.clientY - box.top - box.height / 2) / cam.zoom + cam.y, e.pointerType === "touch" ? 6 / cam.zoom : 0);
       if (n !== null) { pickUp(n); return; }
+    }
+    // Badges float over everything else, and each says what it means.
+    if (!ride) {
+      const box = canvasRef.current!.getBoundingClientRect(), cam = camera.current;
+      const hit = badgeAt(state, analysis, Date.now(), (e.clientX - box.left - box.width / 2) / cam.zoom + cam.x, (e.clientY - box.top - box.height / 2) / cam.zoom + cam.y, cam.zoom, e.pointerType === "touch" ? 5 / cam.zoom : 0);
+      if (hit) {
+        sound.play("click");
+        setMenuOpen(false);
+        if ("plot" in hit) setMarker({ plot: hit.plot, kind: hit.site, owned: hit.owned });
+        else if (hit.kind === "visitor" || hit.kind === "wolves") setMarker("visitor");
+        else {
+          if (hit.kind === "theft") flash(`💰 A thief got into the ${BUILDINGS[hit.building.type].name.toLowerCase()} and away. A watch house nearby makes that less likely`);
+          setSelectedId(hit.building.id);
+          if (narrow()) setLeft(null);
+        }
+        return;
+      }
     }
     // Pets and people stand in front of buildings, so they are asked first.
     if (prefs.villagers !== false) {
@@ -1811,6 +1833,21 @@ function Town() {
         onShow={() => { const trade = state.learning!.now!.trade; if (apply(showMasterpiece(state, Date.now()))) { sound.play("fanfare"); setLearning(false); setUnveiled(trade); } }} />}
       {unveiled && state && analysis && terrain && <MasterpieceSheet state={state} trade={unveiled} onClose={() => setUnveiled(null)}
         onLook={() => { const at = standing(state, analysis, terrain).find((o) => o.key === `mp_${unveiled}`); setUnveiled(null); if (at) lookAt(at.x + 0.5, at.y + 0.5); }} />}
+      {marker === "visitor" && state?.visitor && now < state.visitor.leavesAt && cards && <Sheet label={VISITOR_META[state.visitor.kind].name} onClose={() => setMarker(null)}>
+        <div className="flex justify-center">{cards.visitor}</div>
+        <button onClick={() => setMarker(null)} className="mt-3 w-full rounded-lg bg-white/10 py-2 text-sm hover:bg-white/20">Close</button>
+      </Sheet>}
+      {marker && marker !== "visitor" && state && <SiteSheet state={state} {...marker} onClose={() => setMarker(null)}
+        onBuild={(b) => {
+          const spot = suggestSpot(state, b, undefined, marker.plot), size = BUILDINGS[b].size;
+          if (!spot) return;
+          setMarker(null); setSelectedId(null); setInfoHidden(true); setLeft(null); setMode({ kind: "build", type: b });
+          setSuggest({ x: spot.x, y: spot.y, size, type: b, more: 1 });
+          lookAt(spot.x + size / 2, spot.y + size / 2);
+          flash(`${SITES[marker.kind].icon} Tap the gold mark: the ${BUILDINGS[b].name.toLowerCase()} gets the bonus there${spot.road ? "" : ", and a road is laid to it"}`, true);
+        }}
+        onLand={() => { const { px, py } = plotXY(marker.plot); setMarker(null); setSelectedId(null); setMode({ kind: "land" }); lookAt(px * PLOT + PLOT / 2, py * PLOT + PLOT / 2); }}
+        onSearch={() => { const n = ruinPay(state); if (apply(searchRuin(state, marker.plot, Date.now()))) { sound.play("coin"); setMarker(null); flash(`🏚️ The ruin held ${n} coins`, true); } }} />}
       {petSheet && state && (state.pets?.stray || state.pets?.kept.some((k) => k.find !== undefined)) && <PetSheet key={state.pets.stray ? "stray" : "find"} state={state} now={now} onClose={() => setPetSheet(false)}
         onFeed={() => { if (apply(feedStray(state, Date.now()))) sound.play("place"); }}
         onAdopt={(home, name) => { const r = adoptStray(state, home, name, Date.now()); if (apply(r)) { sound.play("fanfare"); setPetSheet(false); flash(`❤️ ${name.trim()} has a home`, true); lookBy(home); } }}
