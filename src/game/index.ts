@@ -103,3 +103,4 @@ export * from "./finds";
 export * from "./favours";
 export * from "./animals";
 export * from "./works";
+export * from "./inbox";

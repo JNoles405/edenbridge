@@ -7,6 +7,7 @@ import {
   explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
   dayOf, PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, delveBlocker, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
+  inbox, asking, favoursReady,
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
 import { personAt, placeOf } from "@/render/folk";
@@ -36,7 +37,8 @@ import { InviteCatcher, NeighboursPanel, VisitModal, WorldMapOnline, catchInvite
 import { WorldMap } from "./worldmap";
 import { FirstHint } from "./hints";
 import { MenuPanel, PeoplePanel, SeasonPanel, SideMenu, StoresPanel, TopBar, type RailItem } from "./desktop";
-import { MoreSheet, PhoneStrip, PhoneTabs, PlacingBar, TownSheet, isPhone, noticeCount, usePhone, type MenuItem, type PhoneTab } from "./phone";
+import { Inbox, type InboxCards } from "./inbox";
+import { MoreSheet, PhoneStrip, PhoneTabs, PlacingBar, TownSheet, isPhone, usePhone, type MenuItem, type PhoneTab } from "./phone";
 import { sendNotices } from "./notify";
 import { townHold, type Hold } from "./onetab";
 import { InvitationCard } from "./weddings";
@@ -1151,8 +1153,9 @@ function Town() {
   );
   const pins = prefs.pins.filter((r) => RESOURCES.includes(r));
   const noticesOn = left === null && !menuOpen && !prefs.cardsHidden;
+  const inboxItems = state && analysis ? inbox(state, analysis, tips, now) : [], asked = state ? asking(inboxItems) + (favoursReady(state) > 0 ? 1 : 0) : 0;
   const rail: RailItem[] = !state || !analysis ? [] : [
-    { id: "notices", icon: "📋", label: "Notices", tip: "Advice, visitors, events and your current goal", badge: noticeCount(state, analysis, tips.length, now), on: noticesOn,
+    { id: "notices", icon: "📋", label: "Notices", tip: "Your goal, and whatever wants an answer. The number is how many are waiting for you", badge: asked, on: noticesOn,
       run: () => { setMenuOpen(false); setLeft(null); setPref({ cardsHidden: noticesOn }); } },
     { needs: "orders", id: "orders", icon: state.fair?.order ? "🍂" : "📜", label: state.fair?.order ? "Fair" : "Orders", tip: "Deliver goods for coins and reputation. The number is how many you can fill now. (O)", badge: ordersReady(state), tone: "bg-emerald-500", on: left === "orders", run: () => toggleLeft("orders") },
     { needs: "research", id: "research", icon: "📚", label: "Research", tip: studiesOf(state).length ? `Studying ${studiesOf(state).map((x) => `${TECHS[x.id].name}, ${fmtTime((x.endsAt - now) / 1000)} left`).join("; ")}${scholarsFree(state, analysis.townhallLevel) ? ". The university is free for another" : ""}` : "Nothing is being studied: pick something. (T)", badge: scholarsFree(state, analysis.townhallLevel) ? 1 : 0, tone: "bg-sky-500", on: left === "research", run: () => toggleLeft("research") },
@@ -1175,14 +1178,19 @@ function Town() {
                   flash(`${r.animal ? ANIMALS[r.animal].icon : "🗺️"} ${told}${r.animal && !state.buildings.some((b) => b.type === "park") ? " Build an animal park for it: it is under Decor." : ""}`, true);
                 }} />
   );
-  /** In a scenario only its own trouble is on the notices. */
-  const plight = !!state?.challenge?.scenario;
-  const cards = ready && (
-    <>
+  const cards: InboxCards | false | null | undefined = ready && {
+    expeditions: expeditions(false),
+    plans: (
               <PlansCard state={state} analysis={analysis} onDraw={drawPlans} onPause={(on) => { apply(pausePlans(state, on, Date.now())); }}
                 onRub={(type) => { if (apply(rubOut(state, 0, type, Date.now()))) { sound.play("click"); setUndo({ before: state, label: "rubbing out", at: Date.now() }); } }} onFirst={(type) => { apply(planFirst(state, type, Date.now())); }} />
+    ),
+    scenario: (
               <ScenarioCard state={state} analysis={analysis} now={now} onLeave={leaveChallenge} />
-              {show("advice") && <AdvisorCard advice={advice} onFix={showFix} />}
+    ),
+    advice: (
+              <AdvisorCard advice={advice} onFix={showFix} />
+    ),
+    lord: (
               <LordCard state={state} analysis={analysis} now={now}
                 onEnvoy={(give) => { if (apply(answerEnvoy(state, give, Date.now()))) flash(give ? "🦅 The envoy rides home with a full purse" : "🦅 The envoy rides home with empty hands", true); }}
                 onSearch={() => { if (apply(searchTown(state, Date.now()))) flash("🔦 The spy ran for the hills", true); }}
@@ -1198,16 +1206,21 @@ function Town() {
                 }}
                 onEnd={(i) => { if (apply(endLord(state, i, Date.now()))) flash(`🦅 ${LORD_ENDINGS[i].perkText}`, true); }}
                 onLook={() => { const c = terrain && campSpot(state, analysis, terrain); if (c) lookAt(c.x + 2.5, c.y + 2.5); }} />
-              {show("world") && !plight && <FolkCard state={state} now={now} onShow={showFix} onHelp={(id) => {
+    ),
+    folk: (
+              <FolkCard state={state} now={now} onShow={showFix} onHelp={(id) => {
                 if (apply(helpFolk(state, id, Date.now()))) {
                   const f = FOLK[id];
                   const last = (state.folk?.[id]?.step ?? 0) + 1 >= f.steps.length;
                   flash(last ? `${f.icon} ${f.perk.text}` : `${f.icon} ${f.name} thanks you`, true);
                 }
-              }} />}
-              {left !== "expeditions" && expeditions(false)}
+              }} />
+    ),
+    path: (
               <PathCard state={state} analysis={analysis}
                 onChoose={(p) => { if (apply(choosePath(state, p, Date.now()))) { sound.play("fanfare"); flash(`${PATHS[p].icon} The town takes the ${PATHS[p].name}`, true); } }} />
+    ),
+    family: (
               <InvitationCard state={state} now={now}
                 onAnswer={(i) => {
                   const ask = state.weds?.ask, r = answerAsk(state, i, Date.now());
@@ -1219,17 +1232,29 @@ function Town() {
                   }
                   flash(`${askText(ask).icon} ${(r.state.chronicle ?? []).at(-1)?.text ?? ""}`, true);
                 }} />
+    ),
+    vale: (
               <ValeCard state={state} now={now} onMap={() => { setWorldAt("colony"); setWorldOpen(true); }}
                 onAnswer={(i) => { const r = answerVale(state, i, Date.now()); if (apply(r) && r.ok) flash(`🏘️ ${(r.state.chronicle ?? []).at(-1)?.text ?? ""}`, true); }} />
+    ),
+    dilemma: (
               <DilemmaCard state={state} now={now}
                 onChoose={(i) => { const d = state.dilemma; if (d && apply(answerDilemma(state, i, Date.now()))) flash(`${DILEMMA_META[d.kind].icon} ${d.options[i].outcome}`, true); }} />
+    ),
+    visitor: (
               <VisitorCard state={state} storage={analysis.storage} now={now}
                 onAccept={() => { const v = state.visitor; if (v && apply(acceptVisitor(state, Date.now()))) flash(`${VISITOR_META[v.kind].icon} ${v.kind === "wolves" ? "The hunters drive the wolves away." : v.kind === "inspector" ? "The inspector is impressed! A purse and +2 reputation." : v.kind === "bard" ? "The bard strikes up: an hour of festival!" : v.kind === "pilgrims" ? "The pilgrims bless the town: +2 reputation." : "A good bargain."}`, true); }}
                 onDismiss={() => apply(dismissVisitor(state, Date.now()))} />
+    ),
+    camps: (
               <CampsCard state={state} now={now} onPlan={hasArmy ? () => toggleLeft("army") : undefined}
                 onAttack={(id) => { const r = attackCamp(state, id, Date.now()); if (apply(r) && r.ok) { const l = r.state.lastCamp; if (l?.won) { sound.play("fanfare"); flash(`⛺ The camp is burned! +${l.coins} coins, +2 reputation`, true); } else flash("⛺ The militia was beaten back"); } }} />
+    ),
+    raid: (
               <RaidCard state={state} analysis={analysis} now={now}
                 onMilitia={() => { if (apply(callMilitia(state, Date.now()))) flash("🛡️ The militia takes up arms", true); }} />
+    ),
+    night: (
               <NightMarketCard state={state} now={now}
                 onBuy={(i) => {
                   const r = buySmuggled(state, i, Date.now());
@@ -1238,21 +1263,30 @@ function Town() {
                   if (d.caught) { sound.play("error"); flash(`🚨 The watch caught the deal: the ${RESOURCE_META[d.res].label.toLowerCase()} were seized, and the town's name suffers`); }
                   else { sound.play("coin"); flash(`🌙 +${d.amount} ${RESOURCE_META[d.res].label.toLowerCase()} from the smuggler, and nobody saw`, true); }
                 }} />
-              {show("season") && !plight && <MidwinterCard state={state} now={now}
+    ),
+    midwinter: (
+              <MidwinterCard state={state} now={now}
                 onGift={() => { if (apply(openMidwinterGift(state, Date.now()))) { sound.play("bells"); flash("🎁 A Midwinter gift!", true); } }}
-                onFeast={() => { if (apply(sendFeast(state, Date.now()))) { sound.play("bells"); flash("🍖 The feast is sent: songs in the hall tonight!", true); } }} />}
-              {!state.challenge?.scenario && <ChallengeCard state={state} analysis={analysis} now={now} best={state.challenge ? challengeBest(state.challenge.week) : null} onLeave={leaveChallenge} />}
-              {show("world") && !plight && <StoryCard state={state} analysis={analysis} onShow={showFix}
+                onFeast={() => { if (apply(sendFeast(state, Date.now()))) { sound.play("bells"); flash("🍖 The feast is sent: songs in the hall tonight!", true); } }} />
+    ),
+    challenge: (
+              <ChallengeCard state={state} analysis={analysis} now={now} best={state.challenge ? challengeBest(state.challenge.week) : null} onLeave={leaveChallenge} />
+    ),
+    story: (
+              <StoryCard state={state} analysis={analysis} onShow={showFix}
                 onStage={() => { if (apply(completeStage(state, Date.now()))) { sound.play("place"); flash("📜 The story goes on…", true); } }}
-                onEnding={(i) => { const c = openChapter(state); if (c && apply(chooseEnding(state, i, Date.now()))) { sound.play("fanfare"); flash(`📜 ${c.title}: ${c.endings[i].perkText}`, true); } }} />}
-              {show("daily") && !plight && <DailyCard state={state} analysis={analysis} now={now}
-                onClaim={() => { const c = nextClaim(state, Date.now()); if (apply(claimDaily(state, Date.now()))) { sound.play("fanfare"); flash(c.index === 6 ? "👑 The crown's weekly gift! Seven days in a row." : `🎁 Day ${c.streak} gift collected`, true); } }} />}
-    </>
-  );
-  const goalCard = ready && (<>
+                onEnding={(i) => { const c = openChapter(state); if (c && apply(chooseEnding(state, i, Date.now()))) { sound.play("fanfare"); flash(`📜 ${c.title}: ${c.endings[i].perkText}`, true); } }} />
+    ),
+    daily: (
+              <DailyCard state={state} analysis={analysis} now={now}
+                onClaim={() => { const c = nextClaim(state, Date.now()); if (apply(claimDaily(state, Date.now()))) { sound.play("fanfare"); flash(c.index === 6 ? "👑 The crown's weekly gift! Seven days in a row." : `🎁 Day ${c.streak} gift collected`, true); } }} />
+    ),
+    goal: (
               <GoalCard state={state} analysis={analysis} now={now}
                 onClaim={() => { const g = currentGoal(state); if (g && apply(claimGoal(state, Date.now()))) flash(`🎯 Goal done: ${g.title}. Reward collected!`, true); }}
                 onShow={(show) => showFix(show)} />
+    ),
+    jobs: (
               <JobsCard state={state} analysis={analysis} onShow={showFix}
                 onClaim={(i) => {
                   const r = claimJob(state, i, Date.now());
@@ -1262,8 +1296,9 @@ function Town() {
                   flash(n % JOBS_PER_KEYSTONE === 0 ? `🎯 ${n} jobs done: ${(r.state.keystones ?? 0) > (state.keystones ?? 0) ? "the masons cut you a keystone!" : "your yard is full of keystones, so here is a purse instead"}` : "🎯 Job done. The steward has another", true);
                 }}
                 onSwap={(i) => apply(swapJob(state, i, Date.now()))} />
-              <BoardLine state={state} analysis={analysis} now={now} onOpen={toggleLeft} />
-  </>);
+    ),
+  };
+  const noticeList = ready && cards && <Inbox items={inboxItems} cards={cards} foot={<BoardLine state={state} analysis={analysis} now={now} onOpen={toggleLeft} />} />;
   const panels = ready && (
     <>
             {left === "mood" && (
@@ -1487,8 +1522,7 @@ function Town() {
               )}
               {left === "notices" && (
                 <div className="no-scrollbar pointer-events-auto flex w-full flex-col gap-1.5 overflow-y-auto overscroll-contain *:shrink-0">
-                  {goalCard}
-                  {cards}
+                  {noticeList}
                 </div>
               )}
               {left === "town" && <TownSheet state={state} analysis={analysis} rates={rates} now={now} onMood={() => toggleLeft("mood")} onResearch={() => toggleLeft("research")} onClose={() => setLeft(null)} />}
@@ -1507,7 +1541,7 @@ function Town() {
               <button onClick={() => setMode({ kind: "none" })} className="h-8 shrink-0 rounded-lg bg-amber-400 px-3 text-xs font-semibold text-slate-950">Done</button>
             </div>
           ) : (
-            <PhoneTabs state={state} analysis={analysis} advice={tips.length} now={now} onTab={toggleLeft}
+            <PhoneTabs state={state} analysis={analysis} asked={asked} onTab={toggleLeft}
               open={left === "build" || left === "orders" || left === "notices" || left === "town" || left === "more" ? left : null} />
           )}
         </div>
@@ -1529,8 +1563,7 @@ function Town() {
             ) : panels}
             {noticesOn && (
               <div className="no-scrollbar pointer-events-auto flex max-h-full w-72 shrink-0 flex-col gap-2 overflow-y-auto *:shrink-0">
-                {goalCard}
-                {cards}
+                {noticeList}
               </div>
             )}
             {peek && !(mode.kind === "build" && mode.type === peek) ? <BuildInfo peek state={state} analysis={analysis} type={peek} onClose={() => setPeek(null)} />

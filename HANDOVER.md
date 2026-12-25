@@ -608,6 +608,9 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 - **Scenario rules** come from `rulesOf(run)`, never `SCENARIOS[run.id]`: the town of the day (`src/game/today.ts`) makes its rules from the day number (UTC). `SCENARIOS.daily` is only a stub with a name and a length. `SCENARIO_IDS` leaves the daily town out, so it does not count towards the total of stars.
 - **In the great fire and on a day of sparks** fires are quick (9 minutes) and a building at level 1 that burns out is lost. In the great fire alone, wells reach one tile less (`wellReach` in `fire.ts`).
 
+- **Notices** are ordered by `inbox()` in `src/game/inbox.ts` (weight, and `ask` for what the badge counts). The first three stand open (two on a phone or a screen under 900 px high) and the rest are one line each (`src/components/inbox.tsx`). A new notice card needs an id, a rule in `inbox()` **identical to the card's own rule for showing**, and an entry in `cards` in `Game.tsx`.
+- **Pictures ship in packs.** `scripts/pack.mjs` runs before every build (`prebuild`) and turns `public/sprites/*.png` into WebP joined into a few files in `public/packs` (not in git). `src/render/packs.ts` reads them and falls back to the PNG for anything missing or newer, so `npm run dev` works without packing.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -944,6 +947,10 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 - The steward no longer suggests a spot that no road can reach. Undo no longer carries over from one town to another.
 - The drowned valley's second star asks for 75 people, not 80.
 
+- **Notices tidied**: ranked, three open, the rest folded to a line; the badge counts only what wants an answer (a big town went from 37 to 8).
+- **Faster start**: about 680 picture requests and 10 MB became 15 requests and 3.7 MB; pictures of rooms, indoor figures and roof snow come only when wanted.
+- `docs/SERVER_SETUP.md`: Clerk's live keys need an own domain; use development keys on `vercel.app`.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1206,6 +1213,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - **A start town full of houses can shut itself in**: `raise` puts every house on the ring road and no new street can get out. `layStreets` lays four streets first.
 - The scratch save server on port 3006 moves the times in a save to now, so a scenario saved in the past comes back already over. Serve those files raw.
 - Calling another state setter in `enterScenario` makes the React compiler's lint reject its `Date.now()`. Work such things out in render instead (see `undoFresh`).
+
+- The browser's resource timing list stops at 250 entries, so it under-counted the old start (237 of about 680).
 
 ## 8. How things are verified
 

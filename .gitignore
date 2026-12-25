@@ -20,6 +20,9 @@
 # production
 /build
 
+# made from public/sprites before every build (scripts/pack.mjs)
+/public/packs/
+
 # misc
 .DS_Store
 *.pem

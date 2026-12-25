@@ -1,0 +1,100 @@
+// The notices in order: what matters most now comes first, and what can wait is
+// folded away (components/inbox.tsx). Pure. The rule for each card being here at
+// all is the same as the one that draws it.
+
+import type { Advice } from "./advisor";
+import { analyze, type Analysis, type GameState } from "./sim";
+import { campsAt } from "./camps";
+import { nextClaim } from "./daily";
+import { DILEMMA_META } from "./dilemmas";
+import { EXPEDITIONS, EXPEDITION_TOWNHALL } from "./expeditions";
+import { currentGoal, goalMet, seasonAdvice } from "./goals";
+import { jobsReady } from "./jobs";
+import { feastOrder, isMidwinter, midwinterGift } from "./midwinter";
+import { opened } from "./opening";
+import { PATH_TOWNHALL } from "./paths";
+import { plansOf } from "./plans";
+import { rulesOf, scenarioOf } from "./scenarios";
+import { firewoodNeed } from "./seasons";
+import { SMUGGLER_TOWNHALL, isNight } from "./smugglers";
+import { openChapter, stageBlocker } from "./story";
+import { FOLK, folkBlocker, folkWaiting } from "./townsfolk";
+import { valeText } from "./vale";
+import { VISITOR_META } from "./visitors";
+import { LORD, LORD_CHAPTERS } from "./warlord";
+import { askText } from "./weddings";
+
+export type InboxId =
+  | "scenario" | "raid" | "lord" | "vale" | "advice" | "goal" | "visitor" | "dilemma" | "family" | "path" | "expeditions" | "daily"
+  | "midwinter" | "story" | "folk" | "jobs" | "challenge" | "camps" | "plans" | "night";
+
+export interface InboxItem {
+  id: InboxId;
+  icon: string;
+  title: string;
+  /** Higher comes first. */
+  weight: number;
+  /** Waiting for an answer, or a reward to collect: these are what the badge counts. */
+  ask: boolean;
+}
+
+/** How many notices stand open before the rest are folded. */
+export const INBOX_OPEN = 3;
+/** On a phone or a low screen, so the folded list is in view under them. */
+export const INBOX_OPEN_LOW = 2;
+
+export function inbox(s: GameState, a: Analysis = analyze(s), advice: Advice[] = [], now = s.time): InboxItem[] {
+  const out: InboxItem[] = [];
+  const add = (id: InboxId, icon: string, title: string, weight: number, ask = false) => out.push({ id, icon, title, weight, ask });
+  const th = a.townhallLevel, show = (f: Parameters<typeof opened>[2]) => opened(s, th, f);
+  // In a scenario only its own trouble is on the notices.
+  const run = scenarioOf(s), plight = !!run;
+
+  if (run) add("scenario", rulesOf(run).icon, rulesOf(run).name, 20);
+  if (s.raid && s.raid.at > now) add("raid", "🗡️", "Bandits on the road", 12, true);
+  if (s.lord && s.lord.stage !== "done") {
+    const l = s.lord.stage;
+    add("lord", LORD.icon, LORD_CHAPTERS[l], l === "march" ? 13 : l === "quiet" || l === "eve" ? 2 : 9, l !== "quiet" && l !== "eve");
+  }
+  if (s.vale && s.colony) {
+    const v = s.vale;
+    if (v.ask && now < v.ask.until) { const t = valeText(s, v.ask); add("vale", t.icon, t.title, 8, true); }
+    else if (v.band && now < v.band.at) add("vale", "⚔️", `Bandits near ${s.colony.name}`, v.guard ? 2 : 11, !v.guard);
+  }
+  if (advice.length && show("advice")) {
+    const top = Math.max(...advice.map((x) => x.level)), n = advice.length;
+    add("advice", "🧭", `Advisor: ${n} ${top > 1 ? (n === 1 ? "thing" : "things") : n === 1 ? "tip" : "tips"}`, top === 3 ? 10 : top === 2 ? 4 : 1, top === 3);
+  }
+  const g = currentGoal(s);
+  if (g || seasonAdvice(s, now, firewoodNeed(s, a, 3))) add("goal", "🎯", g?.title ?? "The season ahead", 9, !!g && goalMet(s, a));
+  if (s.visitor && now < s.visitor.leavesAt) { const v = VISITOR_META[s.visitor.kind]; add("visitor", v.icon, v.name, s.visitor.kind === "wolves" ? 10 : 7, true); }
+  if (s.dilemma && now < s.dilemma.until) { const d = DILEMMA_META[s.dilemma.kind]; add("dilemma", d.icon, d.title, 8, true); }
+  if (s.weds?.ask && now < s.weds.ask.until) { const t = askText(s.weds.ask); add("family", t.icon, t.title, 7, true); }
+  if (!s.path && th >= PATH_TOWNHALL) add("path", "🛤️", "Choose the town's path", 4, true);
+  if (th >= EXPEDITION_TOWNHALL) {
+    const e = s.expedition, home = !!e && now >= e.back;
+    add("expeditions", "🗺️", home ? `The ${EXPEDITIONS[e.kind].name.toLowerCase()} is back` : e ? "Expedition on the road" : "Send an expedition", home ? 7 : 1, home);
+  }
+  if (!plight && show("daily") && nextClaim(s, now).available) add("daily", "🎁", "Daily gift", 5, true);
+  if (!plight && show("season") && isMidwinter(now)) {
+    const gift = !!midwinterGift(s, now);
+    add("midwinter", "🎄", "Midwinter festival", gift ? 5 : feastOrder(s, now) ? 2 : 1, gift);
+  }
+  if (!plight && show("world")) {
+    const c = openChapter(s, a), who = folkWaiting(s, now)[0];
+    if (c) { const ready = !stageBlocker(s, a); add("story", c.icon, c.title, ready ? 6 : 3, ready); }
+    if (who) { const ready = !folkBlocker(s, who, now); add("folk", FOLK[who].icon, `${FOLK[who].name} asks a favour`, ready ? 6 : 3, ready); }
+  }
+  if (s.jobs) { const ready = jobsReady(s, a) > 0; add("jobs", "📋", "Things to do", ready ? 6 : 5, ready); }
+  if (s.challenge && !plight) add("challenge", "🏁", "Weekly challenge", 9);
+  const camps = campsAt(s, now).length;
+  if (camps) add("camps", "⛺", camps === 1 ? "A bandit camp" : `${camps} bandit camps`, 3);
+  const plans = plansOf(s).length;
+  if (plans) add("plans", "📐", `Town plans: ${plans} to build`, 2);
+  if (th >= SMUGGLER_TOWNHALL && isNight(now)) add("night", "🌙", "The smuggler's night market", 1);
+  // A stable sort, so notices of the same weight keep the order above and do not jump about.
+  return out.sort((x, y) => y.weight - x.weight);
+}
+
+/** What the badge on Notices says: the notices that want an answer, and not how much advice there is. */
+export const asking = (items: InboxItem[]) => items.reduce((n, i) => n + (i.ask ? 1 : 0), 0);

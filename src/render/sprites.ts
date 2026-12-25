@@ -2,7 +2,8 @@
 // packs (CC0, by Kay Lousberg) and from models made in Blender (scripts/blender,
 // scripts/props). Loaded in the background, and tried again if a load fails.
 
-import { loadImage, loadJson } from "./assets";
+import { loadJson } from "./assets";
+import { loadArt } from "./packs";
 import { P, type Ctx } from "./draw";
 import { HUES, type Hue } from "../game/looks";
 
@@ -41,7 +42,7 @@ function fetchSprite(key: string) {
   if (asked.has(key) || !metas[key]) return;
   asked.add(key);
   const { v } = metas[key];
-  loadImage(`/sprites/${key}.png${v ? `?v=${v}` : ""}`, (img) => images.set(key, img));
+  void loadArt(key, (img) => images.set(key, img), v);
 }
 /** Rooms are fetched only when a door is opened. True once the picture is here. */
 export function wantSprite(key: string) {
@@ -110,10 +111,10 @@ function snowOf(key: string) {
   if (!v) return null;
   if (!snows.has(key)) {
     snows.set(key, null);
-    loadImage(`/sprites/${key}__snow.png?v=${v}`, (img) => {
+    void loadArt(`${key}__snow`, (img) => {
       snows.set(key, img);
       for (const id of [...variants.keys()]) if (id.startsWith(key + "|") && id.includes("roofsnow")) variants.delete(id);
-    });
+    }, v);
   }
   return snows.get(key) ?? null;
 }

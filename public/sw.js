@@ -1,8 +1,8 @@
 // Edenbridge service worker: lets the installed game open offline.
 // Pages and the sprite lists (.json): network first, falling back to the last
 // copy. Build files, sprites and music: cache first (their addresses change when
-// they change: sprites carry a hash, listed in the manifest). The API is never cached: saves must reach the server.
-const CACHE = "edenbridge-v3";
+// they change: sprites and packs carry a hash, listed in the manifest and packs/index.json). The API is never cached: saves must reach the server.
+const CACHE = "edenbridge-v4";
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/icon-192.png"])).then(() => self.skipWaiting()));
@@ -14,20 +14,30 @@ self.addEventListener("activate", (e) => {
   );
 });
 
+/** Packs the new list no longer names are of no more use. */
+async function dropOldPacks(list) {
+  const { packs } = await list.json(), named = new Set(packs.map((p) => "/packs/" + p.file)), c = await caches.open(CACHE);
+  for (const r of await c.keys()) { const p = new URL(r.url).pathname; if (p.startsWith("/packs/") && p.endsWith(".bin") && !named.has(p)) await c.delete(r); }
+}
+
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   const url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
-  if (url.pathname.startsWith("/sprites/") && url.pathname.endsWith(".json")) {
+  if ((url.pathname.startsWith("/sprites/") || url.pathname.startsWith("/packs/")) && url.pathname.endsWith(".json")) {
     e.respondWith(
       fetch(req).then((res) => {
-        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(req, copy));
+          if (url.pathname === "/packs/index.json") dropOldPacks(res.clone());
+        }
         return res;
       }).catch(() => caches.match(req).then((hit) => hit || Response.error())),
     );
     return;
   }
-  const fixed = url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/sprites/") || url.pathname.startsWith("/music/") || url.pathname.startsWith("/fx/");
+  const fixed = url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/sprites/") || url.pathname.startsWith("/packs/") || url.pathname.startsWith("/music/") || url.pathname.startsWith("/fx/");
   if (fixed) {
     e.respondWith(
       caches.match(req).then((hit) => hit || fetch(req).then((res) => {

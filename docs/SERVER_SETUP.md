@@ -36,6 +36,11 @@ Check afterwards: the plan shows as Free, with no card needed.
 3. Add both to the Vercel project's environment variables (Settings →
    Environment Variables), for Production, Preview and Development.
 
+**Use the development keys** (`pk_test_…` and `sk_test_…`) for as long as the game
+lives at a `vercel.app` address: Clerk's live keys (`pk_live_…`) need a domain
+of your own. Development keys are fine for testing with friends. With a domain,
+add it in Vercel, make a production instance in Clerk, and swap the two keys.
+
 Keys are secrets: they go into Vercel's settings, never into chat or the
 repository.
 

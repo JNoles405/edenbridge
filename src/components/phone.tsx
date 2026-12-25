@@ -6,7 +6,7 @@
 
 import { useSyncExternalStore, type ReactNode } from "react";
 import {
-  BASIC_RESOURCES, BUILDINGS, buildersOf, studiesOf, RESOURCES, RESOURCE_META, SEASON_META, TECHS, WEATHER_META, contentmentOf, crestOf, currentGoal, favoursReady, goalMet, jobsReady, nextClaim, seasonAt, titleOf, upgradeCost, weatherAt,
+  BASIC_RESOURCES, BUILDINGS, buildersOf, studiesOf, RESOURCES, RESOURCE_META, SEASON_META, TECHS, WEATHER_META, contentmentOf, crestOf, seasonAt, titleOf, upgradeCost, weatherAt,
   opened, type Feature,
   type Analysis, type BuildingType, type GameState, type Resource,
 } from "@/game";
@@ -51,19 +51,14 @@ export function PhoneStrip({ state, analysis, rates, onOpen }: { state: GameStat
   );
 }
 
-/** How many notices want an answer: advice, someone at the gate, a choice, a raid, a gift or a reward to collect. */
-export const noticeCount = (state: GameState, analysis: Analysis, advice: number, now: number) =>
-  advice + (state.visitor ? 1 : 0) + (state.dilemma ? 1 : 0) + (state.weds?.ask ? 1 : 0) + (state.vale?.ask || state.vale?.band ? 1 : 0) + (state.raid ? 1 : 0) + (state.lord && ["envoy", "spy", "march", "won"].includes(state.lord.stage) ? 1 : 0)
-  + (nextClaim(state, now).available && opened(state, analysis.townhallLevel, "daily") ? 1 : 0) + (currentGoal(state) && goalMet(state, analysis) ? 1 : 0) + jobsReady(state, analysis) + favoursReady(state);
-
-export function PhoneTabs({ state, analysis, advice, open, onTab, now }: {
-  state: GameState; analysis: Analysis; advice: number; open: PhoneTab | null; onTab: (t: PhoneTab) => void; now: number;
+export function PhoneTabs({ state, analysis, asked, open, onTab }: {
+  state: GameState; analysis: Analysis; /** Notices waiting for an answer. */ asked: number; open: PhoneTab | null; onTab: (t: PhoneTab) => void;
 }) {
   const trouble = state.buildings.filter((b) => b.strike || b.fire || b.flood).length;
   const tabs: { id: PhoneTab; icon: string; label: string; badge?: number; tone?: string }[] = [
     { id: "build", icon: "🔨", label: "Build" },
     ...(!opened(state, analysis.townhallLevel, "orders") ? [] : [{ id: "orders" as const, icon: state.fair?.order ? "🍂" : "📜", label: state.fair?.order ? "Fair" : "Orders", badge: ordersReady(state), tone: "bg-emerald-500" }]),
-    { id: "notices", icon: "📋", label: "Notices", badge: noticeCount(state, analysis, advice, now), tone: "bg-amber-500" },
+    { id: "notices", icon: "📋", label: "Notices", badge: asked, tone: "bg-amber-500" },
     { id: "town", icon: moodFace(contentmentOf(state)), label: "Town", badge: trouble, tone: "bg-rose-500" },
     { id: "more", icon: "☰", label: "More" },
   ];

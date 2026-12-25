@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useContext, useState } from "react";
 import {
   BUILDINGS, BRANCH_ORDER, TECH_BRANCHES, TECH_MOST, openStudies, studiesOf, studySlots, studyTime, type TechBranch,
   netRates, nextLevelCost, ACHIEVEMENTS, MARKETS, maxCaravans, caravanBlocker, caravanLoad, tripTime, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, STEWARD, type GoalShow, type Advice, type AdviceFix, FOLK, folkBlocker, folkStep, folkWaiting, type FolkId, EXPEDITIONS, EXPEDITION_TOWNHALL, FRAGMENTS_FOR_RUIN, expeditionBlocker, type ExpeditionKind, goalMet, hasTech, researchBlocker, seasonAdvice,
@@ -14,7 +14,7 @@ import {
 } from "@/game";
 import { Planner } from "./army";
 import { ResIcon } from "./goods";
-import { Cost, PANEL, fmt, fmtTime } from "./ui";
+import { Cost, PANEL, Unfolded, fmt, fmtTime } from "./ui";
 
 /** Shows a reward or gift without marking anything as unaffordable. */
 const PLENTY = Object.fromEntries(RESOURCES.map((r) => [r, Infinity])) as Record<Resource, number>;
@@ -160,7 +160,7 @@ export function RaidCard({ state, analysis, now, onMilitia }: {
 /** Bandit camps standing near the town, each with an Attack button (see game/camps.ts). */
 export function CampsCard({ state, now, onAttack, onPlan }: { state: GameState; now: number; onAttack: (id: number) => void; /** Opens the army panel, once the town has soldiers. */ onPlan?: () => void }) {
   const camps = campsAt(state, now);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(useContext(Unfolded));
   if (!camps.length) return null;
   const { force, bread } = attackForce(state);
   return (
@@ -815,7 +815,7 @@ function CaravanMarkets({ state, analysis, now, onSend }: {
 
 /** The advisor (advisor.ts): the most pressing problem, with a button to the fix. */
 export function AdvisorCard({ advice, onFix }: { advice: Advice[]; onFix: (f: AdviceFix) => void }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(useContext(Unfolded));
   const top = advice.filter((a) => a.level >= 2);
   if (!advice.length) return null;
   const shown = open ? advice.slice(0, 6) : top.slice(0, 1);
@@ -867,7 +867,7 @@ export function ExpeditionCard({ state, analysis, now, always, onSend, onReturn 
   always?: boolean;
   state: GameState; analysis: Analysis; now: number; onSend: (k: ExpeditionKind) => void; onReturn: () => void;
 }) {
-  const [unfolded, setOpen] = useState(false), open = always || unfolded;
+  const [unfolded, setOpen] = useState(useContext(Unfolded)), open = always || unfolded;
   if (analysis.townhallLevel < EXPEDITION_TOWNHALL) return always ? <p className="mt-3 rounded-xl bg-white/5 p-3 text-sm text-stone-300">Parties set out from Town Hall level {EXPEDITION_TOWNHALL}.</p> : null;
   const e = state.expedition;
   const frag = state.fragments ?? 0;
@@ -1054,7 +1054,7 @@ function FactionsView({ state, analysis, now, th, onBack }: { state: GameState; 
 
 /** The smuggler's night market (smugglers.ts): after dark, three cheap lots and the odds of the watch. Starts folded. */
 export function NightMarketCard({ state, now, onBuy }: { state: GameState; now: number; onBuy: (i: number) => void }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(useContext(Unfolded));
   const th = state.buildings.find((b) => b.type === "townhall")?.level ?? 1;
   if (th < SMUGGLER_TOWNHALL || !isNight(now)) return null;
   const lots = nightLots(state, now), done = dealsTonight(state, now), odds = Math.round(catchChance(state, now) * 100);

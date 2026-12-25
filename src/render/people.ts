@@ -10,7 +10,8 @@
 // src/game; a figure chopping a tree does not make the wood, it shows it.
 
 import { BUILDINGS, isWay, MAP_SIZE, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap } from "@/game";
-import { loadImage, loadJson } from "./assets";
+import { loadJson } from "./assets";
+import { loadArt } from "./packs";
 import { P, hash, type Ctx } from "./draw";
 import { drawSpriteAt } from "./sprites";
 import { chipBurst } from "./effects";
@@ -41,7 +42,7 @@ export function loadCharacters() {
   started = true;
   loadJson<CharManifest>("/sprites/characters.json", (m) => {
     manifest = m;
-    for (const key of Object.keys(m.characters)) if (!key.startsWith("in_")) loadImage(`/sprites/char_${key}.png`, (img) => atlases.set(key, img));
+    for (const key of Object.keys(m.characters)) if (!key.startsWith("in_")) void loadArt(`char_${key}`, (img) => atlases.set(key, img));
   });
 }
 
@@ -50,7 +51,7 @@ const asked = new Set<string>();
 export function wantCharacter(key: string) {
   if (manifest?.characters[key] && !asked.has(key)) {
     asked.add(key);
-    loadImage(`/sprites/char_${key}.png`, (img) => atlases.set(key, img));
+    void loadArt(`char_${key}`, (img) => atlases.set(key, img));
   }
   return atlases.has(key);
 }
