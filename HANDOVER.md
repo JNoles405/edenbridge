@@ -1980,7 +1980,7 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - River journey: 7 tests in journey.test.ts (every picture exists, a free safe choice everywhere, waiting, first find is certain, all twelve within 36 careful journeys, broken hull, one sign better after nothing). Sailed from start to the lily on the quay in the browser at 1024x768, one place at 375 wide (no overflow), and all twelve seen standing in Bigton. Test player: seeds 1 to 3, 150 steps each, no faults.
 
-- Dead push address: with stand-in subscriptions in the browser and the real FCM answering 410, the settings page went test, gone, unsubscribe, subscribe, set, test. Delivery of a real alert is not verified.
+- Dead push address: with stand-in subscriptions in the browser and the real FCM answering 410, the settings page went test, gone, unsubscribe, subscribe, set, test. Delivery is verified: the owner saw a test alert in Chrome on Windows (2026-12-25).
 
 - Test alert's answers: worker test in sw.test.ts (shows, then reports); both messages seen in the settings page with a stand-in service worker.
 
@@ -2082,9 +2082,7 @@ The current notifications come from the open page. For "your building finished" 
 
 - Still kept in one browser only: a scenario town that is half played, first-time hints already read, and settings (sound, text size), which belong to a device.
 
-- **Alerts on a real device:** the owner's first test alert failed (2026-12-25, dead push address, see traps). After the fix the owner still has to confirm that one arrives.
 
-- The owner is to turn Chrome on in Windows Settings > System > Notifications, then confirm that a test alert is seen.
 
 ## 10. Code conventions
 
