@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   title: "Edenbridge",
   description: "Grow a living city on the river valley of Edenbridge.",
   appleWebApp: { capable: true, title: "Edenbridge", statusBarStyle: "black-translucent" },
-  icons: { icon: "/icon-192.png", apple: "/apple-icon.png" },
+  icons: { icon: { url: "/icon-192.png", sizes: "192x192", type: "image/png" }, apple: "/apple-icon.png" },
 };
 
 // The game handles pinch itself (it zooms the map, not the page), so the

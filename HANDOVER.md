@@ -250,7 +250,7 @@ Signed out with accounts not set up (`CLOUD` false), the menu shows an "Accounts
 
 ### Phone install (PWA)
 
-- `src/app/manifest.ts` (served at /manifest.webmanifest), icons in public/ (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-icon.png`), made from the Town Hall sprite with sharp (already a Next dependency) by a scratch script — the icons are committed, the script is not.
+- `src/app/manifest.ts` (served at /manifest.webmanifest), icons in public/ (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-icon.png`), made from the Blender emblem by `scripts/props/icon.sh` with sharp (already a Next dependency) by a scratch script — the icons are committed, the script is not.
 - `public/sw.js`: pages network-first with the last copy as a fallback; `/_next/static`, `/sprites`, `/music`, `/fx` cache-first; the sprite lists (`/sprites/*.json`) network-first; `/api/*` never cached. Cache name `edenbridge-v3` — bump it to drop old caches.
 - Registered from Game.tsx only when `NODE_ENV === "production"`: in dev it would serve stale hot-reloaded files.
 
@@ -1056,6 +1056,9 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 - **Guest fairs**: announce one, friends send a stall, both towns earn. Stalls, post and district signs are Blender models (`scripts/props/edenbridge_fairs.py`, `fairs.sh`).
 - **Steward's chores, town districts, villagers with a day of their own**, and the last colour emoji in the panels replaced with the menus' icons.
 - **Large towns run lighter**: the once-a-second update of a 220-building, 985-person town went from 17.7 to 7.4 ms (town health counted once, analysis only when needed). Results are the same to the last digit: old and new code compared step by step on five saves over 4 to 12 days.
+
+**A new icon (2026-12-25)**
+- The app and browser-tab icons are now an emblem modelled in Blender: a stone arch bridge with a red-roofed gate tower, on the menus' black and gold. The tab icon had still been the Next.js default. `bash scripts/props/icon.sh` renders it twice (whole, and a bolder cut for small sizes) and `scripts/icons.mjs` cuts `icon-192`, `icon-512`, `icon-maskable-512`, `apple-icon` and `src/app/favicon.ico` (16, 32, 48).
 
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
