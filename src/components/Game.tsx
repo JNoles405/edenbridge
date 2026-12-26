@@ -6,7 +6,7 @@ import {
   ANIMALS, SITES, searchRuin, ruinPay, siteAt, type SiteKind, showFor, BASKETS, FINDS, WORKS, STAGE_HOURS, buildPen, doFavour, findsOpen, giveToWork, pickFind, refuseFavour, isWork, buyFromShip, loadCrate, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   judge, freshPaper, openPaper, type Paper, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, JOURNEY_TOWNHALL, type MarvelId, buryCapsule, openCapsule, PLOT, plotXY, rideBalloon, rideBlocker, ridePay, balloonField, enterShow, tendShow, seeShow, takeApprentice, takeLesson, showMasterpiece, GIFTS, type Trade, cook, serveDish, DISHES, feedStray, adoptStray, takeFind, fightFire, chainBlocker, awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
-  dayOf, TOUR_TOWNHALL, PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, delveBlocker, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
+  dayOf, ISLE_TOWNHALL, TOUR_TOWNHALL, PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, delveBlocker, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
   inbox, asking, todayShare,
   questLog, questsWaiting, type QuestAct, type FolkId, type Metric, answerWager, wagerText, wagerEnds, hearBounty, takeBounty, bountyBack, BOUNTY_GRADES, type BountyTale, pickPerk, perkRank, perksToPick, STEWARD_PERKS, TROPHIES, trophyHall,
   type Made, COPY_SIDE, DESIGN_PARTS, copyStreet, designsOf, dropDesign, fitDesign, keepDesign, stampCorner, stampDesign, turned, type Design,
@@ -27,6 +27,7 @@ import { campSpot } from "@/render/siege";
 import { LordCard } from "./lord";
 import type { ColonyOrder } from "./colony";
 import { HoldingVisit } from "./holding";
+import { IsleCard, IsleVisit, useIsle } from "./isle";
 import { BucketsView, FireCard } from "./buckets";
 import { PetCard, PetSheet } from "./pets";
 import { KitchenCard } from "./kitchen";
@@ -340,9 +341,9 @@ function Town() {
   const [paper, setPaper] = useState<{ page: Paper; from?: boolean } | null>(null);
   const [game, setGame] = useState<{ id: PastimeId | null } | null>(null);
   /** At the second settlement: the town's own canvas rests meanwhile. */
-  const [atHolding, setAtHolding] = useState(false);
+  const [atHolding, setAtHolding] = useState(false), [atIsle, setAtIsle] = useState(false);
   const elsewhere = useRef(false);
-  useEffect(() => { elsewhere.current = atHolding || !!visiting; }, [atHolding, visiting]);
+  useEffect(() => { elsewhere.current = atHolding || atIsle || !!visiting; }, [atHolding, atIsle, visiting]);
   const [worldAt, setWorldAt] = useState<string | undefined>();
   /** Photo mode: no interface, a time-of-day slider, and a button to save the picture. */
   const [photo, setPhoto] = useState(false);
@@ -834,7 +835,9 @@ function Town() {
     if (r.ok) { latestRef.current = r.state; setState(r.state); setUndo(null); } else flash(r.error);
     return r.ok;
   }, [flash]);
-  const online = CLOUD && !!cloud?.signedIn, tour = useTour(state, online, applyWith, setTourNews);
+  const online = CLOUD && !!cloud?.signedIn, tour = useTour(state, online, applyWith, setTourNews), isle = useIsle(state, online, applyWith, flash, atIsle);
+  const goIsle = () => { setWorldOpen(false); setWorldAt(undefined); setLeft(null); setSelectedId(null); setMode({ kind: "none" }); setAtIsle(true); };
+  const islePage = () => { setSelectedId(null); friendsPage("isle"); setLeft("neighbours"); };
 
   // Ghost footprint follows the cursor, centred on it.
   const ghostAt = useCallback((hover: { x: number; y: number } | null): Ghost | null => {
@@ -1338,6 +1341,7 @@ function Town() {
     ...(CLOUD && cloud?.signedIn ? [{ group: "world", tone: "amber", glyph: "houses", icon: "🏘️", label: "Friends", hint: "Other players' towns, guilds, fairs and the market", rail: true, badge: friends, run: openFriends } as MenuItem] : []),
     { needs: "world", group: "world", tone: "amber", glyph: "map", icon: "🧭", label: "World map", hint: "Every town on the continent", rail: true, short: "Map", run: () => setWorldOpen(true) },
     ...(state?.colony ? [{ group: "world", tone: "amber", glyph: "houses", icon: "🏘️", label: state.colony.name, hint: "Go to your settlement and build there", short: "Settlement", run: () => { setSelectedId(null); setMode({ kind: "none" }); setAtHolding(true); } } as MenuItem] : []),
+    ...(CLOUD && cloud?.signedIn && state && !state.challenge && analysis && analysis.townhallLevel >= ISLE_TOWNHALL ? [{ group: "world", tone: "sky", glyph: "anchor", icon: "🏝️", label: state.isle?.name ?? "Island for two", hint: state.isle?.name ? "Go to the island you build on with a friend" : "Build an island together with a friend", short: "Island", run: state.isle?.name ? goIsle : islePage } as MenuItem] : []),
     ...(canPlan ? [{ group: "town", tone: "sky", glyph: "square", icon: "📐", label: "Town plans", hint: "Draw a street now, and let the builders raise it as goods come in", short: "Plans", run: drawPlans } as MenuItem] : []),
     ...(canPlan && !state?.challenge ? [{ group: "town", tone: "sky", glyph: "streets", icon: "📋", label: "Street designs", hint: "Copy a street, draw it again elsewhere, or send it to a friend", short: "Streets", run: () => { setSelectedId(null); setDesigns(true); } } as MenuItem] : []),
     ...(state && analysis && !state.challenge && !delveBlocker(state, analysis) ? [{ group: "town", tone: "amber", glyph: "pick", icon: "⛏️", label: "The old mine", hint: "A party, twelve lamps, and what is down there", short: "Old mine", run: () => { setMenuOpen(false); setLeft(null); setMine(true); } } as MenuItem] : []),
@@ -1488,6 +1492,7 @@ function Town() {
       </div>
     ),
     capsule: state && <CapsuleCard state={state} now={now} onOpen={() => setCapsule(true)} />,
+    isle: state && <IsleCard state={state} now={now} onAnswer={islePage} onBoat={async () => { if (await isle.boat()) sound.play("coin"); }} />,
     feast: state && <FeastCard state={state} now={now} onOpen={() => setYearOpen(true)} />,
     tour: state && <TourCard state={state} now={now} onOpen={() => setContest(true)} />,
     journey: state && <JourneyCard state={state} now={now} onOpen={() => setJourney(true)} />,
@@ -1638,7 +1643,7 @@ function Town() {
             )}
             {left === "expeditions" && <aside className={PANEL}><PanelHead title="Expeditions" onClose={() => setLeft(null)} /><div className="mt-3">{expeditions(true)}</div></aside>}
             {left === "neighbours" && CLOUD && cloud?.signedIn && (
-              <NeighboursPanel state={state} apply={applyWith} flash={flash} onVisit={setVisiting} onClose={() => setLeft(null)} />
+              <NeighboursPanel state={state} townhall={analysis.townhallLevel} isle={isle} onIsle={goIsle} apply={applyWith} flash={flash} onVisit={setVisiting} onClose={() => setLeft(null)} />
             )}
             {left === "chronicle" && <ChroniclePanel state={state} onClose={() => setLeft(null)} />}
             {left === "honours" && <HonoursPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
@@ -1988,6 +1993,7 @@ function Town() {
       {game && state && analysis && <PastimeView state={state} analysis={analysis} now={now} id={game.id} onPick={(id) => setGame({ id })} onClose={() => setGame(null)}
         onHeard={(n) => sound.play(n === "good" ? "coin" : n === "bad" ? "error" : n === "bite" ? "chime" : n === "loose" ? "click" : n === "thud" ? "chop" : "place", 0.8)}
         onDone={(id, score) => { if (pastimeBlocker(state, id, Date.now())) return false; const r = playPastime(state, id, score, Date.now()); if (r.ok && medalOf(id, score) === 3) sound.play("fanfare"); return apply(r); }} />}
+      {atIsle && state && analysis && <IsleVisit hook={isle} state={state} analysis={analysis} now={now} say={flash} sound={(n) => sound.play(n)} onClose={() => setAtIsle(false)} weatherFx={prefs.weatherFx} villagers={prefs.villagers} colourBlind={prefs.colourBlind} />}
       {atHolding && state?.colony && analysis && <HoldingVisit state={state} analysis={analysis} now={now} apply={apply} say={flash} sound={(n) => sound.play(n)} onColony={orderColony} onClose={() => setAtHolding(false)} weatherFx={prefs.weatherFx} villagers={prefs.villagers} colourBlind={prefs.colourBlind} />}
 
       {toast && !photo && !ride && (
@@ -2009,7 +2015,8 @@ function Town() {
           onPlace: (p: Place) => {
             setWorldOpen(false);
             setWorldAt(undefined);
-            if (p.kind === "player") setVisiting(String(p.id));
+            if (p.kind === "isle") goIsle();
+            else if (p.kind === "player") setVisiting(String(p.id));
             else if (p.kind === "gwonder" || p.kind === "hall") { setSelectedId(null); friendsPage(p.kind === "hall" ? "guild" : "wonder"); setLeft("neighbours"); }
             else if (p.kind === "port") { setSelectedId(null); setSeaPort(Number(p.id)); setLeft("shipyard"); }
             else { setSelectedId(null); setLeft("bridges"); }

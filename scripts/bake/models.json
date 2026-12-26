@@ -168,7 +168,16 @@
     "vadit",
     "vinn",
     "vmules",
-    "balloon_field"
+    "balloon_field",
+    "khall",
+    "kcabin",
+    "korchard",
+    "ksmokery",
+    "khives",
+    "kloom",
+    "klight",
+    "kglade",
+    "map_isle"
   ],
   "sprites": {
     "townhall": {
@@ -6374,6 +6383,51 @@
     },
     "keep_lantern": {
       "file": "blender/keep_lantern.glb",
+      "k": 1,
+      "origin": true
+    },
+    "khall": {
+      "file": "blender/khall.glb",
+      "k": 1,
+      "origin": true
+    },
+    "kcabin": {
+      "file": "blender/kcabin.glb",
+      "k": 1,
+      "origin": true
+    },
+    "korchard": {
+      "file": "blender/korchard.glb",
+      "k": 1,
+      "origin": true
+    },
+    "ksmokery": {
+      "file": "blender/ksmokery.glb",
+      "k": 1,
+      "origin": true
+    },
+    "khives": {
+      "file": "blender/khives.glb",
+      "k": 1,
+      "origin": true
+    },
+    "kloom": {
+      "file": "blender/kloom.glb",
+      "k": 1,
+      "origin": true
+    },
+    "klight": {
+      "file": "blender/klight.glb",
+      "k": 1,
+      "origin": true
+    },
+    "kglade": {
+      "file": "blender/kglade.glb",
+      "k": 1,
+      "origin": true
+    },
+    "map_isle": {
+      "file": "blender/map_isle.glb",
       "k": 1,
       "origin": true
     }

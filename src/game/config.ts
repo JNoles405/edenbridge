@@ -101,7 +101,9 @@ export type BuildingType =
   | "palace"
   | "lighthouse"
   // The second settlement's own (holding.ts); never offered in the town.
-  | "vcottage" | "vgarden" | "vgreen" | "vlookout" | "vjetty" | "vsalt" | "vkiln" | "vboats" | "vgoats" | "vadit" | "vinn" | "vmules";
+  | "vcottage" | "vgarden" | "vgreen" | "vlookout" | "vjetty" | "vsalt" | "vkiln" | "vboats" | "vgoats" | "vadit" | "vinn" | "vmules"
+  // The shared island's own (isle.ts).
+  | "kcabin" | "korchard" | "ksmokery" | "khives" | "kloom" | "klight" | "kglade";
 
 /** Per-hour rates at level 1; scaled by `levelScale(level)`. */
 export interface BuildingDef {
@@ -483,6 +485,14 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   vadit: { type: "vadit", name: "Iron adit", blurb: "A level driven straight into the hill. The closer the rock, the more iron.", size: 2, maxLevel: 3, unlockAt: 99, cost: {}, buildSeconds: 0, needsRoad: true, workers: 2 },
   vinn: { type: "vinn", name: "Pass inn", blurb: "The last warm bed before the pass. Travellers pay in coins.", size: 2, maxLevel: 3, unlockAt: 99, cost: {}, buildSeconds: 0, needsRoad: true, workers: 2 },
   vmules: { type: "vmules", name: "Mule yard", blurb: "Sure-footed mules carry a tenth more on every load.", size: 2, maxLevel: 3, unlockAt: 99, cost: {}, buildSeconds: 0, needsRoad: true, workers: 1 },
+  // The shared island's own buildings: what they cost and do is in isle.ts.
+  kcabin: { type: "kcabin", name: "Guest lodge", blurb: "Two painted cabins and a fire between them. Guests pay in coins.", size: 2, maxLevel: 3, unlockAt: 99, cost: {}, buildSeconds: 0, needsRoad: true, residents: 4 },
+  korchard: { type: "korchard", name: "Island orchard", blurb: "Old trees out of the wind. Fruit for both towns.", size: 2, maxLevel: 3, unlockAt: 99, cost: {}, buildSeconds: 0, needsRoad: true, workers: 2 },
+  ksmokery: { type: "ksmokery", name: "Smokery", blurb: "Fish hung over apple wood until they are gold. Stands on the shore.", size: 2, maxLevel: 3, unlockAt: 99, cost: {}, buildSeconds: 0, needsRoad: true, onWater: true, workers: 2 },
+  khives: { type: "khives", name: "Bee garden", blurb: "Straw hives in the lavender. Honey for both towns.", size: 2, maxLevel: 3, unlockAt: 99, cost: {}, buildSeconds: 0, needsRoad: true, workers: 1 },
+  kloom: { type: "kloom", name: "Weaver's house", blurb: "Cloth dyed in vats and dried in the sea wind.", size: 2, maxLevel: 3, unlockAt: 99, cost: {}, buildSeconds: 0, needsRoad: true, workers: 2 },
+  klight: { type: "klight", name: "Little lighthouse", blurb: "It shows both boats the way, so each of them carries more.", size: 2, maxLevel: 3, unlockAt: 99, cost: {}, buildSeconds: 0, needsRoad: true, workers: 1 },
+  kglade: { type: "kglade", name: "Picnic glade", blurb: "A cloth on the grass and a swing. Everything near it makes more.", size: 2, maxLevel: 3, unlockAt: 99, cost: {}, buildSeconds: 0, needsRoad: true },
 };
 
 export const BUILD_ORDER: BuildingType[] = [

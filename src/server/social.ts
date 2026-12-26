@@ -11,6 +11,7 @@
 import { INVITE_TOWNHALL, AUCTION_MS, MAX_OPEN_LOTS, PLEA_MS, RELIEF_MAX, WAR_PRIZES, lotProblem, nextBid, weekOf, type AuctionLot, type DistressKind, cleanRecord, joinRecords, type PlayRecord } from "../game";
 import { CONVOYS_PER_DAY, convoyHours, convoyProblem, type Convoy, parseCrest, BUILDINGS, GIFT_MAX, GUILD_MAX_LEVEL, GUILD_PROJECT_GOAL, MAX_OFFER, projectValue, RESOURCES, GUILD_MAX_MEMBERS, HELPS_PER_DAY, analyze, offerProblem, postcardOf, titleOf, DAY_MS, type GameState, type MarketOffer, type Resource } from "../game";
 import type { CityStore, Sql } from "./cities";
+import { isleAction, memoryIsles, sqlIsles, type IsleStore } from "./isle";
 import { memoryTour, sqlTour, tourAction, type TourStore } from "./tour";
 import { finishedOf, memoryWonders, sqlWonders, wonderAction, type WonderStore } from "./guildwonders";
 import { memoryTogether, sqlTogether, togetherAction, type TogetherStore } from "./together";
@@ -39,7 +40,7 @@ export interface Plea { owner: string; kind: DistressKind; at: number; until: nu
 export interface StoredRelief { id: number; sender: string; recipient: string; good: Resource; amount: number; day: number; claimed: boolean }
 
 /** Where the shared records live. Each method is one statement in Postgres. */
-export interface SocialStore extends TogetherStore, WonderStore, TourStore {
+export interface SocialStore extends TogetherStore, WonderStore, TourStore, IsleStore {
   putProfile(p: Profile): Promise<void>;
   /** The player's record outside any town (game/record.ts), or null. */
   record(owner: string): Promise<PlayRecord | null>;
@@ -423,7 +424,7 @@ export async function socialAction(store: SocialStore, cities: CityStore, owner:
       // Guild phrases, requests and fairs.
       return (await togetherAction(store, store, owner, body, now))
         ?? (await wonderAction(store, store, owner, body, now, (guildId, value) => store.addWarGift({ owner, guildId, week: weekOf(now), value })))
-        ?? (await tourAction(store, store, owner, body, now)) ?? no("Unknown action");
+        ?? (await tourAction(store, store, owner, body, now)) ?? (await isleAction(store, store, owner, body, now)) ?? no("Unknown action");
   }
 }
 
@@ -453,6 +454,7 @@ export function memorySocialStore(): SocialStore {
     ...together,
     ...wonders.store,
     ...memoryTour(),
+    ...memoryIsles(),
     async putProfile(p) { profiles.set(p.owner, copy(p)); },
     async record(owner) { return copy(records.get(owner) ?? null); },
     async putRecord(owner, r) { records.set(owner, copy(r)); },
@@ -628,6 +630,7 @@ export function sqlSocialStore(sql: Sql): SocialStore {
     ...sqlTogether(sql),
     ...sqlWonders(sql),
     ...sqlTour(sql),
+    ...sqlIsles(sql),
     async record(owner) { const r = await sql`select data from records where owner_id = ${owner}`; return r.length ? (r[0].data as PlayRecord) : null; },
     async putRecord(owner, r) { await sql`insert into records (owner_id, data) values (${owner}, ${JSON.stringify(r)}::jsonb) on conflict (owner_id) do update set data = excluded.data`; },
     async putProfile(p) {

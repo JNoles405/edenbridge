@@ -6,23 +6,23 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  BUILDINGS, CENTER, COLONY_TIERS, HOLDINGS, HOLDING_SITES, HOLDING_TOP, MAP_SIZE, analyze, buildHolding, canAfford, chooseSite, clearHolding, colonyCap, colonyLoad, growColony, holdingBlocker, holdingCost, holdingFit, holdingMs, holdingNext, holdingSpot,
+  BUILDINGS, COLONY_TIERS, HOLDINGS, HOLDING_SITES, HOLDING_TOP, analyze, buildHolding, canAfford, chooseSite, clearHolding, colonyCap, colonyLoad, growColony, holdingBlocker, holdingCost, holdingFit, holdingMs, holdingNext, holdingSpot,
   holdingStaffed, holdingSum, holdingTerrain, holdingTypes, holdingView, isHolding, joinHolding, moveHolding, raiseBlocker, raiseHolding, supplyColony, type Analysis, type Building, type GameState, type HoldingSite, type HoldingType, type ResourceBag,
 } from "@/game";
-import { centerOn, drawFrame, screenToTile, type Camera } from "@/render/renderer";
 import type { Result } from "@/game/commands";
 import { Rich } from "./glyph";
 import { ColonyCard, type ColonyOrder } from "./colony";
+import { useGround, type GroundTool } from "./ground";
 import { usePhone } from "./phone";
 import { BuildingThumb } from "./thumb";
 import { Cost, fmtTime } from "./ui";
 import { DO, Goods, Line } from "./ventures";
 
-type Tool = { kind: "none" } | { kind: "build"; type: HoldingType | "road" } | { kind: "move"; id: number };
+type Tool = GroundTool<HoldingType>;
 /** The time, read when something is pressed. */
 const clock = () => Date.now();
-const CARD = "pointer-events-auto frame text-stone-200 shadow-2xl backdrop-blur-md";
-const GREY = "rounded-lg btn-plain px-3 py-1.5 text-xs font-semibold text-stone-100 disabled:cursor-not-allowed disabled:opacity-40";
+export const CARD = "pointer-events-auto frame text-stone-200 shadow-2xl backdrop-blur-md";
+export const GREY = "rounded-lg btn-plain px-3 py-1.5 text-xs font-semibold text-stone-100 disabled:cursor-not-allowed disabled:opacity-40";
 
 /** What a building does at a level, in words and goods. */
 function Does({ type, level, fit = 1 }: { type: HoldingType; level: number; fit?: number }) {
@@ -68,126 +68,22 @@ export function HoldingVisit({ state, analysis, now, apply, say, sound, onColony
   const view = useMemo(() => holdingView(state), [state]);
   const layout = useMemo(() => (view ? analyze(view) : null), [view]);
   const seed = state.seed, land = useMemo(() => (site ? holdingTerrain({ seed }, { site }) : null), [seed, site]);
-  const [tool, setTool] = useState<Tool>({ kind: "none" }), [picked, setPicked] = useState<number | null>(null), [hover, setHover] = useState<{ x: number; y: number } | null>(null);
+  const [tool, setTool] = useState<Tool>({ kind: "none" }), [picked, setPicked] = useState<number | null>(null);
   const [mark, setMark] = useState<{ x: number; y: number; type: HoldingType } | null>(null), [ledger, setLedger] = useState(false), [sure, setSure] = useState<number | null>(null);
-  const canvas = useRef<HTMLCanvasElement>(null), camera = useRef<Camera>({ ...centerOn(CENTER + 3, CENTER + 1.5), zoom: 0.95 });
-
-  const held = tool.kind === "build" ? tool.type : tool.kind === "move" ? view?.buildings.find((b) => b.id === tool.id)?.type : undefined;
-  const shown = mark && tool.kind === "build" && tool.type === mark.type ? mark : null;
-  /** Where the held building would stand for a tile under the finger. */
-  const spotAt = (t: { x: number; y: number }) => {
-    if (!held) return null;
-    const n = BUILDINGS[held].size, off = Math.floor((n - 1) / 2);
-    let x = t.x - off, y = t.y - off;
-    if (shown && t.x >= shown.x && t.x < shown.x + n && t.y >= shown.y && t.y < shown.y + n) { x = shown.x; y = shown.y; }
-    const why = holdingBlocker(state, held as HoldingType | "road", x, y, tool.kind === "move" ? tool.id : 0);
-    return { type: held, x, y, why, valid: !why };
-  };
-  const ghost = hover ? spotAt(hover) : null;
-
-  const frame = useRef({ view, layout, land, ghost, hover, picked, moving: null as number | null, mark: null as { x: number; y: number; size: number } | null, weatherFx, villagers, colourBlind });
-  useEffect(() => {
-    frame.current = { view, layout, land, ghost, hover: held ? null : hover, picked, moving: tool.kind === "move" ? tool.id : null, mark: shown && { x: shown.x, y: shown.y, size: BUILDINGS[shown.type].size }, weatherFx, villagers, colourBlind };
-  });
-  useEffect(() => {
-    const el = canvas.current;
-    if (!el || !site) return;
-    const ctx = el.getContext("2d")!;
-    let raf = 0;
-    const resize = () => { const d = window.devicePixelRatio || 1; el.width = el.clientWidth * d; el.height = el.clientHeight * d; };
-    resize();
-    window.addEventListener("resize", resize);
-    const loop = () => {
-      const f = frame.current;
-      if (f.view && f.layout && f.land) drawFrame(ctx, { state: f.view, analysis: f.layout, terrain: f.land, now: clock(), camera: camera.current, hover: f.hover, ghost: f.ghost as never, selectedId: f.picked, movingId: f.moving, landMode: null, exploreMode: false, suggest: f.mark, settlers: true, weatherFx: f.weatherFx, villagers: f.villagers, colourBlind: f.colourBlind });
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", resize); };
-  }, [site]);
-
-  const leave = useRef(() => {});
-  useEffect(() => { leave.current = () => { if (tool.kind !== "none") setTool({ kind: "none" }); else if (picked) setPicked(null); else if (ledger) setLedger(false); else onClose(); }; });
-  useEffect(() => {
-    // Ahead of the town's own shortcuts, which must not act on a town that cannot be seen.
-    const key = (e: KeyboardEvent) => { if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement | null)?.tagName ?? "")) return; e.stopImmediatePropagation(); if (e.key === "Escape") leave.current(); };
-    window.addEventListener("keydown", key, true);
-    return () => window.removeEventListener("keydown", key, true);
-  }, []);
-
-  // ------------------------------------------------------------- fingers
-  const fingers = useRef(new Map<number, { x: number; y: number }>()), drag = useRef<{ x: number; y: number; moved: boolean; road: string | null } | null>(null), spread = useRef(0);
-  const tileAt = (e: { clientX: number; clientY: number }) => { const r = canvas.current!.getBoundingClientRect(); return screenToTile(camera.current, r.width, r.height, e.clientX - r.left, e.clientY - r.top); };
-  const zoomAt = (px: number, py: number, k: number) => {
-    const r = canvas.current!.getBoundingClientRect(), cam = camera.current, mx = px - r.left - r.width / 2, my = py - r.top - r.height / 2, wx = mx / cam.zoom + cam.x, wy = my / cam.zoom + cam.y;
-    cam.zoom = Math.min(2.6, Math.max(0.35, cam.zoom * k));
-    cam.x = wx - mx / cam.zoom;
-    cam.y = wy - my / cam.zoom;
-  };
   const latest = useRef(state);
   useEffect(() => { latest.current = state; }, [state]);
-  const road = (x: number, y: number) => {
-    const r = buildHolding(latest.current, "road", x, y, clock());
-    if (r.ok) { latest.current = r.state; apply(r); }
-  };
-  const down = (e: React.PointerEvent) => {
-    if (e.button === 2) { setTool({ kind: "none" }); return; }
-    (e.target as Element).setPointerCapture?.(e.pointerId);
-    fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (fingers.current.size > 1) { const [a, b] = [...fingers.current.values()]; spread.current = Math.hypot(a.x - b.x, a.y - b.y); drag.current = null; return; }
-    const t = tileAt(e), painting = tool.kind === "build" && tool.type === "road";
-    setHover(t);
-    drag.current = { x: e.clientX, y: e.clientY, moved: false, road: painting ? `${t.x},${t.y}` : null };
-    if (painting) road(t.x, t.y);
-  };
-  const go = (e: React.PointerEvent) => {
-    const was = fingers.current.get(e.pointerId);
-    if (was) fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (was && fingers.current.size > 1) {
-      const [a, b] = [...fingers.current.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
-      if (spread.current) zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, d / spread.current);
-      camera.current.x -= (e.clientX - was.x) / 2 / camera.current.zoom;
-      camera.current.y -= (e.clientY - was.y) / 2 / camera.current.zoom;
-      spread.current = d;
-      return;
-    }
-    const t = tileAt(e), d = drag.current;
-    setHover((h) => (h && h.x === t.x && h.y === t.y ? h : t));
-    if (!d || !was) return;
-    if (d.road) {
-      // Fast fingers skip tiles: walk there one step at a time, so the path has no gaps.
-      let [x, y] = d.road.split(",").map(Number);
-      while (x !== t.x || y !== t.y) { if (Math.abs(t.x - x) >= Math.abs(t.y - y)) x += Math.sign(t.x - x); else y += Math.sign(t.y - y); road(x, y); }
-      d.road = `${t.x},${t.y}`;
-      return;
-    }
-    if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) > (e.pointerType === "touch" ? 10 : 5)) d.moved = true;
-    if (d.moved) { camera.current.x -= (e.clientX - was.x) / camera.current.zoom; camera.current.y -= (e.clientY - was.y) / camera.current.zoom; }
-  };
-  const up = (e: React.PointerEvent) => {
-    fingers.current.delete(e.pointerId);
-    const d = drag.current;
-    drag.current = null;
-    if (!d || d.moved || d.road || !view || !layout) return;
-    const t = tileAt(e), at = spotAt(t);
-    if (at && tool.kind === "build" && at.type !== "road") {
-      if (at.why) { say(at.why); return; }
-      if (apply(buildHolding(state, at.type as HoldingType, at.x, at.y, clock()))) { sound("hammer"); setTool({ kind: "none" }); setMark(null); }
-      return;
-    }
-    if (at && tool.kind === "move") {
-      if (at.why) { say(at.why); return; }
-      if (apply(moveHolding(state, tool.id, at.x, at.y, clock()))) { sound("place"); setTool({ kind: "none" }); }
-      return;
-    }
-    setSure(null);
-    setLedger(false);
-    // A roof covers the ground behind it: what is tapped is the house that is seen there, else the tile itself.
-    const idAt = (x: number, y: number) => (x >= 0 && y >= 0 && x < MAP_SIZE && y < MAP_SIZE ? layout.occupancy[y * MAP_SIZE + x] : 0);
-    const houseAt = (id: number) => id > 0 && view.buildings.some((o) => o.id === id && o.type !== "road");
-    const here = idAt(t.x, t.y), front = idAt(t.x + 1, t.y + 1);
-    setPicked((houseAt(here) ? here : houseAt(front) ? front : here) || null);
-  };
+  const { ground, ghost, held, look } = useGround<HoldingType>({
+    view, layout, land, tool, picked, mark, fx: { weatherFx, villagers, colourBlind }, say,
+    blocker: (type, x, y, id) => holdingBlocker(state, type, x, y, id),
+    onRoad: (x, y) => { const r = buildHolding(latest.current, "road", x, y, clock()); if (r.ok) { latest.current = r.state; apply(r); } },
+    onPut: (type, x, y) => {
+      if (tool.kind === "move") { if (apply(moveHolding(state, tool.id, x, y, clock()))) { sound("place"); setTool({ kind: "none" }); } }
+      else if (apply(buildHolding(state, type, x, y, clock()))) { sound("hammer"); setTool({ kind: "none" }); setMark(null); }
+    },
+    onPick: (id) => { setSure(null); setLedger(false); setPicked(id); },
+    onDrop: () => setTool({ kind: "none" }),
+    onEscape: () => { if (tool.kind !== "none") setTool({ kind: "none" }); else if (picked) setPicked(null); else if (ledger) setLedger(false); else onClose(); },
+  });
 
   if (!c) return null;
   if (!view || !c.town || !site) return <SitePicker name={c.name} onClose={onClose} onPick={(k) => { if (apply(chooseSite(state, k, clock()))) sound("fanfare"); }} />;
@@ -206,7 +102,7 @@ export function HoldingVisit({ state, analysis, now, apply, say, sound, onColony
       setPicked(null);
       setLedger(false);
       setTool({ kind: "build", type: next.type });
-      if (at) { setMark({ ...at, type: next.type }); const p = centerOn(at.x + half, at.y + half); camera.current.x = p.x; camera.current.y = p.y; }
+      if (at) { setMark({ ...at, type: next.type }); look(at.x + half, at.y + half); }
     }
   };
   const label: Record<string, string> = { lane: "Lay the path", raise: "Raise it", supply: "Send bread", grow: "Build it up", build: "Show me where" };
@@ -215,8 +111,7 @@ export function HoldingVisit({ state, analysis, now, apply, say, sound, onColony
 
   return (
     <div className="absolute inset-0 z-20 bg-slate-950">
-      <canvas ref={canvas} className="h-full w-full touch-none select-none" onPointerDown={down} onPointerMove={go} onPointerUp={up} onPointerCancel={(e) => { fingers.current.delete(e.pointerId); drag.current = null; }}
-        onPointerLeave={(e) => { if (e.pointerType === "mouse") setHover(null); }} onWheel={(e) => zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0015))} onContextMenu={(e) => e.preventDefault()} />
+      {ground}
 
       <div className="pointer-events-none absolute inset-x-2 top-2 flex items-start justify-between gap-2 sm:inset-x-4 sm:top-4">
         <button onClick={() => { setPicked(null); setTool({ kind: "none" }); setLedger(!ledger); }} aria-expanded={ledger} className={`${CARD} min-w-0 px-3 py-1.5 text-left`}>

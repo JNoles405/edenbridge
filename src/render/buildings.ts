@@ -3,7 +3,7 @@
 // moves or shines: smoke, flames, sparks, glows, water. Until a sprite has
 // arrived its building shows as a bare plot: there is no drawn stand-in.
 
-import { BUILDINGS, WORK_TOP, formOf, isHolding, isWork, specOf, type Building } from "@/game";
+import { BUILDINGS, WORK_TOP, formOf, isHolding, isIsle, isWork, specOf, type Building } from "@/game";
 import { P, TH, TW, castShadow, hash, line, poly, tileDiamond, type Ctx, type Pt } from "./draw";
 import { drawHeading } from "./horses";
 import { drawSprite, drawSpriteAt, hasSprite, spriteHeight, type SpriteLook } from "./sprites";
@@ -322,7 +322,7 @@ export function spriteKey(b: Pick<Building, "id" | "type" | "level" | "form" | "
 function baseKey(b: Pick<Building, "id" | "type" | "level" | "form">): string | null {
   // A great work has a model for every stage.
   if (isWork(b.type)) return `${b.type}_${Math.min(WORK_TOP, Math.max(1, b.level))}`;
-  if (isHolding(b.type)) return b.type;
+  if (isHolding(b.type) || isIsle(b.type)) return b.type;
   switch (b.type) {
     case "house": return hash(b.id, 17) > 0.5 ? "house_b" : "house_a";
     case "townhouse": return hash(b.id, 17) > 0.5 ? "townhouse_b" : "townhouse_a";

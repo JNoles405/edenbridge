@@ -16,7 +16,7 @@ import { COLONY_TIERS, COLONY_TRADES } from "./colony";
 import { LOST_PLACES, OUTPOSTS, OUTPOST_ORDER, RINGS, isFound, outpostOf, type OutpostKind } from "./wilds";
 import type { GameState } from "./sim";
 
-export type PlaceKind = "home" | "neighbour" | "market" | "player" | "hall" | "gwonder" | "lost" | "outpost" | "colony" | "port";
+export type PlaceKind = "home" | "neighbour" | "market" | "player" | "hall" | "gwonder" | "lost" | "outpost" | "colony" | "port" | "isle";
 
 export interface Place {
   key: string;
@@ -255,6 +255,9 @@ export function wildPlaces(s: GameState, townhall: number, places: Place[]): Pla
     colonyPlace(s, townhall, spots[LOST_PLACES.length + OUTPOST_ORDER.length]),
   ];
 }
+
+/** The island shared with a friend (isle.ts), when there is one. */
+export const islePlaces = (s: GameState): Place[] => (s.isle?.name && s.isle.at ? [{ key: "isle", kind: "isle", id: 0, name: s.isle.name, icon: "🏝️", x: s.isle.at[0], y: s.isle.at[1], note: "The island you build on with a friend." }] : []);
 
 // ------------------------------------------------------------------ the sea
 /** The sea as a grid, for finding a boat's way round the land. */

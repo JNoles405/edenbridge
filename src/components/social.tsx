@@ -17,6 +17,7 @@ import type { Plea, Profile, Standing, StoredLot, StoredOffer } from "@/server/s
 import { useAccount } from "./account";
 import { call, callMany, type Reply } from "./call";
 import { Glyph, Rich } from "./glyph";
+import { IsleTab, type IsleHook } from "./isle";
 import { InviteTab, collectThanks } from "./invite";
 import { WonderTab } from "./guildwonder";
 import { FairsTab, GuildTalk, RequestsTab, markSeen } from "./together";
@@ -26,10 +27,10 @@ import { WorldMap } from "./worldmap";
 /** The time, outside render. */
 const clock = () => Date.now();
 
-type Tab = "towns" | "ranks" | "guild" | "wonder" | "war" | "market" | "auction" | "requests" | "relief" | "invite" | "fairs";
+type Tab = "isle" | "towns" | "ranks" | "guild" | "wonder" | "war" | "market" | "auction" | "requests" | "relief" | "invite" | "fairs";
 /** Five things to do with other towns, each with its own pages. */
 const GROUPS: { id: string; glyph: string; label: string; pages: [Tab, string][] }[] = [
-  { id: "towns", glyph: "houses", label: "Towns", pages: [["towns", "All towns"], ["ranks", "Ranks"], ["invite", "Invite"]] },
+  { id: "towns", glyph: "houses", label: "Towns", pages: [["towns", "All towns"], ["isle", "Island"], ["ranks", "Ranks"], ["invite", "Invite"]] },
   { id: "guild", glyph: "shield", label: "Guild", pages: [["guild", "Guild"], ["wonder", "Wonder"], ["war", "War"]] },
   { id: "help", glyph: "hands", label: "Help", pages: [["requests", "Requests"], ["relief", "Relief"]] },
   { id: "fairs", glyph: "tent", label: "Fairs", pages: [["fairs", "Fairs"]] },
@@ -42,8 +43,12 @@ let opensOn: Tab = "towns";
 export const friendsPage = (tab: Tab) => { opensOn = tab; };
 type MyGuild = GuildInfo & { progress?: number; goal?: number };
 
-export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
+export function NeighboursPanel({ state, townhall, isle, onIsle, apply, flash, onVisit, onClose }: {
   state: GameState;
+  townhall: number;
+  isle: IsleHook;
+  /** Goes to the shared island. */
+  onIsle: () => void;
   apply: (f: (s: GameState) => Result) => boolean;
   flash: (m: string, good?: boolean) => void;
   onVisit: (owner: string) => void;
@@ -434,6 +439,7 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
         </div>
       )}
 
+      {tab === "isle" && <IsleTab hook={isle} townhall={townhall} onGo={onIsle} />}
       {tab === "invite" && <InviteTab owner={owner} state={state} onVisit={onVisit} />}
     </aside>
   );

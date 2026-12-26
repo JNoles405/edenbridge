@@ -15,7 +15,7 @@ import { clearingOf, drawColumn, drawWagon, paintScenery, sceneryReady, sizeOf, 
 import { LAND, drawClouds, drawFacing, drawFall, drawMist, drawNight, drawSail, drawShips, mapSeason, sailScale, type Pane } from "@/render/worldsky";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  COLONY_MS, COLONY_TRADES, isCleared, type Force, type Tactic, LOST_PLACES, OUTPOST_MS, WORLD_SIZE, alongRoute, caravanPositions, convoyPositions, parseCrest, portPlaces, seaRoute, seasonAt, weatherAt, wildPlaces, worldHeight, worldPlaces, worldWet,
+  COLONY_MS, COLONY_TRADES, isCleared, type Force, type Tactic, LOST_PLACES, OUTPOST_MS, WORLD_SIZE, alongRoute, caravanPositions, convoyPositions, islePlaces, parseCrest, portPlaces, seaRoute, seasonAt, weatherAt, wildPlaces, worldHeight, worldPlaces, worldWet,
   type Analysis, type Convoy, type GameState, type OtherTown, type OutpostKind, type Place, type Season,
 } from "@/game";
 import { VentureCard } from "./ventures";
@@ -192,7 +192,7 @@ export function WorldMap({ state, analysis, townhall, now, others, me, halls, co
 }) {
   const places = useMemo(() => {
     const towns = worldPlaces(state, townhall, others, me);
-    return [...towns, ...(halls ?? []), ...portPlaces(townhall, towns[0]), ...wildPlaces(state, townhall, towns)];
+    return [...towns, ...(halls ?? []), ...portPlaces(townhall, towns[0]), ...islePlaces(state), ...wildPlaces(state, townhall, towns)];
   }, [state, townhall, others, me, halls]);
   const home = places[0];
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -410,7 +410,7 @@ export function WorldMap({ state, analysis, townhall, now, others, me, halls, co
         return { p, x, y, w: (b.w / 2) * k, up: b.ay * k, down: (b.h - b.ay) * k };
       }).filter((q) => q.x > -90 && q.y > -90 && q.x < W + 90 && q.y < H + 90);
       // Never merged into a number: the town itself, and what stands in the wilds.
-      const lone = (p: Place) => p.kind === "home" || p.kind === "lost" || p.kind === "outpost" || p.kind === "colony" || p.kind === "port";
+      const lone = (p: Place) => p.kind === "home" || p.kind === "lost" || p.kind === "outpost" || p.kind === "colony" || p.kind === "port" || p.kind === "isle";
       const used = new Set<Place>();
       // Far out, the home town stands for its own neighbours and markets too: a number on top would hide it.
       for (const q of pts) if ((q.p.kind === "neighbour" || q.p.kind === "market") && Math.hypot(q.x - hx, q.y - hy) < CLUSTER_PX) used.add(q.p);
@@ -463,7 +463,7 @@ export function WorldMap({ state, analysis, townhall, now, others, me, halls, co
       for (const d of out)
         if (!("cluster" in d) && (v.scale > 0.9 || d.p.kind === "home" || (d.p.kind === "port" && v.scale > 0.12)) && !((d.p.kind === "lost" || d.p.kind === "outpost" || d.p.kind === "colony") && d.p.hidden && v.scale < 4))
           label(ctx, `${d.p.name}${d.p.locked ? " 🔒" : ""}`, d.x, d.y + d.down + 7,
-            d.p.kind === "home" ? "#fde68a" : d.p.kind === "port" ? "#a5f3fc" : d.p.kind === "lost" && d.p.hidden ? "#cbd5e1" : d.p.kind === "player" ? "#bae6fd" : d.p.kind === "hall" || d.p.kind === "gwonder" ? "#e9d5ff" : d.p.locked ? "#a8a29e" : "#fef3c7");
+            d.p.kind === "home" ? "#fde68a" : d.p.kind === "port" || d.p.kind === "isle" ? "#a5f3fc" : d.p.kind === "lost" && d.p.hidden ? "#cbd5e1" : d.p.kind === "player" ? "#bae6fd" : d.p.kind === "hall" || d.p.kind === "gwonder" ? "#e9d5ff" : d.p.locked ? "#a8a29e" : "#fef3c7");
       // Crests last of all, at each town's upper right, so no label covers them.
       for (const d of out) {
         if ("cluster" in d) continue;
@@ -594,7 +594,7 @@ export function WorldMap({ state, analysis, townhall, now, others, me, halls, co
             {settled && <ColonyCard state={state} analysis={analysis} now={now} onOrder={onColony} onVisit={onVisit} />}
             {!wild && !settled && picked.kind !== "home" && !picked.locked && (
               (picked.kind !== "gwonder" || picked.residents === state.guild?.id) && <button onClick={() => onPlace(picked)} className="mt-2 w-full rounded-lg btn-main py-1.5 font-semibold">
-                {picked.kind === "player" ? "Visit" : picked.kind === "gwonder" ? "See what it needs" : picked.kind === "hall" ? "Guilds" : picked.kind === "market" ? "Send a caravan" : "Trade"}
+                {picked.kind === "isle" ? "Go there" : picked.kind === "player" ? "Visit" : picked.kind === "gwonder" ? "See what it needs" : picked.kind === "hall" ? "Guilds" : picked.kind === "market" ? "Send a caravan" : "Trade"}
               </button>
             )}
             {picked.kind === "home" && <button onClick={onClose} className="mt-2 w-full rounded-lg btn-plain py-1.5">Go home</button>}

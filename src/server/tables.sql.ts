@@ -72,4 +72,8 @@ export const STATEMENTS: readonly string[] = [
   "create unique index if not exists tour_entries_team on tour_entries (week, team)",
   "create table if not exists tour_scores ( week integer not null, round integer not null, owner_id text not null, team text not null, best integer not null default 0, tries integer not null default 0, claimed boolean not null default false, primary key (week, round, owner_id) )",
   "create index if not exists tour_scores_owner on tour_scores (owner_id, claimed)",
+  "create table if not exists isles ( id serial primary key, name text not null, body jsonb not null, version integer not null default 1, trips integer not null default 0, asked text )",
+  "create index if not exists isles_asked on isles (asked)",
+  "create table if not exists isle_folk ( owner_id text primary key, isle_id integer not null, seat integer not null, last_at bigint not null )",
+  "create unique index if not exists isle_folk_seat on isle_folk (isle_id, seat)",
 ];
