@@ -2,6 +2,7 @@
 // and being stopped now and then by somebody who wants something. Four favours a day; one at a time, and it waits
 // until it is done or let go. Pure.
 
+import { earnBoost } from "./boosts";
 import { BUILDINGS, MAP_SIZE, RESOURCE_META, isHome, type BuildingType, type Resource } from "./config";
 import { chronicle } from "./chronicle";
 import type { Result } from "./commands";
@@ -127,6 +128,7 @@ export function finishWalk(state: GameState, at: number, now: number): Result {
   const next = structuredClone(s), w = next.walks!;
   delete w.ask;
   w.done += 1;
+  earnBoost(next, "small");
   if (k.kind === "spare") next.resources[k.good] -= k.amount;
   next.resources.coins += walkPay(analyze(s));
   next.contentment = Math.min(100, contentmentOf(s) + WALK_MOOD);

@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { JOBS_PER_KEYSTONE, RESOURCES, jobMet, jobProgress, jobReward, jobText, type Analysis, type GameState, type GoalShow, type Resource } from "@/game";
+import { boostPic } from "./boosts";
 import { Mark, Rich } from "./glyph";
+import { SpriteThumb } from "./thumb";
 import { Cost, fmt } from "./ui";
 
 const PLENTY = Object.fromEntries(RESOURCES.map((r) => [r, Infinity])) as Record<Resource, number>;
@@ -45,7 +47,7 @@ export function JobsCard({ state, analysis, onClaim, onSwap, onShow }: {
                     <p>{t.hint}</p>
                     {t.cost && <div className="flex items-center gap-1.5 text-stone-400">Costs <Cost cost={t.cost} have={state.resources} /></div>}
                     <div className="flex items-center justify-between gap-2">
-                      <span className="flex items-center gap-1.5 text-stone-400">Reward <Cost cost={jobReward(i, analysis.townhallLevel)} have={PLENTY} /></span>
+                      <span className="flex items-center gap-1.5 text-stone-400">Reward <Cost cost={jobReward(i, analysis.townhallLevel)} have={PLENTY} />{!state.challenge && <span className="flex items-center gap-0.5" title="A small hourglass: 5 minutes off a building or a study"><SpriteThumb id={boostPic("small")} w={14} h={18} />+1</span>}</span>
                       {!met && <button onClick={() => onSwap(i)} className="shrink-0 rounded-lg px-1.5 py-0.5 text-[11px] text-stone-400 underline hover:text-white">Another job</button>}
                     </div>
                   </div>

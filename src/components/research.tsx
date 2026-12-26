@@ -1,9 +1,11 @@
 "use client";
 
+import { SpriteThumb } from "./thumb";
+import { HurryRow, boostPic, type Hurry } from "./boosts";
 import { useContext, useState } from "react";
 import {
   BUILDINGS, BRANCH_ORDER, TECH_BRANCHES, TECH_MOST, openStudies, studiesOf, studySlots, studyTime, type TechBranch,
-  netRates, nextLevelCost, ACHIEVEMENTS, MARKETS, maxCaravans, caravanBlocker, caravanLoad, tripTime, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, STEWARD, type GoalShow, type Advice, type AdviceFix, FOLK, folkBlocker, folkStep, folkWaiting, type FolkId, EXPEDITIONS, EXPEDITION_TOWNHALL, FRAGMENTS_FOR_RUIN, expeditionBlocker, type ExpeditionKind, goalMet, hasTech, researchBlocker, seasonAdvice,
+  netRates, nextLevelCost, ACHIEVEMENTS, MARKETS, maxCaravans, caravanBlocker, caravanLoad, tripTime, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, BOOSTS, DAILY_BOOSTS, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, STEWARD, type GoalShow, type Advice, type AdviceFix, FOLK, folkBlocker, folkStep, folkWaiting, type FolkId, EXPEDITIONS, EXPEDITION_TOWNHALL, FRAGMENTS_FOR_RUIN, expeditionBlocker, type ExpeditionKind, goalMet, hasTech, researchBlocker, seasonAdvice,
   RESOURCES, DILEMMA_META, FINE_VALUE, PATHS, PATH_TOWNHALL, type TownPath, questsOf, friendshipOf, MAX_FRIENDSHIP, FRIEND_ROUTE_BONUS, canChoose, type Option, type Resource, type Analysis, type GameState, type TechId,
   weeklyChallenges, weeklyReward, weekEndsAt, type Metric, LAWS, LAW_IDS, lawBlocker, lawsOf, nextLawAt, type LawId,
   BOUNTY, mostRobbers, readyForce, sendBlocker, sizeOf, type Force, type Tactic, armyDefence, raidFoe, campsAt, attackForce, CAMP_RAID, paperFor, paperSeasons, gazetteYears, gazetteFor, buildingTally, SEASON_META, SEASONS, type Sample,
@@ -23,9 +25,9 @@ import { Cost, PANEL, Unfolded, fmt, fmtTime } from "./ui";
 const PLENTY = Object.fromEntries(RESOURCES.map((r) => [r, Infinity])) as Record<Resource, number>;
 
 /** The tech tree, one branch at a time: a ladder of Town Hall levels with the studies on each rung. */
-export function ResearchPanel({ state, analysis, now, onStudy, onCancel, onClose }: {
+export function ResearchPanel({ state, analysis, now, onStudy, onCancel, onHurry, onBoosts, onClose }: {
   state: GameState; analysis: Analysis; now: number;
-  onStudy: (id: TechId) => void; onCancel: (id: TechId) => void; onClose: () => void;
+  onStudy: (id: TechId) => void; onCancel: (id: TechId) => void; onHurry: Hurry; onBoosts: () => void; onClose: () => void;
 }) {
   const under = studiesOf(state), slots = studySlots(state), th = analysis.townhallLevel;
   const open = openStudies(state, th);
@@ -54,6 +56,7 @@ export function ResearchPanel({ state, analysis, now, onStudy, onCancel, onClose
           <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-veil/10">
             <div className="h-full rounded-full bg-amber-300" style={{ width: `${Math.min(100, ((now - c.startedAt) / (c.endsAt - c.startedAt)) * 100)}%` }} />
           </div>
+          <HurryRow state={state} left={c.endsAt - now} at={{ tech: c.id }} onHurry={onHurry} onBoosts={onBoosts} />
         </div>
       ))}
 
@@ -201,7 +204,7 @@ export function DailyCard({ state, analysis, now, onClaim }: {
 }) {
   const c = nextClaim(state, now);
   if (!c.available) return null;
-  const g = giftFor(c.index, analysis.townhallLevel);
+  const g = giftFor(c.index, analysis.townhallLevel), extra = DAILY_BOOSTS[c.index];
   return (
     <aside className="pointer-events-auto w-full rounded-xl border border-amber-300/50 card px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
       <div className="flex items-center justify-between">
@@ -216,7 +219,7 @@ export function DailyCard({ state, analysis, now, onClaim }: {
         ))}
       </div>
       <div className="mt-2 flex items-center justify-between gap-2 text-xs">
-        <span className="flex flex-wrap items-center gap-1 text-stone-300"><Cost cost={g.bag} have={PLENTY} />{g.reputation ? <span>+{g.reputation}<Rich> ⭐</Rich></span> : null}</span>
+        <span className="flex flex-wrap items-center gap-1 text-stone-300"><Cost cost={g.bag} have={PLENTY} />{g.reputation ? <span>+{g.reputation}<Rich> ⭐</Rich></span> : null}{!state.challenge && <span className="flex items-center gap-0.5" title={`${BOOSTS[extra].name}: ${BOOSTS[extra].text}`}><SpriteThumb id={boostPic(extra)} w={16} h={20} />+1</span>}</span>
         <button onClick={onClaim} className="shrink-0 rounded-lg btn-main px-3 py-1 font-semibold">Claim</button>
       </div>
       <p className="mt-1 text-[11px] text-stone-500">Miss a day and the week starts over.</p>

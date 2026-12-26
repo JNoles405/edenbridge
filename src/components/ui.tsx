@@ -1,5 +1,6 @@
 "use client";
 
+import { HurryRow, type Hurry } from "./boosts";
 import { createContext, useEffect, useMemo, useRef, useState } from "react";
 import { FestivalCard } from "./festival";
 import { ChainButton } from "./buckets";
@@ -226,7 +227,7 @@ function LayRoad({ state, id, onLay }: { state: GameState; id: number; onLay: ()
   );
 }
 
-export function Inspector({ state, analysis, building, now, onFight, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock, onPlay, onEngine, onStrengthen, onPave, onHunt, onInside, onGame, onRide, onCapsule, onMine, onDress, onForm, onLane, onShow, onPen, onGive }: {
+export function Inspector({ state, analysis, building, now, onHurry, onBoosts, onFight, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock, onPlay, onEngine, onStrengthen, onPave, onHunt, onInside, onGame, onRide, onCapsule, onMine, onDress, onForm, onLane, onShow, onPen, onGive }: {
   onPen?: (a: AnimalId) => void;
   onGive?: (goods: Resource[]) => void;
   onInside?: () => void;
@@ -253,7 +254,7 @@ export function Inspector({ state, analysis, building, now, onFight, onUpgrade, 
   onPlace?: (p: PlacePanel) => void;
   onCopy?: () => void; onGate?: () => void;
   state: GameState; analysis: Analysis; building: Building; now: number; onTrade?: () => void; onShift?: (on: boolean) => void; onPace?: (p: Pace | null) => void;
-  onSpec?: (spec: string) => void;
+  onSpec?: (spec: string) => void; onHurry?: Hurry; onBoosts?: () => void;
   onCourse?: (t: Trade) => void; onCancelCourse?: () => void;
   /** Calls out a bucket chain. */ onFight?: () => void;
   onUpgrade: (keystone: boolean) => void; onAssign: (count: number) => void; onMove: () => void; onDemolish: () => void; onSettle: () => void; onClose: () => void;
@@ -309,6 +310,7 @@ export function Inspector({ state, analysis, building, now, onFight, onUpgrade, 
             <div className="h-full rounded-full bg-gradient-to-r from-amber-500 to-amber-200 transition-[width] duration-500"
               style={{ width: `${Math.min(100, ((now - c.startedAt) / (c.endsAt - c.startedAt)) * 100)}%` }} />
           </div>
+          {onHurry && onBoosts && <HurryRow state={state} left={c.endsAt - now} at={{ building: building.id }} onHurry={onHurry} onBoosts={onBoosts} />}
         </div>
       )}
 

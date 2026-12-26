@@ -708,6 +708,8 @@ Three kinds of thing reach `/api/desk` from any player, signed in or not: notes 
 
 - **Walking the streets.** `src/game/walk.ts` holds the rules: what somebody asks (`askOfWalker`, the same for everyone that day until answered), the four favours (something lost, a message, spare goods, something pretty near their door), four a day, one at a time, kept in `state.walks`. `overheard` only ever says things that are really in `moodFactors`, with the real number. `src/components/walk.tsx` is the bar; `walk` in Game.tsx is the zoom to go back to, or null. The bar replaces the panels as photo mode does, and the renderer's `walking` hides the marks. `carryOver` takes the day's count between towns but leaves the favour in the town it was asked in.
 
+**Hourglasses and power-ups** (`src/game/boosts.ts` what they are and how they are earned, `src/game/hurry.ts` spending them, `src/components/boosts.tsx`). Small 5 min, silver 15 min, gold 1 h off one building or study; the horn halves everything under way; the bell is a `modifiers` entry (x1.5 for 20 min on every workplace). `state.boosts` unset means the starter set, so old towns get one too without a migration: read it only through `boostsOf` / `boostCount`. They belong to the player (`PLAYERS` in towns.ts) and are off in every scenario (`s.challenge`). A hurried wait ends one second from now at the soonest, so that `advance` finishes it like any other.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1135,6 +1137,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Walk your streets.** From the menu, or 'Walk with them' on a person's card (it replaces 'Follow them'): close up along with one of the townsfolk, with one bar at the foot of the screen. Passers-by are overhead saying what really moves the town's mood, and people stop you for favours worth 40 coins a Town Hall level and 1 mood, with reputation for every fifth. An accepted favour is also a notice card, with a button that shows where. The six lost things are Blender models (`scripts/props/walk.sh`).
 
+**Speed-ups for building and research.** Asked for by the owner: nothing shortened a wait already running, and late studies take 7 hours. Buttons sit under the timer itself (building card, Research) and all of it is on Menu, Power-ups. Earned only by playing: small from Things to do, street favours and gold scores in the games; silver from every fifth order and neighbours' requests; gold and a horn from each Town Hall level; one of the five with each daily gift. Not sold for coins, on purpose. Not usable on the school's courses, the settlement or the shared island. `docs/SERVER_SETUP.md` now has the steps for opening sign-ups to everybody.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1504,6 +1508,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - A hidden Browser pane draws no frames, so nobody walks and the camera does not follow. Replace `requestAnimationFrame` with a 30 ms timer in the test page.
 
 - 'Near their home' is measured one way only: `gap(a, b) < NEAR` (guide.ts), edge to edge. The walk first measured corner to corner, and for 9 homes in 22 the spot that the game itself suggested did not count.
+
+A new argument type in `src/server/commands.ts` also needs a case in `argFor` of `src/sim/fuzz.ts`, or the test player crashes on its first step with `Object.keys` of undefined.
 
 ## 8. How things are verified
 
@@ -2050,6 +2056,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - Balance after the walk: 6 towns, 10 days, no hour without food, no strike; Town Hall 6 to 9. Test player: 3 more towns, no faults. On screen: giving goods from the notice card, 'Show a good spot', 'Look inside'.
 
+Speed-ups: 10 tests; test player seeds 9401-9405 without a fault (the hourglass commands accepted in them); balance runs unchanged, since the balance player spends none. On screen at 1024 and 375 wide: an hourglass on a study and on the Town Hall, the horn (1h 39m to 49m), the bell, the daily gift's hourglass.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -2159,6 +2167,8 @@ The current notifications come from the open page. For "your building finished" 
 - The test player never goes back and forth between towns (only the unit tests do). The lands' winter look and lantern glow were not looked at on screen.
 
 - Older uses of `hash` that end in one constant may choose from too few entries.
+
+Speed-ups are not measured in the balance runs: teach `src/sim/bot.ts` to spend them before changing how many are given. **Owner:** opening sign-ups (docs/SERVER_SETUP.md, last section): buy an address, make Clerk's production instance, live keys, then `OWNER_ID`.
 
 ## 10. Code conventions
 

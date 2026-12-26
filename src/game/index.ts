@@ -84,6 +84,8 @@ export * from "./isle";
 export * from "./lands";
 export * from "./towns";
 export * from "./walk";
+export * from "./boosts";
+export * from "./hurry";
 export * from "./rivalry";
 export * from "./asks";
 export * from "./fairs";

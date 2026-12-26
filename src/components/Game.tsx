@@ -53,6 +53,8 @@ import { InsideView } from "./inside";
 import { MysteryBook, MysteryCard, RoomClue } from "./mystery";
 import { PersonCard } from "./person";
 import { WalkBar, WalkCard, type Said, type WalkDo } from "./walk";
+import { BoostGain, BoostsPanel, type Hurry } from "./boosts";
+import { BOOSTS, blowHorn, boostsGained, hurryBuilding, hurryStudy, ringBell, type BoostId } from "@/game";
 import { MuseumPanel, ShipyardPanel } from "./ventures";
 import { PacketPanel } from "./packet";
 import { HarbourPanel, StablesPanel, TavernPanel } from "./places";
@@ -289,7 +291,7 @@ function Town() {
   const [toast, setToast] = useState<{ msg: string; good: boolean } | null>(null);
   // One left-hand panel at a time: the orders board or the contentment panel.
   // On a phone it is the one open sheet, so the tabs' own sheets (build, notices, town, more) count too.
-  type LeftPanel = "orders" | "mood" | "research" | "chronicle" | "bridges" | "honours" | "neighbours" | "laws" | "council" | "stores" | "people" | "season" | PlacePanel;
+  type LeftPanel = "orders" | "mood" | "research" | "chronicle" | "bridges" | "honours" | "neighbours" | "laws" | "council" | "stores" | "people" | "season" | "boosts" | PlacePanel;
   const phone = usePhone();
   /** The port picked on the world map, for the shipyard's panel to start with. */
   const [seaPort, setSeaPort] = useState(1);
@@ -398,6 +400,8 @@ function Town() {
   const seenSkilled = useRef<number | null>(null);
   const seenVisitor = useRef<number | null | undefined>(undefined);
   const seenFloods = useRef<Set<string> | null>(null);
+  const seenBoosts = useRef<GameState | null>(null);
+  const [gain, setGain] = useState<[BoostId, number][] | null>(null);
   const seenTown = useRef<string | null>(null);
   useEffect(() => {
     const key = state ? `${state.seed}:${state.challenge ? `${state.challenge.week}:${state.challenge.scenario ? state.challenge.scenario.id : ""}` : "home"}` : null;
@@ -811,6 +815,20 @@ function Town() {
       flash(`${m.icon} ${m.name} ${m.text}`, state.visitor!.kind !== "wolves");
     }
   }, [state, flash]);
+
+  // Show what was just earned: an hourglass or a power-up.
+  useEffect(() => {
+    const before = seenBoosts.current;
+    seenBoosts.current = state;
+    if (!state || !before || state.seed !== before.seed || !!state.challenge !== !!before.challenge || state.boosts === before.boosts) return;
+    const got = boostsGained(before, state);
+    if (got.length) setGain(got);
+  }, [state]);
+  useEffect(() => {
+    if (!gain) return;
+    const t = setTimeout(() => setGain(null), 4500);
+    return () => clearTimeout(t);
+  }, [gain]);
 
   // Tell the player when the river rises (not for floods already in the save on load).
   useEffect(() => {
@@ -1359,6 +1377,14 @@ function Town() {
   const canPlan = !!analysis && analysis.townhallLevel >= PLANS_TOWNHALL;
   // The menu: a list on the desktop, a grid in groups on a phone. Choosing anything closes it.
   const pickMenu = (i: MenuItem) => { setMenuOpen(false); if (phone) setLeft(null); i.run(); };
+  const openBoosts = () => { if (left !== "boosts") toggleLeft("boosts"); };
+  const hurry: Hurry = (glass, at) => {
+    if (!state) return;
+    const t = Date.now(), r = at.tech ? hurryStudy(state, at.tech, glass, t) : hurryBuilding(state, at.building ?? -1, glass, t);
+    if (!apply(r)) return;
+    sound.play("coin");
+    flash(`⏳ You used a ${BOOSTS[glass].name}`, true);
+  };
   const orderColony = (o: ColonyOrder) => {
     if (!state) return;
     const at = Date.now();
@@ -1377,6 +1403,7 @@ function Town() {
     { needs: "town", group: "town", tone: "amber", glyph: "quests", icon: "📖", label: "Quests", hint: "Everything you are asked to do", rail: true, run: () => toggleLeft("quests") },
     { needs: "town", group: "town", tone: "amber", glyph: "book", icon: "📖", label: "Town chronicle", hint: "The town's story so far, and its yearly figures", short: "Chronicle", run: () => toggleLeft("chronicle") },
     ...(!state?.challenge ? [{ needs: "town", group: "town", tone: "rose", glyph: "flower", icon: "💐", label: "Calendar", hint: "The feasts of the year: when they are, and what they leave", run: () => { setLeft(null); setYearOpen(true); } } as MenuItem] : []),
+    ...(state && !state.challenge ? [{ needs: "research", group: "town", tone: "amber", glyph: "hourglass", icon: "⏳", label: "Power-ups", hint: "Hourglasses to speed up building and research, a horn and a bell", short: "Power-ups", run: () => toggleLeft("boosts") } as MenuItem] : []),
     { needs: "town", group: "town", tone: "amber", glyph: "medal", icon: "🏅", label: "Honours", hint: "Titles, achievements and weekly challenges", run: () => toggleLeft("honours") },
     { needs: "council", group: "town", tone: "amber", glyph: "scales", icon: "⚖️", label: "Laws", hint: "Rules that help in one way and cost in another", run: () => toggleLeft("laws") },
     ...(state && analysis && findsOpen(state, analysis.townhallLevel) ? [{ group: "town", tone: "amber", glyph: "hands", icon: "🤝", label: "Town board", hint: "Favours for the neighbours, and the seasonal baskets", short: "Board", run: () => toggleLeft(analysis.townhallLevel >= 3 ? "favours" : "finds") } as MenuItem] : []),
@@ -1695,6 +1722,9 @@ function Town() {
               <NeighboursPanel state={state} townhall={analysis.townhallLevel} isle={isle} onIsle={goIsle} apply={applyWith} flash={flash} onVisit={setVisiting} onClose={() => setLeft(null)} />
             )}
             {left === "chronicle" && <ChroniclePanel state={state} onClose={() => setLeft(null)} />}
+            {left === "boosts" && <BoostsPanel state={state} now={now} onHurry={hurry} onShow={showFix} onClose={() => setLeft(null)}
+              onHorn={() => { if (apply(blowHorn(state, Date.now()))) { sound.play("horn"); flash("📣 The horn sounds: every wait is half as long", true); } }}
+              onBell={() => { if (apply(ringBell(state, Date.now()))) { sound.play("fanfare"); flash("🔔 The bell rings: every workplace hurries for 20 minutes", true); } }} />}
             {left === "honours" && <HonoursPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
               onClaimWeekly={did.week} />}
             {left === "packet" && <PacketPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
@@ -1727,6 +1757,7 @@ function Town() {
             {left === "research" && (
               <ResearchPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
                 onStudy={(id) => { if (apply(startResearch(state, id, Date.now()))) flash(`📚 The scholars begin ${TECHS[id].name}`, true); }}
+                onHurry={hurry} onBoosts={openBoosts}
                 onCancel={(id) => apply(cancelResearch(state, Date.now(), id))} />
             )}
             {left === "orders" && (
@@ -1757,7 +1788,7 @@ function Town() {
                 }} onShow={goTo} onClose={() => setPerson(null)} />
             )}
             {selected && mode.kind === "none" && (
-              <Inspector state={state} analysis={analysis} building={selected} now={now} onShow={showFix} onInside={() => setInsideId(selected.id)} onLane={() => { if (apply(layLane(state, selected.id, Date.now()))) { sound.play("place"); flash("🛤️ The road reaches the town", true); } }} onMine={state.challenge ? undefined : () => setMine(true)} onCapsule={state.challenge ? undefined : () => setCapsule(true)} onRide={goUp} onGame={state.challenge ? undefined : (id) => setGame({ id })}
+              <Inspector state={state} analysis={analysis} building={selected} now={now} onHurry={hurry} onBoosts={openBoosts} onShow={showFix} onInside={() => setInsideId(selected.id)} onLane={() => { if (apply(layLane(state, selected.id, Date.now()))) { sound.play("place"); flash("🛤️ The road reaches the town", true); } }} onMine={state.challenge ? undefined : () => setMine(true)} onCapsule={state.challenge ? undefined : () => setCapsule(true)} onRide={goUp} onGame={state.challenge ? undefined : (id) => setGame({ id })}
                 onPen={(a) => { if (apply(buildPen(state, a, Date.now()))) { sound.play("fanfare"); flash(`${ANIMALS[a].icon} ${ANIMALS[a].names[0]} has moved in`, true); } }}
                 onGive={(goods) => {
                   let s = state, started = false;
@@ -2047,6 +2078,7 @@ function Town() {
       {atIsle && state && analysis && <IsleVisit hook={isle} state={state} analysis={analysis} now={now} say={flash} sound={(n) => sound.play(n)} onClose={() => setAtIsle(false)} weatherFx={prefs.weatherFx} villagers={prefs.villagers} colourBlind={prefs.colourBlind} />}
       {atHolding && state?.colony && analysis && <HoldingVisit state={state} analysis={analysis} now={now} apply={apply} say={flash} sound={(n) => sound.play(n)} onColony={orderColony} onClose={() => setAtHolding(false)} weatherFx={prefs.weatherFx} villagers={prefs.villagers} colourBlind={prefs.colourBlind} />}
 
+      {gain && !photo && !ride && <BoostGain got={gain} />}
       {toast && !photo && !ride && (
         <div className={`pointer-events-none z-40 absolute left-1/2 top-12 w-max max-w-[90vw] -translate-x-1/2 rounded-2xl text-center sm:top-20 sm:max-w-[min(34rem,42vw)] px-4 py-2 text-sm font-medium text-white shadow-lg ${toast.good ? "bg-emerald-600/90" : "bg-rose-600/90"}`}>
           <Rich>{toast.msg}</Rich>

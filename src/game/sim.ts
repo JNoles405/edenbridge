@@ -60,6 +60,7 @@ import { nextCapsule } from "./capsule";
 import { nextPlan, workPlans } from "./plans";
 import { mayorTaxMult, resolveElection, type Faction } from "./factions";
 import type { Daily } from "./daily";
+import { earnBoost } from "./boosts";
 import { wonderTaxMult } from "./wonders";
 import { specOf } from "./specs";
 import { councilTaxMult, councilWage, type Councillor, type Seat } from "./council";
@@ -328,6 +329,8 @@ export interface GameState {
   isleBoats?: number;
   /** Favours asked in the street, and the one being done (walk.ts). */
   walks?: import("./walk").Walks;
+  /** Hourglasses and power-ups the player has put by (boosts.ts). Unset: the starter set. */
+  boosts?: import("./boosts").Boosts;
   /** This player's other towns, put by whole (towns.ts), what all of them have learned (lands.ts), and whether the notice about it was seen. */
   others?: import("./towns").PutBy[];
   lore?: import("./lands").LandId[];
@@ -899,6 +902,7 @@ export function advance(state: GameState, now: number): GameState {
         if (b.burned && b.level >= b.burned) delete b.burned;
         finished.push(b);
         workFinished(s, b, t);
+        if (b.type === "townhall") { earnBoost(s, "gold"); earnBoost(s, "horn"); }
       }
     }
     workPlans(s, t);

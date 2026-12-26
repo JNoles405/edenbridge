@@ -6646,6 +6646,31 @@
       "file": "blender/lost_kite.glb",
       "k": 1,
       "origin": true
+    },
+    "boost_small": {
+      "file": "blender/boost_small.glb",
+      "k": 1,
+      "origin": true
+    },
+    "boost_silver": {
+      "file": "blender/boost_silver.glb",
+      "k": 1,
+      "origin": true
+    },
+    "boost_gold": {
+      "file": "blender/boost_gold.glb",
+      "k": 1,
+      "origin": true
+    },
+    "boost_horn": {
+      "file": "blender/boost_horn.glb",
+      "k": 1,
+      "origin": true
+    },
+    "boost_bell": {
+      "file": "blender/boost_bell.glb",
+      "k": 1,
+      "origin": true
     }
   }
 }

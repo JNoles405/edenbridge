@@ -24,6 +24,7 @@ import { chronicle } from "./chronicle";
 import { MAX_VOLUME, neighbourTowns } from "./bridges";
 import { resolveHonours } from "./achievements";
 import { dayOf, giftFor, nextClaim } from "./daily";
+import { DAILY_BOOSTS, ORDERS_PER_GLASS, earnBoost } from "./boosts";
 import { militiaCost, militiaSize } from "./raids";
 import { seasonAt } from "./seasons";
 import { printStudyMult, wonderStudyMult } from "./wonders";
@@ -268,6 +269,7 @@ export function fulfilQuest(state: GameState, townId: number, now: number): Resu
   if (s.resources[q.good] < q.amount) return { ok: false, error: "Not enough goods" };
   const next = structuredClone(s);
   deliverQuest(next, q, now);
+  earnBoost(next, "silver");
   chronicle(next, now, `The town delivered ${q.amount} ${q.good} to ${q.town.name}.`);
   return { ok: true, state: next };
 }
@@ -312,6 +314,7 @@ export function fulfilOrder(state: GameState, slot: number, now: number): Result
   next.reputation = (next.reputation ?? 0) + o.reputation;
   next.orders![slot] = { readyAt: now + ORDER_REFILL_MS };
   next.filled = (next.filled ?? 0) + 1;
+  if (next.filled % ORDERS_PER_GLASS === 0) earnBoost(next, "silver");
   return { ok: true, state: next };
 }
 
@@ -459,6 +462,7 @@ export function claimDaily(state: GameState, now: number): Result {
     next.resources[r] = r === "coins" ? next.resources[r] + v : Math.max(next.resources[r], Math.min(a.storage, next.resources[r] + v));
   if (g.reputation) next.reputation = (next.reputation ?? 0) + g.reputation;
   next.daily = { streak: c.streak, last: dayOf(now) };
+  earnBoost(next, DAILY_BOOSTS[c.index]);
   if (c.index === 6) chronicle(next, now, `A seventh day in a row: the crown's weekly gift arrived (a streak of ${c.streak} days).`);
   resolveHonours(next, analyze(next), now);
   return { ok: true, state: next };

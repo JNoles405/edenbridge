@@ -76,3 +76,39 @@ switches itself on when its variables exist, so nothing else needs editing:
 
 Still to check with real keys: sign in on two browsers; the second sees the
 first's city; a stale save is refused; signing out keeps playing locally.
+
+## Opening sign-ups to everybody (from Clerk's test mode to the real one)
+
+Test mode takes 100 accounts at most and shows a "Development mode" note. Moving
+on needs a web address you own: Clerk does not take a `*.vercel.app` one. Test
+accounts do not come along, and every town, friend and guild on the server is
+kept under the old account's id, so do this while there are few players.
+
+1. **Save the towns.** On the old address: Settings, Download. Every player who
+   wants to keep a town does the same.
+2. **Buy a web address**, at Vercel (vercel.com/domains) or anywhere else.
+3. **Give it to the game.** Vercel, project edenbridge, Settings, Domains, Add
+   Existing. Bought elsewhere: copy the DNS records Vercel shows to the seller.
+4. **Clerk, dashboard.clerk.com**: at the top, Development, Create production
+   instance, clone the development settings, and give the new address. Its
+   Domains page lists CNAME records: add them where the address's DNS is kept.
+   Then Deploy certificates. DNS can take up to 48 hours.
+5. **Social sign-in.** Google, Facebook and Discord are on in test mode with
+   Clerk's shared keys; the real one needs your own for each. Turn off the ones
+   you do not want (email and password need nothing more). For Google: Clerk, SSO
+   connections, Google, Use custom credentials, copy the Authorized Redirect URI;
+   Google Cloud Console, APIs & Services, Credentials, Create Credentials, OAuth
+   client ID, Web application, with the address under JavaScript origins and the
+   URI under redirect URIs; paste the Client ID and Secret back into Clerk. Set
+   the app to "In production" on Google's Audience page, or it stops at 100 users.
+6. **The live keys.** Vercel, Settings, Environment Variables, for Production
+   only: `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` (`pk_live_…`) and `CLERK_SECRET_KEY`
+   (`sk_live_…`). Leave the test keys for Preview and Development. Redeploy: the
+   first is built into the page.
+7. **Sign up on the new address** and load the town: Settings, the save file.
+   Turn phone alerts on again there.
+8. **`OWNER_ID`**: only now, since your id is new. Open `/desk` on the new
+   address, copy the id it shows into Vercel, and redeploy.
+9. In the code: name the address in `clerkMiddleware({ authorizedParties })`
+   (src/proxy.ts), and send the old address to the new one once nobody needs a
+   save from it.

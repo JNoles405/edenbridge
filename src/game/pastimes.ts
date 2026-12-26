@@ -3,6 +3,7 @@
 // few times a day. The games themselves are in render/pastimes.ts; here is what
 // a score is worth. Pure.
 
+import { earnBoost } from "./boosts";
 import { chronicle } from "./chronicle";
 import { BUILDINGS, SEASON_MS, type BuildingType, type Resource, type ResourceBag } from "./config";
 import { dayOf } from "./daily";
@@ -90,6 +91,7 @@ export function playPastime(state: GameState, id: PastimeId, score: number, now:
   for (const [r, v] of Object.entries(pastimePrize(id, got, a)) as [Resource, number][])
     s.resources[r] = r === "coins" ? s.resources[r] + v : Math.max(s.resources[r], Math.min(a.storage, s.resources[r] + v));
   const plays = was?.day === today ? was.plays : {};
+  if (got >= gold) earnBoost(s, "small");
   if (got >= gold && bestOf(s, id) < gold) {
     s.reputation = (s.reputation ?? 0) + 5;
     chronicle(s, now, { fish: "The mayor came home with a basket nobody could lift.", shoot: "The mayor shot five arrows at the range, and the archers stopped laughing.", cook: "The mayor cooked for the whole tavern, and nobody asked for the cat.", steer: "The mayor took the barge down the river and brought it home whole.", snow: "The mayor beat three children at snowballs, and was carried round the square." }[id]);

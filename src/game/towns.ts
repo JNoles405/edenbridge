@@ -27,7 +27,7 @@ export interface PutBy {
 }
 
 /** What is the player's and not the town's: it goes along to whichever town they are in, or a day's gift could be had in each. */
-const PLAYERS = ["daily", "pastimes", "midwinter", "feast", "keepsakes", "tour", "cups", "prizes", "designs", "guild", "warClaimed", "invited", "isle", "isleBoats", "guestFair", "fairWalks"] as const;
+const PLAYERS = ["daily", "pastimes", "midwinter", "feast", "keepsakes", "tour", "cups", "prizes", "designs", "guild", "warClaimed", "invited", "isle", "isleBoats", "guestFair", "fairWalks", "boosts"] as const;
 export function carryOver(from: GameState, to: GameState): void {
   for (const k of PLAYERS) if (from[k] === undefined) delete to[k]; else (to as unknown as Record<string, unknown>)[k] = from[k];
   // The day's count of favours goes along; the favour itself belongs to the people who asked.

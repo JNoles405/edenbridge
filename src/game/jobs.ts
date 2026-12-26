@@ -4,6 +4,7 @@
 // counts from where the town stood when it was given, and is replaced the
 // moment its reward is claimed or it is swapped. Pure.
 
+import { earnBoost } from "./boosts";
 import { BUILDINGS, RESOURCE_META, RESOURCES, isHome, upgradeCost, type BuildingType, type Resource, type ResourceBag } from "./config";
 import { neighbourTowns } from "./bridges";
 import { nextLevelCost, type Result } from "./commands";
@@ -214,6 +215,7 @@ export function claimJob(state: GameState, slot: number, now: number): Result {
   for (const [r, v] of Object.entries(jobReward(slot, a.townhallLevel)) as [Resource, number][])
     next.resources[r] = r === "coins" ? next.resources[r] + v : Math.max(next.resources[r], Math.min(a.storage, next.resources[r] + v));
   jobs.done++;
+  earnBoost(next, "small");
   if (jobs.done % JOBS_PER_KEYSTONE === 0) {
     if ((next.keystones ?? 0) < KEYSTONE_MAX) next.keystones = (next.keystones ?? 0) + 1;
     else next.resources.coins += YARD_FULL_COINS * a.townhallLevel;
