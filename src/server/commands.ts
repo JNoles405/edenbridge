@@ -9,12 +9,12 @@ import {
   answerFeast, playTour, claimTour, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, RIVERS, MARVELS, type RiverId, type MarvelId, buryCapsule, openCapsule, KEEPSAKES, CAPSULE_NOTE, type Keepsake, rideBalloon, SPIES, type SpyId, judge, openPaper, cook, serveDish, DISHES, LARDER, type DishId, enterShow, tendShow, seeShow, CROPS, type Crop, takeApprentice, takeLesson, showMasterpiece, BENTS, type Bent, feedStray, adoptStray, takeFind, fightFire, searchRoom, askPerson, nameThief, checkDesign, keepDesign, dropDesign, stampDesign, type Design, shapeLand, stopGround, TOOLS, type Tool, planAt, rubOut, planFirst, pausePlans, PARTS, SCOPES, dressUp, setForm, type Dress, type Part, type Scope, DELVE_LEADS, startDelve, delveGo, delveDo, delveHome, type DelveLead,
   VALE_TAXES, answerVale, taxVale, guardVale, recallVale, type ValeTax, HUNT_PLANS, setHunt, type HuntPlan, answerAsk, pave, MERCHANT_GOODS, buyMaterials, type MerchantGood, COLONY_TRADES, layLane, PASTIMES, playPastime, type PastimeId, HOLDING_SITES, isHolding, chooseSite, buildHolding, joinHolding, raiseHolding, moveHolding, clearHolding, type HoldingSite, type HoldingType, foundColony, growColony, supplyColony, retrainColony, type ColonyTrade, ENGINES, makeEngine, strengthenWalls, toggleGate, STOCK, tradeStock, PLAYS, putOn, type Engine, type Stock, type PlayId,
   TACTICS, TROOPS, dismissTroops, escortCaravan, marchOnCamp, marchOnPlace, setTactic, trainTroops, type Tactic, type Troop,
-  answerEnvoy, accuse, searchTown, prepareSiege, meetLord, endLord, SIEGE_PREPS, type SiegePrep, FEST, FEST_PARTS, type FestFood, type FestGame, type FestMusic, demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, prepareRace, explorePlace, growOutpost, OUTPOSTS, type OutpostKind, buildBoat, sendBoat, buyFromShip, loadShip, welcomeSettlers, hireHero, HEROES, type HeroId, PREPS, type Prep, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, foundDaughterTown, helpFolk, FOLK, type FolkId, startExpedition, returnExpedition, EXPEDITIONS, type ExpeditionKind, CHALLENGES, claimWeekly, type Metric, LAWS, passLaw, type LawId, specialise, SEATS, SKILLS, appoint, type Seat, type Councillor, scout, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, type TownPath, settleStrike, startResearch, upgrade,
+  foundTown, goToTown, giveUpTown, seeLands, LANDS, type LandId, DIFFICULTY, type Difficulty, answerEnvoy, accuse, searchTown, prepareSiege, meetLord, endLord, SIEGE_PREPS, type SiegePrep, FEST, FEST_PARTS, type FestFood, type FestGame, type FestMusic, demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, prepareRace, explorePlace, growOutpost, OUTPOSTS, type OutpostKind, buildBoat, sendBoat, buyFromShip, loadShip, welcomeSettlers, hireHero, HEROES, type HeroId, PREPS, type Prep, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, foundDaughterTown, helpFolk, FOLK, type FolkId, startExpedition, returnExpedition, EXPEDITIONS, type ExpeditionKind, CHALLENGES, claimWeekly, type Metric, LAWS, passLaw, type LawId, specialise, SEATS, SKILLS, appoint, type Seat, type Councillor, scout, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, type TownPath, settleStrike, startResearch, upgrade,
   loadCrate, upgradeWithKeystone, claimJob, swapJob, doFavour, refuseFavour, pickPerk, STEWARD_PERKS, type StewardPerk, takeBounty, hearBounty, KITS, type Kit, answerWager, pickFind, buildPen, giveToWork, ANIMALS, type AnimalId, completeStage, chooseEnding,
   type BuildingType, type GameState, type Result, type TechId,
 } from "../game";
 
-type Arg = "river" | "curio" | "perk" | "kits" | "faction" | "crest" | "note" | "keep" | "spies" | "crop" | "bent" | "pot" | "dish" | "kind" | "part" | "dress" | "scope" | "tool" | "design" | "lead" | "pastime" | "site" | "holding" | "animal" | "good" | "levy" | "hunt" | "material" | "craft" | "engine" | "stock" | "play" | "troop" | "tactic" | "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path" | "name" | "folk" | "expedition" | "weekly" | "law" | "spec" | "seat" | "councillor" | "prep" | "hero" | "outpost" | "fest" | "siege";
+type Arg = "land" | "hardness" | "river" | "curio" | "perk" | "kits" | "faction" | "crest" | "note" | "keep" | "spies" | "crop" | "bent" | "pot" | "dish" | "kind" | "part" | "dress" | "scope" | "tool" | "design" | "lead" | "pastime" | "site" | "holding" | "animal" | "good" | "levy" | "hunt" | "material" | "craft" | "engine" | "stock" | "play" | "troop" | "tactic" | "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path" | "name" | "folk" | "expedition" | "weekly" | "law" | "spec" | "seat" | "councillor" | "prep" | "hero" | "outpost" | "fest" | "siege";
 interface Spec {
   args: Arg[];
   run: (s: GameState, a: never[], now: number) => Result;
@@ -32,6 +32,8 @@ const check: Record<Arg, (v: unknown) => boolean> = {
   troop: (v) => TROOPS.includes(v as Troop),
   tactic: (v) => TACTICS.includes(v as Tactic),
   int: isInt,
+  land: (v) => typeof v === "string" && Object.hasOwn(LANDS, v),
+  hardness: (v) => typeof v === "string" && Object.hasOwn(DIFFICULTY, v),
   perk: (v) => typeof v === "string" && Object.hasOwn(STEWARD_PERKS, v),
   kits: (v) => Array.isArray(v) && v.length <= KITS.length && v.every((x) => KITS.includes(x as Kit)),
   faction: (v) => typeof v === "string" && Object.hasOwn(FACTIONS, v),
@@ -213,6 +215,10 @@ export const COMMANDS: Record<string, Spec> = {
   setHunt: spec<[HuntPlan]>(["hunt"], (s, [p], n) => setHunt(s, p, n)),
   answerAsk: spec<[number]>(["int"], (s, [i], n) => answerAsk(s, i, n)),
   helpFolk: spec<[FolkId]>(["folk"], (s, [id], n) => helpFolk(s, id, n)),
+  foundTown: spec<[number, LandId, Difficulty, string]>(["int", "land", "hardness", "name"], (s, [seed, l, d, nm], n) => foundTown(s, seed, l, d, nm, n)),
+  goToTown: spec<[number]>(["int"], (s, [i], n) => goToTown(s, i, n)),
+  giveUpTown: spec<[number]>(["int"], (s, [i]) => giveUpTown(s, i)),
+  seeLands: spec<[]>([], (s) => seeLands(s)),
   foundDaughterTown: spec<[number, string]>(["int", "name"], (s, [seed, nm], n) => foundDaughterTown(s, seed, nm, n)),
   choosePath: spec<[TownPath]>(["path"], (s, [p], n) => choosePath(s, p, n)),
   sellFine: spec<[]>([], (s, [], n) => sellFine(s, n)),

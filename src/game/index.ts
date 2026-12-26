@@ -81,6 +81,8 @@ export * from "./guildwonders";
 export * from "./tour";
 export * from "./calendar";
 export * from "./isle";
+export * from "./lands";
+export * from "./towns";
 export * from "./rivalry";
 export * from "./asks";
 export * from "./fairs";

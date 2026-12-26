@@ -4,9 +4,9 @@
 // nobody can get out of is found here and not by a player. Pure: no clock.
 
 import {
-  ANIMALS, siteMarks, BUILDINGS, CENTER, COLONY_TRADES, DELVE_LEADS, RIVERS, MARVELS, journeyAsks, ENGINES, EXPEDITIONS, FEST, FOLK, HEROES, HOLDING_SITES, HUNT_PLANS, LAWS, MAP_SIZE, MERCHANT_GOODS, OUTPOSTS, PARTS, PASTIMES, PLAYS, PREPS,
+  ANIMALS, LANDS, DIFFICULTY, siteMarks, BUILDINGS, CENTER, COLONY_TRADES, DELVE_LEADS, RIVERS, MARVELS, journeyAsks, ENGINES, EXPEDITIONS, FEST, FOLK, HEROES, HOLDING_SITES, HUNT_PLANS, LAWS, MAP_SIZE, MERCHANT_GOODS, OUTPOSTS, PARTS, PASTIMES, PLAYS, PREPS,
   RESOURCES, SCOPES, SEATS, SIEGE_PREPS, SKILLS, STOCK, TACTICS, TECHS, TOOLS, TRADES, TROOPS, VALE_TAXES,
-  bountyBack, perksToPick, perkOffers, STEWARD_PERK_IDS, KITS, buyLand, CHALLENGES, HUES, FLAGS, STEPS, answerAsk, answerDilemma, answerVale, checkPlacement, layLane, settleStrike, MARKETS, PORTS, SPECS, FORMS, DESIGN_SIDE, neighbourTowns, campsAt, LOST_PLACES, buyablePlots, wetPlots, holdingSpot, WORK_TYPES, isHome,
+  HOLDINGS, bountyBack, perksToPick, perkOffers, STEWARD_PERK_IDS, KITS, buyLand, CHALLENGES, HUES, FLAGS, STEPS, answerAsk, answerDilemma, answerVale, checkPlacement, layLane, settleStrike, MARKETS, PORTS, SPECS, FORMS, DESIGN_SIDE, neighbourTowns, campsAt, LOST_PLACES, buyablePlots, wetPlots, holdingSpot, WORK_TYPES, isHome,
   advance, advise, analyze, assignWorkers, footprint, inbox, insideOf, isWay, jobsAt, jobsReady, migrate, awaitsJudging, mysteryStep, needsChain, takers, ALL_POTS, DISHES, LARDER, kitchenNews, apprenticeNews, showNews, capsuleNews, KEEPSAKE_IDS, rideBlocker, SPY_IDS, feastBlocker, snowCalls, CROP_IDS, hopefuls, openTrades, BENTS, netRates, newGame, newScenarioTown, onlyOne,
   type BuildingType, type GameState, type Result,
 } from "@/game";
@@ -161,7 +161,7 @@ const SCENES = ["siege", "drowned", "hunger", "fire", "plague", "rival"] as cons
 
 export function fuzz(seed: number, steps: number, stopAt = 5): FuzzReport {
   const r = dice(seed), pick = <T,>(l: readonly T[]): T => l[Math.floor(r() * l.length)], int = (n: number) => Math.floor(r() * n);
-  let s = seed % 4 === 3 ? newScenarioTown(pick(SCENES), FUZZ_T0) : newGame(seed, FUZZ_T0, { island: pick(["river", "coast", "highlands"]) as never, difficulty: pick(["easy", "normal", "hard"]) as never });
+  let s = seed % 4 === 3 ? newScenarioTown(pick(SCENES), FUZZ_T0) : newGame(seed, FUZZ_T0, { island: pick(["river", "coast", "highlands", "shore", "dale", "deepwood", "fen"]) as never, difficulty: pick(["easy", "normal", "hard"]) as never });
   if (seed % 8 === 3) delete s.challenge; // half of them as towns of their own
   if (seed % 3 && !s.challenge) s = grown(seed, 4 + (seed % 7), s);
   const report: FuzzReport = { finds: [], ok: {}, tried: {}, errors: {}, end: s }, seen = new Set<string>();
@@ -221,11 +221,11 @@ export function fuzz(seed: number, steps: number, stopAt = 5): FuzzReport {
       case "perk": { const o = perkOffers(s); return o.length && r() < 0.9 ? pick(o) : pick(STEWARD_PERK_IDS); }
       case "kits": return KITS.filter(() => r() < 0.3);
     }
-    const maps: Record<string, object> = { animal: ANIMALS, craft: COLONY_TRADES, lead: DELVE_LEADS, river: RIVERS, curio: MARVELS, engine: ENGINES, expedition: EXPEDITIONS, folk: FOLK, hero: HEROES, site: HOLDING_SITES, hunt: HUNT_PLANS, law: LAWS, material: MERCHANT_GOODS, outpost: OUTPOSTS, pastime: PASTIMES, play: PLAYS, prep: PREPS, seat: SEATS, siege: SIEGE_PREPS, stock: STOCK, tech: TECHS, tool: TOOLS, trade: TRADES, levy: VALE_TAXES };
+    const maps: Record<string, object> = { land: LANDS, hardness: DIFFICULTY, animal: ANIMALS, craft: COLONY_TRADES, lead: DELVE_LEADS, river: RIVERS, curio: MARVELS, engine: ENGINES, expedition: EXPEDITIONS, folk: FOLK, hero: HEROES, site: HOLDING_SITES, hunt: HUNT_PLANS, law: LAWS, material: MERCHANT_GOODS, outpost: OUTPOSTS, pastime: PASTIMES, play: PLAYS, prep: PREPS, seat: SEATS, siege: SIEGE_PREPS, stock: STOCK, tech: TECHS, tool: TOOLS, trade: TRADES, levy: VALE_TAXES };
     return pick(keys(maps[kind]));
   };
 
-  const names = keys(COMMANDS).filter((n) => n !== "foundDaughterTown" && n !== "demolish");
+  const names = keys(COMMANDS).filter((n) => n !== "foundDaughterTown" && n !== "foundTown" && n !== "giveUpTown" && n !== "demolish");
   for (let step = 0; step < steps && report.finds.length < stopAt; step++) {
     let after = "";
     try {
@@ -260,7 +260,7 @@ export function fuzz(seed: number, steps: number, stopAt = 5): FuzzReport {
         const type = pick(keys(BUILDINGS).filter((k) => BUILDINGS[k as BuildingType].unlockAt <= hall.level)) as BuildingType, at = findSpot(s, type);
         if (at) tries.push(["place", [type, at.x, at.y]]);
       }
-      if (s.colony) { const t = pick(keys(BUILDINGS).filter((k) => BUILDINGS[k as BuildingType].unlockAt === 99)), at = holdingSpot(s, t as never); if (at) tries.push(["buildHolding", [t, at.x, at.y]]); }
+      if (s.colony) { const t = pick(keys(HOLDINGS)), at = holdingSpot(s, t as never); if (at) tries.push(["buildHolding", [t, at.x, at.y]]); }
       for (let i = 0; i < 45; i++) { const n = r() < 0.02 ? "demolish" : pick(names); tries.push([n, COMMANDS[n].args.map((k, j) => arg(n, k, j))]); }
       const run = (n: string, args: unknown[]) => {
         after = `${n}(${JSON.stringify(args).slice(1, -1)})`;

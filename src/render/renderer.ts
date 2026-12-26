@@ -19,6 +19,7 @@ import { drawBuilding, drawCamp, drawGate, drawReeds, drawLamp, drawRoads, drawP
 import { critterDraws, petsAbout } from "./critters";
 import { petDraws } from "./pets";
 import { yearDraws } from "./year";
+import { drawLand } from "./lands";
 import { balloonDraws, type Ride } from "./balloon";
 import { herdDraws, penCount } from "./herd";
 import { findDraws, parkDraws } from "./ages";
@@ -171,6 +172,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
 
   if (!f.still) trackChanges(f.state, t);
   const real = seasonAt(f.state, f.now), posed = f.photo?.season ?? null, season = posed ? { ...real, season: posed } : real;
+  drawLand(f.state.island);
   setScene(season.season, posed ? Infinity : f.now - real.startsAt);
   /** Bars, badges and bubbles over the buildings: not in a photo. */
   const marks = !f.photo && !f.ride;

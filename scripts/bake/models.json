@@ -177,7 +177,38 @@
     "kloom",
     "klight",
     "kglade",
-    "map_isle"
+    "map_isle",
+    "ll_dale",
+    "ll_dale_a",
+    "ll_dale_b",
+    "ll_deepwood",
+    "ll_deepwood_a",
+    "ll_deepwood_b",
+    "ll_fen",
+    "ll_fen_a",
+    "ll_fen_b",
+    "ll_shore",
+    "ll_shore_a",
+    "ll_shore_b",
+    "lr_dale_0",
+    "lr_dale_1",
+    "lr_dale_2",
+    "lr_deepwood_0",
+    "lr_deepwood_1",
+    "lr_shore_0",
+    "lr_shore_1",
+    "lt_dale_0",
+    "lt_dale_1",
+    "lt_dale_2",
+    "lt_deepwood_0",
+    "lt_deepwood_1",
+    "lt_deepwood_2",
+    "lt_fen_0",
+    "lt_fen_1",
+    "lt_fen_2",
+    "lt_shore_0",
+    "lt_shore_1",
+    "lt_shore_2"
   ],
   "sprites": {
     "townhall": {
@@ -6428,6 +6459,161 @@
     },
     "map_isle": {
       "file": "blender/map_isle.glb",
+      "k": 1,
+      "origin": true
+    },
+    "ll_dale": {
+      "file": "blender/ll_dale.glb",
+      "k": 1,
+      "origin": true
+    },
+    "ll_dale_a": {
+      "file": "blender/ll_dale_a.glb",
+      "k": 1,
+      "origin": true
+    },
+    "ll_dale_b": {
+      "file": "blender/ll_dale_b.glb",
+      "k": 1,
+      "origin": true
+    },
+    "ll_deepwood": {
+      "file": "blender/ll_deepwood.glb",
+      "k": 1,
+      "origin": true
+    },
+    "ll_deepwood_a": {
+      "file": "blender/ll_deepwood_a.glb",
+      "k": 1,
+      "origin": true
+    },
+    "ll_deepwood_b": {
+      "file": "blender/ll_deepwood_b.glb",
+      "k": 1,
+      "origin": true
+    },
+    "ll_fen": {
+      "file": "blender/ll_fen.glb",
+      "k": 1,
+      "origin": true
+    },
+    "ll_fen_a": {
+      "file": "blender/ll_fen_a.glb",
+      "k": 1,
+      "origin": true
+    },
+    "ll_fen_b": {
+      "file": "blender/ll_fen_b.glb",
+      "k": 1,
+      "origin": true
+    },
+    "ll_shore": {
+      "file": "blender/ll_shore.glb",
+      "k": 1,
+      "origin": true
+    },
+    "ll_shore_a": {
+      "file": "blender/ll_shore_a.glb",
+      "k": 1,
+      "origin": true
+    },
+    "ll_shore_b": {
+      "file": "blender/ll_shore_b.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lr_dale_0": {
+      "file": "blender/lr_dale_0.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lr_dale_1": {
+      "file": "blender/lr_dale_1.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lr_dale_2": {
+      "file": "blender/lr_dale_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lr_deepwood_0": {
+      "file": "blender/lr_deepwood_0.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lr_deepwood_1": {
+      "file": "blender/lr_deepwood_1.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lr_shore_0": {
+      "file": "blender/lr_shore_0.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lr_shore_1": {
+      "file": "blender/lr_shore_1.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lt_dale_0": {
+      "file": "blender/lt_dale_0.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lt_dale_1": {
+      "file": "blender/lt_dale_1.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lt_dale_2": {
+      "file": "blender/lt_dale_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lt_deepwood_0": {
+      "file": "blender/lt_deepwood_0.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lt_deepwood_1": {
+      "file": "blender/lt_deepwood_1.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lt_deepwood_2": {
+      "file": "blender/lt_deepwood_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lt_fen_0": {
+      "file": "blender/lt_fen_0.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lt_fen_1": {
+      "file": "blender/lt_fen_1.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lt_fen_2": {
+      "file": "blender/lt_fen_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lt_shore_0": {
+      "file": "blender/lt_shore_0.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lt_shore_1": {
+      "file": "blender/lt_shore_1.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lt_shore_2": {
+      "file": "blender/lt_shore_2.glb",
       "k": 1,
       "origin": true
     }

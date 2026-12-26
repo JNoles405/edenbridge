@@ -8,8 +8,8 @@
 
 import { BUILDINGS, RESOURCES, advance, migrate, type GameState } from "../game";
 
-/** Largest save accepted. A big late-game city is estimated at ~40 KB. */
-export const MAX_SAVE_BYTES = 256 * 1024;
+/** Largest save accepted. A big late-game city is about 60 KB, and a save can hold three towns (towns.ts). */
+export const MAX_SAVE_BYTES = 512 * 1024;
 /** How far ahead of the server's clock a save's own time may be (clock drift). */
 export const CLOCK_SLACK_MS = 5 * 60_000;
 

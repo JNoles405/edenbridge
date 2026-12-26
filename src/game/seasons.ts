@@ -4,6 +4,7 @@ import {
 } from "./config";
 // Types only: sim imports this module, so a runtime import back would be circular.
 import type { Analysis, GameState } from "./sim";
+import { landFirewood } from "./lands";
 import { firewoodMult } from "./research";
 
 /** Start of the city's first spring. Old saves without one count from their own clock. */
@@ -42,7 +43,7 @@ export function firewoodNeed(s: GameState, a: Analysis, index: number) {
     if (!isHome(b.type) || !a.reports.get(b.id)?.active) continue;
     need += FIREWOOD_PER_HOUSE * levelScale(b.level);
   }
-  return need * firewoodMult(s);
+  return need * firewoodMult(s) * landFirewood(s);
 }
 
 /** True if seasons change this building's output at all (for the inspector). */

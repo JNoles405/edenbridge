@@ -4,6 +4,7 @@ import { dayIndex, dayPlan, dayfolkOf, stopAt, isWay, BUILDINGS, MAP_SIZE, RESOU
 import { P, hash, line, type Ctx } from "./draw";
 import goodsSheet from "@/assets/goods.png";
 import { loadImage } from "./assets";
+import { landRock, landTree } from "./lands";
 import { drawSpriteAt, type SpriteLook } from "./sprites";
 import { scene } from "./seasonArt";
 import { doorTiles, streetMap, streetWay, type Tile } from "./ways";
@@ -36,6 +37,12 @@ export function tree(ctx: Ctx, x: number, y: number, seed: number, t: number, po
   // KayKit trees: conifers (two species, four sizes) and broadleaf (four
   // species, two sizes). Broadleaf trees cluster in groves of about 6x6
   // tiles, so forests are patchy rather than evenly mixed.
+  const own = landTree(seed, scene.season);
+  if (own) {
+    drawSpriteAt(ctx, own.key, 0, 0, 1, own.look);
+    ctx.restore();
+    return;
+  }
   const grove = hash(Math.floor(x / 6), Math.floor(y / 6) + 31) > 0.5 ? 0.8 : 0.15;
   const roll = (seed * 997) % 1;
   const kay = roll < grove
@@ -65,6 +72,8 @@ export function bush(ctx: Ctx, x: number, y: number, seed: number) {
 /** KayKit rocks: five shapes at two sizes. */
 export function rock(ctx: Ctx, x: number, y: number, seed: number) {
   const [cx, cy] = P(x + 0.5, y + 0.55);
+  const own = landRock(seed);
+  if (own) { drawSpriteAt(ctx, own, cx, cy, 1, scene.season === "winter" ? "roofsnow" : undefined); return; }
   const kay = `rock_${"abcde"[Math.min(4, Math.floor(seed * 5))]}${(seed * 997) % 1 < 0.45 ? 0 : 1}`;
   drawSpriteAt(ctx, kay, cx, cy, 1, scene.season === "winter" ? "snowy" : undefined);
 }

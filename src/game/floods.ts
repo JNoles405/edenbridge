@@ -1,3 +1,4 @@
+import { landFlood } from "./lands";
 import { BUILDINGS, FIRE_TICK_MS, FLOOD_CHANCE, FLOOD_MS, SEASON_MS, isWay, type BuildingType } from "./config";
 import { gap, roll } from "./fire";
 import { seasonAt, seasonEpoch } from "./seasons";
@@ -46,7 +47,7 @@ export function leveeHolds(s: GameState, b: Building) {
 export const floodRisk = (s: GameState, b: Building) => riverside(s, b) && !leveeHolds(s, b);
 
 /** Whether a flood at tick `slot` happens (spring only; the caller checks the season). */
-export const riverRises = (s: GameState, slot: number) => roll(s.seed, slot, 17) < FLOOD_CHANCE;
+export const riverRises = (s: GameState, slot: number) => roll(s.seed, slot, 17) < FLOOD_CHANCE * landFlood(s);
 
 /**
  * Settle floods at time `t` (an event boundary in advance()): water that is

@@ -7,6 +7,7 @@
 
 import { BUILDINGS, FIELD_TYPES, type BuildingType, type Resource, type ResourceBag } from "./config";
 import { roll } from "./fire";
+import type { LandId } from "./lands";
 import { contentmentOf } from "./mood";
 import { seasonAt, seasonEpoch } from "./seasons";
 import type { Analysis, GameState } from "./sim";
@@ -15,7 +16,7 @@ export const DILEMMA_TICK_MS = 3 * 3_600_000;
 export const DILEMMA_CHANCE = 0.45;
 export const DILEMMA_MS = 4 * 3_600_000;
 
-export type DilemmaKind = "healer" | "drought" | "stall" | "feast" | "gale" | "smugglers" | "scholar" | "rush_orders";
+export type DilemmaKind = "healer" | "drought" | "stall" | "feast" | "gale" | "smugglers" | "scholar" | "rush_orders" | "sea_storm" | "wreck" | "rockfall" | "silver" | "charcoal" | "old_oak" | "bog_lights" | "peat";
 
 export interface Modifier {
   label: string;
@@ -59,8 +60,18 @@ export const DILEMMA_META: Record<DilemmaKind, { icon: string; title: string; te
   smugglers: { icon: "🗝️", title: "Smugglers at the gate", text: "They offer iron at half price. No questions asked." },
   scholar: { icon: "📜", title: "A wandering scholar", text: "asks for food and a bed, and offers to teach in return." },
   rush_orders: { icon: "📦", title: "Rush orders from the city", text: "Merchants want goods quickly and will pay the workshops well. The crews will have to work hard." },
+  // These come only in the land they belong to (lands.ts).
+  sea_storm: { icon: "🌊", title: "A storm at sea", text: "Two boats have not come home, and it is getting dark." },
+  wreck: { icon: "⚓", title: "A wreck on the sands", text: "A merchant ship broke up in the night. Its cargo is washing ashore." },
+  rockfall: { icon: "🪨", title: "Rocks across the road", text: "Half a hillside came down on the road to the quarry." },
+  silver: { icon: "✨", title: "Something shines in the crag", text: "A shepherd swears there is silver in the rock above the high meadow." },
+  charcoal: { icon: "🔥", title: "Charcoal burners", text: "They ask to work a season in the forest. They pay well, and they are careless with fire." },
+  old_oak: { icon: "🌳", title: "The oldest oak", text: "The woodcutters have reached a tree older than the town. Some want it left alone." },
+  bog_lights: { icon: "🏮", title: "Lights on the marsh", text: "Lights move over the pools at night, and nobody will walk home after dark." },
+  peat: { icon: "🌾", title: "Peat cutters", text: "A band of cutters offers to open new banks before the winter." },
 };
 
+const LAND_TROUBLES: Partial<Record<LandId, DilemmaKind[]>> = { shore: ["sea_storm", "wreck"], dale: ["rockfall", "silver"], deepwood: ["charcoal", "old_oak"], fen: ["bog_lights", "peat"] };
 const WORKSHOPS: BuildingType[] = ["sawmill", "bakery", "weaver", "brewery", "smithy"];
 
 export function nextDilemmaTick(s: GameState, t: number) {
@@ -82,6 +93,9 @@ export function dilemmaFor(s: GameState, a: Analysis, t: number): Dilemma | null
   if (season === "summer" && (has("farm") || has("hopfarm"))) kinds.push("drought");
   if (th >= 3) kinds.push("smugglers");
   if (WORKSHOPS.some(has)) kinds.push("rush_orders");
+  // Half of what comes is the land's own.
+  const own = LAND_TROUBLES[s.island as LandId];
+  if (own && !s.challenge) for (let n = kinds.length; n > 0; n -= own.length) kinds.push(...own);
   const kind = kinds[Math.floor(roll(s.seed, slot, 109) * kinds.length)];
   const options: Option[] = [];
   switch (kind) {
@@ -126,6 +140,48 @@ export function dilemmaFor(s: GameState, a: Analysis, t: number): Dilemma | null
       options.push(
         { label: "Take the orders", outcome: "The workshops worked flat out on the city's orders.", effect: { modifier: { label: "Rush orders", types: WORKSHOPS, mult: 1.4, hours: 6 }, mood: -3 } },
         { label: "Decline politely", outcome: "The city merchants took their orders elsewhere.", effect: {} });
+      break;
+    case "sea_storm":
+      options.push(
+        { label: "Light fires on the shore", outcome: "They saw the fires and came in soaked, every one of them.", effect: { cost: { wood: r10(20 * th) }, mood: 5, reputation: 1 } },
+        { label: "Wait for morning", outcome: "The boats came home at noon, broken. The fishers will be mending for a while.", effect: { mood: -4, modifier: { label: "Broken boats", types: ["fishery"], mult: 0.6, hours: 6 } } });
+      break;
+    case "wreck":
+      options.push(
+        { label: "Send it back to its owner", outcome: "The owner sent a purse and a letter that was read out in the square.", effect: { gives: { coins: r10(60 * th) }, reputation: 3 } },
+        { label: "Keep what washes up", outcome: "Planks and iron were dragged up the sands all day.", effect: { gives: { planks: r10(25 * th), iron: r10(8 * th) }, risk: { chance: 0.5, reputation: -3, note: "The owner came asking, and was told nothing. People talk." } } });
+      break;
+    case "rockfall":
+      options.push(
+        { label: "Clear it with every hand", outcome: "The road was open by evening, and the rubble was good building stone.", effect: { cost: { bread: r10(res * 0.6) }, gives: { stone: r10(25 * th) } } },
+        { label: "Let the quarry crews dig", outcome: "The crews dug their own way out, and cut no stone while they did.", effect: { modifier: { label: "Rocks on the road", types: ["quarry", "mine"], mult: 0.5, hours: 6 } } });
+      break;
+    case "silver": {
+      const vein = roll(s.seed, slot, 127) < 0.55;
+      options.push(
+        { label: "Pay for a climb", outcome: vein ? "It was silver: a thin vein, but it paid for the ropes three times over." : "It was only mica. The party brought down good stone, so as not to come back with nothing.", effect: { cost: { coins: r10(50 * th) }, gives: { stone: r10(20 * th), ...(vein ? { coins: r10(160 * th) } : {}) } } },
+        { label: "Leave it to the sheep", outcome: "Nobody climbed. The shepherd still points at it.", effect: {} });
+      break;
+    }
+    case "charcoal":
+      options.push(
+        { label: "Let them burn", outcome: "Blue smoke hung over the trees for a week, and the rent was paid in full.", effect: { gives: { coins: r10(90 * th) }, mood: -3, modifier: { label: "Charcoal burners in the woods", types: ["woodcutter"], mult: 0.8, hours: 6 } } },
+        { label: "Not in our woods", outcome: "The burners moved on, and the foresters slept better.", effect: { mood: 2 } });
+      break;
+    case "old_oak":
+      options.push(
+        { label: "Leave it standing", outcome: "The oak stands. Ribbons have begun to appear on it.", effect: { mood: 5, reputation: 1 } },
+        { label: "Fell it", outcome: "It took two days to fall, and the whole town heard it.", effect: { gives: { wood: r10(45 * th) }, mood: -4 } });
+      break;
+    case "bog_lights":
+      options.push(
+        { label: "Send a party with lanterns", outcome: "They found gas in the pools, and an eel fisher's lost purse.", effect: { cost: { bread: r10(res * 0.3) }, gives: { coins: r10(30 * th) }, mood: 3 } },
+        { label: "Bar the doors", outcome: "The doors were barred for a week, and nobody was the wiser.", effect: { mood: -5 } });
+      break;
+    case "peat":
+      options.push(
+        { label: "Hire them", outcome: "The new banks were stacked and drying within days.", effect: { cost: { coins: r10(50 * th) }, gives: { wood: r10(35 * th) } } },
+        { label: "Cut it ourselves", outcome: "The hop growers put down their poles and cut peat.", effect: { gives: { wood: r10(20 * th) }, modifier: { label: "Out cutting peat", types: FIELD_TYPES, mult: 0.75, hours: 6 } } });
       break;
   }
   return { kind, slot, arrivedAt: t, until: t + DILEMMA_MS, options };

@@ -4,6 +4,7 @@ import { createContext, useEffect, useMemo, useRef, useState } from "react";
 import { FestivalCard } from "./festival";
 import { ChainButton } from "./buckets";
 import { Glyph, Rich } from "./glyph";
+import { LandPicker } from "./towns";
 import { ResIcon } from "./goods";
 import { EnginesView } from "./engines";
 import { StreetView } from "./streets";
@@ -23,7 +24,7 @@ import {
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCE_META, buildTime, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoosts, hasTech, TECHS,
   STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, type FestPlan, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
-  belongs, quarterAt, cardShown, scenarioBan, LANE_SHUT, roadLane, PASTIMES, PASTIME_IDS, CAPSULE_TOWNHALL, nextRide, rideBlocker, delveBlocker, FORMS, canDress, type Part, type Dress, type Scope, type PastimeId, ISLANDS, type HomeIsland, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, KEYSTONE_OFF, nextLevelCost, upgradeBlocker, upgradeCost, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, interiorOf, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
+  belongs, quarterAt, cardShown, scenarioBan, LANE_SHUT, roadLane, PASTIMES, PASTIME_IDS, CAPSULE_TOWNHALL, nextRide, rideBlocker, delveBlocker, FORMS, canDress, type Part, type Dress, type Scope, type PastimeId, homeLand, loreOf, type LandId, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, isWonder, wonderEffect, KEYSTONE_OFF, nextLevelCost, upgradeBlocker, upgradeCost, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, interiorOf, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
   SMOKE, SMOKE_RADIUS, smokeMult, WORLD_EVENTS, worldEventAt,
   stockOf, type Stock, type PlayId, type Engine, GRADES, gradeOf, strengthenPlan, strengthenBlocker, shelterOf, MILL_RADIUS, LANDING_RADIUS, MILLED, HAULED, gap, type HuntPlan, type AnimalId, WORKS, isWork,
@@ -901,58 +902,15 @@ function SchoolCard({ state, now, onCourse, onCancel }: { state: GameState; now:
     </div>
   );
 }
-
-/** Found a new city: pick the island and the difficulty. The current city is lost. */
-export function NewCityDialog({ onStart, onCancel }: { onStart: (island: Island, difficulty: Difficulty, name: string) => void; onCancel: () => void }) {
-  const [name, setName] = useState("");
-  const nameErr = name.trim() ? nameProblem(name) : null;
-  const [island, setIsland] = useState<Island>("river");
-  const [difficulty, setDifficulty] = useState<Difficulty>("normal");
-  const pick = (on: boolean) => `rounded-xl p-2 text-left ring-1 transition ${on ? "chosen" : "tile ring-veil/10 hover:bg-veil/10"}`;
-  return (
-    <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm">
-      <div className="max-h-full w-full max-w-lg overflow-y-auto frame p-4 text-stone-200 shadow-2xl">
-        <h2 className="font-display text-2xl text-amber-100">Found a new city</h2>
-        <p className="text-xs text-rose-200">Your current city will be lost.</p>
-        <h3 className="mt-3 text-sm sect">Name</h3>
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={NAME_MAX} placeholder="Edenbridge"
-          className="mt-1 w-full rounded-xl bg-veil/10 px-3 py-2 text-stone-100 placeholder:text-stone-500 focus:outline-none focus:ring-1 focus:ring-amber-300/60" />
-        {nameErr && <p className="mt-1 text-[11px] text-rose-300">{nameErr}</p>}
-        <h3 className="mt-3 text-sm sect">Island</h3>
-        <div className="mt-1 grid grid-cols-2 gap-2">
-          {(Object.keys(ISLANDS) as HomeIsland[]).map((k) => (
-            <button key={k} onClick={() => setIsland(k)} aria-pressed={island === k} className={pick(island === k)}>
-              <span className="text-sm font-medium text-amber-100"><Rich>{ISLANDS[k].icon}</Rich> {ISLANDS[k].name}</span>
-              <span className="block text-[11px] text-stone-400">{ISLANDS[k].blurb}</span>
-            </button>
-          ))}
-        </div>
-        <h3 className="mt-3 text-sm sect">Difficulty</h3>
-        <div className="mt-1 grid grid-cols-3 gap-2">
-          {(Object.keys(DIFFICULTY) as Difficulty[]).map((k) => (
-            <button key={k} onClick={() => setDifficulty(k)} aria-pressed={difficulty === k} className={pick(difficulty === k)}>
-              <span className="text-sm font-medium text-amber-100"><Rich>{DIFFICULTY[k].icon}</Rich> {DIFFICULTY[k].name}</span>
-              <span className="block text-[11px] text-stone-400">{DIFFICULTY[k].blurb}</span>
-            </button>
-          ))}
-        </div>
-        <div className="mt-4 flex gap-2">
-          <button onClick={onCancel} className="flex-1 rounded-xl btn-plain py-2 text-stone-100">Keep my city</button>
-          <button disabled={!!nameErr} onClick={() => onStart(island, difficulty, name.trim())} className="flex-1 disabled:opacity-50 rounded-xl btn-main py-2 font-semibold">Found the city</button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 /** Found a daughter town (legacy.ts): the old town is left behind, so offer its save file first. */
 export function DaughterTownDialog({ state, onFound, onDownload, onCancel }: {
-  state: GameState; onFound: (name: string, heirloom?: HeirloomId) => void; onDownload: () => void; onCancel: () => void;
+  state: GameState; onFound: (name: string, land: LandId, heirloom?: HeirloomId) => void; onDownload: () => void; onCancel: () => void;
 }) {
   const [name, setName] = useState("");
   const choices = heirloomChoices(state);
   const [heirloom, setHeirloom] = useState<HeirloomId | undefined>(choices[0]);
   const [saved, setSaved] = useState(false);
+  const [land, setLand] = useState<LandId>(() => homeLand(state));
   const nameErr = name.trim() ? nameProblem(name) : "Name the new town";
   const gen = (state.legacy?.generation ?? 0) + 1;
   return (
@@ -961,11 +919,13 @@ export function DaughterTownDialog({ state, onFound, onDownload, onCancel }: {
         <h2 className="font-display text-2xl text-emerald-100"><Rich>🌱 Found a daughter town</Rich></h2>
         <p className="mt-1 text-sm text-stone-300">{state.name ?? "Edenbridge"} has reached the top. Send settlers to start again on new land, richer for what this town learned.</p>
         <ul className="mt-2 space-y-0.5 text-xs text-stone-300">
-          <li><Rich>✅ Keeps: honours, reputation, island and difficulty</Rich></li>
+          <li><Rich>✅ Keeps: honours, reputation and difficulty</Rich></li>
           <li><Rich>✨ Gains: +</Rich>{Math.round(Math.min(LEGACY_CAP, LEGACY_OUTPUT * gen) * 100)}% output from every workplace, for good, and {(LEGACY_COINS * gen).toLocaleString("en")} extra coins</li>
           <li className="text-rose-200"><Rich>⚠️ Leaves behind: every building and all the goods in </Rich>{state.name ?? "this town"}</li>
         </ul>
         <button onClick={() => { onDownload(); setSaved(true); }} className="mt-3 w-full rounded-xl btn-plain py-2 text-sm"><Rich>{saved ? "✅ Saved — download again" : "💾 Keep a save file of this town"}</Rich></button>
+        <h3 className="mt-3 text-sm sect">Its land</h3>
+        <LandPicker land={land} onPick={setLand} known={loreOf(state)} />
         {choices.length > 0 && (
           <>
             <h3 className="mt-3 text-sm sect">An heirloom to carry</h3>
@@ -987,7 +947,7 @@ export function DaughterTownDialog({ state, onFound, onDownload, onCancel }: {
         {name.trim() && nameErr && <p className="mt-1 text-[11px] text-rose-300">{nameErr}</p>}
         <div className="mt-4 flex gap-2">
           <button onClick={onCancel} className="flex-1 rounded-xl btn-plain py-2 text-stone-100">Not yet</button>
-          <button disabled={!!nameErr} onClick={() => { if (confirm(`Leave ${state.name ?? "this town"} and found ${name.trim()}? This cannot be undone.`)) onFound(name, heirloom); }}
+          <button disabled={!!nameErr} onClick={() => { if (confirm(`Leave ${state.name ?? "this town"} and found ${name.trim()}? This cannot be undone.`)) onFound(name, land, heirloom); }}
             className="flex-1 rounded-xl btn-main py-2 font-semibold disabled:opacity-50">Found it</button>
         </div>
       </div>

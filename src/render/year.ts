@@ -5,6 +5,8 @@
 import { feastOn, scenarioOf, BUILDINGS, CROP_IDS, MAP_SIZE, bloomNow, cropAt, festivalOn, showStands, type Analysis, type GameState, type TerrainMap } from "@/game";
 import { P, hash, type Ctx } from "./draw";
 import { festivalSpots } from "./festival";
+import { landThings } from "./lands";
+import { scene } from "./seasonArt";
 import { drawSprite } from "./sprites";
 
 type Obj = { depth: number; draw: () => void };
@@ -93,13 +95,14 @@ function feastThings(s: GameState, a: Analysis, terrain: TerrainMap, now: number
   return [...(main ? [{ key: `fe_${f.id}_main`, x: main[0], y: main[1] }] : []), ...spots.filter(([x, y]) => !lies.has(y * MAP_SIZE + x)).map(([x, y], i) => ({ key: `fe_${f.id}_${i % 2 ? "b" : "a"}`, x, y }))];
 }
 /** What shines after dark: height in pixels, and how far. */
-const SHINES: Record<string, [number, number]> = { mp_crafts: [16, 40], fe_midsummer_main: [16, 120], fe_lantern_main: [30, 90], fe_lantern_a: [26, 52], fe_lantern_b: [30, 46], fe_moon_main: [36, 60] };
+const SHINES: Record<string, [number, number]> = { mp_crafts: [16, 40], fe_midsummer_main: [16, 120], fe_lantern_main: [30, 90], fe_lantern_a: [26, 52], fe_lantern_b: [30, 46], fe_moon_main: [36, 60], ll_deepwood: [12, 54], ll_fen: [26, 74], ll_fen_a: [18, 46] };
 
 export function yearDraws(ctx: Ctx, s: GameState, a: Analysis, terrain: TerrainMap, now: number, visible: (x: number, y: number) => boolean) {
+  const snow = scene.season === "winter";
   const objs: Obj[] = [], lights: [number, number, number, number][] = [];
-  for (const o of [...standing(s, a, terrain), ...tables(s, a, terrain, now), ...feastThings(s, a, terrain, now)]) {
+  for (const o of [...standing(s, a, terrain), ...tables(s, a, terrain, now), ...feastThings(s, a, terrain, now), ...landThings(s, a, terrain)]) {
     if (!visible(...P(o.x + 0.5, o.y + 0.5))) continue;
-    objs.push({ depth: o.x + o.y + 1, draw: () => drawSprite(ctx, o.key, o.x + 0.5, o.y + 0.5, 1.25) });
+    objs.push({ depth: o.x + o.y + 1, draw: () => drawSprite(ctx, o.key, o.x + 0.5, o.y + 0.5, 1.25, snow && o.key.startsWith("ll_") ? "roofsnow" : undefined) });
     const l = SHINES[o.key];
     if (l) lights.push([o.x + 0.5, o.y + 0.5, ...l]);
   }

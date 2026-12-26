@@ -326,6 +326,10 @@ export interface GameState {
   /** The shared island as last heard of, and boats that have come home from it (isle.ts). */
   isle?: import("./isle").IsleNote;
   isleBoats?: number;
+  /** This player's other towns, put by whole (towns.ts), what all of them have learned (lands.ts), and whether the notice about it was seen. */
+  others?: import("./towns").PutBy[];
+  lore?: import("./lands").LandId[];
+  landsSeen?: true;
   /** The feast of the year being kept, and the year each keepsake came (calendar.ts). */
   feast?: import("./calendar").HeldFeast;
   keepsakes?: Partial<Record<import("./calendar").FeastId, number>>;

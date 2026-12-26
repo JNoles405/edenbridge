@@ -4,8 +4,10 @@
 // a bigger purse to start with. Pure, like the rest of src/game: the seed and
 // the time are passed in.
 
+import { carryOver } from "./towns";
 import { HEIRLOOMS, heirloomChoices, heirloomsOf, type HeirloomId } from "./heirlooms";
 import { chronicle } from "./chronicle";
+import { loreOf, type LandId } from "./lands";
 import { advance, analyze, newGame, type GameState } from "./sim";
 import type { Result } from "./commands";
 import { nameProblem } from "./commands";
@@ -38,9 +40,9 @@ export function daughterBlocker(s: GameState): string | null {
 
 /**
  * Found a daughter town: a new city on a fresh map (from `seed`), keeping the
- * island, difficulty, honours and legacy. The old town is left behind.
+ * island (or on another land), difficulty, honours and legacy. The old town is left behind.
  */
-export function foundDaughterTown(state: GameState, seed: number, name: string, now: number, heirloom?: HeirloomId): Result {
+export function foundDaughterTown(state: GameState, seed: number, name: string, now: number, heirloom?: HeirloomId, land?: LandId): Result {
   const s = advance(state, now);
   const blocked = daughterBlocker(s);
   if (blocked) return { ok: false, error: blocked };
@@ -50,7 +52,7 @@ export function foundDaughterTown(state: GameState, seed: number, name: string, 
   const mother = s.name ?? "Edenbridge";
   if (n === mother) return { ok: false, error: "Give the new town its own name" };
   if (heirloom && !heirloomChoices(s).includes(heirloom)) return { ok: false, error: "The family already has that heirloom" };
-  const next = newGame(seed, now, { island: s.island, difficulty: s.difficulty });
+  const next = newGame(seed, now, { island: land ?? s.island, difficulty: s.difficulty });
   const ancestors = [...(s.legacy?.ancestors ?? []), { name: mother, residents: analyze(s).residents, foundedAt: s.foundedAt ?? s.seasonEpoch, leftAt: now }];
   const heirlooms = [...heirloomsOf(s), ...(heirloom ? [heirloom] : [])];
   next.legacy = { generation: ancestors.length, ancestors, ...(heirlooms.length ? { heirlooms } : {}) };
@@ -58,7 +60,12 @@ export function foundDaughterTown(state: GameState, seed: number, name: string, 
   next.foundedAt = now;
   if (s.achievements?.length) next.achievements = [...s.achievements];
   if (s.reputation) next.reputation = s.reputation;
-  if (s.designs?.length) next.designs = s.designs;
+  carryOver(s, next);
+  // The other towns, and what they all know, are the player's and not the town's.
+  if (s.others) next.others = s.others;
+  if (s.landsSeen) next.landsSeen = true;
+  const lore = loreOf(s);
+  if (lore.length) next.lore = lore;
   next.resources.coins += LEGACY_COINS * ancestors.length;
   chronicle(next, now, `Settlers from ${mother} founded ${n}. They brought the old town's honours, and its craft: +${Math.round((legacyMult(next) - 1) * 100)}% from every workplace.${heirloom ? ` They carried ${HEIRLOOMS[heirloom].name.toLowerCase()}.` : ""}`);
   return { ok: true, state: next };

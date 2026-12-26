@@ -2,7 +2,7 @@
 // tile's terrain is a value at its centre, eased to its neighbours and nudged by
 // noise, so banks curve and woods fade into meadow. Pure maths, no canvas.
 
-import { MAP_SIZE, type TerrainMap } from "@/game";
+import { MAP_SIZE, type TerrainMap, type Island } from "@/game";
 import { hash } from "./draw";
 
 const N = MAP_SIZE;
@@ -93,10 +93,19 @@ export function bankOf(f: Fields): BankBit[] {
 }
 
 const hex = (s: string) => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
-const GRASS_A = hex("#7dae48"), GRASS_B = hex("#8dc257"), FOREST = hex("#55923a"), ROCK_A = hex("#8b9470"), ROCK_B = hex("#a0a884");
+const ROCK_A = hex("#8b9470"), ROCK_B = hex("#a0a884");
 const SAND = hex("#dacd90"), WET_SAND = hex("#b9a56c");
 /** By depth: at the bank, then 1, 2, 3 and 4 tiles out. */
-const WATER = ["#8ad0e2", "#5ab4dc", "#469fcf", "#3a8cc0", "#2f7ab0"].map(hex);
+const SEA = ["#8ad0e2", "#5ab4dc", "#469fcf", "#3a8cc0", "#2f7ab0"].map(hex);
+/** The colours of the grass, the woods' floor and the water, which differ from land to land (lands.ts). */
+export interface Soil { a: number[]; b: number[]; wood: number[]; water: number[][] }
+const COMMON: Soil = { a: hex("#7dae48"), b: hex("#8dc257"), wood: hex("#55923a"), water: SEA };
+export const SOILS: Partial<Record<Island, Soil>> = {
+  shore: { a: hex("#8fb05c"), b: hex("#a3c06b"), wood: hex("#6f9a4c"), water: SEA },
+  dale: { a: hex("#7fa65a"), b: hex("#94b96b"), wood: hex("#5b8a4b"), water: ["#a4dbe4", "#74c1d8", "#569fca", "#437fb6", "#356da6"].map(hex) },
+  deepwood: { a: hex("#68983f"), b: hex("#79aa4b"), wood: hex("#44782f"), water: SEA },
+  fen: { a: hex("#8a9d4c"), b: hex("#9fb05a"), wood: hex("#6c853e"), water: ["#a9c3a2", "#7fa99a", "#66948d", "#527f80", "#436c72"].map(hex) },
+};
 
 /** Texture pixels per tile. */
 export const RES = 16;
@@ -118,9 +127,9 @@ export function changedBox(a: TerrainMap, b: TerrainMap): Box | null {
 }
 
 /** The ground's colours in tile space: RES pixels a tile, RGBA, row by row, for all of the map or a part of it. The caller lays it down in perspective. */
-export function paintGround(f: Fields, box: Box = WHOLE): Uint8ClampedArray<ArrayBuffer> {
+export function paintGround(f: Fields, box: Box = WHOLE, soil: Soil = COMMON): Uint8ClampedArray<ArrayBuffer> {
   const W = (box.x1 - box.x0) * RES, H = (box.y1 - box.y0) * RES, px = new Uint8ClampedArray(W * H * 4);
-  const c = [0, 0, 0];
+  const c = [0, 0, 0], { a: GRASS_A, b: GRASS_B, wood: FOREST, water: WATER } = soil;
   const toward = (to: number[], k: number) => { for (let i = 0; i < 3; i++) c[i] += (to[i] - c[i]) * k; };
   for (let j = 0; j < H; j++)
     for (let i = 0; i < W; i++) {

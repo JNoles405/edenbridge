@@ -703,6 +703,9 @@ Three kinds of thing reach `/api/desk` from any player, signed in or not: notes 
 - **The shared island** (`src/game/isle.ts` rules, `src/server/isle.ts` store and actions, `components/isle.tsx`): one island a player, one or two players on it. The server owns the island and runs `isleAct`; the page runs the same `isleAct` first, pays, shows the result, and gives the money back if the server refuses. Writes are compare-and-set on `version` (five tries), so two friends building in the same moment lose nothing. `trips` is its own column: a write of the body never overwrites a boat counted meanwhile. The town only keeps a note (`state.isle`: name, place, last boat, who asks) for notices and the map.
 - **`components/ground.tsx`** (`useGround`) is the canvas and the fingers for any land that is not the town: the settlement and the shared island both use it. Change moving, pinching or path drawing there, once.
 
+
+- **Lands and towns.** `src/game/lands.ts` says what each land does (output, fire, flood, sickness, firewood, and the lore it teaches at Town Hall 5); `terrain.ts` `homeland()` makes the ground; `dilemmas.ts` `LAND_TROUBLES` holds each land's own events. `src/game/towns.ts` keeps the player's other towns whole, as text, in `state.others` (3 towns at most); their clocks stand still and `wake` moves every moment on when one is gone back to. What is the player's and not the town's (daily gift, guild, contest, cups, keepsakes, shared island) is listed in `PLAYERS` there and goes along: **a new player-owned field must be added to that list**, or it can be had once in every town. `src/render/lands.ts` picks the trees, rocks and landmarks (`lt_`, `lr_`, `ll_` sprites, `scripts/props/lands.sh`); `ground.ts` `SOILS` has the colours.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1125,6 +1128,9 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Build together** (Friends, Towns, Island; also Menu and the world map): find an island, ask a friend, seven buildings of its own, each town has a boat that fills with all of it over 12 hours, +10% beside each of the friend's buildings (up to three), room for 6, 10 and 14 buildings as 8 and 24 boats sail. From Town Hall 3, signed in. Tables `isles`, `isle_folk`. Nine Blender models (`scripts/props/isle.sh`).
 
+
+- **Different lands to start in.** River valley, sea coast, mountain valley, deep forest and marsh, each with its own ground, trees, landmark, strengths, troubles and events. 'Start a new city' is now 'Your towns': founding another keeps the old one, and the player can go back and forth. Reaching Town Hall 5 in a land teaches something all their towns gain by, which is the reason for a second town. The older four islands stay as they were for saves, the weekly challenge and the maker.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1485,6 +1491,9 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - To look at another date in the browser, give the test save a `time` on that date before loading it, then shift `Date.now` in the page. Skipping months in a running town burns it down.
 
 - A new family of buildings with its own `is…` test must be added to `baseKey` in `render/buildings.ts`: `spriteKey` returns null for unknown types, so nothing fails and the build bar just shows empty cards.
+
+
+- The test player offered the shared island's buildings to the second settlement, because it chose by `unlockAt === 99`, which both use. Choose settlement buildings from `HOLDINGS`.
 
 ## 8. How things are verified
 
@@ -2024,6 +2033,9 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - Island: 6 rule tests (25 seeds have room for every building; two players on the steward's advice fill it in 30 days and a full boat is worth 5,000 to 30,000 coins), one 23-step story played on both stores and on real Postgres, with two builds in the same moment. Seen with two players at 1024 and 375 wide: asking, joining, building, colours of whose is whose, the map marker. A finished island was seen through a faked reply.
 
+
+- Lands: `lands.test.ts` (24 seeds of every land: clear centre, river in the west, wood within 12 tiles and stone within 18). `BALANCE_LANDS=1 BALANCE_DAYS=8 npm run balance` plays two towns in each: Town Hall 6 to 9 after 8 days, no hour without food, net coins 1,040 to 3,140 an hour; the river valley reaches 7 to 9 in 10 days. Test player: 4 towns, no faults. Seen on screen at 1024 and 375 wide.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -2128,6 +2140,9 @@ The current notifications come from the open page. For "your building finished" 
 - The weekend contest has not been played by two real accounts on the live site, nor won for real over a whole weekend.
 
 - Shared island: not seen on the live site with two real accounts, and no boat has been waited for in real time there.
+
+
+- The test player never goes back and forth between towns (only the unit tests do). The lands' winter look and lantern glow were not looked at on screen.
 
 ## 10. Code conventions
 

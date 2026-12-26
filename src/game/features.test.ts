@@ -837,7 +837,7 @@ describe("daughter towns", () => {
     const farm = { id: 900, type: "farm" as const, level: 1, x: 0, y: 0 };
     const base = { ...fresh, buildings: [...fresh.buildings, farm] };
     const heir = { ...d, buildings: [...d.buildings, farm], contentment: fresh.contentment };
-    expect(outputMult(heir, farm) / outputMult(base, farm)).toBeCloseTo(1.1, 5);
+    expect(outputMult(heir, farm) / outputMult(base, farm)).toBeCloseTo(1.1 * 1.05, 5); // and what the old town learned of its land (lands.ts)
     expect(legacyMult({ ...d, legacy: { generation: 9, ancestors: [] } })).toBeCloseTo(1.5, 5);
     expect(top.legacy).toBeUndefined();
   });

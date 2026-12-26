@@ -1,3 +1,4 @@
+import { landSick } from "./lands";
 import {
   BUILDINGS, FIRE_TICK_MS, SICK_CATCH, SICK_RECOVER, SICK_RECOVER_TENDED, levelScale,
 } from "./config";
@@ -49,7 +50,7 @@ export function resolveSickness(s: GameState, a: Analysis, t: number) {
     const cold = 1 - Math.max(0, Math.min(1, s.warm ?? 1));
     catchRate += cold * (1 + health.risk);
   }
-  if (catchRate > 0) sick += Math.min(healthy, roundRoll(healthy * catchRate * SICK_CATCH * illnessMult(s) * health.care, roll(s.seed, slot, 13)));
+  if (catchRate > 0) sick += Math.min(healthy, roundRoll(healthy * catchRate * SICK_CATCH * illnessMult(s) * landSick(s) * health.care, roll(s.seed, slot, 13)));
   if (sick > 0) s.sick = sick;
   else delete s.sick;
 }

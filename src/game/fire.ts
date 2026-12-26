@@ -1,3 +1,4 @@
+import { landFire } from "./lands";
 import {
   BUILDINGS, FIRE_BURN_MS, FIRE_CHANCE, FIRE_CROWD, FIRE_CROWD_CAP, FIRE_DOUSE_MS, FIRE_RISK, FIRE_SPREAD, FIRE_TICK_MS, isWay,
 } from "./config";
@@ -66,7 +67,7 @@ export const neighbours = (s: GameState, b: Building) =>
 export function fireChance(s: GameState, b: Building) {
   const risk = FIRE_RISK[b.type] ?? 0;
   if (!risk) return 0;
-  return FIRE_CHANCE * risk * lawFireMult(s) * DIFFICULTY[s.difficulty ?? "normal"].fire * (paceOf(b)?.fire ?? 1) * (1 + Math.min(FIRE_CROWD_CAP, FIRE_CROWD * neighbours(s, b).length));
+  return FIRE_CHANCE * risk * landFire(s) * lawFireMult(s) * DIFFICULTY[s.difficulty ?? "normal"].fire * (paceOf(b)?.fire ?? 1) * (1 + Math.min(FIRE_CROWD_CAP, FIRE_CROWD * neighbours(s, b).length));
 }
 
 /** In the great fire (scenarios.ts) and on a day of sparks fires are quick, wells reach less far, and a building at level 1 is lost. */

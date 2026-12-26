@@ -37,8 +37,8 @@ const cache = new Map<string, TerrainMap>();
 
 /** The kinds of island a new town can be founded on. */
 export type HomeIsland = "river" | "wildwood" | "highlands" | "lakeland";
-/** Those, the two kinds of land a second settlement can have (holding.ts), and the drowned valley (scenarios.ts). */
-export type Island = HomeIsland | "coast" | "mountain" | "drowned" | "isle";
+/** Those, the lands of lands.ts, the two kinds of land a second settlement can have (holding.ts), and the drowned valley (scenarios.ts). */
+export type Island = HomeIsland | "shore" | "dale" | "deepwood" | "fen" | "coast" | "mountain" | "drowned" | "isle";
 export const ISLANDS: Record<HomeIsland, { icon: string; name: string; blurb: string; forest: number; rock: number; rockAnywhere: boolean; ponds: number }> = {
   river: { icon: "🏞️", name: "River valley", blurb: "Balanced: a river, woods, some rock and a pond.", forest: 0.62, rock: 0.7, rockAnywhere: false, ponds: 1 },
   wildwood: { icon: "🌲", name: "Wildwood", blurb: "Deep forest all around: wood is easy, open ground and stone are scarce.", forest: 0.5, rock: 0.78, rockAnywhere: false, ponds: 1 },
@@ -57,6 +57,11 @@ export function generateTerrain(seed: number, island: Island = "river"): Terrain
   }
   if (island === "isle") {
     const map = smallIsle(seed);
+    cache.set(key, map);
+    return map;
+  }
+  if (island === "shore" || island === "dale" || island === "deepwood" || island === "fen") {
+    const map = homeland(seed, island);
     cache.set(key, map);
     return map;
   }
@@ -94,6 +99,38 @@ export function generateTerrain(seed: number, island: Island = "river"): Terrain
         if (((x - px) / 4.2) ** 2 + ((y - py) / 3.2) ** 2 <= 1) map[y * n + x] = "water";
       }
   cache.set(key, map);
+  return map;
+}
+
+/**
+ * The lands of lands.ts. All of them have the river where every town has it, down the west side: boats, mills and
+ * floods count on that. The coast has the open sea down the east side; the valley has crags behind it and beyond it;
+ * the forest leaves only clearings; the marsh is full of pools.
+ */
+function homeland(seed: number, kind: "shore" | "dale" | "deepwood" | "fen"): TerrainMap {
+  const n = MAP_SIZE, mid = CENTER + 1, map: TerrainMap = new Array(n * n).fill("grass"), phase = rng(seed)() * Math.PI * 2;
+  const forest = valueNoise(seed ^ 0x1234, n, kind === "deepwood" ? 8 : 6), rocks = valueNoise(seed ^ 0x9876, n, 5), wobble = valueNoise(seed ^ 0x5555, n, 9), pools = valueNoise(seed ^ 0x3333, n, 4);
+  for (let y = 0; y < n; y++) {
+    const cx = 11 + 5 * Math.sin(y / 7 + phase) + (wobble(3, y) - 0.5) * 6;
+    for (let x = 0; x < n; x++) {
+      const i = y * n + x, dc = Math.max(Math.abs(x - mid), Math.abs(y - mid)), w = wobble(x, y) - 0.5, f = forest(x, y), r = rocks(x, y);
+      if (Math.abs(x - cx) < 1.6) { map[i] = "water"; continue; }
+      const bank = Math.abs(x - cx) < 3;
+      if (kind === "shore") {
+        const shore = 41 + w * 5 - 3 * Math.exp(-(((y - mid) / 6) ** 2));
+        if (x > shore) map[i] = "water";
+        else if (dc > CLEAR_RADIUS && x < shore - 2.5) map[i] = f > 0.63 ? "forest" : r > 0.76 && x > cx + 4 ? "rock" : "grass";
+      } else if (kind === "dale") {
+        const wall = Math.min(y, n - 1 - x) + w * 9;
+        if (((x - 37) / 4) ** 2 + ((y - 36 - w * 3) / 3.2) ** 2 <= 1) map[i] = "water";
+        else if (dc <= CLEAR_RADIUS || bank) continue;
+        else if (wall < 6.5) map[i] = "rock";
+        else map[i] = f > 0.64 ? "forest" : r > 0.66 ? "rock" : "grass";
+      } else if (dc <= CLEAR_RADIUS) continue;
+      else if (kind === "deepwood") map[i] = f > 0.4 ? "forest" : r > 0.72 ? "rock" : "grass";
+      else map[i] = pools(x, y) > 0.7 && !bank && dc > CLEAR_RADIUS + 1 ? "water" : f > 0.67 ? "forest" : r > 0.78 && x > cx + 4 ? "rock" : "grass";
+    }
+  }
   return map;
 }
 

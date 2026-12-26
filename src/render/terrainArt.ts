@@ -2,9 +2,10 @@
 // The ground is smooth (ground.ts): banks, beaches and depth are derived from the
 // terrain map for looks only; the rules still see plain square tiles.
 
-import { MAP_SIZE, type TerrainMap } from "@/game";
+import { MAP_SIZE, type Island, type TerrainMap } from "@/game";
+import { landDrawn } from "./lands";
 import { P, TH, TW, hash, line, poly, shade, type Ctx } from "./draw";
-import { RES, WHOLE, bankOf, changedBox, fieldsOf, paintGround, sample, wetAt, type BankBit, type Box } from "./ground";
+import { RES, SOILS, WHOLE, bankOf, changedBox, fieldsOf, paintGround, sample, wetAt, type BankBit, type Box } from "./ground";
 
 export const ORIGIN_X = (MAP_SIZE * TW) / 2;
 export const PAD_TOP = 40;
@@ -121,7 +122,7 @@ function layLand(ctx: CanvasRenderingContext2D, seed: number, t: TerrainMap, box
   const tex = document.createElement("canvas");
   tex.width = w;
   tex.height = h;
-  tex.getContext("2d")!.putImageData(new ImageData(paintGround(f, box), w, h), 0, 0);
+  tex.getContext("2d")!.putImageData(new ImageData(paintGround(f, box, SOILS[landDrawn() ?? "river"]), w, h), 0, 0);
   ctx.save();
   ctx.imageSmoothingQuality = "high";
   ctx.transform(TW / 2 / RES, TH / 2 / RES, -TW / 2 / RES, TH / 2 / RES, 0, 0);
@@ -153,10 +154,10 @@ function layLand(ctx: CanvasRenderingContext2D, seed: number, t: TerrainMap, box
 }
 
 /** The whole land as a flat square, for a small picture of it. */
-export function groundPicture(seed: number, t: TerrainMap): HTMLCanvasElement {
+export function groundPicture(seed: number, t: TerrainMap, island?: Island): HTMLCanvasElement {
   const c = document.createElement("canvas");
   c.width = c.height = MAP_SIZE * RES;
-  c.getContext("2d")!.putImageData(new ImageData(paintGround(fieldsOf(t, terrainInfo(seed, t).depth)), c.width, c.height), 0, 0);
+  c.getContext("2d")!.putImageData(new ImageData(paintGround(fieldsOf(t, terrainInfo(seed, t).depth), WHOLE, SOILS[island ?? "river"]), c.width, c.height), 0, 0);
   return c;
 }
 
