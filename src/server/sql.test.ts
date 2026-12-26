@@ -8,7 +8,7 @@
 
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
-import { GUILD_WONDERS, AUCTION_MS, DAY_MS, newGame } from "../game";
+import { GUILD_WONDERS, AUCTION_MS, DAY_MS, newGame, newMade } from "../game";
 import { memoryStore, saveCity, sqlStore, type CityStore, type Sql } from "./cities";
 import { alertStory } from "./alertstory";
 import { selfMaking } from "./tables";
@@ -66,6 +66,10 @@ async function story(store: SocialStore, cities: CityStore) {
   await act("bea", t + 7 * DAY_MS, { action: "claimWar" });
   await act("bea", t + 7 * DAY_MS, { action: "claimWar" });
   await act("cy", t + 7 * DAY_MS, { action: "claimWar" });
+  // The record outside the town.
+  await act("ann", t, { action: "record", record: null });
+  await act("ann", t, { action: "record", record: { stars: { daily: 2 }, today: { day: 9, stars: 2, run: 3 }, shelf: [{ m: { ...newMade(4), name: "Mill" }, stars: 1, mine: true, at: 5 }] } });
+  await act("ann", t, { action: "record", record: { stars: { daily: 1 }, week: { week: 2, ms: 5000 } } });
   // A guild wonder, from the site to the thanks.
   let w = t;
   await act("cy", w, { action: "beginWonder", kind: "forge" });

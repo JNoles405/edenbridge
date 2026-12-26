@@ -262,3 +262,9 @@ create table if not exists alerts (
 );
 create index if not exists alerts_at on alerts (at);
 create index if not exists alerts_owner on alerts (owner_id, plan);
+
+-- Scenario stars, the town of the day and made scenarios (game/record.ts).
+create table if not exists records (
+  owner_id text primary key,
+  data     jsonb not null
+);

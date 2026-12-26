@@ -63,4 +63,5 @@ export const STATEMENTS: readonly string[] = [
   "create table if not exists alerts ( id serial primary key, owner_id text not null, at timestamptz not null, grp text not null, title text not null, body text not null, tag text not null, plan boolean not null default true )",
   "create index if not exists alerts_at on alerts (at)",
   "create index if not exists alerts_owner on alerts (owner_id, plan)",
+  "create table if not exists records ( owner_id text primary key, data jsonb not null )",
 ];

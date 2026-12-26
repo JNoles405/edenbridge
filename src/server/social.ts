@@ -8,7 +8,7 @@
 // each thing happens once: an offer is taken by one buyer, a help counted once
 // a day, an invite rewarded once.
 
-import { INVITE_TOWNHALL, AUCTION_MS, MAX_OPEN_LOTS, PLEA_MS, RELIEF_MAX, WAR_PRIZES, lotProblem, nextBid, weekOf, type AuctionLot, type DistressKind } from "../game";
+import { INVITE_TOWNHALL, AUCTION_MS, MAX_OPEN_LOTS, PLEA_MS, RELIEF_MAX, WAR_PRIZES, lotProblem, nextBid, weekOf, type AuctionLot, type DistressKind, cleanRecord, joinRecords, type PlayRecord } from "../game";
 import { CONVOYS_PER_DAY, convoyHours, convoyProblem, type Convoy, parseCrest, BUILDINGS, GIFT_MAX, GUILD_MAX_LEVEL, GUILD_PROJECT_GOAL, MAX_OFFER, projectValue, RESOURCES, GUILD_MAX_MEMBERS, HELPS_PER_DAY, analyze, offerProblem, postcardOf, titleOf, DAY_MS, type GameState, type MarketOffer, type Resource } from "../game";
 import type { CityStore, Sql } from "./cities";
 import { finishedOf, memoryWonders, sqlWonders, wonderAction, type WonderStore } from "./guildwonders";
@@ -40,6 +40,9 @@ export interface StoredRelief { id: number; sender: string; recipient: string; g
 /** Where the shared records live. Each method is one statement in Postgres. */
 export interface SocialStore extends TogetherStore, WonderStore {
   putProfile(p: Profile): Promise<void>;
+  /** The player's record outside any town (game/record.ts), or null. */
+  record(owner: string): Promise<PlayRecord | null>;
+  putRecord(owner: string, r: PlayRecord): Promise<void>;
   profile(owner: string): Promise<Profile | null>;
   /** Recently active towns, newest first, not counting `except`. */
   towns(except: string, limit: number): Promise<Profile[]>;
@@ -150,6 +153,13 @@ export async function socialAction(store: SocialStore, cities: CityStore, owner:
       const list = Array.isArray(body.list) ? body.list.slice(0, MANY_MAX) : [];
       const replies = await Promise.all(list.map((b) => (b && typeof b === "object" && b.action !== "many" ? socialAction(store, cities, owner, b as Record<string, unknown>, now) : no("Unknown action"))));
       return { ok: true, replies };
+    }
+
+    case "record": {
+      // Stars, prizes and made scenarios: what this browser has, joined with what the account has.
+      const had = await store.record(owner), all = joinRecords(cleanRecord(had), cleanRecord(body.record));
+      if (JSON.stringify(all) !== JSON.stringify(cleanRecord(had))) await store.putRecord(owner, all);
+      return { ok: true, record: all };
     }
 
     case "rename": {
@@ -424,6 +434,7 @@ export async function updateProfile(store: SocialStore, owner: string, s: GameSt
 /** A store in memory: for tests and local development only. */
 export function memorySocialStore(): SocialStore {
   const profiles = new Map<string, Profile>(), guilds: Guild[] = [], helps: Help[] = [], offers: StoredOffer[] = [], invites: Invite[] = [], gifts: StoredGift[] = [];
+  const records = new Map<string, PlayRecord>();
   const warGifts: WarGift[] = [], warClaims = new Set<string>(), lots: StoredLot[] = [], refunds: { bidder: string; amount: number; claimed: boolean }[] = [];
   const pleas = new Map<string, Plea>(), reliefs: StoredRelief[] = [];
   const convoys: (Convoy & { day: number })[] = [];
@@ -440,6 +451,8 @@ export function memorySocialStore(): SocialStore {
     ...together,
     ...wonders.store,
     async putProfile(p) { profiles.set(p.owner, copy(p)); },
+    async record(owner) { return copy(records.get(owner) ?? null); },
+    async putRecord(owner, r) { records.set(owner, copy(r)); },
     async profile(o) { return copy(profiles.get(o) ?? null); },
     async towns(except, limit) { return copy([...profiles.values()].filter((p) => p.owner !== except).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, limit)); },
     async addHelp(h) {
@@ -611,6 +624,8 @@ export function sqlSocialStore(sql: Sql): SocialStore {
   return {
     ...sqlTogether(sql),
     ...sqlWonders(sql),
+    async record(owner) { const r = await sql`select data from records where owner_id = ${owner}`; return r.length ? (r[0].data as PlayRecord) : null; },
+    async putRecord(owner, r) { await sql`insert into records (owner_id, data) values (${owner}, ${JSON.stringify(r)}::jsonb) on conflict (owner_id) do update set data = excluded.data`; },
     async putProfile(p) {
       await sql`insert into profiles (owner_id, name, title, residents, townhall, guild_id, updated_at, crest)
                 values (${p.owner}, ${p.name}, ${p.title}, ${p.residents}, ${p.townhall}, ${p.guildId}, ${iso(p.updatedAt)}, ${p.crest ?? null})

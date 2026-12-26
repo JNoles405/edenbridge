@@ -4,8 +4,9 @@
 // scenario town, and how it ended.
 
 import { useEffect, useState } from "react";
-import { madeRules, sameMade, TROUBLES, type Made, ALL_STARS, DAY_MS, FORMS, SCENARIOS, SCENARIO_IDS, dayOf, rulesOf, todayRules, type Scenario, nextTrouble, scenarioEnds, scenarioOf, starsNow, todayShare, type Analysis, type GameState, type ScenarioId } from "@/game";
+import { madeRules, sameMade, type TodayRecord, TROUBLES, type Made, ALL_STARS, DAY_MS, FORMS, SCENARIOS, SCENARIO_IDS, dayOf, rulesOf, todayRules, type Scenario, nextTrouble, scenarioEnds, scenarioOf, starsNow, todayShare, type Analysis, type GameState, type ScenarioId } from "@/game";
 import { Mark, Rich } from "./glyph";
+import { keepRecord, readRecord } from "./record";
 import { fmtTime } from "./ui";
 import { ShareButton } from "./share";
 import { madeLink, readMade } from "./codes";
@@ -15,15 +16,10 @@ import { DO } from "./ventures";
 
 /** Each scenario town is saved here, by its id, never in the player's own save. */
 export const scenarioKey = (id: ScenarioId) => `edenbridge.scenario.${id}`;
-const STARS_KEY = "edenbridge.scenario.stars";
-type Won = Partial<Record<ScenarioId, number>>;
-export const starsWon = (): Won => { try { return (JSON.parse(localStorage.getItem(STARS_KEY) ?? "{}") as Won | null) ?? {}; } catch { return {}; } };
+export const starsWon = () => readRecord().stars;
 /** Scenarios with a star at least: their prizes may stand in the town (looks.ts). */
 export const prizesWon = () => ([...SCENARIO_IDS, "daily"] as ScenarioId[]).filter((id) => (starsWon()[id] ?? 0) > 0);
-/** How the town of the day went: the day, the best that day, and how many days in a row have had a star. */
-export interface TodayRecord { day: number; stars: number; run: number; /** The best try, to send to a friend. */ share?: string }
-const TODAY_KEY = "edenbridge.today";
-export const todayRecord = (): TodayRecord | null => { try { return JSON.parse(localStorage.getItem(TODAY_KEY) ?? "null") as TodayRecord | null; } catch { return null; } };
+export const todayRecord = () => readRecord().today;
 /** The run as it stands on `day`: a day missed ends it. */
 export const runOn = (r: TodayRecord | null, day: number) => (r && r.day >= day - 1 ? r.run : 0);
 function keepToday(day: number, stars: number, share?: (run: number) => string): boolean {
@@ -31,7 +27,7 @@ function keepToday(day: number, stars: number, share?: (run: number) => string):
   if (old && (old.day > day || (old.day === day && stars <= old.stars))) return false;
   const before = old?.day === day ? old.run - (old.stars > 0 ? 1 : 0) : runOn(old, day);
   const run = stars > 0 ? before + 1 : before;
-  localStorage.setItem(TODAY_KEY, JSON.stringify({ day, stars, run, share: share?.(run) }));
+  keepRecord({ today: { day, stars, run, share: share?.(run) } });
   return stars > 0;
 }
 /** Keeps the best; says whether this one beat it. The town of the day is only measured against the same day. */
@@ -39,7 +35,7 @@ export function keepStars(id: ScenarioId, stars: number, day?: number, share?: (
   if (day !== undefined) { const best = keepToday(day, stars, share); keepStars(id, stars); return best; }
   const won = starsWon();
   if (stars <= (won[id] ?? 0)) return false;
-  localStorage.setItem(STARS_KEY, JSON.stringify({ ...won, [id]: stars }));
+  keepRecord({ stars: { ...won, [id]: stars } });
   return true;
 }
 /** The address that opens the town of the day (Game.tsx reads it). */

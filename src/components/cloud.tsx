@@ -12,6 +12,7 @@ import { onSignIn, type CloudLink } from "@/server/sync";
 import { Rich } from "./glyph";
 import { CLOUD, LOCAL_PLAYERS, useAccount } from "./account";
 import { townHold } from "./onetab";
+import { watchRecord } from "./record";
 
 export { CLOUD };
 
@@ -130,6 +131,9 @@ export function CloudSync({ state, replace, flash, onStatus }: {
     })();
     return () => { cancelled = true; };
   }, [isLoaded, isSignedIn, userId, flash, load, save, onStatus]);
+
+  // Stars, prizes and made scenarios (record.ts) belong to the account too.
+  useEffect(() => (isSignedIn && userId ? watchRecord(userId) : undefined), [isSignedIn, userId]);
 
   // Regular saves, and one more when the tab is hidden or closed.
   useEffect(() => {

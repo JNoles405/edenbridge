@@ -68,6 +68,7 @@ import { madeStars, putOnShelf } from "./maker";
 import { DesignsSheet, StampBar } from "./designs";
 import { MoreSheet, PhoneStrip, PhoneTabs, PlacingBar, TownSheet, isPhone, usePhone, type MenuItem, type PhoneTab } from "./phone";
 import { sendNotices } from "./notify";
+import { keepRecord, readRecord } from "./record";
 import { townHold, type Hold } from "./onetab";
 import { InvitationCard } from "./weddings";
 import { ValeCard } from "./vale";
@@ -80,11 +81,7 @@ import { AdvisorCard, ExpeditionCard, FolkCard, BridgesPanel, ChroniclePanel, Da
 const SAVE_KEY = "edenbridge.save.v1";
 /** The weekly challenge town saves here, never under SAVE_KEY (challenge.ts). */
 const CHALLENGE_KEY = "edenbridge.challenge.v1";
-/** The best challenge time: { week, ms }. */
-const CHALLENGE_BEST_KEY = "edenbridge.challenge.best";
-const challengeBest = (week: number): number | null => {
-  try { const b = JSON.parse(localStorage.getItem(CHALLENGE_BEST_KEY) ?? "null") as { week: number; ms: number } | null; return b && b.week === week ? b.ms : null; } catch { return null; }
-};
+const challengeBest = (week: number): number | null => { const b = readRecord().week; return b?.week === week ? b.ms : null; };
 const ZOOM_MIN = 0.35, ZOOM_MAX = 2.6;
 const UNDO_MS = 30_000;
 
@@ -461,7 +458,7 @@ function Town() {
   useEffect(() => {
     if (!state?.challenge?.doneAt) return;
     const ms = state.challenge.doneAt - state.challenge.startedAt, best = challengeBest(state.challenge.week);
-    if (best === null || ms < best) localStorage.setItem(CHALLENGE_BEST_KEY, JSON.stringify({ week: state.challenge.week, ms }));
+    if (best === null || ms < best) keepRecord({ week: { week: state.challenge.week, ms } });
     sound.play("fanfare");
     flash(`🏁 Challenge met in ${fmtTime(ms / 1000)}!`, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps

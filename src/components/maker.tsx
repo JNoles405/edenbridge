@@ -1,30 +1,29 @@
 "use client";
 
 // Making a scenario (game/made.ts): the form, and the shelf where your own and
-// your friends' are kept, on this device.
+// your friends' are kept (record.ts).
 
 import { useEffect, useRef, useState } from "react";
-import { ISLANDS, MADE_AIMS, MADE_BANS, MADE_EVERY, MADE_LANDS, MADE_MINUTES, MADE_NAME, MADE_STORES, MADE_STORY, MADE_TOWNS, TROUBLES, checkMade, generateTerrain, newMade, sameMade, type HomeIsland, type Island, type Made, type MadeAim, type MadeBan, type MadeTrouble } from "@/game";
+import { SHELF, type OnShelf, ISLANDS, MADE_AIMS, MADE_BANS, MADE_EVERY, MADE_LANDS, MADE_MINUTES, MADE_NAME, MADE_STORES, MADE_STORY, MADE_TOWNS, TROUBLES, checkMade, generateTerrain, newMade, sameMade, type HomeIsland, type Island, type Made, type MadeAim, type MadeBan, type MadeTrouble } from "@/game";
 import { groundPicture } from "@/render/terrainArt";
 import { Rich } from "./glyph";
+import { keepRecord, readRecord } from "./record";
 import { DO } from "./ventures";
 
-const SHELF_KEY = "edenbridge.made", SHELF = 20;
-export interface OnShelf { m: Made; stars: number; mine: boolean }
-export function shelf(): OnShelf[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(SHELF_KEY) ?? "[]") as unknown;
-    return Array.isArray(v) ? v.flatMap((x: OnShelf) => { const m = checkMade(x?.m); return m ? [{ m, stars: Math.min(3, Math.max(0, Number(x.stars) || 0)), mine: !!x.mine }] : []; }) : [];
-  } catch { return []; }
-}
-const keep = (all: OnShelf[]) => { try { localStorage.setItem(SHELF_KEY, JSON.stringify(all.slice(0, SHELF))); } catch { /* full: nothing is lost that was there */ } };
+const clock = () => Date.now();
+export const shelf = (): OnShelf[] => readRecord().shelf;
+const keep = (all: OnShelf[]) => keepRecord({ shelf: all.slice(0, SHELF) });
 /** Puts it on the shelf, in place of `old` if it was changed. */
 export function putOnShelf(m: Made, mine: boolean, old?: Made) {
-  const all = shelf(), i = all.findIndex((x) => sameMade(x.m, old ?? m));
-  if (i < 0) keep([{ m, stars: 0, mine }, ...all]);
-  else if (!sameMade(all[i].m, m)) keep(all.map((x, k) => (k === i ? { m, stars: 0, mine } : x)));
+  const { shelf: all, gone } = readRecord(), i = all.findIndex((x) => sameMade(x.m, old ?? m)), at = clock();
+  const kept = gone.filter((x) => !sameMade(x.m, m));
+  if (i < 0) keepRecord({ shelf: [{ m, stars: 0, mine, at }, ...all].slice(0, SHELF), gone: kept });
+  else if (!sameMade(all[i].m, m)) keepRecord({ shelf: all.map((x, k) => (k === i ? { m, stars: 0, mine, at } : x)), gone: [{ m: all[i].m, at }, ...kept] });
 }
-export const takeOffShelf = (m: Made) => keep(shelf().filter((x) => !sameMade(x.m, m)));
+export function takeOffShelf(m: Made) {
+  const { shelf: all, gone } = readRecord();
+  keepRecord({ shelf: all.filter((x) => !sameMade(x.m, m)), gone: [{ m, at: clock() }, ...gone] });
+}
 /** Keeps the best stars; says whether these beat them. */
 export function madeStars(m: Made, stars: number): boolean {
   const all = shelf(), x = all.find((y) => sameMade(y.m, m));
