@@ -68,4 +68,10 @@ describe("baked sprites", () => {
     expect(snowy.length).toBeGreaterThan(70);
     expect(snowy.filter(([k, m]) => m.snow !== createHash("sha1").update(readFileSync(`public/sprites/${k}__snow.png`)).digest("hex").slice(0, 8)).map(([k]) => k)).toEqual([]);
   });
+
+  it("has a picture for every step of a home", () => {
+    const missing = (["house", "townhouse", "manor"] as BuildingType[]).flatMap((type) => [1, 2, 3, 4, 5].flatMap((id) => [1, 4, 8].flatMap((level) => [1, 2, 3].map((fine) => spriteKey({ id, type, level, fine })!))))
+      .concat("fine_1", "fine_2", "fine_3").filter((k) => !manifest.sprites[k]?.snow);
+    expect(missing).toEqual([]);
+  });
 });

@@ -684,6 +684,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **The player's record** (`game/record.ts`, `components/record.ts`, server action `record`, table `records`): scenario stars and prizes, the town of the day, the week's best challenge time and the shelf of made scenarios. `joinRecords` keeps the best of two copies; it does not mind order or repetition, so there is no conflict to ask about. Change any of it only through `keepRecord`, which also tells the account. A made scenario thrown away leaves a dated entry in `gone`, or another device would bring it back.
 
+- **Homes grow by themselves** (`game/homes.ts`): `Building.fine` 1 to 3 (Tidy, Handsome, Grand) next to the level the player builds. `WANTS` lists what each step wants nearby. `watchHomes` sets `Building.grow = {to, at}` when `advance` starts and after every event, `resolveHomes` takes the step a town day later, and a home slips back the same way. Taxes x1.04, x1.1, x1.2 (`fineMult` in `analyze`), mood up to +6. Drawn by `spriteKey`: step 2 wears the next size up, step 3 has its own model (`<home>_grand`); the garden in front is `fine_1..3`, one sprite over the house. Models: `scripts/props/edenbridge_homes.py`.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1087,6 +1089,9 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 **Everything saved to the account (2026-12-25 list, item 4)**
 - Stars, prizes, the run of days, the week's best time and made scenarios follow the player to any device they sign in on. Signing in with another account on the same browser does not mix the two.
 
+**Homes that grow (2026-12-25 list, item 5)**
+- Cottages, townhouses and merchants' houses grow finer without orders or cost when their street has water, greenery, a shop, cobbles, clean air, something to look at and somewhere to go. The home's panel lists what is missing, each with a button that goes there; the build card says how many homes would gain. A job (“See homes grow finer”) and two achievements.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1425,6 +1430,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - Running a big town a day ahead takes 2 to 3 seconds: never do it in the page.
 
 - Postgres `jsonb` does not keep the order of keys: compare records only after `cleanRecord`.
+
+- A garden in front of a house can be one sprite drawn over it only because everything in it stands in the outer strip of the plot; keep models of homes inside 0.8 of a tile from the middle.
 
 ## 8. How things are verified
 
@@ -1947,6 +1954,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Alerts: encryption checked against the example in RFC 8291 byte for byte; the signature checked with the public key; the whole life of a device in `alertstory.ts`, in memory and on Postgres; the settings, the leaving save and the tick in the browser with a stand-in subscription (Google's service answered that the made-up address is gone, and the device was forgotten).
 
 - The record: joined both ways and twice in `record.test.ts`; on Postgres in `sql.test.ts`; in the browser, stars emptied from one browser came back from the account.
+
+- Homes: one long wait equals thirty short ones; up, back down and interrupted in `homes.test.ts`; every step has a picture, snowy ones too, in `assets.test.ts`; seen in a town of 88 homes.
 
 ## 9. Outstanding
 

@@ -49,6 +49,7 @@ import { DISHES, menuMood, menuMult, menuNow } from "./kitchen";
 import { relicMood, relicMult } from "./relics";
 // Types only: sim imports this module, so a runtime import back would be circular.
 import type { Analysis, Building, GameState } from "./sim";
+import { fineMood } from "./homes";
 
 const TREAT_LABEL: Record<Treat, string> = { fruit: "Fresh fruit", honey: "Honey for the table", cheese: "Good cheese" };
 
@@ -87,6 +88,7 @@ export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, w
   const out: MoodFactor[] = [{ label: "Base", value: CONTENTMENT_BASE }];
   const beauty = s.buildings.reduce((n, b) => n + (b.level >= 1 ? BUILDINGS[b.type].beauty ?? 0 : 0), 0) + specBeauty(s) + dressBeauty(s);
   if (beauty > 0) out.push({ label: beauty >= BEAUTY_CAP ? "A beautiful town" : "Town beauty", value: Math.min(BEAUTY_CAP, beauty) });
+  if (fineMood(s) > 0) out.push({ label: "Pride in fine streets", value: fineMood(s) });
   if (hasTech(s, "town_criers")) out.push({ label: "Town criers", value: TOWN_CRIERS_MOOD });
   if (hasTech(s, "common_law")) out.push({ label: "Common law", value: COMMON_LAW_MOOD });
   if (wonderMood(s)) out.push({ label: "Hanging Gardens", value: wonderMood(s) });

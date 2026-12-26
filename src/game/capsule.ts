@@ -30,7 +30,7 @@ export interface Capsule {
   now?: CapsuleFacts;
 }
 
-const EXTRAS = ["form", "dress", "look", "paved", "gate", "gateLevel"] as const;
+const EXTRAS = ["form", "dress", "look", "paved", "gate", "gateLevel", "fine"] as const;
 const pack = (list: Building[]) => JSON.stringify(list.filter((b) => b.level >= 1).map((b) => {
   const more = Object.fromEntries(EXTRAS.filter((k) => b[k] !== undefined).map((k) => [k, b[k]]));
   return Object.keys(more).length ? [b.type, b.id, b.x, b.y, b.level, more] : [b.type, b.id, b.x, b.y, b.level];

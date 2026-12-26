@@ -8,6 +8,7 @@ import { ResIcon } from "./goods";
 import { EnginesView } from "./engines";
 import { StreetView } from "./streets";
 import { LooksView, FormsView } from "./looks";
+import { HomeView } from "./homes";
 import { WaterView } from "./water";
 import { HerdView } from "./herds";
 import { TheatreView } from "./theatre";
@@ -25,7 +26,8 @@ import {
   belongs, quarterAt, cardShown, scenarioBan, LANE_SHUT, roadLane, PASTIMES, PASTIME_IDS, CAPSULE_TOWNHALL, nextRide, rideBlocker, delveBlocker, FORMS, canDress, type Part, type Dress, type Scope, type PastimeId, ISLANDS, type HomeIsland, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, KEYSTONE_OFF, nextLevelCost, upgradeBlocker, upgradeCost, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, interiorOf, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
   SMOKE, SMOKE_RADIUS, smokeMult, WORLD_EVENTS, worldEventAt,
-  stockOf, type Stock, type PlayId, type Engine, GRADES, gradeOf, strengthenPlan, strengthenBlocker, shelterOf, MILL_RADIUS, LANDING_RADIUS, MILLED, HAULED, gap, type HuntPlan, type AnimalId, WORKS, isWork
+  stockOf, type Stock, type PlayId, type Engine, GRADES, gradeOf, strengthenPlan, strengthenBlocker, shelterOf, MILL_RADIUS, LANDING_RADIUS, MILLED, HAULED, gap, type HuntPlan, type AnimalId, WORKS, isWork,
+  waitingFor, type AdviceFix,
 } from "@/game";
 
 /** True for a card opened from its line in the notices: it starts unfolded. */
@@ -112,6 +114,7 @@ export function BuildInfo({ state, analysis, type, peek, onClose }: {
         {DISTRICT_TYPES.includes(type) && <div className="flex justify-between"><span className="text-stone-400">Side by side</span><span>+5% per {def.name.toLowerCase()} nearby</span></div>}
         {SMOKE[type] && <div className="flex justify-between"><span className="text-stone-400">Smoke</span><span className="text-stone-300">homes within {SMOKE_RADIUS} tiles pay {SMOKE[type]}% less</span></div>}
         {FIRE_RISK[type] && <div className="flex justify-between"><span className="text-stone-400">Fire</span><span className="text-amber-200">can burn in summer: keep a well near</span></div>}
+        {waitingFor(state, type) > 0 && <div className="flex justify-between gap-2"><span className="text-stone-400">Homes</span><span className="text-right text-emerald-300">{waitingFor(state, type)} would grow finer with one nearby</span></div>}
         {needs.length > 0 && <div className="flex justify-between gap-2"><span className="text-stone-400">Needs</span><span className={`text-right ${locked ? "text-rose-300" : ""}`}>{needs.join(", ")}</span></div>}
       </div>
       <p className="mt-3 text-xs text-stone-500">{locked ? "Locked until the Town Hall is upgraded." : peek ? "Click the card, then click the map to place it." : type === "road" ? "Drag across the map to lay road." : type === "bridge" ? "Drag from the bank across the water." : type === "aqueduct" ? "Drag from the river or a pond across the town. The arches step over a road by themselves." : type === "wall" ? "Drag across the map to build a run of wall. Close the ring, and put gates on the roads that cross it." : "Tap the map to place it. Green (blue in colour-blind mode) means it fits."}</p>
@@ -222,12 +225,13 @@ function LayRoad({ state, id, onLay }: { state: GameState; id: number; onLay: ()
   );
 }
 
-export function Inspector({ state, analysis, building, now, onFight, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock, onPlay, onEngine, onStrengthen, onPave, onHunt, onInside, onGame, onRide, onCapsule, onMine, onDress, onForm, onLane, onPen, onGive }: {
+export function Inspector({ state, analysis, building, now, onFight, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock, onPlay, onEngine, onStrengthen, onPave, onHunt, onInside, onGame, onRide, onCapsule, onMine, onDress, onForm, onLane, onShow, onPen, onGive }: {
   onPen?: (a: AnimalId) => void;
   onGive?: (goods: Resource[]) => void;
   onInside?: () => void;
   /** Lays the road a cut-off building needs. */
   onLane?: () => void;
+  onShow?: (f: AdviceFix) => void;
   /** The hands-on game played at this building. */
   onGame?: (id: PastimeId) => void;
   /** The time capsule, from the Town Hall (capsule.ts). */
@@ -478,6 +482,7 @@ export function Inspector({ state, analysis, building, now, onFight, onUpgrade, 
       {onInside && interiorOf(building) && (
         <button onClick={onInside} className="mt-2 w-full rounded-xl btn-plain py-2 text-sm font-medium"><Rich>🚪 Look inside</Rich></button>
       )}
+      {onShow && isHome(building.type) && building.level >= 1 && <HomeView state={state} building={building} now={now} onShow={onShow} />}
       {building.type === "road" && building.level >= 1 && <StreetView state={state} analysis={analysis} building={building} onPave={onPave} />}
       {(building.type === "wall" || (building.type === "road" && building.level >= 1)) && <WallView state={state} building={building} onGate={onGate} onStrengthen={onStrengthen} />}
       {(building.type === "aqueduct" || building.type === "fountain" || building.type === "bathhouse") && building.level >= 1 && <WaterView state={state} building={building} />}

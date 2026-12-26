@@ -12,6 +12,7 @@ import {
   type Made, COPY_SIDE, DESIGN_PARTS, copyStreet, designsOf, dropDesign, fitDesign, keepDesign, stampCorner, stampDesign, turned, type Design,
   QUARTER_MOST, clearQuarter, layQuarter, paintQuarter, quarterKinds, quarterRoom, type QuarterKind,
   SHAPE_TOWNHALL, shapeBlocker, shapeLand, stopGround, type Tool,
+  FINE_NAMES,
 } from "@/game";
 import { Mark, Rich } from "./glyph";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
@@ -360,6 +361,7 @@ function Town() {
   // (another seed, or into or out of a weekly challenge town), so the new town's old events are not announced again.
   const noticed = useRef<GameState | null>(null);
   const seenLevels = useRef<Map<number, number> | null>(null);
+  const seenFine = useRef(new Map<number, number>());
   const seenHonours = useRef<{ title: number; got: number } | null>(null);
   const seenShow = useRef<number | null>(null);
   const seenTheft = useRef<number | null>(null);
@@ -571,9 +573,12 @@ function Town() {
       if (l === undefined) placed = true;
       else if (b.level > l) done = true;
     }
-    if (done) sound.play("complete");
+    const grown = state.buildings.find((b) => (b.fine ?? 0) > (seenFine.current.get(b.id) ?? 9));
+    seenFine.current = new Map(state.buildings.map((b) => [b.id, b.fine ?? 0]));
+    if (grown) flash(`🌹 A ${BUILDINGS[grown.type].name.toLowerCase()} has grown ${FINE_NAMES[grown.fine!].toLowerCase()}: its street has all it wants`);
+    if (done || grown) sound.play("complete");
     else if (placed) sound.play("place");
-  }, [state]);
+  }, [state, flash]);
 
   // Announce new titles and achievements (not ones already in the save on load).
   useEffect(() => {
@@ -1678,7 +1683,7 @@ function Town() {
                 }} onShow={goTo} onClose={() => setPerson(null)} />
             )}
             {selected && mode.kind === "none" && (
-              <Inspector state={state} analysis={analysis} building={selected} now={now} onInside={() => setInsideId(selected.id)} onLane={() => { if (apply(layLane(state, selected.id, Date.now()))) { sound.play("place"); flash("🛤️ The road reaches the town", true); } }} onMine={state.challenge ? undefined : () => setMine(true)} onCapsule={state.challenge ? undefined : () => setCapsule(true)} onRide={goUp} onGame={state.challenge ? undefined : (id) => setGame({ id })}
+              <Inspector state={state} analysis={analysis} building={selected} now={now} onShow={showFix} onInside={() => setInsideId(selected.id)} onLane={() => { if (apply(layLane(state, selected.id, Date.now()))) { sound.play("place"); flash("🛤️ The road reaches the town", true); } }} onMine={state.challenge ? undefined : () => setMine(true)} onCapsule={state.challenge ? undefined : () => setCapsule(true)} onRide={goUp} onGame={state.challenge ? undefined : (id) => setGame({ id })}
                 onPen={(a) => { if (apply(buildPen(state, a, Date.now()))) { sound.play("fanfare"); flash(`${ANIMALS[a].icon} ${ANIMALS[a].names[0]} has moved in`, true); } }}
                 onGive={(goods) => {
                   let s = state, started = false;

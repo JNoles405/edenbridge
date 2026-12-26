@@ -7,7 +7,7 @@ import { BUILDINGS, type BuildingType } from "./config";
 import { titleOf } from "./achievements";
 import { analyze, newGame, type Building, type GameState } from "./sim";
 
-const KEEP = ["workers", "construction", "form", "dress", "look", "paved", "gate", "gateLevel", "spec"] as const;
+const KEEP = ["workers", "construction", "form", "dress", "look", "paved", "gate", "gateLevel", "spec", "fine"] as const;
 type Shown = Pick<Building, "id" | "type" | "level" | "x" | "y"> & Partial<Pick<Building, (typeof KEEP)[number]>>;
 
 export interface Postcard {

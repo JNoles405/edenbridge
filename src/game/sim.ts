@@ -27,6 +27,7 @@ import { ordersDue, refreshOrders, type Fair, type OrderSlot } from "./orders";
 import { CENTER, terrainOf, terrainAt, type Island, type TerrainMap } from "./terrain";
 import { DIFFICULTY, type Difficulty } from "./difficulty";
 import { PAVE_HAUL, PAVING, doorstep, pavedOf } from "./streets";
+import { fineMult, nextHomes, resolveHomes, watchHomes } from "./homes";
 import { waterworks } from "./waterworks";
 import { huntMult, nextWoods, resolveWoods, type Woods } from "./hunting";
 import { nextWeds, resolveWeds, type Weds } from "./weddings";
@@ -112,6 +113,9 @@ export interface Building {
   gateLevel?: number;
   /** Roads only: the surface, 2 cobbles or 3 flagstones; packed earth without it (streets.ts). */
   paved?: number;
+  /** Homes only: how fine the street has made it, 1 to 3, and the step it is taking now (homes.ts). */
+  fine?: number;
+  grow?: { to: number; at: number };
   /** Roads only: a gate in the town wall (walls.ts). */
   gate?: boolean;
   /** Set while it burns: it produces nothing (see fire.ts). */
@@ -150,6 +154,8 @@ export interface GameState {
   fair?: Fair;
   /** Orders posted so far; seeds the next one. */
   orderSeq?: number;
+  /** The finest step any home has reached (homes.ts). */
+  finest?: number;
   /** Earned by delivering orders; raises what orders pay. */
   reputation?: number;
   /** The smuggler's night market (smugglers.ts): lots bought tonight, and how the last deal went. */
@@ -665,7 +671,7 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
     if (b.type === "apiary") bloom = 1 + BLOOM_BONUS * Math.min(BLOOM_CAP, pre.filter((o) => o.active && BLOOM_TYPES.includes(o.b.type) && gap(o.b, b) <= BLOOM_RADIUS).length);
     if (b.type === "orchard" && pre.some((o) => o.active && o.b.type === "apiary" && gap(o.b, b) <= BLOOM_RADIUS)) bloom = 1 + POLLINATION;
     for (const [g, v] of Object.entries(TREATS[b.type] ?? {}) as [Treat, number][]) treats[g] = v * ls;
-    const out = ls * work * terrainMult * district * quarter * bloom * haul * paving * mill * barge * (isHome(b.type) ? harmonyMult(harmony) * smokeMult(smoke) : 1);
+    const out = ls * work * terrainMult * district * quarter * bloom * haul * paving * mill * barge * (isHome(b.type) ? harmonyMult(harmony) * smokeMult(smoke) * fineMult(b) : 1);
       const pace = paceOf(b);
       const spec = specOf(b);
       for (const [r, v] of Object.entries(def.produces ?? {}) as [Resource, number][]) produces[r] = v * out * (pace?.out ?? 1) * (spec?.out ?? 1);
@@ -808,6 +814,7 @@ export function advance(state: GameState, now: number): GameState {
   // Saves from before a resource existed (fish) hold none of it.
   for (const r of RESOURCES) s.resources[r] ??= 0;
   keepHerds(s);
+  watchHomes(s, Math.max(s.time, now - MAX_OFFLINE_MS));
   let t = Math.max(s.time, now - MAX_OFFLINE_MS);
   while (t < now) {
     const a = analyze(s);
@@ -831,7 +838,7 @@ export function advance(state: GameState, now: number): GameState {
     for (const m of s.modifiers ?? []) if (m.until > t) nextEvent = Math.min(nextEvent, m.until);
     // Bandits may be sighted on a raid tick, and fight when they arrive.
     nextEvent = Math.min(nextEvent, nextRaidTick(s, t), nextTheftTick(s, t), nextCurtain(s, t), nextEngine(s, t), nextColony(s, t), nextHolding(s, t), nextWeds(s, t), nextWoods(s, t), nextVale(s, t));
-    nextEvent = Math.min(nextEvent, nextScenario(s, t), nextPlan(s, t), nextGround(s, t), nextMystery(s, t), nextPets(s, t), nextMenu(s, t), nextBloom(s, t), nextCapsule(s, t), nextChores(s, t));
+    nextEvent = Math.min(nextEvent, nextScenario(s, t), nextPlan(s, t), nextGround(s, t), nextMystery(s, t), nextPets(s, t), nextMenu(s, t), nextBloom(s, t), nextCapsule(s, t), nextChores(s, t), nextHomes(s, t));
     if (s.raid && s.raid.at > t) nextEvent = Math.min(nextEvent, s.raid.at);
     // The weather changes output, and a storm may strike as it begins.
     nextEvent = Math.min(nextEvent, nextWeatherChange(s, t));
@@ -878,6 +885,7 @@ export function advance(state: GameState, now: number): GameState {
       }
     }
     workPlans(s, t);
+    resolveHomes(s, t);
     for (const id of resolveResearch(s, t)) chronicle(s, t, `The scholars completed ${TECHS[id].name}.`);
     if (s.army) resolveMarches(s, whenAsked(s), t);
     for (const c of resolveCaravans(s, t)) {

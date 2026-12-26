@@ -4,11 +4,12 @@
 // counts from where the town stood when it was given, and is replaced the
 // moment its reward is claimed or it is swapped. Pure.
 
-import { BUILDINGS, RESOURCE_META, RESOURCES, upgradeCost, type BuildingType, type Resource, type ResourceBag } from "./config";
+import { BUILDINGS, RESOURCE_META, RESOURCES, isHome, upgradeCost, type BuildingType, type Resource, type ResourceBag } from "./config";
 import { neighbourTowns } from "./bridges";
 import { nextLevelCost, type Result } from "./commands";
 import { roll } from "./fire";
 import { GOALS, goalIndex, type GoalShow } from "./goals";
+import { fineOf, fineSteps, nearestStep, wantShow, WANTS } from "./homes";
 import { homeless, parkOf, pensAt } from "./animals";
 import { foundInAll } from "./finds";
 import { delveBlocker } from "./delve";
@@ -21,7 +22,7 @@ import { openStudies, studiesOf } from "./research";
 import { advance, analyze, netRates, type Analysis, type GameState } from "./sim";
 import { metrics } from "./weekly";
 
-export type JobKind = "orders" | "study" | "bridge" | "law" | "store" | "new" | "raise" | "people" | "hall" | "levels" | "mood" | "favour" | "find" | "mine" | "pen" | "work";
+export type JobKind = "orders" | "study" | "bridge" | "law" | "store" | "new" | "raise" | "people" | "hall" | "levels" | "mood" | "favour" | "find" | "mine" | "pen" | "work" | "fine";
 export interface Job {
   kind: JobKind;
   /** Where the count stood when the job was given, and where it must get to. */
@@ -41,7 +42,7 @@ export interface Jobs {
 }
 
 /** What each slot may ask for: something small, something to build, something bigger. */
-export const JOB_SLOTS: JobKind[][] = [["orders", "study", "bridge", "law", "favour", "find", "mine"], ["new", "raise", "pen"], ["hall", "levels", "people", "mood", "work"]];
+export const JOB_SLOTS: JobKind[][] = [["orders", "study", "bridge", "law", "favour", "find", "mine"], ["new", "raise", "pen"], ["hall", "levels", "people", "mood", "work", "fine"]];
 /** From this Town Hall level the jobs open even if a guided goal is still waiting. */
 export const JOBS_TOWNHALL = 4;
 /** Every tenth job earns a keystone (packet.ts). */
@@ -75,6 +76,7 @@ function countOf(s: GameState, a: Analysis, j: Pick<Job, "kind" | "type" | "id" 
     case "find": return foundInAll(s);
     case "mine": return s.delve?.n ?? 0;
     case "pen": return s.park?.homes.length ?? 0;
+    case "fine": return fineSteps(s);
     case "work": return s.buildings.reduce((n, b) => n + (isWork(b.type) ? b.level : 0), 0);
   }
 }
@@ -101,6 +103,8 @@ function offer(s: GameState, a: Analysis, kind: JobKind, seq: number): Job | nul
     case "mine": return delveBlocker(s, a) ? null : more(1);
     // An animal waits, and there is a pen for it.
     case "pen": return homeless(s).length && now < pensAt(parkOf(s)?.level ?? 0) ? more(1) : null;
+    // Homes that want something the town can already give them.
+    case "fine": return th >= 3 && s.buildings.filter((b) => isHome(b.type) && b.level >= 1 && fineOf(b) < 2).length >= 3 ? more(3) : null;
     // The first stage of a new one, or the next stage of one that stands.
     case "work": return th >= WORKS_TOWNHALL && s.buildings.filter((b) => isWork(b.type) && b.level >= WORK_TOP).length < WORK_TYPES.length ? more(1) : null;
     case "new": {
@@ -189,6 +193,10 @@ export function jobText(s: GameState, a: Analysis, j: Job): JobText {
     case "mine": return { icon: "⛏️", title: "Send a party down the old mine", hint: "Three people, twelve lamps, and a way down behind the quarry. Turn back before the lamps run out.", show: { game: "mine" } };
     case "find": return { icon: "🌼", title: `Pick up ${add} finds about the town`, hint: "Flowers, finds and leaping fish turn up in the grass and by the bank. Tap one to pick it up. A new one comes every quarter of an hour.", show: { panel: "finds" } };
     case "pen": return { icon: "🦌", title: "Give a rescued animal a home", hint: "One is waiting at the animal park. Pick it in the park's panel and press “Build a home”.", show: { select: "park" } };
+    case "fine": {
+      const near = nearestStep(s);
+      return { icon: "🌹", title: `See homes grow finer, ${add} steps in all`, hint: near ? `Homes improve by themselves when the street has what they want. This one waits for: ${WANTS[near.want].label.toLowerCase()}. ${WANTS[near.want].fix}` : "Some are at it now. Each step takes a town day.", show: near ? wantShow(s, near.b, near.want) ?? { id: near.b.id } : { select: "house" } };
+    }
     case "work": {
       const site = s.buildings.find((b) => isWork(b.type) && b.level < WORK_TOP);
       return { icon: "🏛️", title: "Finish a stage of a great work", hint: site ? (site.construction ? "The masons are at work on it." : "Hand over what the stage wants in its panel. The masons do the rest.") : "Mark out a cathedral, a palace or a lighthouse: under Wonders in the Build menu. Marking one out counts.", show: site ? { id: site.id } : { build: "cathedral" } };

@@ -2,6 +2,14 @@
   "root": ".",
   "about": "Which pack models (paths under .assets/) become which game sprites. Single models are sized by `tiles` x `fill`; `parts` combine models at one scale `k` (game tiles per model unit), offset by x/z in tiles from the footprint centre (+x is the game's x, +z its y). Run `npm run bake` and open http://localhost:4510 to regenerate public/sprites. `snowed` sprites also get a <name>__snow picture: the snow lying on them in winter.",
   "snowed": [
+    "fine_1",
+    "fine_2",
+    "fine_3",
+    "house_a_grand",
+    "house_b_grand",
+    "townhouse_a_grand",
+    "townhouse_b_grand",
+    "manor_grand",
     "townhall",
     "house_a",
     "house_b",
@@ -1667,6 +1675,46 @@
       "z": -0.1,
       "only": "fan",
       "spin": 84.375
+    },
+    "fine_1": {
+      "file": "blender/fine_1.glb",
+      "k": 1,
+      "origin": true
+    },
+    "fine_2": {
+      "file": "blender/fine_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "fine_3": {
+      "file": "blender/fine_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "house_a_grand": {
+      "file": "blender/house_a_grand.glb",
+      "k": 1,
+      "origin": true
+    },
+    "house_b_grand": {
+      "file": "blender/house_b_grand.glb",
+      "k": 1,
+      "origin": true
+    },
+    "townhouse_a_grand": {
+      "file": "blender/townhouse_a_grand.glb",
+      "k": 1,
+      "origin": true
+    },
+    "townhouse_b_grand": {
+      "file": "blender/townhouse_b_grand.glb",
+      "k": 1,
+      "origin": true
+    },
+    "manor_grand": {
+      "file": "blender/manor_grand.glb",
+      "k": 1,
+      "origin": true
     },
     "house_a_2": {
       "file": "blender/house_a_2.glb",

@@ -312,8 +312,10 @@ const TIERED = new Set<Building["type"]>(["townhall", "house", "townhouse", "man
 const tiered = (key: string, level: number) => (tierOf(level) > 1 ? `${key}_${tierOf(level)}` : key);
 
 /** Which baked sprite stands for a building. Null for those built up from several (drawBuildingBody). */
-export function spriteKey(b: Pick<Building, "id" | "type" | "level" | "form">): string | null {
+export function spriteKey(b: Pick<Building, "id" | "type" | "level" | "form" | "fine">): string | null {
   const key = baseKey(b);
+  // A home on a good street looks a size better than it was built, and at last like nothing else (homes.ts).
+  if (key && isHome(b) && (b.fine ?? 0) >= 2) return b.fine === 3 ? `${key}_grand` : `${key}_${Math.min(3, tierOf(b.level) + 1)}`;
   return key && TIERED.has(b.type) ? tiered(key, b.level) : key;
 }
 
@@ -460,12 +462,13 @@ function plot(ctx: Ctx, b: Building) {
   poly(ctx, tileDiamond(b.x, b.y, BUILDINGS[b.type].size, 0.08), "rgba(184,154,106,0.55)");
 }
 
-const isHome = (b: Building) => b.type === "house" || b.type === "townhouse" || b.type === "manor";
+const isHome = (b: Pick<Building, "type">) => b.type === "house" || b.type === "townhouse" || b.type === "manor";
 
 /** Chimney tops of the higher-level models: tiles from the footprint centre (game x, y) and up. */
 const CHIMNEYS: Record<string, [number, number, number]> = {
   house_a_2: [0.15, -0.4, 1.95], house_a_3: [0.12, -0.45, 2.4], townhouse_a_2: [0.15, -0.4, 1.95], townhouse_a_3: [0.12, -0.45, 2.4],
   house_b_2: [0.18, -0.3, 2], house_b_3: [0.15, -0.35, 2.5], townhouse_b_2: [0.18, -0.3, 2], townhouse_b_3: [0.15, -0.35, 2.5],
+  house_a_grand: [0.18, -0.45, 2.45], townhouse_a_grand: [0.18, -0.45, 2.45], house_b_grand: [0.15, -0.4, 2.55], townhouse_b_grand: [0.15, -0.4, 2.55], manor_grand: [0.15, -0.36, 2.45],
   manor_2: [0.15, -0.35, 2.02], manor_3: [0.15, -0.35, 2.47], smithy_2: [0.82, 0.2, 1.57], smithy_3: [0.82, 0.2, 2.02],
   glassworks_2: [0.52, -0.5, 1.62], glassworks_3: [0.52, -0.5, 1.97],
 };
@@ -500,8 +503,9 @@ function drawSpriteBuilding(ctx: Ctx, b: Building, key: string, L: Look): Light[
   if ((b.type === "fishery" || b.type === "harbour" || b.type === "shipyard") && L.active) gulls(ctx, x0, y0, s, L.t, b.id);
   if (b.type === "townhall" && L.festival) drawSprite(ctx, "bunting", x0 + s / 2, y0 + s / 2);
   if (isHome(b) && L.season === "winter") snowman(ctx, x0, y1, b.id);
+  if (isHome(b) && b.fine) drawSprite(ctx, `fine_${b.fine}`, x0 + s / 2, y0 + s / 2, 1, L.season === "winter" ? "roofsnow" : undefined);
   if (look.flags) pennants(ctx, b, spriteHeight(key) * look.scale, look, L.t);
-  if (BUILDINGS[b.type].maxLevel > 1 && b.level >= 5 && !isWork(b.type)) frontage(ctx, x0, y1, s, b.level, L, lights, !!(b.dress?.step || b.dress?.flag));
+  if (BUILDINGS[b.type].maxLevel > 1 && b.level >= 5 && !isWork(b.type)) frontage(ctx, x0, y1, s, b.level, L, lights, !!(b.dress?.step || b.dress?.flag || b.fine));
   if (b.type === "townhall") braziers(ctx, x0, y1, L.t, lights);
   if (b.type === "lodge" && L.active) {
     const k = tierOf(b.level);

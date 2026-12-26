@@ -12,6 +12,7 @@ import { GOALS } from "./goals";
 import { TECH_MOST } from "./research";
 import { TRADE_ORDER, tradeJobs } from "./school";
 import type { Analysis, GameState } from "./sim";
+import { fineCounts } from "./homes";
 
 export interface Title {
   name: string;
@@ -51,6 +52,8 @@ const has = (s: GameState, a: Analysis, pred: (type: string, level: number) => b
 
 export const ACHIEVEMENTS: Achievement[] = [
   { id: "first_home", name: "A Roof Overhead", icon: "🏠", text: "Finish a cottage.", met: (s, a) => has(s, a, (t) => t === "house") },
+  { id: "fine_home", name: "Roses at the Gate", icon: "🌹", text: "See a home grow Handsome by itself. Its panel says what it wants nearby.", met: (s) => (s.finest ?? 0) >= 2 },
+  { id: "fine_street", name: "The Best Address", icon: "🏘️", text: "Have 6 Grand homes at once.", met: (s) => fineCounts(s)[3] >= 6 },
   { id: "pop50", name: "Busy Streets", icon: "👥", text: "Home 50 residents.", met: (_s, a) => a.residents >= 50 },
   { id: "pop200", name: "Teeming", icon: "🏘️", text: "Home 200 residents.", met: (_s, a) => a.residents >= 200 },
   { id: "rich", name: "Full Coffers", icon: "💰", text: "Hold 10,000 coins.", met: (s) => s.resources.coins >= 10_000 },
