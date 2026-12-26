@@ -268,3 +268,27 @@ create table if not exists records (
   owner_id text primary key,
   data     jsonb not null
 );
+
+-- The maker's desk (src/server/desk.ts): steps counted with no name beside
+-- them, notes from players, and faults seen in their browsers.
+create table if not exists tallies (
+  day  integer not null,
+  what text not null,
+  n    integer not null default 0,
+  primary key (day, what)
+);
+create table if not exists notes (
+  id       serial primary key,
+  owner_id text,
+  kind     text not null,
+  words    text not null,
+  about    text not null default '',
+  at       timestamptz not null,
+  done     boolean not null default false
+);
+create index if not exists notes_at on notes (at);
+create table if not exists faults (
+  words text primary key,
+  n     integer not null default 1,
+  last  timestamptz not null
+);

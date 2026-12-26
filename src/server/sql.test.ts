@@ -11,6 +11,8 @@ import { describe, expect, it } from "vitest";
 import { GUILD_WONDERS, AUCTION_MS, DAY_MS, newGame, newMade } from "../game";
 import { memoryStore, saveCity, sqlStore, type CityStore, type Sql } from "./cities";
 import { alertStory } from "./alertstory";
+import { memoryDeskStore, sqlDeskStore } from "./desk";
+import { deskStory } from "./deskstory";
 import { selfMaking } from "./tables";
 import { memoryAlertStore, sqlAlertStore } from "./alerts";
 import { memorySocialStore, socialAction, sqlSocialStore, updateProfile, type SocialStore } from "./social";
@@ -194,6 +196,10 @@ describe.skipIf(!DIR)("the social store on real Postgres", () => {
     // Alerts, on a database of their own.
     const cities = memoryStore(), fresh = selfMaking(tag(new PGlite()));
     expect(await alertStory(sqlAlertStore(fresh), sqlStore(fresh), sqlSocialStore(fresh))).toEqual(await alertStory(memoryAlertStore(cities), cities));
+    // The maker's desk, and what it counts of the towns.
+    expect(await deskStory(sqlDeskStore(selfMaking(tag(new PGlite()))))).toEqual(await deskStory(memoryDeskStore()));
+    const seen = await sqlDeskStore(selfMaking(tag(pg))).read(T0 + 400 * DAY_MS);
+    expect([seen.towns.all, seen.towns.month, seen.halls.reduce((n, h) => n + h[1], 0)]).toEqual([3, 0, 3]);
     for (const [i, w] of want.entries()) expect(loose(got[i]), w[0]).toEqual(loose(w));
   });
 });

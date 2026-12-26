@@ -32,6 +32,8 @@ import { PetCard, PetSheet } from "./pets";
 import { KitchenCard } from "./kitchen";
 import { BloomCard, BloomSheet } from "./bloom";
 import { CapsuleCard, CapsuleSheet } from "./capsule";
+import { useTally } from "./tally";
+import { TellSheet } from "./tell";
 import { MarvelSheet, JourneyCard, JourneySheet } from "./journey";
 import { BalloonCard, RideBar, RideSheet, type RideNews } from "./balloon";
 import { hideSpies, rideAt, spyAt, type Ride } from "@/render/balloon";
@@ -323,6 +325,8 @@ function Town() {
   const [capsule, setCapsule] = useState(false);
   /** The river boat: its page, and what it has just brought ashore. */
   const [journey, setJourney] = useState(false);
+  const [telling, setTelling] = useState(false);
+  useTally(state, prefs.count, !!cloud?.signedIn);
   const [ashore, setAshore] = useState<MarvelId | null>(null);
   /** How a bounty went, while it is being told. */
   const [tale, setTale] = useState<BountyTale | null>(null);
@@ -1337,6 +1341,7 @@ function Town() {
     { needs: "world", group: "world", tone: "amber", glyph: "land", icon: "🗺️", label: "Buy land", hint: "Make the town's land bigger", run: () => { setSelectedId(null); setMode({ kind: "land" }); } },
     ...(!state?.challenge && analysis && analysis.townhallLevel >= SHAPE_TOWNHALL ? [{ group: "world", tone: "amber", glyph: "tree", icon: "🌲", label: "Shape the land", hint: "Plant or fell trees, break rock, dig ponds and canals (G)", short: "Shape", run: () => { setSelectedId(null); setMode({ kind: "shape", tool: "plant" }); } } as MenuItem] : []),
     { needs: "world", group: "world", tone: "amber", glyph: "telescope", icon: "🔭", label: "Explore land", hint: "Send scouts beyond the borders", short: "Explore", run: () => { setSelectedId(null); setMode({ kind: "explore" }); } },
+    ...(CLOUD ? [{ group: "game", tone: "sky", glyph: "bubble", icon: "💬", label: "Tell us", hint: "Report a problem or send an idea to the maker of the game", run: () => setTelling(true) } as MenuItem] : []),
     ...(!state?.challenge ? [{ group: "game", tone: "rose", glyph: "hammer", icon: "🏗️", label: "Start a new city", hint: "Leaves this one behind", short: "New city", run: () => setNewCity(true) } as MenuItem] : []),
   ];
   const account = (
@@ -1926,6 +1931,7 @@ function Town() {
         onBury={(note, keep) => { if (apply(buryCapsule(state, note, keep, Date.now()))) sound.play("place"); }}
         onShow={() => { const at = analysis && standing(state, analysis, terrain).find((o) => o.key === "capsule_stone"); setCapsule(false); if (at) lookAt(at.x + 0.5, at.y + 0.5); }}
         onDig={() => { if (apply(openCapsule(state, Date.now()))) sound.play("fanfare"); }} />}
+      {telling && state && <TellSheet state={state} onClose={() => setTelling(false)} flash={flash} />}
       {journey && state && <JourneySheet state={state} now={now} onClose={() => setJourney(false)}
         onStart={(r) => { if (apply(startJourney(state, r, Date.now()))) sound.play("horn"); }}
         onChoose={(i) => { const r = chooseJourney(state, i, Date.now()); if (apply(r) && r.ok) sound.play(r.state.upriver?.run?.well ? "chime" : "error"); }}

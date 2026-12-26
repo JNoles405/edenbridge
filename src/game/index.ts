@@ -134,3 +134,4 @@ export * from "./paper";
 export * from "./alerts";
 export * from "./record";
 export * from "./homes";
+export * from "./tally";

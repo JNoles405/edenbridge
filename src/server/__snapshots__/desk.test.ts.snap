@@ -1,0 +1,77 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the maker's desk > tells its story in memory, and adds up the steps 1`] = `
+[
+  {
+    "ok": true,
+  },
+  {
+    "ok": true,
+  },
+  1,
+  1,
+  0,
+  [
+    {
+      "day": 20459,
+      "n": 1,
+      "what": "back1",
+    },
+    {
+      "day": 20459,
+      "n": 1,
+      "what": "day",
+    },
+    {
+      "day": 20458,
+      "n": 1,
+      "what": "act",
+    },
+    {
+      "day": 20458,
+      "n": 2,
+      "what": "day",
+    },
+    {
+      "day": 20458,
+      "n": 2,
+      "what": "open",
+    },
+  ],
+  [
+    {
+      "about": "",
+      "at": 1767614400005,
+      "done": false,
+      "id": 2,
+      "kind": "idea",
+      "owner": null,
+      "town": null,
+      "words": "More cats",
+    },
+    {
+      "about": "Town Hall 3",
+      "at": 1767614400000,
+      "done": true,
+      "id": 1,
+      "kind": "problem",
+      "owner": "ann",
+      "town": null,
+      "words": "The bridge
+is gone",
+    },
+  ],
+  [
+    {
+      "last": 1767614400002,
+      "n": 2,
+      "words": "Error: one",
+    },
+    {
+      "last": 1767614400001,
+      "n": 1,
+      "words": "Error: two",
+    },
+  ],
+]
+`;

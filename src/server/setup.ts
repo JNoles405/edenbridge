@@ -9,13 +9,14 @@ import { headers } from "next/headers";
 import { memoryStore, sqlStore, type CityStore, type Sql } from "./cities";
 import { memorySocialStore, sqlSocialStore, type SocialStore } from "./social";
 import { memoryAlertStore, sqlAlertStore, type AlertStore } from "./alerts";
+import { memoryDeskStore, sqlDeskStore, type DeskStore } from "./desk";
 import { selfMaking } from "./tables";
 
 /** A test build with two made-up players and towns kept in memory (components/account.tsx). Never on Vercel. */
 const LOCAL = process.env.NEXT_PUBLIC_LOCAL_PLAYERS === "1" && !process.env.VERCEL;
-const memory = globalThis as { edenbridgeLocal?: { cities: CityStore; social: SocialStore; alerts: AlertStore } };
+const memory = globalThis as { edenbridgeLocal?: { cities: CityStore; social: SocialStore; alerts: AlertStore; desk: DeskStore } };
 function local() {
-  if (!memory.edenbridgeLocal) { const cities = memoryStore(); memory.edenbridgeLocal = { cities, social: memorySocialStore(), alerts: memoryAlertStore(cities) }; }
+  if (!memory.edenbridgeLocal) { const cities = memoryStore(); memory.edenbridgeLocal = { cities, social: memorySocialStore(), alerts: memoryAlertStore(cities), desk: memoryDeskStore() }; }
   return memory.edenbridgeLocal;
 }
 
@@ -62,3 +63,15 @@ export function alertStore(): AlertStore | null {
   alerts ??= sqlAlertStore(selfMaking(neon(url) as unknown as Sql));
   return alerts;
 }
+
+let desk: DeskStore | null = null;
+/** Notes, counts and faults (src/server/desk.ts), or null until the database and sign-in are configured. */
+export function deskStore(): DeskStore | null {
+  if (LOCAL) return local().desk;
+  const url = process.env.DATABASE_URL;
+  if (!url || !signInReady()) return null;
+  desk ??= sqlDeskStore(selfMaking(neon(url) as unknown as Sql));
+  return desk;
+}
+/** The desk is for one account only: the one named in OWNER_ID (a Clerk user id, set in Vercel). */
+export const isMaker = (owner: string | null) => !!owner && owner === (LOCAL ? "local_ann" : process.env.OWNER_ID);

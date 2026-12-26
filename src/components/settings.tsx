@@ -29,11 +29,13 @@ export interface Prefs {
   cardsHidden: boolean;
   /** The build bar folded away (desktop). */
   buildHidden: boolean;
+  /** Steps and faults counted with no name beside them (tally.ts). */
+  count: boolean;
   /** Goods shown in the desktop top bar, beside the coins. */
   pins: Resource[];
 }
 const PREFS_KEY = "edenbridge.prefs.v1";
-export const DEFAULT_PREFS: Prefs = { weatherFx: true, villagers: true, notify: false, textSize: 1, colourBlind: false, cardsHidden: false, buildHidden: false, pins: DEFAULT_PINS };
+export const DEFAULT_PREFS: Prefs = { weatherFx: true, villagers: true, notify: false, textSize: 1, colourBlind: false, cardsHidden: false, buildHidden: false, count: true, pins: DEFAULT_PINS };
 export const TEXT_SIZES = [[1, "Normal"], [1.15, "Large"], [1.3, "Larger"]] as const;
 
 export function loadPrefs(): Prefs {
@@ -190,6 +192,11 @@ export function SettingsPanel({ prefs, onPrefs, onClose, state, onLoad, flash, o
           {note && <p className="text-[11px] text-amber-200">{note}</p>}
           <p className="text-[11px] text-stone-400">Buildings and research finished, travellers home, bandits, fire and storms, while you are in another tab or app.</p>
           <AlertSettings />
+        </div>
+        <h3 className="mt-4 text-sm sect">Privacy</h3>
+        <div className="mt-2 space-y-1">
+          <Switch label="📈 Help improve the game" on={prefs.count} onChange={(v) => pref({ count: v })} />
+          <p className="text-[11px] text-stone-400">Counts steps such as &ldquo;reached Town Hall 3&rdquo; and faults in the page. No name, town or device is kept with them.</p>
         </div>
         <h3 className="mt-4 text-sm sect">Save file</h3>
         <p className="mt-1 text-[11px] text-stone-400">Keep a copy of your city, or move it to another browser or device.</p>
