@@ -686,6 +686,12 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **Homes grow by themselves** (`game/homes.ts`): `Building.fine` 1 to 3 (Tidy, Handsome, Grand) next to the level the player builds. `WANTS` lists what each step wants nearby. `watchHomes` sets `Building.grow = {to, at}` when `advance` starts and after every event, `resolveHomes` takes the step a town day later, and a home slips back the same way. Taxes x1.04, x1.1, x1.2 (`fineMult` in `analyze`), mood up to +6. Drawn by `spriteKey`: step 2 wears the next size up, step 3 has its own model (`<home>_grand`); the garden in front is `fine_1..3`, one sprite over the house. Models: `scripts/props/edenbridge_homes.py`.
 
+### The river journey (src/game/journey.ts, src/components/journey.tsx)
+
+From Town Hall 4 the town's old boat can go up one of three rivers (Reedwater at 4, Ram Gorge at 5, Mistwater at 6): four places on the way, drawn from seven by the seed and the journey's number, then the far end. Each leg is `LEG_MS` (4 hours), and the boat **waits at each place** until the player chooses. Every choice shows its cost, what it gives, its risk and what goes wrong; every place has at least one choice that is free and safe (tested). `signs` (0 to 3) set the chance of a marvel at the end (`FIND_CHANCE`: 25, 50, 75, 100%); the very first journey always finds one, and coming home with nothing starts the next journey on that river one sign better. Three knocks to the hull and it turns back with half its goods. At the end the player picks one of two marvels; the other stays for next time.
+
+State is `GameState.upriver {n, found, fresh, knows, run}`. **Nothing happens in advance()**: like expeditions, each step is settled by the player's own command (`startJourney`, `chooseJourney`, `searchEnd`, `headHome`, `welcomeBoat`), so there is no `nextX`/`resolveX`. The twelve marvels are forms of the Ornament in looks.ts (`Form.find`); `upriver.fresh` makes the next ornament built that marvel (`breakGround`). looks.ts only imports the *type* from journey.ts, so names are written in both; a test keeps them the same. Models: scripts/props/edenbridge_journey.py, sprites `cur_*` (ornaments) and `jrn_*` (the page's pictures).
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1092,6 +1098,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 **Homes that grow (2026-12-25 list, item 5)**
 - Cottages, townhouses and merchants' houses grow finer without orders or cost when their street has water, greenery, a shop, cobbles, clean air, something to look at and somewhere to go. The home's panel lists what is missing, each with a button that goes there; the build card says how many homes would gain. A job (“See homes grow finer”) and two achievements.
 
+- **The river journey** (the last of "Invites, then all"): send the old boat upriver, choose what to do at each of four places, and bring home one of twelve marvels to stand in town. New: Menu > River boat, a notice when the boat waits, phone alerts (group "trips"), two honours, and 23 Blender models. The bot sails too (skip it with `"boat"`).
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1432,6 +1440,11 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - Postgres `jsonb` does not keep the order of keys: compare records only after `cleanRecord`.
 
 - A garden in front of a house can be one sprite drawn over it only because everything in it stands in the outer strip of the plot; keep models of homes inside 0.8 of a tile from the middle.
+
+- `CURIOS` / `Curio` belong to the trading ship (ships.ts), and "wonder" means the wonder buildings and guild wonders. The river boat's finds are `MARVELS` / "marvels" in code and on screen.
+- A `snowed` sprite's `__snow` picture is a full white layer for roofs. It buries flowers and pools, so ornaments use the `"snowy"` tint instead and stay out of `snowed`.
+- A long concave face in `eb._mesh` can fill in badly (a dark smear along an edge). Build such a shape as a strip of four-sided faces.
+- `npm run balance` and the fuzz run together do not fit in two minutes; run them separately, the fuzz one seed at a time.
 
 ## 8. How things are verified
 
@@ -1956,6 +1969,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - The record: joined both ways and twice in `record.test.ts`; on Postgres in `sql.test.ts`; in the browser, stars emptied from one browser came back from the account.
 
 - Homes: one long wait equals thirty short ones; up, back down and interrupted in `homes.test.ts`; every step has a picture, snowy ones too, in `assets.test.ts`; seen in a town of 88 homes.
+
+- River journey: 7 tests in journey.test.ts (every picture exists, a free safe choice everywhere, waiting, first find is certain, all twelve within 36 careful journeys, broken hull, one sign better after nothing). Sailed from start to the lily on the quay in the browser at 1024x768, one place at 375 wide (no overflow), and all twelve seen standing in Bigton. Test player: seeds 1 to 3, 150 steps each, no faults.
 
 ## 9. Outstanding
 

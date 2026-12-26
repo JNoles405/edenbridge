@@ -35,6 +35,7 @@ export * from "./colony";
 export * from "./holding";
 export * from "./pastimes";
 export * from "./delve";
+export * from "./journey";
 export * from "./lanes";
 export * from "./roadcost";
 export * from "./health";

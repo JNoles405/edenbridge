@@ -1716,6 +1716,121 @@
       "k": 1,
       "origin": true
     },
+    "cur_lily": {
+      "file": "blender/cur_lily.glb",
+      "k": 1,
+      "origin": true
+    },
+    "cur_heron": {
+      "file": "blender/cur_heron.glb",
+      "k": 1,
+      "origin": true
+    },
+    "cur_pipes": {
+      "file": "blender/cur_pipes.glb",
+      "k": 1,
+      "origin": true
+    },
+    "cur_otters": {
+      "file": "blender/cur_otters.glb",
+      "k": 1,
+      "origin": true
+    },
+    "cur_pine": {
+      "file": "blender/cur_pine.glb",
+      "k": 1,
+      "origin": true
+    },
+    "cur_ram": {
+      "file": "blender/cur_ram.glb",
+      "k": 1,
+      "origin": true
+    },
+    "cur_crystal": {
+      "file": "blender/cur_crystal.glb",
+      "k": 1,
+      "origin": true
+    },
+    "cur_cascade": {
+      "file": "blender/cur_cascade.glb",
+      "k": 1,
+      "origin": true
+    },
+    "cur_moonflower": {
+      "file": "blender/cur_moonflower.glb",
+      "k": 1,
+      "origin": true
+    },
+    "cur_tortoise": {
+      "file": "blender/cur_tortoise.glb",
+      "k": 1,
+      "origin": true
+    },
+    "cur_moongate": {
+      "file": "blender/cur_moongate.glb",
+      "k": 1,
+      "origin": true
+    },
+    "cur_dragon": {
+      "file": "blender/cur_dragon.glb",
+      "k": 1,
+      "origin": true
+    },
+    "jrn_boat": {
+      "file": "blender/jrn_boat.glb",
+      "k": 1,
+      "origin": true
+    },
+    "jrn_rapids": {
+      "file": "blender/jrn_rapids.glb",
+      "k": 1,
+      "origin": true
+    },
+    "jrn_village": {
+      "file": "blender/jrn_village.glb",
+      "k": 1,
+      "origin": true
+    },
+    "jrn_toll": {
+      "file": "blender/jrn_toll.glb",
+      "k": 1,
+      "origin": true
+    },
+    "jrn_fog": {
+      "file": "blender/jrn_fog.glb",
+      "k": 1,
+      "origin": true
+    },
+    "jrn_shrine": {
+      "file": "blender/jrn_shrine.glb",
+      "k": 1,
+      "origin": true
+    },
+    "jrn_wreck": {
+      "file": "blender/jrn_wreck.glb",
+      "k": 1,
+      "origin": true
+    },
+    "jrn_garden": {
+      "file": "blender/jrn_garden.glb",
+      "k": 1,
+      "origin": true
+    },
+    "jrn_heronry": {
+      "file": "blender/jrn_heronry.glb",
+      "k": 1,
+      "origin": true
+    },
+    "jrn_falls": {
+      "file": "blender/jrn_falls.glb",
+      "k": 1,
+      "origin": true
+    },
+    "jrn_temple": {
+      "file": "blender/jrn_temple.glb",
+      "k": 1,
+      "origin": true
+    },
     "house_a_2": {
       "file": "blender/house_a_2.glb",
       "k": 1,

@@ -13,6 +13,7 @@ import { campsAt } from "./camps";
 import { lostPlace } from "./wilds";
 import { portById } from "./fleet";
 import { askText } from "./weddings";
+import { RIVERS, STOP, STOPS } from "./journey";
 import type { GameState } from "./sim";
 import { WORKS, WORK_TOP, isWork } from "./works";
 
@@ -49,6 +50,9 @@ export function notices(prev: GameState, next: GameState): Notice[] {
     const l = next.lord.stage, body = l === "envoy" ? `${LORD.name} asks ${name(next)} for tribute.` : l === "spy" ? `Somebody in ${name(next)} is spying for ${LORD.hold}.` : l === "march" ? `${next.lord.strength} men are camped in sight of ${name(next)}.` : null;
     if (body) out.push({ title: `${LORD.icon} ${LORD_CHAPTERS[l]}`, body, tag: "lord" });
   }
+  const boat = next.upriver?.run;
+  if (boat && boat.at <= next.time && boat.at > prev.time) out.push(boat.home ? { title: "⛵ The river boat is home", body: `The crew is on the quay at ${name(next)}, with a story to tell.`, tag: "journey" }
+    : { title: "⛵ The river boat waits for you", body: boat.step >= STOPS ? RIVERS[boat.river].there : STOP[boat.stops[boat.step]].text, tag: "journey" });
   const known = new Set(campsAt(prev, prev.time).map((c) => c.id));
   const pitched = campsAt(next, next.time).filter((c) => !known.has(c.id));
   if (pitched.length && prev.time > 0) out.push({ title: "⛺ A bandit camp", body: `Bandits have pitched camp near ${name(next)}. Raids will come more often while it stands.`, tag: "camp" });

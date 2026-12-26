@@ -4,7 +4,7 @@
 // nobody can get out of is found here and not by a player. Pure: no clock.
 
 import {
-  ANIMALS, siteMarks, BUILDINGS, CENTER, COLONY_TRADES, DELVE_LEADS, ENGINES, EXPEDITIONS, FEST, FOLK, HEROES, HOLDING_SITES, HUNT_PLANS, LAWS, MAP_SIZE, MERCHANT_GOODS, OUTPOSTS, PARTS, PASTIMES, PLAYS, PREPS,
+  ANIMALS, siteMarks, BUILDINGS, CENTER, COLONY_TRADES, DELVE_LEADS, RIVERS, MARVELS, journeyAsks, ENGINES, EXPEDITIONS, FEST, FOLK, HEROES, HOLDING_SITES, HUNT_PLANS, LAWS, MAP_SIZE, MERCHANT_GOODS, OUTPOSTS, PARTS, PASTIMES, PLAYS, PREPS,
   RESOURCES, SCOPES, SEATS, SIEGE_PREPS, SKILLS, STOCK, TACTICS, TECHS, TOOLS, TRADES, TROOPS, VALE_TAXES,
   bountyBack, perksToPick, perkOffers, STEWARD_PERK_IDS, KITS, buyLand, CHALLENGES, HUES, FLAGS, STEPS, answerAsk, answerDilemma, answerVale, checkPlacement, layLane, settleStrike, MARKETS, PORTS, SPECS, FORMS, DESIGN_SIDE, neighbourTowns, campsAt, LOST_PLACES, buyablePlots, wetPlots, holdingSpot, WORK_TYPES, isHome,
   advance, advise, analyze, assignWorkers, footprint, inbox, insideOf, isWay, jobsAt, jobsReady, migrate, awaitsJudging, mysteryStep, needsChain, takers, ALL_POTS, DISHES, LARDER, kitchenNews, apprenticeNews, showNews, capsuleNews, KEEPSAKE_IDS, rideBlocker, SPY_IDS, snowCalls, CROP_IDS, hopefuls, openTrades, BENTS, netRates, newGame, newScenarioTown, onlyOne,
@@ -136,6 +136,8 @@ function asked(s: GameState, r: () => number): [string, unknown[]] | null {
   if (p?.stray) return p.stray.fed ? ["adoptStray", [takers(s)[0]?.id ?? 0, "Moss"]] : ["feedStray", []];
   if (r() < 0.4 && snowCalls(s, s.time)) return ["playPastime", ["snow", Math.floor(r() * 120)]];
   if (r() < 0.4 && !rideBlocker(s, s.time)) return ["rideBalloon", [SPY_IDS.filter(() => r() < 0.6)]];
+  const boat = r() < 0.5 ? journeyAsks(s, s.time) : null;
+  if (boat) return boat === "choice" ? ["chooseJourney", [Math.floor(r() * 3)]] : boat === "end" ? ["searchEnd", []] : boat === "home" ? ["welcomeBoat", []] : ["headHome", [s.upriver!.run!.offer![0] ?? null]];
   const chest = capsuleNews(s, s.time);
   if (chest && r() < 0.4) return chest === "dig" ? ["openCapsule", []] : ["buryCapsule", ["Hello", KEEPSAKE_IDS[Math.floor(r() * 3)]]];
   const show = showNews(s, analyze(s), s.time);
@@ -190,7 +192,7 @@ export function fuzz(seed: number, steps: number, stopAt = 5): FuzzReport {
         return roll < 0.75 ? int(6) : roll < 0.9 ? int(60) : roll < 0.96 ? -int(4) : int(100_000);
       }
       case "bool": return r() < 0.5;
-      case "name": return name === "setForm" ? pick(["rider", "lion", "bench", "arch", "dolphins", "plain"]) : pick(["Ashford", "", "  ", "<b>x</b>"]);
+      case "name": return name === "setForm" ? pick(["rider", "lily", "ram", "lion", "bench", "arch", "dolphins", "plain"]) : pick(["Ashford", "", "  ", "<b>x</b>"]);
       case "dress": return { roof: pick(keys(HUES)), flag: pick(keys(FLAGS)), hue: pick(keys(HUES)), step: pick(keys(STEPS)) };
       case "design": return { name: "Row", w: Math.min(3, DESIGN_SIDE), h: 3, parts: [["road", 0, 0], ["road", 1, 0], ["flowerbed", 0, 1]] };
       case "fest": return pick(keys(FEST[(["food", "music", "games"] as const)[i]]));
@@ -217,7 +219,7 @@ export function fuzz(seed: number, steps: number, stopAt = 5): FuzzReport {
       case "perk": { const o = perkOffers(s); return o.length && r() < 0.9 ? pick(o) : pick(STEWARD_PERK_IDS); }
       case "kits": return KITS.filter(() => r() < 0.3);
     }
-    const maps: Record<string, object> = { animal: ANIMALS, craft: COLONY_TRADES, lead: DELVE_LEADS, engine: ENGINES, expedition: EXPEDITIONS, folk: FOLK, hero: HEROES, site: HOLDING_SITES, hunt: HUNT_PLANS, law: LAWS, material: MERCHANT_GOODS, outpost: OUTPOSTS, pastime: PASTIMES, play: PLAYS, prep: PREPS, seat: SEATS, siege: SIEGE_PREPS, stock: STOCK, tech: TECHS, tool: TOOLS, trade: TRADES, levy: VALE_TAXES };
+    const maps: Record<string, object> = { animal: ANIMALS, craft: COLONY_TRADES, lead: DELVE_LEADS, river: RIVERS, curio: MARVELS, engine: ENGINES, expedition: EXPEDITIONS, folk: FOLK, hero: HEROES, site: HOLDING_SITES, hunt: HUNT_PLANS, law: LAWS, material: MERCHANT_GOODS, outpost: OUTPOSTS, pastime: PASTIMES, play: PLAYS, prep: PREPS, seat: SEATS, siege: SIEGE_PREPS, stock: STOCK, tech: TECHS, tool: TOOLS, trade: TRADES, levy: VALE_TAXES };
     return pick(keys(maps[kind]));
   };
 

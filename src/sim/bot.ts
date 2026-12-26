@@ -5,7 +5,7 @@
 // it reports are what a new player could expect. Pure: no clock, no DOM.
 
 import {
-  BUILDINGS, CENTER, MAP_SIZE, PLOTS, buyLand, buyablePlots, RESOURCES, advance, analyze, assignWorkers, checkPlacement, claimGoal, playPastime, startDelve, delveGo, delveDo, delveHome, delveChoices, delveBlocker, tripsLeft, climb, TRIPS_A_DAY, claimJob, currentGoal,
+  BUILDINGS, CENTER, MAP_SIZE, PLOTS, buyLand, buyablePlots, RESOURCES, advance, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, journeyAsks, journeyBlocker, journeyChoices, journeyCost, stillThere, RIVER_IDS, analyze, assignWorkers, checkPlacement, claimGoal, playPastime, startDelve, delveGo, delveDo, delveHome, delveChoices, delveBlocker, tripsLeft, climb, TRIPS_A_DAY, claimJob, currentGoal,
   pave, MERCHANT_GOODS, buyMaterials, merchantBlocker, merchantLot, TECHS, fulfilOrder, openStudies, scholarsFree, startResearch, jobsAt, netRates, upgradeCost, place, settleStrike, upgrade, upgradeBlocker,
   COLONY_TOP, chooseSite, holdingNext, holdingSpot, holdingCost, joinHolding, raiseHolding, buildHolding, TROOP_META, answerAsk, answerVale, armyPower, askOptions, bedsOf, colonyBlocker, COLONY_TIERS, foundColony, gameShare, growColony, guardVale, planOf, readyForce, recallVale, setHunt, sizeOf, soldiersOf, supplyColony, supplyOf, trainBlocker, trainTroops, valeMilitia, valeOptions, valeThreat,
   takeBounty, hearBounty, bountyBlocker, perkOffers, perksToPick, pickPerk, answerWager, loadCrate, packetIn, upgradeWithKeystone, pickFind, doFavour, favourMet, startExpedition, returnExpedition, expeditionBlocker, buildPen, homeless, penBlocker, rescued, ANIMALS, EXPEDITIONS, suggestSpot,
@@ -175,7 +175,7 @@ export function hallWait(s: GameState): string {
 }
 
 /** Which of the later features to leave alone, to measure what they do, and a book of what they cost and brought. */
-export interface BotOptions { skip?: ("lodge" | "chapel" | "colony" | "holding" | "guard" | "packet" | "quests" | "jobs" | "finds" | "favours" | "park")[]; plan?: HuntPlan; book?: Record<string, number> }
+export interface BotOptions { skip?: ("boat" | "lodge" | "chapel" | "colony" | "holding" | "guard" | "packet" | "quests" | "jobs" | "finds" | "favours" | "park")[]; plan?: HuntPlan; book?: Record<string, number> }
 
 /** The woods, the families and the settlement: once an hour, like everything else. */
 function abroad(s: GameState, now: number, o: BotOptions): GameState {
@@ -216,6 +216,15 @@ function abroad(s: GameState, now: number, o: BotOptions): GameState {
     if (rescued(s) < 12 && !expeditionBlocker(s, "scouts") && easy(EXPEDITIONS.scouts.cost)) { s = ok(startExpedition(s, "scouts", now), s); note("parties"); }
     if (rescued(s) && !have(s, "park") && easy(BUILDINGS.park.cost)) { const at = suggestSpot(s, "park"); if (at?.road) s = ok(place(s, "park", at.x, at.y, now), s); }
     for (const a of homeless(s)) if (!penBlocker(s, a) && easy(ANIMALS[a].cost)) { s = ok(buildPen(s, a, now), s); note("animal homes"); }
+  }
+  if (!o.skip?.includes("boat")) {
+    // The river boat: up the first river with something left to find, never taking a risk.
+    const asks = journeyAsks(s, now), river = RIVER_IDS.find((r) => stillThere(s, r).length && !journeyBlocker(s, r, now));
+    if (asks === "choice") { const c = journeyChoices(s, now), i = c.findIndex((x) => !x.risk && !x.why && x.gains.startsWith("a sign") && easy(x.cost)); s = ok(chooseJourney(s, i >= 0 ? i : c.findIndex((x) => !x.risk && !Object.keys(x.cost).length), now), s); }
+    else if (asks === "end") s = ok(searchEnd(s, now), s);
+    else if (asks === "load") s = ok(headHome(s, s.upriver!.run!.offer![0] ?? null, now), s);
+    else if (asks === "home") { s = ok(welcomeBoat(s, now), s); note("river journeys"); }
+    else if (river && easy(journeyCost(s))) s = ok(startJourney(s, river, now), s);
   }
   if (s.weds?.ask) {
     const ask = s.weds.ask, list = askOptions(ask), i = list.findIndex((x) => easy(x.cost)), at = i < 0 ? list.length - 1 : i;

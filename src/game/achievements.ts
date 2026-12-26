@@ -83,6 +83,8 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "great_work", name: "For the Ages", icon: "⛪", text: "Finish a great work: the cathedral, the palace or the lighthouse.", met: (s) => s.buildings.some((b) => isWork(b.type) && b.level >= WORK_TOP) },
   { id: "landlord", name: "Broad Acres", icon: "🗺️", text: "Buy 6 plots of land.", met: (s) => (s.land?.length ?? 0) >= 22 },
   { id: "faithful", name: "Faithful", icon: "🎁", text: "Claim the daily gift seven days in a row.", met: (s) => (s.daily?.streak ?? 0) >= 7 },
+  { id: "upriver", name: "Round the Bend", icon: "⛵", text: "Bring a marvel home on the river boat (Menu, River boat).", met: (s) => (s.upriver?.found.length ?? 0) >= 1 },
+  { id: "marvels12", name: "The End of the River", icon: "🐉", text: "Bring home all twelve marvels of the three rivers.", met: (s) => (s.upriver?.found.length ?? 0) >= 12 },
   { id: "graduate", name: "Well Taught", icon: "🎯", text: "Finish every guided goal.", met: (s) => (s.goal ?? 0) >= GOALS.length },
 ];
 

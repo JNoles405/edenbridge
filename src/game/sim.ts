@@ -320,6 +320,8 @@ export interface GameState {
   ribbons?: number;
   /** The time capsule in the ground, or the last one dug up (capsule.ts). */
   capsule?: import("./capsule").Capsule;
+  /** Journeys upriver, and what they brought home (journey.ts). */
+  upriver?: import("./journey").Upriver;
   /** Rides in the balloon (balloon.ts). */
   balloon?: { flownAt: number; rides: number; best: number };
   /** The last snowball fight with the children, and whether the mayor won (pastimes.ts). */

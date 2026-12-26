@@ -35,7 +35,7 @@ export const FAIR_NOTICE_MS = 12 * MIN;
 export function alertGroup(tag: string): AlertGroup {
   if (/^(fire|strike)-|^(raid|omen|wolves|lord|camp)$/.test(tag)) return "danger";
   if (/^work-|^(built|research)$/.test(tag)) return "done";
-  if (/^(expedition|packet|survey|march|voyage|scouts)$/.test(tag)) return "trips";
+  if (/^(expedition|packet|survey|march|voyage|scouts|journey)$/.test(tag)) return "trips";
   return "visits";
 }
 

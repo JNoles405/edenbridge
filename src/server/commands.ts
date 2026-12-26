@@ -6,7 +6,7 @@
 import {
   BUILDINGS, TECHS, acceptVisitor, assignWorkers, buildBridge, cancelResearch, claimGoal, declineOrder, deliverFair,
   FACTIONS, searchRuin, backFaction, buySmuggled, drainMarsh, openMidwinterGift, sendFeast, setCrest, type Crest, type Faction,
-  buryCapsule, openCapsule, KEEPSAKES, CAPSULE_NOTE, type Keepsake, rideBalloon, SPIES, type SpyId, judge, openPaper, cook, serveDish, DISHES, LARDER, type DishId, enterShow, tendShow, seeShow, CROPS, type Crop, takeApprentice, takeLesson, showMasterpiece, BENTS, type Bent, feedStray, adoptStray, takeFind, fightFire, searchRoom, askPerson, nameThief, checkDesign, keepDesign, dropDesign, stampDesign, type Design, shapeLand, stopGround, TOOLS, type Tool, planAt, rubOut, planFirst, pausePlans, PARTS, SCOPES, dressUp, setForm, type Dress, type Part, type Scope, DELVE_LEADS, startDelve, delveGo, delveDo, delveHome, type DelveLead,
+  startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, RIVERS, MARVELS, type RiverId, type MarvelId, buryCapsule, openCapsule, KEEPSAKES, CAPSULE_NOTE, type Keepsake, rideBalloon, SPIES, type SpyId, judge, openPaper, cook, serveDish, DISHES, LARDER, type DishId, enterShow, tendShow, seeShow, CROPS, type Crop, takeApprentice, takeLesson, showMasterpiece, BENTS, type Bent, feedStray, adoptStray, takeFind, fightFire, searchRoom, askPerson, nameThief, checkDesign, keepDesign, dropDesign, stampDesign, type Design, shapeLand, stopGround, TOOLS, type Tool, planAt, rubOut, planFirst, pausePlans, PARTS, SCOPES, dressUp, setForm, type Dress, type Part, type Scope, DELVE_LEADS, startDelve, delveGo, delveDo, delveHome, type DelveLead,
   VALE_TAXES, answerVale, taxVale, guardVale, recallVale, type ValeTax, HUNT_PLANS, setHunt, type HuntPlan, answerAsk, pave, MERCHANT_GOODS, buyMaterials, type MerchantGood, COLONY_TRADES, layLane, PASTIMES, playPastime, type PastimeId, HOLDING_SITES, isHolding, chooseSite, buildHolding, joinHolding, raiseHolding, moveHolding, clearHolding, type HoldingSite, type HoldingType, foundColony, growColony, supplyColony, retrainColony, type ColonyTrade, ENGINES, makeEngine, strengthenWalls, toggleGate, STOCK, tradeStock, PLAYS, putOn, type Engine, type Stock, type PlayId,
   TACTICS, TROOPS, dismissTroops, escortCaravan, marchOnCamp, marchOnPlace, setTactic, trainTroops, type Tactic, type Troop,
   answerEnvoy, accuse, searchTown, prepareSiege, meetLord, endLord, SIEGE_PREPS, type SiegePrep, FEST, FEST_PARTS, type FestFood, type FestGame, type FestMusic, demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, prepareRace, explorePlace, growOutpost, OUTPOSTS, type OutpostKind, buildBoat, sendBoat, buyFromShip, loadShip, welcomeSettlers, hireHero, HEROES, type HeroId, PREPS, type Prep, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, foundDaughterTown, helpFolk, FOLK, type FolkId, startExpedition, returnExpedition, EXPEDITIONS, type ExpeditionKind, CHALLENGES, claimWeekly, type Metric, LAWS, passLaw, type LawId, specialise, SEATS, SKILLS, appoint, type Seat, type Councillor, scout, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, type TownPath, settleStrike, startResearch, upgrade,
@@ -14,7 +14,7 @@ import {
   type BuildingType, type GameState, type Result, type TechId,
 } from "../game";
 
-type Arg = "perk" | "kits" | "faction" | "crest" | "note" | "keep" | "spies" | "crop" | "bent" | "pot" | "dish" | "kind" | "part" | "dress" | "scope" | "tool" | "design" | "lead" | "pastime" | "site" | "holding" | "animal" | "good" | "levy" | "hunt" | "material" | "craft" | "engine" | "stock" | "play" | "troop" | "tactic" | "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path" | "name" | "folk" | "expedition" | "weekly" | "law" | "spec" | "seat" | "councillor" | "prep" | "hero" | "outpost" | "fest" | "siege";
+type Arg = "river" | "curio" | "perk" | "kits" | "faction" | "crest" | "note" | "keep" | "spies" | "crop" | "bent" | "pot" | "dish" | "kind" | "part" | "dress" | "scope" | "tool" | "design" | "lead" | "pastime" | "site" | "holding" | "animal" | "good" | "levy" | "hunt" | "material" | "craft" | "engine" | "stock" | "play" | "troop" | "tactic" | "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path" | "name" | "folk" | "expedition" | "weekly" | "law" | "spec" | "seat" | "councillor" | "prep" | "hero" | "outpost" | "fest" | "siege";
 interface Spec {
   args: Arg[];
   run: (s: GameState, a: never[], now: number) => Result;
@@ -38,6 +38,8 @@ const check: Record<Arg, (v: unknown) => boolean> = {
   crest: (v) => !!v && typeof v === "object" && ["shape", "field", "second", "division", "charge", "tint"].every((k) => isInt((v as Record<string, unknown>)[k])),
   note: (v) => typeof v === "string" && v.length <= CAPSULE_NOTE,
   keep: (v) => typeof v === "string" && Object.hasOwn(KEEPSAKES, v),
+  river: (v) => typeof v === "string" && Object.hasOwn(RIVERS, v),
+  curio: (v) => v === null || (typeof v === "string" && Object.hasOwn(MARVELS, v)),
   spies: (v) => Array.isArray(v) && v.length <= 6 && v.every((x) => typeof x === "string" && Object.hasOwn(SPIES, x)),
   crop: (v) => typeof v === "string" && Object.hasOwn(CROPS, v),
   bent: (v) => BENTS.includes(v as Bent),
@@ -171,6 +173,11 @@ export const COMMANDS: Record<string, Spec> = {
   pausePlans: spec<[boolean]>(["bool"], (s, [on], n) => pausePlans(s, on, n)),
   dressUp: spec<[number, Part, Dress, Scope]>(["int", "part", "dress", "scope"], (s, [id, p, d, w], n) => dressUp(s, id, p, d, w, n)),
   setForm: spec<[number, string]>(["int", "name"], (s, [id, f], n) => setForm(s, id, f, n)),
+  startJourney: spec<[RiverId]>(["river"], (s, [r], n) => startJourney(s, r, n)),
+  chooseJourney: spec<[number]>(["int"], (s, [i], n) => chooseJourney(s, i, n)),
+  searchEnd: spec<[]>([], (s, _, n) => searchEnd(s, n)),
+  headHome: spec<[MarvelId | null]>(["curio"], (s, [c], n) => headHome(s, c, n)),
+  welcomeBoat: spec<[]>([], (s, _, n) => welcomeBoat(s, n)),
   startDelve: spec<[DelveLead]>(["lead"], (s, [l], n) => startDelve(s, l, n)),
   delveGo: spec<[number]>(["int"], (s, [w], n) => delveGo(s, w, n)),
   delveDo: spec<[number]>(["int"], (s, [c], n) => delveDo(s, c, n)),
