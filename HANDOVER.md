@@ -1987,7 +1987,7 @@ The current notifications come from the open page. For "your building finished" 
 
 - Quest log, bounties and wagers: no person has played them for days yet. The wagers a player tries to win are untuned, and the bot cannot tell.
 
-- A last check of the shared features on the live site with two real accounts: needs the owner to sign in with a second one.
+- Done 2026-12-25: the owner tried the live site with a second account and reported that it works (no list of which features were tried).
 - How a very large town runs on a real phone has not been measured, only the work per frame on a desktop.
 - A fair ending (settlement) was checked by tests, not watched on screen.
 
