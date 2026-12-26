@@ -1509,7 +1509,7 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 
 - 'Near their home' is measured one way only: `gap(a, b) < NEAR` (guide.ts), edge to edge. The walk first measured corner to corner, and for 9 homes in 22 the spot that the game itself suggested did not count.
 
-A new argument type in `src/server/commands.ts` also needs a case in `argFor` of `src/sim/fuzz.ts`, or the test player crashes on its first step with `Object.keys` of undefined.
+A new argument type in `src/server/commands.ts` also needs a case in `arg` (inside `fuzz`) of `src/sim/fuzz.ts`, or the test player crashes on its first step with `Object.keys` of undefined.
 
 ## 8. How things are verified
 
