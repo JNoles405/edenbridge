@@ -1503,6 +1503,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - In Game.tsx a helper that a pointer handler uses has to be declared above it, or the React compiler lint reports every `Date.now()` in the handler as called during render.
 - A hidden Browser pane draws no frames, so nobody walks and the camera does not follow. Replace `requestAnimationFrame` with a 30 ms timer in the test page.
 
+- 'Near their home' is measured one way only: `gap(a, b) < NEAR` (guide.ts), edge to edge. The walk first measured corner to corner, and for 9 homes in 22 the spot that the game itself suggested did not count.
+
 ## 8. How things are verified
 
 - Server groundwork (2026-12-21). Tests: real saves accepted; bad JSON, an unknown version, a save an hour in the future, negative coins, an unknown building type and an oversized save refused; versions 1 then 2, a stale version-1 save refused with the current version returned, a second first-upload refused, accounts kept apart; the Postgres store issues an insert-if-absent for a first save, an update guarded by `version = expected` after, and reads the row on a conflict; a command over the network gives exactly the browser's result; unknown commands, `toString`, `__proto__`, fractional, missing and huge arguments refused without throwing; every building type passes the argument check; the five sign-in cases. On the dev server: GET and PUT /api/city both answer 503 "Cloud saves are not set up yet". **Not tested**: the SQL against a real Neon database.
@@ -2046,6 +2048,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - Walk: `walk.test.ts` (every kind of favour over 40 days can be done, lost things lie on open grass, four a day, the carry between towns). The test player takes, does and drops favours: 3 towns, no faults. Seen on screen at 1024 and 375: following, overhearing, being asked, a message delivered, the fiddle found, leaving the walk.
 
+- Balance after the walk: 6 towns, 10 days, no hour without food, no strike; Town Hall 6 to 9. Test player: 3 more towns, no faults. On screen: giving goods from the notice card, 'Show a good spot', 'Look inside'.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -2154,7 +2158,7 @@ The current notifications come from the open page. For "your building finished" 
 
 - The test player never goes back and forth between towns (only the unit tests do). The lands' winter look and lantern glow were not looked at on screen.
 
-- Walk: giving spare goods, 'Show a good spot', 'Look inside' and the notice card were not tried on screen. Older uses of `hash` that end in one constant may choose from too few entries.
+- Older uses of `hash` that end in one constant may choose from too few entries.
 
 ## 10. Code conventions
 

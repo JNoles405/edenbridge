@@ -8,7 +8,7 @@ import {
   answerWalker, askOfWalker, clockOf, dayIndex, dayPhase, dayPlan, dayfolkOf, interiorOf, overheard, personOf, stopAt, thoughtOf, walkAskOf, walkBlocker, walkGone, walkPay, walkTodo, walkWords,
   type Analysis, type GameState, type Overheard, type WalkAsk, type Who,
 } from "@/game";
-import { neighbourOf, placeOf } from "@/render/folk";
+import { besideDoor, neighbourOf, placeOf } from "@/render/folk";
 import { Mark } from "./glyph";
 import { SmallCard } from "./questlog";
 import { SpriteThumb } from "./thumb";
@@ -42,15 +42,21 @@ export function WalkBar({ state, analysis, who, now, following, onBack, onNext, 
   state: GameState; analysis: Analysis; who: Who | null; now: number; following: boolean;
   onBack: () => void; onNext: () => void; onInside: (id: number) => void; onSaid: (s: Said | null) => void; onAnswer: (yes: boolean, r: ReturnType<typeof answerWalker>) => void; act: WalkDo; onClose: () => void;
 }) {
-  const [heard, setHeard] = useState<Overheard | null>(null), [met, setMet] = useState(false), [away, setAway] = useState(false);
-  const live = useRef({ state, analysis, who, onSaid });
-  useEffect(() => { live.current = { state, analysis, who, onSaid }; });
+  const [heard, setHeard] = useState<Overheard | null>(null), [met, setMet] = useState(false), [away, setAway] = useState(false), [there, setThere] = useState(false);
+  const p = who ? personOf(state, analysis, who, now) : null, folk = who ? dayfolkOf(state, analysis, who, now) : null;
+  const stop = folk && p && !p.spy ? stopAt(dayPlan(state, folk, dayIndex(now)), dayPhase(now)) : null;
+  const live = useRef({ state, analysis, who, onSaid, stop });
+  useEffect(() => { live.current = { state, analysis, who, onSaid, stop }; });
   const key = who ? JSON.stringify(who) : "";
   // With somebody new it all starts afresh (the bar is keyed by who it is).
   useEffect(() => {
     let n = Math.floor(Date.now() / HEAR_EVERY), hush: ReturnType<typeof setTimeout> | undefined;
     const ask = setTimeout(() => setMet(true), ASK_AFTER);
-    const near = setInterval(() => setAway(!live.current.who || !placeOf(live.current.who)), 700);
+    const near = setInterval(() => {
+      const l = live.current;
+      setAway(!l.who || !placeOf(l.who));
+      setThere(!!l.who && !!l.stop && besideDoor(l.who, l.stop.to));
+    }, 700);
     const hear = setInterval(() => {
       const l = live.current, by = l.who && neighbourOf(l.who), got = by ? overheard(l.state, l.analysis, Date.now(), n++) : null;
       setHeard(got);
@@ -69,10 +75,9 @@ export function WalkBar({ state, analysis, who, now, following, onBack, onNext, 
     return () => clearInterval(i);
   }, [key]);
 
-  const p = who ? personOf(state, analysis, who, now) : null, folk = who ? dayfolkOf(state, analysis, who, now) : null;
-  const stop = folk && p && !p.spy ? stopAt(dayPlan(state, folk, dayIndex(now)), dayPhase(now)) : null;
+  const about = !stop ? "Out for a walk" : away || there ? stop.text : stop.kind === "home" ? "Taking the air" : `On the way: ${stop.text.charAt(0).toLowerCase()}${stop.text.slice(1)}`;
   const doing = walkAskOf(state), asks = met && following && !away && who ? askOfWalker(state, analysis, who, now) : null;
-  const room = away && stop && interiorOf(stop.to) ? stop.to : null;
+  const room = (away || there) && stop && interiorOf(stop.to) ? stop.to : null;
   const btn = "shrink-0 rounded-lg btn-plain px-3 py-1.5 text-xs";
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:bottom-3">
@@ -80,7 +85,7 @@ export function WalkBar({ state, analysis, who, now, following, onBack, onNext, 
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
             <b className="block truncate font-display text-amber-100">{p ? `${p.name}${p.lodger ? "" : ` ${p.surname}`}` : "Nobody about"}</b>
-            <span className="block truncate text-xs text-stone-400">{p ? `${p.job} · ${clockOf(dayPhase(now))} · ${stop ? stop.text : "Out for a walk"}` : "Looking for somebody out of doors…"}</span>
+            <span className="block truncate text-xs text-stone-400">{p ? `${p.job} · ${clockOf(dayPhase(now))} · ${about}` : "Looking for somebody out of doors…"}</span>
           </div>
           {who && !following && !away && <button onClick={onBack} className={btn}>Back<span className="hidden sm:inline"> to them</span></button>}
           <button onClick={onNext} aria-label="Walk with someone else" className={btn}><span className="sm:hidden">Next</span><span className="hidden sm:inline">Someone else</span></button>
@@ -97,10 +102,11 @@ export function WalkBar({ state, analysis, who, now, following, onBack, onNext, 
         ) : (
           <div className="mt-1.5 flex min-h-10 items-center gap-2">
             {away ? (
-              <><p className="min-w-0 flex-1 text-sm italic text-stone-300">{who ? "They have gone in." : ""}</p>{room && <button onClick={() => onInside(room.id)} className={btn}>Look inside</button>}</>
+              <><p className="min-w-0 flex-1 text-sm italic text-stone-300">{who ? "They have gone in." : ""}</p></>
             ) : heard ? (
               <p className="min-w-0 flex-1 text-sm text-stone-100"><i>“{heard.text}”</i> <span className={`whitespace-nowrap text-xs ${heard.value > 0 ? "text-emerald-300" : "text-rose-300"}`}>{heard.label} {signed(heard.value)} mood</span></p>
             ) : p ? <p className="min-w-0 flex-1 text-sm italic text-stone-100">“{thoughtOf(state, analysis, p, now)}”</p> : null}
+            {room && <button onClick={() => onInside(room.id)} className={btn}>Look inside</button>}
           </div>
         )}
         {doing && !asks && (

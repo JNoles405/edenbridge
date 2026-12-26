@@ -2,7 +2,7 @@
 // is now, so the camera can follow them. People are the workers of people.ts
 // and the walkers of effects.ts; who they are is worked out in game/people.ts.
 
-import type { Who } from "@/game";
+import { BUILDINGS, type BuildingType, type Who } from "@/game";
 import { P, type Ctx } from "./draw";
 import { walkerPos, walkers } from "./effects";
 import { errandsOut } from "./errands";
@@ -38,6 +38,11 @@ export function placeOf(who: Who): [number, number] | null {
   return f ? P(f.x, f.y) : null;
 }
 
+/** Whether somebody is out of doors within a step or so of a building. */
+export function besideDoor(who: Who, b: { x: number; y: number; type: BuildingType }): boolean {
+  const f = figures().find((x) => sameWho(x.who, who)), n = BUILDINGS[b.type].size;
+  return !!f && Math.hypot(Math.max(b.x - f.x, 0, f.x - b.x - n), Math.max(b.y - f.y, 0, f.y - b.y - n)) < 1.3;
+}
 /** Somebody else within a few steps of the person followed, to overhear. */
 export function neighbourOf(who: Who, reach = 3.2): Who | null {
   const all = figures(), me = all.find((f) => sameWho(f.who, who));

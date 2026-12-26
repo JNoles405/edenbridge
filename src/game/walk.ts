@@ -7,6 +7,8 @@ import { chronicle } from "./chronicle";
 import type { Result } from "./commands";
 import { dayOf } from "./daily";
 import { hash } from "./families";
+import { gap } from "./fire";
+import { NEAR } from "./guide";
 import { contentmentOf, moodFactors } from "./mood";
 import { personOf, type Who } from "./people";
 import { advance, analyze, type Analysis, type Building, type GameState } from "./sim";
@@ -17,9 +19,6 @@ export const WALK_COINS = 40;
 export const WALK_MOOD = 1;
 /** Every so many favours the town is better spoken of. */
 export const WALK_REPUTATION = 5;
-/** How near their home something pretty has to stand, in tiles. */
-export const PRETTY_NEAR = 5;
-
 /** Things people lose (scripts/props/edenbridge_walk.py makes them; sprites `lost_…`). */
 export const LOST = {
   kite: { one: "a red kite", lost: "The wind took my little one's kite" },
@@ -88,7 +87,7 @@ export function askOfWalker(s: GameState, a: Analysis, who: Who, now: number): W
       const goods = (["bread", "fish", "planks", "wood"] as Resource[]).filter((g) => s.resources[g] >= 30);
       return goods.length ? { ...base, kind: "spare", good: goods[Math.floor(roll(5) * goods.length)], amount: Math.min(60, 10 + 5 * a.townhallLevel) } : null;
     },
-    () => (p.home && a.townhallLevel >= 3 && !s.buildings.some((b) => PRETTY.includes(b.type) && Math.hypot(b.x - own.x, b.y - own.y) <= PRETTY_NEAR) ? { ...base, kind: "pretty", from: s.nextId } : null),
+    () => (p.home && a.townhallLevel >= 3 && !s.buildings.some((b) => PRETTY.includes(b.type) && gap(b, own) < NEAR) ? { ...base, kind: "pretty", from: s.nextId } : null),
   ];
   const first = Math.floor(roll(0) * made.length);
   for (let i = 0; i < made.length; i++) { const got = made[(first + i) % made.length](); if (got) return got; }
@@ -113,7 +112,7 @@ export function walkBlocker(s: GameState, at?: number): string | null {
   if (k.kind === "word") return at === k.to ? null : "Not here";
   if (k.kind === "spare") return s.resources[k.good] >= k.amount ? null : `Not enough ${RESOURCE_META[k.good].label.toLowerCase()} in store`;
   const h = beside(s, k.home);
-  return h && s.buildings.some((b) => b.id >= k.from && b.level >= 1 && PRETTY.includes(b.type) && Math.hypot(b.x - h.x, b.y - h.y) <= PRETTY_NEAR) ? null : `Needs a garden, a fountain or a statue within ${PRETTY_NEAR} tiles of their door`;
+  return h && s.buildings.some((b) => b.id >= k.from && b.level >= 1 && PRETTY.includes(b.type) && gap(b, h) < NEAR) ? null : `Needs a garden, a fountain or a statue within ${NEAR} tiles of their door`;
 }
 
 /** The place it was about is gone, so it cannot be done any more. */
@@ -154,7 +153,7 @@ export function walkTodo(s: GameState, k: WalkAsk): string {
   if (k.kind === "lost") { const b = beside(s, k.by); return `Find ${LOST[k.id].one}${b ? ` by the ${namePlace(b)}` : ""} and tap it`; }
   if (k.kind === "word") { const b = beside(s, k.to); return `Tap the ${b ? namePlace(b) : "house"} to pass the message on`; }
   if (k.kind === "spare") return `Give ${k.amount} ${RESOURCE_META[k.good].label.toLowerCase()}`;
-  return `Build a garden, a fountain or a statue within ${PRETTY_NEAR} tiles of their door`;
+  return `Build a garden, a fountain or a statue within ${NEAR} tiles of their door`;
 }
 
 // ---------------------------------------------------------------- what people say

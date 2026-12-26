@@ -1,5 +1,6 @@
+import { suggestSpot } from "./guide";
 import { describe, expect, it } from "vitest";
-import { CENTER, LOST, MAP_SIZE, PRETTY_NEAR, WALK_ASKS_A_DAY, WALK_REPUTATION, analyze, answerWalker, carryOver, askOfWalker, contentmentOf, dropWalk, finishWalk, moodFactors, newGame, overheard, terrainOf, walkAskOf, walkBlocker, walkGone, walkPay, walkTodo, walkWords, type GameState, type Result, type WalkAsk } from "./index";
+import { CENTER, LOST, MAP_SIZE, WALK_ASKS_A_DAY, WALK_REPUTATION, analyze, answerWalker, carryOver, askOfWalker, contentmentOf, dropWalk, finishWalk, moodFactors, newGame, overheard, terrainOf, walkAskOf, walkBlocker, walkGone, walkPay, walkTodo, walkWords, type GameState, type Result, type WalkAsk } from "./index";
 
 const T0 = Date.UTC(2026, 0, 5, 8), DAY = 86_400_000;
 const ok = (r: Result) => { if (!r.ok) throw new Error(r.error); return r.state; };
@@ -34,8 +35,9 @@ describe("walking the streets", () => {
       const at = ask.kind === "lost" ? ask.y * MAP_SIZE + ask.x : ask.kind === "word" ? ask.to : 0;
       if (ask.kind === "pretty") {
         expect(walkBlocker(s)).toMatch(/Needs a garden/);
-        const h = s.buildings.find((b) => b.id === ask.home)!;
-        s.buildings.push({ id: s.nextId++, type: "garden", level: 1, x: h.x, y: h.y - PRETTY_NEAR + 1 });
+        // Where "Show a good spot" points has to count.
+        const at = suggestSpot(s, "garden", ask.home)!;
+        s.buildings.push({ id: s.nextId++, type: "garden", level: 1, x: at.x, y: at.y });
       }
       const a = analyze(s), done = ok(finishWalk(s, at, s.time));
       expect(walkAskOf(done)).toBeNull();
