@@ -19,6 +19,7 @@ import {
   type Analysis, type Convoy, type GameState, type OtherTown, type OutpostKind, type Place, type Season,
 } from "@/game";
 import { VentureCard } from "./ventures";
+import { Rich } from "./glyph";
 
 const BASE_PX = 800; // overview image size; 5 world units a pixel
 const TILE = 64; // detail tile size in world units
@@ -462,7 +463,7 @@ export function WorldMap({ state, analysis, townhall, now, others, me, halls, co
       for (const d of out)
         if (!("cluster" in d) && (v.scale > 0.9 || d.p.kind === "home" || (d.p.kind === "port" && v.scale > 0.12)) && !((d.p.kind === "lost" || d.p.kind === "outpost" || d.p.kind === "colony") && d.p.hidden && v.scale < 4))
           label(ctx, `${d.p.name}${d.p.locked ? " 🔒" : ""}`, d.x, d.y + d.down + 7,
-            d.p.kind === "home" ? "#fde68a" : d.p.kind === "port" ? "#a5f3fc" : d.p.kind === "lost" && d.p.hidden ? "#cbd5e1" : d.p.kind === "player" ? "#bae6fd" : d.p.kind === "hall" ? "#e9d5ff" : d.p.locked ? "#a8a29e" : "#fef3c7");
+            d.p.kind === "home" ? "#fde68a" : d.p.kind === "port" ? "#a5f3fc" : d.p.kind === "lost" && d.p.hidden ? "#cbd5e1" : d.p.kind === "player" ? "#bae6fd" : d.p.kind === "hall" || d.p.kind === "gwonder" ? "#e9d5ff" : d.p.locked ? "#a8a29e" : "#fef3c7");
       // Crests last of all, at each town's upper right, so no label covers them.
       for (const d of out) {
         if ("cluster" in d) continue;
@@ -532,7 +533,7 @@ export function WorldMap({ state, analysis, townhall, now, others, me, halls, co
             {found.length > 0 && (
               <ul className="absolute right-0 top-9 z-10 w-56 overflow-hidden rounded-lg border border-veil/10 bg-slate-900/95 text-sm shadow-xl">
                 {found.map((p) => (
-                  <li key={p.key}><button onClick={() => { goTo(p); setQuery(""); }} className="block w-full px-3 py-1.5 text-left text-stone-200 hover:bg-veil/10">{p.icon} {p.name}</button></li>
+                  <li key={p.key}><button onClick={() => { goTo(p); setQuery(""); }} className="block w-full px-3 py-1.5 text-left text-stone-200 hover:bg-veil/10"><Rich>{`${p.icon} ${p.name}`}</Rich></button></li>
                 ))}
               </ul>
             )}
@@ -583,7 +584,7 @@ export function WorldMap({ state, analysis, townhall, now, others, me, halls, co
           <div className="absolute inset-x-3 bottom-3 max-h-[calc(100%-1.5rem)] overflow-y-auto rounded-xl border border-veil/10 bg-slate-950/90 p-3 text-sm text-stone-200 sm:left-auto sm:w-80">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <div className="text-amber-100">{picked.icon} {picked.name}</div>
+                <div className="text-amber-100"><Rich>{`${picked.icon} ${picked.name}`}</Rich></div>
                 <div className="text-xs text-stone-400">{picked.note}{picked.locked && !wild && !settled ? " · opens at a higher Town Hall" : ""}</div>
                 {picked.kind !== "home" && <div className="text-xs text-stone-500">{Math.round(Math.hypot(picked.x - home.x, picked.y - home.y))} leagues from your town</div>}
               </div>
@@ -592,8 +593,8 @@ export function WorldMap({ state, analysis, townhall, now, others, me, halls, co
             {wild && <VentureCard key={picked.key} place={picked} state={state} analysis={analysis} now={now} onExplore={onExplore} onMarch={onMarch} onOutpost={onOutpost} onPort={() => onPlace(picked)} />}
             {settled && <ColonyCard state={state} analysis={analysis} now={now} onOrder={onColony} onVisit={onVisit} />}
             {!wild && !settled && picked.kind !== "home" && !picked.locked && (
-              <button onClick={() => onPlace(picked)} className="mt-2 w-full rounded-lg btn-main py-1.5 font-semibold">
-                {picked.kind === "player" ? "Visit" : picked.kind === "market" ? "Send a caravan" : "Trade"}
+              (picked.kind !== "gwonder" || picked.residents === state.guild?.id) && <button onClick={() => onPlace(picked)} className="mt-2 w-full rounded-lg btn-main py-1.5 font-semibold">
+                {picked.kind === "player" ? "Visit" : picked.kind === "gwonder" ? "See what it needs" : picked.kind === "hall" ? "Guilds" : picked.kind === "market" ? "Send a caravan" : "Trade"}
               </button>
             )}
             {picked.kind === "home" && <button onClick={onClose} className="mt-2 w-full rounded-lg btn-plain py-1.5">Go home</button>}
@@ -601,7 +602,7 @@ export function WorldMap({ state, analysis, townhall, now, others, me, halls, co
         )}
       </div>
       <p className="mx-auto mt-2 w-full max-w-5xl text-[11px] text-stone-400">
-        <span className="hidden sm:inline">{players ? `${players} other ${players === 1 ? "village" : "villages"} in the world.` : "Other players' villages appear here once accounts are switched on."} </span>{`You have explored ${state.found?.length ?? 0} of ${LOST_PLACES.length} lost places near your town.`}<span className="hidden sm:inline"> Drag to look around; scroll, pinch or use +/− to zoom. Crowded towns merge into numbered circles: tap one to zoom in.</span>
+        <span className="hidden sm:inline">{players ? `${players} other ${players === 1 ? "village" : "villages"} in the world.` : me ? "No other players' towns yet: invite a friend from the Friends menu." : "Sign in to see other players' towns here."} </span>{`You have explored ${state.found?.length ?? 0} of ${LOST_PLACES.length} lost places near your town.`}<span className="hidden sm:inline"> Drag to look around; scroll, pinch or use +/− to zoom. Crowded towns merge into numbered circles: tap one to zoom in.</span>
       </p>
     </div>
   );

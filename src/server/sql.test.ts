@@ -8,7 +8,7 @@
 
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
-import { AUCTION_MS, DAY_MS, newGame } from "../game";
+import { GUILD_WONDERS, AUCTION_MS, DAY_MS, newGame } from "../game";
 import { memoryStore, saveCity, sqlStore, type CityStore, type Sql } from "./cities";
 import { selfMaking } from "./tables";
 import { memorySocialStore, socialAction, sqlSocialStore, updateProfile, type SocialStore } from "./social";
@@ -64,6 +64,28 @@ async function story(store: SocialStore, cities: CityStore) {
   await act("bea", t + 7 * DAY_MS, { action: "claimWar" });
   await act("bea", t + 7 * DAY_MS, { action: "claimWar" });
   await act("cy", t + 7 * DAY_MS, { action: "claimWar" });
+  // A guild wonder, from the site to the thanks.
+  let w = t;
+  await act("cy", w, { action: "beginWonder", kind: "forge" });
+  await act("ann", w, { action: "beginWonder", kind: "forge" });
+  await act("bea", w, { action: "beginWonder", kind: "oak" });
+  for (const stage of GUILD_WONDERS.forge.stages) {
+    for (const [good, n] of stage.needs) {
+      await act("ann", w, { action: "giveWonder", good, amount: n });
+      await act("bea", w, { action: "giveWonder", good, amount: 90_000 });
+      await act("bea", w, { action: "giveWonder", good, amount: 7 });
+    }
+    await act("ann", w, { action: "wonders" });
+    await act("ann", w, { action: "waiting", since: 0 });
+    w += 24 * H;
+  }
+  await act("ann", w, { action: "guilds" });
+  await act("ann", w, { action: "myGuild" });
+  await act("ann", w, { action: "waiting", since: 0 });
+  await act("ann", w, { action: "claimWonders" });
+  await act("ann", w, { action: "claimWonders" });
+  await act("bea", w, { action: "beginWonder", kind: "oak" });
+  await act("bea", w, { action: "wonders" });
   // Market.
   await act("ann", t, { action: "postOffer", give: "wood", giveAmount: 100, want: "stone", wantAmount: 50 });
   await act("ann", t, { action: "postOffer", give: "wood", giveAmount: 10, want: "coins", wantAmount: 5 });

@@ -8,6 +8,7 @@ import { ORDER_VALUE, RESOURCES, type Resource } from "./config";
 import { chronicle } from "./chronicle";
 import { advance, analyze, type GameState } from "./sim";
 import type { Result } from "./commands";
+import type { GuildWonderId } from "./guildwonders";
 
 /** Coins the owner gets per Town Hall level for each neighbour's help. */
 export const HELP_COINS = 25;
@@ -38,6 +39,8 @@ export interface GuildInfo {
   members: number;
   /** Guild level from finished projects (missing: 0). */
   level?: number;
+  /** Guild wonders finished (guildwonders.ts). */
+  wonders?: GuildWonderId[];
 }
 
 /** A guild project needs this much trade value of goods to finish a level. */

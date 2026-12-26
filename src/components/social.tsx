@@ -8,7 +8,7 @@
 import { CrestBadge } from "./crest";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  CONVOY_MAX, CONVOYS_PER_DAY, convoyHours, guildHalls, type Convoy, GIFT_MAX, GUILD_PROJECT_GOAL, giveGoods, giveProblem, guildTaxMult, projectValue, receiveGifts, type PlayerGift,
+  CONVOY_MAX, CONVOYS_PER_DAY, convoyHours, guildHalls, wonderThanks, type GuildWonder, type GuildWonderId, type Convoy, GIFT_MAX, GUILD_PROJECT_GOAL, giveGoods, giveProblem, guildTaxMult, projectValue, receiveGifts, type PlayerGift,
   HELPS_PER_DAY, RESOURCES, RESOURCE_META, collectSales, helpGiven, postOffer, receiveHelp, refundOffer, setGuild, takeOffer,
   AUCTION_HOURS, RELIEF_MAX, WAR_PRIZES, auctionReturns, distress, nextBid, fairReturns, placeBid, putUpLot, receiveRelief, sendRelief, warPrize,
   type AuctionReturns, type FairReturns, type Relief, type GameState, type GuildInfo, type MarketOffer, type OtherTown, type Resource, type Result,
@@ -18,6 +18,7 @@ import { useAccount } from "./account";
 import { call, callMany, type Reply } from "./call";
 import { Glyph, Rich } from "./glyph";
 import { InviteTab, collectThanks } from "./invite";
+import { WonderTab } from "./guildwonder";
 import { FairsTab, GuildTalk, RequestsTab, markSeen } from "./together";
 import { PANEL, fmt, fmtTime } from "./ui";
 import { WorldMap } from "./worldmap";
@@ -25,16 +26,20 @@ import { WorldMap } from "./worldmap";
 /** The time, outside render. */
 const clock = () => Date.now();
 
-type Tab = "towns" | "ranks" | "guild" | "war" | "market" | "auction" | "requests" | "relief" | "invite" | "fairs";
+type Tab = "towns" | "ranks" | "guild" | "wonder" | "war" | "market" | "auction" | "requests" | "relief" | "invite" | "fairs";
 /** Five things to do with other towns, each with its own pages. */
 const GROUPS: { id: string; glyph: string; label: string; pages: [Tab, string][] }[] = [
   { id: "towns", glyph: "houses", label: "Towns", pages: [["towns", "All towns"], ["ranks", "Ranks"], ["invite", "Invite"]] },
-  { id: "guild", glyph: "shield", label: "Guild", pages: [["guild", "Guild"], ["war", "Guild war"]] },
+  { id: "guild", glyph: "shield", label: "Guild", pages: [["guild", "Guild"], ["wonder", "Wonder"], ["war", "War"]] },
   { id: "help", glyph: "hands", label: "Help", pages: [["requests", "Requests"], ["relief", "Relief"]] },
   { id: "fairs", glyph: "tent", label: "Fairs", pages: [["fairs", "Fairs"]] },
   { id: "trade", glyph: "scales", label: "Trade", pages: [["market", "Market"], ["auction", "Auction"]] },
 ];
+type WonderThanks = { kind: GuildWonderId; value: number }[];
 type Rank = { rank: number; owner: string; name: string; title: string; residents: number; townhall: number };
+let opensOn: Tab = "towns";
+/** Open Friends on this page the next time it is shown. */
+export const friendsPage = (tab: Tab) => { opensOn = tab; };
 type MyGuild = GuildInfo & { progress?: number; goal?: number };
 
 export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
@@ -45,7 +50,7 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
   onClose: () => void;
 }) {
   const owner = useAccount().userId ?? "";
-  const [tab, setTab] = useState<Tab>("towns");
+  const [tab, setTab] = useState<Tab>(opensOn);
   const [towns, setTowns] = useState<Profile[] | null>(null);
   const [guilds, setGuilds] = useState<(GuildInfo & { members: number })[]>([]);
   const [members, setMembers] = useState<Profile[]>([]);
@@ -77,12 +82,13 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
       setMembers((m.members as Profile[]) ?? []);
       const full = (m.guild as MyGuild | null) ?? null;
       setProject(full ? { progress: full.progress ?? 0, goal: full.goal ?? GUILD_PROJECT_GOAL } : null);
-      const info: GuildInfo | null = full && { id: full.id, name: full.name, tag: full.tag, members: full.members, level: full.level ?? 0 };
-      if ((info?.id ?? null) !== (state.guild?.id ?? null) || (info && (info.members !== state.guild?.members || info.level !== (state.guild?.level ?? 0)))) apply((s) => setGuild(s, info, Date.now()));
+      const info: GuildInfo | null = full && { id: full.id, name: full.name, tag: full.tag, members: full.members, level: full.level ?? 0, wonders: full.wonders ?? [] };
+      if ((info?.id ?? null) !== (state.guild?.id ?? null) || (info && (info.members !== state.guild?.members || info.level !== (state.guild?.level ?? 0) || String(info.wonders) !== String(state.guild?.wonders ?? [])))) apply((s) => setGuild(s, info, Date.now()));
     }
     if (o.ok) { setOffers(o.offers as StoredOffer[]); setMine(o.mine as StoredOffer[]); }
     // Collect what came in while away: help from neighbours, and payment for sales.
-    const [h, sold, gifts, arrived, loads, fairs, thanks] = await callMany(["claimHelps", "settle", "claimGifts", "claimConvoys", "claimAsks", "settleFairs", "claimInvites"]);
+    const [h, sold, gifts, arrived, loads, fairs, thanks, raised] = await callMany(["claimHelps", "settle", "claimGifts", "claimConvoys", "claimAsks", "settleFairs", "claimInvites", "claimWonders"]);
+    if (raised.ok && (raised.thanks as WonderThanks).length && apply((s) => wonderThanks(s, raised.thanks as WonderThanks, Date.now()))) flash("🏛️ Your guild's wonder is finished: coins and reputation for your part in it", true);
     if (thanks.ok) collectThanks(thanks.friends as string[], apply, flash);
     if (loads.ok && (loads.gifts as PlayerGift[]).length) {
       const list = loads.gifts as PlayerGift[];
@@ -125,7 +131,7 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
   }, [apply, flash, state.guild]);
   // Refresh once when the panel opens.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { const id = setTimeout(() => void refresh(), 0); return () => clearTimeout(id); }, []);
+  useEffect(() => { opensOn = "towns"; const id = setTimeout(() => void refresh(), 0); return () => clearTimeout(id); }, []);
 
   const help = useCallback(async (target: string) => {
     if (fail(await call({ action: "help", owner: target }))) {
@@ -362,6 +368,8 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
         </div>
       )}
 
+      {tab === "wonder" && <WonderTab state={state} apply={apply} flash={flash} onGiven={() => void refresh()} />}
+
       {tab === "war" && (
         <div className="mt-3 space-y-2 text-xs">
           <p className="text-stone-400">Each week, goods given to guild projects count as the guild&apos;s war score. Everyone who gave to a top-three guild claims a purse the next week: {WAR_PRIZES.map((p) => fmt(p.coins)).join(" / ")} coins per Town Hall level, and {WAR_PRIZES.map((p) => p.reputation).join(" / ")} reputation.</p>
@@ -436,15 +444,16 @@ export function WorldMapOnline(props: Omit<Parameters<typeof WorldMap>[0], "othe
   const me = useAccount().userId ?? null;
   const [others, setOthers] = useState<(OtherTown & { guildId?: number | null })[]>([]);
   const [guilds, setGuilds] = useState<{ id: number; name: string; tag: string; level?: number }[]>([]);
+  const [wonders, setWonders] = useState<{ list: (GuildWonder & { guildId: number })[]; at: number }>({ list: [], at: 0 });
   const [road, setRoad] = useState<Pick<Convoy, "id" | "sender" | "recipient" | "sentAt" | "arriveAt" | "good">[]>([]);
   useEffect(() => {
     void callMany(["towns", "guilds", "convoys"]).then(([t, g, c]) => {
       if (t.ok) setOthers(t.towns as OtherTown[]);
-      if (g.ok) setGuilds(g.guilds as typeof guilds);
+      if (g.ok) { setGuilds(g.guilds as typeof guilds); setWonders({ list: g.wonders as (GuildWonder & { guildId: number })[], at: Date.now() }); }
       if (c.ok) setRoad(c.road as typeof road);
     });
   }, []);
   // The player's own town counts towards its guild's hall too.
-  const halls = useMemo(() => guildHalls([...others, ...(me ? [{ owner: me, guildId: props.state.guild?.id ?? null }] : [])], guilds), [others, guilds, me, props.state.guild?.id]);
+  const halls = useMemo(() => guildHalls([...others, ...(me ? [{ owner: me, guildId: props.state.guild?.id ?? null }] : [])], guilds, wonders.list, wonders.at), [others, guilds, wonders, me, props.state.guild?.id]);
   return <WorldMap {...props} others={others} me={me} halls={halls} convoys={road} />;
 }

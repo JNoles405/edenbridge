@@ -3,7 +3,7 @@
 // from the same building models the player builds with (scripts/bake/models.json
 // and scripts/props/edenbridge_map.py). Only waves, roads and shadows are drawn.
 
-import { LOST_PLACES, TROOPS, type Force, biomeAt, worldHeight, type Place, type Resource, type Season } from "@/game";
+import { GUILD_WONDER_IDS, LOST_PLACES, TROOPS, type Force, biomeAt, worldHeight, type Place, type Resource, type Season } from "@/game";
 import { spriteKey } from "./buildings";
 import { LOADS } from "./carts";
 import { drawHeading } from "./horses";
@@ -19,7 +19,7 @@ const HIGH = ["map_peak_0", "map_peak_1", "map_peak_3"], LOW = ["map_peak_4", "m
 const SCENERY = [...PINES, ...BROAD, ...FLOWERS, ...ROCKS, ...HIGH, ...LOW, ...SNOWY, ...HILLS];
 /** Every sprite the map can ask for (assets.test.ts checks they exist). */
 export const WORLD_SPRITES = [
-  ...SCENERY, ...[1, 2, 3].map((k) => `map_home_${k}`), ...keys("map_village_", 3), ...[1, 2, 3, 4].flatMap((k) => [`map_player_${k}`, `map_market_${k}`, `map_port_${k}`]), "map_hall",
+  ...SCENERY, ...[1, 2, 3].map((k) => `map_home_${k}`), ...keys("map_village_", 3), ...[1, 2, 3, 4].flatMap((k) => [`map_player_${k}`, `map_market_${k}`, `map_port_${k}`]), "map_hall", "map_gw_site", ...GUILD_WONDER_IDS.flatMap((w) => [1, 2, 3, 4].map((k) => `map_gw_${w}_${k}`)),
   ...["ruin", "tower", "shrine", "stones", "mine", "cave"].map((k) => `map_lost_${k}`), ...["site", "lumber", "mining", "fishing"].map((k) => `map_camp_${k}`), "map_band", "map_won", "lancer_a_xp", "lancer_a_yn", "lancer_b_xp", "lancer_b_yn", "ship_xp", "ship_yn", "rider_green_a_xp", "rider_green_a_yn",
 ];
 
@@ -140,6 +140,7 @@ export function townSprite(p: Pick<Place, "kind" | "id" | "residents" | "hidden"
     return `map_home_${tier ? tier[1] : 1}`;
   }
   if (p.kind === "hall") return "map_hall";
+  if (p.kind === "gwonder") return `map_gw_${p.id}`;
   if (p.kind === "lost") return `map_lost_${LOST_PLACES.find((l) => l.id === p.id)?.kind ?? "ruin"}`;
   if (p.kind === "outpost") return `map_camp_${p.hidden ? "site" : p.id}`;
   if (p.kind === "colony") return p.hidden ? "map_camp_site" : `map_colony_${p.id}`;

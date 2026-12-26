@@ -55,7 +55,7 @@ import { CLOUD, CloudMenu, CloudSync, type CloudStatus } from "./cloud";
 import { DEFAULT_PREFS, SettingsPanel, downloadSave, loadPrefs, savePrefs, type Prefs } from "./settings";
 import { SocialWatch } from "./together";
 import { VisitTown } from "./visit";
-import { NeighboursPanel, WorldMapOnline } from "./social";
+import { NeighboursPanel, WorldMapOnline, friendsPage } from "./social";
 import { InviteWatch, InvitedCard, catchInvite } from "./invite";
 import { WorldMap } from "./worldmap";
 import { FirstHint } from "./hints";
@@ -1976,6 +1976,7 @@ function Town() {
             setWorldOpen(false);
             setWorldAt(undefined);
             if (p.kind === "player") setVisiting(String(p.id));
+            else if (p.kind === "gwonder" || p.kind === "hall") { setSelectedId(null); friendsPage(p.kind === "hall" ? "guild" : "wonder"); setLeft("neighbours"); }
             else if (p.kind === "port") { setSelectedId(null); setSeaPort(Number(p.id)); setLeft("shipyard"); }
             else { setSelectedId(null); setLeft("bridges"); }
           },

@@ -11,6 +11,7 @@
 import { INVITE_TOWNHALL, AUCTION_MS, MAX_OPEN_LOTS, PLEA_MS, RELIEF_MAX, WAR_PRIZES, lotProblem, nextBid, weekOf, type AuctionLot, type DistressKind } from "../game";
 import { CONVOYS_PER_DAY, convoyHours, convoyProblem, type Convoy, parseCrest, BUILDINGS, GIFT_MAX, GUILD_MAX_LEVEL, GUILD_PROJECT_GOAL, MAX_OFFER, projectValue, RESOURCES, GUILD_MAX_MEMBERS, HELPS_PER_DAY, analyze, offerProblem, postcardOf, titleOf, DAY_MS, type GameState, type MarketOffer, type Resource } from "../game";
 import type { CityStore, Sql } from "./cities";
+import { finishedOf, memoryWonders, sqlWonders, wonderAction, type WonderStore } from "./guildwonders";
 import { memoryTogether, sqlTogether, togetherAction, type TogetherStore } from "./together";
 
 export interface Profile {
@@ -37,7 +38,7 @@ export interface Plea { owner: string; kind: DistressKind; at: number; until: nu
 export interface StoredRelief { id: number; sender: string; recipient: string; good: Resource; amount: number; day: number; claimed: boolean }
 
 /** Where the shared records live. Each method is one statement in Postgres. */
-export interface SocialStore extends TogetherStore {
+export interface SocialStore extends TogetherStore, WonderStore {
   putProfile(p: Profile): Promise<void>;
   profile(owner: string): Promise<Profile | null>;
   /** Recently active towns, newest first, not counting `except`. */
@@ -186,7 +187,7 @@ export async function socialAction(store: SocialStore, cities: CityStore, owner:
       return { ok: true, helpers: await store.claimHelps(owner) };
 
     case "guilds":
-      return { ok: true, guilds: await store.guilds(50) };
+      return { ok: true, guilds: await store.guilds(50), wonders: await store.allWonders(150) };
 
     case "createGuild": {
       const name = str(body.name, 24), tag = str(body.tag, 4).toUpperCase();
@@ -224,7 +225,7 @@ export async function socialAction(store: SocialStore, cities: CityStore, owner:
       const g = me?.guildId ? await store.guild(me.guildId) : null;
       if (!g) return { ok: true, guild: null };
       const members = await store.members(g.id);
-      return { ok: true, guild: { id: g.id, name: g.name, tag: g.tag, members: members.length, level: g.level, progress: g.progress, goal: GUILD_PROJECT_GOAL }, members };
+      return { ok: true, guild: { id: g.id, name: g.name, tag: g.tag, members: members.length, level: g.level, progress: g.progress, goal: GUILD_PROJECT_GOAL, wonders: finishedOf(await store.wonders(g.id), now) }, members };
     }
 
     case "offers":
@@ -409,7 +410,8 @@ export async function socialAction(store: SocialStore, cities: CityStore, owner:
 
     default:
       // Guild phrases, requests and fairs.
-      return (await togetherAction(store, store, owner, body, now)) ?? no("Unknown action");
+      return (await togetherAction(store, store, owner, body, now))
+        ?? (await wonderAction(store, store, owner, body, now, (guildId, value) => store.addWarGift({ owner, guildId, week: weekOf(now), value }))) ?? no("Unknown action");
   }
 }
 
@@ -426,15 +428,17 @@ export function memorySocialStore(): SocialStore {
   const pleas = new Map<string, Plea>(), reliefs: StoredRelief[] = [];
   const convoys: (Convoy & { day: number })[] = [];
   const copy = <T>(v: T) => structuredClone(v);
+  const wonders = memoryWonders();
   const together = memoryTogether({
     parcels: (o, now) => gifts.filter((g) => g.recipient === o && !g.claimed).length + reliefs.filter((r) => r.recipient === o && !r.claimed).length
       + convoys.filter((c) => c.recipient === o && !c.claimed && c.arriveAt <= now).length + helps.filter((h) => h.target === o && !h.claimed).length
-      + invites.filter((i) => i.inviter === o && !i.rewarded && (profiles.get(i.invitee)?.townhall ?? 0) >= INVITE_TOWNHALL).length,
+      + invites.filter((i) => i.inviter === o && !i.rewarded && (profiles.get(i.invitee)?.townhall ?? 0) >= INVITE_TOWNHALL).length + wonders.due(o, now),
     sales: (o, now) => offers.filter((x) => x.seller === o && x.taker && !x.settled).length + refunds.filter((r) => r.bidder === o && !r.claimed).length
       + lots.filter((l) => l.endsAt <= now && ((l.highBidder === o && !l.buyerSettled) || (l.seller === o && !l.sellerSettled))).length,
   });
   return {
     ...together,
+    ...wonders.store,
     async putProfile(p) { profiles.set(p.owner, copy(p)); },
     async profile(o) { return copy(profiles.get(o) ?? null); },
     async towns(except, limit) { return copy([...profiles.values()].filter((p) => p.owner !== except).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, limit)); },
@@ -606,6 +610,7 @@ export function sqlSocialStore(sql: Sql): SocialStore {
   const plea = (r: Record<string, unknown>): Plea => ({ owner: r.owner_id as string, kind: r.kind as DistressKind, at: ts(r.at), until: ts(r.until) });
   return {
     ...sqlTogether(sql),
+    ...sqlWonders(sql),
     async putProfile(p) {
       await sql`insert into profiles (owner_id, name, title, residents, townhall, guild_id, updated_at, crest)
                 values (${p.owner}, ${p.name}, ${p.title}, ${p.residents}, ${p.townhall}, ${p.guildId}, ${iso(p.updatedAt)}, ${p.crest ?? null})

@@ -142,7 +142,7 @@ const DRAWN: Record<string, string> = {
   "⛪": "chapel", "🛡": "shield", "🧶": "spool", "⚒": "anvil", "🪣": "bucket", "🪙": "coins", "💒": "rings", "👶": "cradle",
   "🧰": "hammer", "🏠": "home", "🌊": "wave", "🏇": "horseshoe", "✏": "pencil",
   "⛵": "ship", "🛶": "ship", "🍞": "loaf", "🥖": "loaf", "🏺": "vase", "🏮": "lantern", "😟": "sad", "🦌": "antlers", "🧱": "bricks", "🧑‍🔧": "person",
-  "✊": "flag", "🏛": "council", "🐎": "horseshoe", "🪵": "axe", "🐀": "rat", "🐟": "fish", "🌾": "wheat", "⛏": "pick", "💍": "rings",
+  "✊": "flag", "🏛": "council", "🕌": "council", "🐎": "horseshoe", "🪵": "axe", "🐀": "rat", "🐟": "fish", "🌾": "wheat", "⛏": "pick", "💍": "rings",
   "🤝": "hands", "🤲": "hands", "💌": "hands", "🔨": "hammer", "🏗": "hammer", "🛠": "hammer", "🔧": "hammer", "🏭": "hammer", "🧹": "hammer",
   "⭐": "star", "✨": "star", "🌟": "star", "🎉": "star", "📚": "book", "📒": "book", "📓": "book", "☁": "cloud", "🌧": "cloud",
   "🌨": "cloud", "🏘": "houses", "🏡": "houses", "🏨": "houses", "🍂": "leaf", "🌿": "leaf", "🌱": "sprout", "🪴": "sprout", "💰": "coins",

@@ -677,6 +677,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **Whoever opens `/i/<owner>` sees the town's name, title, residents, crest and guild** and nothing more; no sign-in needed. A page with its own `openGraph` replaces the parent's whole object, so it must name `SHARE_PICTURE` (`app/share.ts`) again or the picture is lost.
 
+- **Guild wonders** (`game/guildwonders.ts`, `server/guildwonders.ts`, `components/guildwonder.tsx`): `stage` counts stages whose goods are in, and the last of them stands only from `readyAt`; always ask `wonderStands` / `wonderDone`. What a stage wants is the table times `scale`, fixed from the member count when it is begun. A gift is one SQL statement that caps itself, closes the stage and books the giver. The bonus comes from `state.guild.wonders`, refreshed when Friends is opened, so it ends when a player leaves the guild.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1067,6 +1069,11 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 - Before this, a host was paid only if they had themselves come by an invite, and as soon as the friend signed in.
 - Shared links show a picture (`public/share.jpg`, a real town in photo mode with the name on it).
 
+**Guild wonders (2026-12-25 list, item 2)**
+- A guild raises the Golden Bazaar (orders, ships and caravans pay 8% more), the Lantern Oak (+5 mood) or the Titan Forge (+5% output), one at a time, in four stages. Each stage wants three goods; then the masons take 12, 16, 20 and 24 hours. Friends > Guild > Wonder. It stands beside the guild hall on the world map and shows its stages; tapping one's own opens that page.
+- Gifts count for the guild war. When it is finished each giver gets 10 reputation and a tenth of what they gave in coins.
+- Named apart from the great works (cathedral, palace, lighthouse), which are each town's own.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1397,6 +1404,9 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 
 - **Editing a test save while the game is open does not stick**: the game saves again on leaving. And a signed-in town is loaded from the cloud, not the browser. From `/i/none` (no game running), PUT the edited town to `/api/city` with the current version.
 - **Page props types (`PageProps<"/route">`) are made by the build**: before the first build of a new route `tsc` fails on them. New pages use plain types.
+
+- `Game.tsx` has its own `openFriends`; the one that picks the page is `friendsPage(tab)` in social.tsx.
+- `--only`/`?only=` in the baker matches name beginnings; `ebm` (edenbridge_map.py) can be imported for its yard and palette.
 
 ## 8. How things are verified
 
@@ -1914,6 +1924,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - Invites, two players on one computer: page, gift, card, guild joined in one tap, both sides paid once at Town Hall 2.
 
+- Guild wonder: whole life played through in `server/guildwonders.test.ts` and, statement by statement, against real Postgres in `sql.test.ts`; begun and given to in the browser.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -2005,6 +2017,8 @@ The current notifications come from the open page. For "your building finished" 
 - Done 2026-12-25: the owner tried the live site with a second account and reported that it works (no list of which features were tried).
 - How a very large town runs on a real phone has not been measured, only the work per frame on a desktop.
 - A fair ending (settlement) was checked by tests, not watched on screen.
+
+- A finished guild wonder has been seen only in tests and in the baked pictures, not reached by play (it takes three days).
 
 ## 10. Code conventions
 

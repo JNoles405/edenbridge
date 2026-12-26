@@ -57,6 +57,19 @@
     "map_market_3",
     "map_market_4",
     "map_hall",
+    "map_gw_site",
+    "map_gw_bazaar_1",
+    "map_gw_bazaar_2",
+    "map_gw_bazaar_3",
+    "map_gw_bazaar_4",
+    "map_gw_oak_1",
+    "map_gw_oak_2",
+    "map_gw_oak_3",
+    "map_gw_oak_4",
+    "map_gw_forge_1",
+    "map_gw_forge_2",
+    "map_gw_forge_3",
+    "map_gw_forge_4",
     "map_lost_ruin",
     "map_lost_tower",
     "map_lost_shrine",
@@ -5907,6 +5920,149 @@
       "file": "blender/dist_noble.glb",
       "k": 1.6,
       "origin": true
+    },
+    "map_gw_site": {
+      "parts": [
+        {
+          "file": "blender/map_gw_site.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        }
+      ]
+    },
+    "map_gw_bazaar_1": {
+      "parts": [
+        {
+          "file": "blender/map_gw_bazaar_1.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        }
+      ]
+    },
+    "map_gw_bazaar_2": {
+      "parts": [
+        {
+          "file": "blender/map_gw_bazaar_2.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        }
+      ]
+    },
+    "map_gw_bazaar_3": {
+      "parts": [
+        {
+          "file": "blender/map_gw_bazaar_3.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        }
+      ]
+    },
+    "map_gw_bazaar_4": {
+      "parts": [
+        {
+          "file": "blender/map_gw_bazaar_4.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        }
+      ]
+    },
+    "map_gw_oak_1": {
+      "parts": [
+        {
+          "file": "blender/map_gw_oak_1.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        }
+      ]
+    },
+    "map_gw_oak_2": {
+      "parts": [
+        {
+          "file": "blender/map_gw_oak_2.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        }
+      ]
+    },
+    "map_gw_oak_3": {
+      "parts": [
+        {
+          "file": "blender/map_gw_oak_3.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        }
+      ]
+    },
+    "map_gw_oak_4": {
+      "parts": [
+        {
+          "file": "blender/map_gw_oak_4.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        }
+      ]
+    },
+    "map_gw_forge_1": {
+      "parts": [
+        {
+          "file": "blender/map_gw_forge_1.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        }
+      ]
+    },
+    "map_gw_forge_2": {
+      "parts": [
+        {
+          "file": "blender/map_gw_forge_2.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        }
+      ]
+    },
+    "map_gw_forge_3": {
+      "parts": [
+        {
+          "file": "blender/map_gw_forge_3.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        }
+      ]
+    },
+    "map_gw_forge_4": {
+      "parts": [
+        {
+          "file": "blender/map_gw_forge_4.glb",
+          "k": 1,
+          "origin": true,
+          "x": 0,
+          "z": 0
+        }
+      ]
     }
   }
 }

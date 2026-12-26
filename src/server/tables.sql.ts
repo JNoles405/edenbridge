@@ -53,4 +53,8 @@ export const STATEMENTS: readonly string[] = [
   "create table if not exists fair_stalls ( id serial primary key, fair_id integer not null, sender text not null, kind text not null, size integer not null, settled boolean not null default false )",
   "create unique index if not exists fair_stalls_one on fair_stalls (fair_id, sender)",
   "create index if not exists fair_stalls_sender on fair_stalls (sender, settled)",
+  "create table if not exists guild_wonders ( id serial primary key, guild_id integer not null, kind text not null, scale integer not null, stage integer not null default 0, got0 integer not null default 0, got1 integer not null default 0, got2 integer not null default 0, ready_at timestamptz not null )",
+  "create unique index if not exists guild_wonders_one on guild_wonders (guild_id, kind)",
+  "create table if not exists wonder_givers ( guild_id integer not null, kind text not null, owner_id text not null, value integer not null default 0, claimed boolean not null default false, primary key (guild_id, kind, owner_id) )",
+  "create index if not exists wonder_givers_owner on wonder_givers (owner_id, claimed)",
 ];

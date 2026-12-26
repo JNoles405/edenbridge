@@ -9,6 +9,7 @@
 // Pure: time comes in as `now`.
 
 import { RESOURCES, type Resource } from "./config";
+import { GUILD_WONDERS, WONDER_STAGES, wonderDone, wonderStands, type GuildWonder, type GuildWonderId } from "./guildwonders";
 import { landNear, worldSpot, UNITS_PER_HOUR, type Place } from "./world";
 
 export const CONVOY_MAX = 1000;
@@ -51,7 +52,9 @@ export function convoyPositions(convoys: Pick<Convoy, "id" | "sender" | "recipie
 }
 
 /** A guild hall for each guild with members on the map, in the middle of their towns. */
-export function guildHalls(towns: { owner: string; guildId?: number | null }[], guilds: { id: number; name: string; tag: string; level?: number }[]): Place[] {
+const WONDER_SPOTS: Record<GuildWonderId, [number, number]> = { bazaar: [-13, 1], oak: [13, 1], forge: [0, -13] };
+
+export function guildHalls(towns: { owner: string; guildId?: number | null }[], guilds: { id: number; name: string; tag: string; level?: number }[], wonders: (GuildWonder & { guildId: number })[] = [], now = 0): Place[] {
   const out: Place[] = [];
   for (const g of guilds) {
     const members = towns.filter((t) => t.guildId === g.id);
@@ -59,9 +62,15 @@ export function guildHalls(towns: { owner: string; guildId?: number | null }[], 
     const spots = members.map((m) => worldSpot(m.owner));
     const cx = spots.reduce((n, [x]) => n + x, 0) / spots.length, cy = spots.reduce((n, [, y]) => n + y, 0) / spots.length;
     // Not on top of a member's own town: a little to the north.
-    const [x, y] = landNear(cx, cy - 6);
+    const [x, y] = landNear(cx, cy - 11);
     out.push({ key: `gh${g.id}`, kind: "hall", id: g.id, name: `[${g.tag}] ${g.name}`, icon: "🏛️", x, y,
       note: `Guild hall · level ${g.level ?? 0} · ${members.length} member${members.length === 1 ? "" : "s"}`, residents: members.length });
+    // Its wonders stand round it.
+    for (const w of wonders.filter((v) => v.guildId === g.id)) {
+      const stands = wonderStands(w, now), def = GUILD_WONDERS[w.kind], [dx, dy] = WONDER_SPOTS[w.kind], [wx, wy] = landNear(x + dx, y + dy);
+      out.push({ key: `gw${g.id}${w.kind}`, kind: "gwonder", id: stands ? `${w.kind}_${stands}` : "site", name: def.name, icon: def.icon, x: wx, y: wy, residents: g.id,
+        note: `${wonderDone(w, now) ? "Finished" : `${stands} of ${WONDER_STAGES} stages stand`} · raised by ${g.name}` });
+    }
   }
   return out;
 }

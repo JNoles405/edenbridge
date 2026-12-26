@@ -1,3 +1,4 @@
+import { guildWonderMood, guildWonderWork } from "./guildwonders";
 import { heirloomMood, heirloomOutputMult } from "./heirlooms";
 import { stewardMood } from "./steward";
 import { storyMood, storyOutputMult } from "./story";
@@ -74,7 +75,7 @@ export function outputMult(s: GameState, b: Building, t = s.time) {
   const silt = b.silt !== undefined && t < b.silt ? SILT_MULT : 1;
   const wolves = b.type === "woodcutter" && wolvesAbout(s, t) && !heroHere(s, "ranger", t) ? WOLF_MULT : 1;
   const shift = b.nightShift ? NIGHT_SHIFT_MULT : 1;
-  return workMult(contentmentOf(s)) * lordWorkMult(s) * stockMult(s, b.type) * techOutput(s, b.type, seasonAt(s, t).index) * silt * wolves * shift * skillMult(s, b.type) * weatherMult(s, b.type, t) * modifierMult(s, b.type, t) * legacyMult(s) * folkMult(s, b.type) * familyMult(s, b.type) * disasterMult(s, b.type, t) * worldOutputMult(b.type, t) * lawWorkMult(s, !!BUILDINGS[b.type].consumes) * councilWorkMult(s) * siteMult(s, b) * mayorWorkMult(s, b.type) * marshMult(s, b) * storyOutputMult(s, b.type) * findsMult(s, b.type) * heirloomOutputMult(s, b.type) * heroMult(s, b.type, t) * relicMult(s, b.type) * menuMult(s, b.type, t) * giftMult(s, b.type);
+  return workMult(contentmentOf(s)) * guildWonderWork(s) * lordWorkMult(s) * stockMult(s, b.type) * techOutput(s, b.type, seasonAt(s, t).index) * silt * wolves * shift * skillMult(s, b.type) * weatherMult(s, b.type, t) * modifierMult(s, b.type, t) * legacyMult(s) * folkMult(s, b.type) * familyMult(s, b.type) * disasterMult(s, b.type, t) * worldOutputMult(b.type, t) * lawWorkMult(s, !!BUILDINGS[b.type].consumes) * councilWorkMult(s) * siteMult(s, b) * mayorWorkMult(s, b.type) * marshMult(s, b) * storyOutputMult(s, b.type) * findsMult(s, b.type) * heirloomOutputMult(s, b.type) * heroMult(s, b.type, t) * relicMult(s, b.type) * menuMult(s, b.type, t) * giftMult(s, b.type);
 }
 
 /**
@@ -104,6 +105,7 @@ export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, w
   if (storyMood(s)) out.push({ label: "The town's story", value: storyMood(s) });
   if (stewardMood(s)) out.push({ label: "The steward's open door", value: stewardMood(s) });
   if (trophyMood(s)) out.push({ label: "Pride in the trophy hall", value: trophyMood(s) });
+  if (guildWonderMood(s)) out.push({ label: "The guild's Lantern Oak", value: guildWonderMood(s) });
   if (worksMood(s)) out.push({ label: "The cathedral", value: worksMood(s) });
   // An idle park (no road to it, say) cheers nobody.
   const park = s.buildings.find((b) => b.type === "park"), pleased = park && a.reports.get(park.id)?.connected ? parkMood(s) : 0;

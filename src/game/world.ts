@@ -16,7 +16,7 @@ import { COLONY_TIERS, COLONY_TRADES } from "./colony";
 import { LOST_PLACES, OUTPOSTS, OUTPOST_ORDER, RINGS, isFound, outpostOf, type OutpostKind } from "./wilds";
 import type { GameState } from "./sim";
 
-export type PlaceKind = "home" | "neighbour" | "market" | "player" | "hall" | "lost" | "outpost" | "colony" | "port";
+export type PlaceKind = "home" | "neighbour" | "market" | "player" | "hall" | "gwonder" | "lost" | "outpost" | "colony" | "port";
 
 export interface Place {
   key: string;
