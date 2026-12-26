@@ -65,3 +65,19 @@ self.addEventListener("fetch", (e) => {
     );
   }
 });
+
+// An alert sent while the game was closed (src/server/alerts.ts).
+self.addEventListener("push", (e) => {
+  let m = {};
+  try { m = e.data.json(); } catch { /* shown with plain words below */ }
+  e.waitUntil(self.registration.showNotification(m.title || "Edenbridge", { body: m.body || "Something has happened in your town.", tag: m.tag || "alert", icon: "/icon-192.png", badge: "/icon-192.png" }));
+});
+
+// A tap on any notification brings the game up: the open window if there is one.
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((all) => {
+    const open = all.find((c) => new URL(c.url).pathname === "/");
+    return open ? open.focus() : self.clients.openWindow("/");
+  }));
+});

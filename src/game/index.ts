@@ -130,3 +130,4 @@ export * from "./balloon";
 export * from "./capsule";
 export * from "./apprentice";
 export * from "./paper";
+export * from "./alerts";

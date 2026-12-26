@@ -679,6 +679,9 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **Guild wonders** (`game/guildwonders.ts`, `server/guildwonders.ts`, `components/guildwonder.tsx`): `stage` counts stages whose goods are in, and the last of them stands only from `readyAt`; always ask `wonderStands` / `wonderDone`. What a stage wants is the table times `scale`, fixed from the member count when it is begun. A gift is one SQL statement that caps itself, closes the stage and books the giver. The bonus comes from `state.guild.wonders`, refreshed when Friends is opened, so it ends when a player leaves the guild.
 
+- **Alerts for a closed game** (`game/alerts.ts`, `server/alerts.ts`, `server/webpush.ts`, `server/bell.ts`, `/api/alerts`, `components/alerts.tsx`, `public/sw.js`): when a player leaves (a save with `leaving: true`), the server runs a copy of the town a day ahead after answering, and stores what it will have to say in `alerts`. Vercel's timer (`vercel.json`, every 5 minutes, Pro plan) calls `/api/alerts/tick`, which sends what is due to players with no save in the last 75 seconds. The tick asks `nextAlert()`, kept in the shared cache, so **an idle game never wakes the database**; whatever changes the list must call `alertsChanged()`.
+- The push key pair is made by the server on first use and lives in `alert_keys`. Losing it only means each device must switch alerts on again. Only the four real push services may be called (`pushTarget`).
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1074,6 +1077,11 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 - Gifts count for the guild war. When it is finished each giver gets 10 reputation and a tenth of what they gave in coins.
 - Named apart from the great works (cathedral, palace, lighthouse), which are each town's own.
 
+**Alerts when the game is closed (2026-12-25 list, item 3)**
+- Settings > Notifications: a switch for this device, six kinds to choose from (danger, work finished, coming home, visitors, fairs, friends), quiet hours from 10 pm to 8 am by the device's own clock (on at first), and a test button. At most 6 a day from the town, 45 minutes apart. Signed-in players only.
+- Fairs: ten minutes before one's own fair or one with a stall of ours, and when it ends. Friends: when a player's caravan arrives.
+- A tap on any notification now brings the open game forward or opens it.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1407,6 +1415,9 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 
 - `Game.tsx` has its own `openFriends`; the one that picks the page is `friendsPage(tab)` in social.tsx.
 - `--only`/`?only=` in the baker matches name beginnings; `ebm` (edenbridge_map.py) can be imported for its yard and palette.
+
+- `navigator.serviceWorker.ready` never settles if nothing was registered: register first. The browser pane refuses service workers and notifications, so alerts can only be tried there with stand-ins; use a real browser for the last hop.
+- Running a big town a day ahead takes 2 to 3 seconds: never do it in the page.
 
 ## 8. How things are verified
 
@@ -1926,6 +1937,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - Guild wonder: whole life played through in `server/guildwonders.test.ts` and, statement by statement, against real Postgres in `sql.test.ts`; begun and given to in the browser.
 
+- Alerts: encryption checked against the example in RFC 8291 byte for byte; the signature checked with the public key; the whole life of a device in `alertstory.ts`, in memory and on Postgres; the settings, the leaving save and the tick in the browser with a stand-in subscription (Google's service answered that the made-up address is gone, and the device was forgotten).
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -2019,6 +2032,8 @@ The current notifications come from the open page. For "your building finished" 
 - A fair ending (settlement) was checked by tests, not watched on screen.
 
 - A finished guild wonder has been seen only in tests and in the baked pictures, not reached by play (it takes three days).
+
+- An alert has not yet been seen arriving on a real phone: switch it on under Settings > Notifications on the live site and press "Send a test alert". On an iPhone the game must first be added to the home screen.
 
 ## 10. Code conventions
 

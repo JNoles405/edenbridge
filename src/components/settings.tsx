@@ -5,6 +5,8 @@
 
 import { useRef, useState } from "react";
 import { Rich } from "./glyph";
+import { AlertSettings } from "./alerts";
+import { Switch } from "./switch";
 import { resetHints } from "./hints";
 import { askToNotify, notifySupported } from "./notify";
 import { DEFAULT_PINS, NAME_MAX, nameProblem, type GameState, type Resource } from "@/game";
@@ -57,18 +59,6 @@ function Slider({ label, value, disabled, onChange }: { label: string; value: nu
         onChange={(e) => onChange(+e.target.value / 100)} className="min-w-0 flex-1 accent-amber-400" />
       <span className="w-9 text-right text-xs tabular-nums text-stone-400">{Math.round(value * 100)}%</span>
     </label>
-  );
-}
-
-function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <button role="switch" aria-checked={on} onClick={() => onChange(!on)}
-      className="flex w-full items-center justify-between rounded-xl tile px-3 py-2 text-sm hover:bg-veil/10">
-      <span className="text-stone-200"><Rich>{label}</Rich></span>
-      <span className={`relative h-5 w-9 rounded-full transition ${on ? "bg-amber-400" : "bg-veil/20"}`}>
-        <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${on ? "left-[18px]" : "left-0.5"}`} />
-      </span>
-    </button>
   );
 }
 
@@ -157,7 +147,7 @@ export function SettingsPanel({ prefs, onPrefs, onClose, state, onLoad, flash, o
         <h3 className="mt-4 text-sm sect">Sound</h3>
         <div className="mt-2 space-y-2">
           <Slider label="Master" value={audio.volume} onChange={(v) => set({ volume: v })} />
-          <Toggle label="🎵 Music" on={audio.music} onChange={(v) => set({ music: v })} />
+          <Switch label="🎵 Music" on={audio.music} onChange={(v) => set({ music: v })} />
           <Slider label="Music" value={audio.musicVolume} disabled={!audio.music} onChange={(v) => set({ musicVolume: v })} />
           <label className={`flex items-center gap-3 text-sm ${audio.music ? "" : "opacity-40"}`}>
             <span className="w-24 shrink-0 text-stone-300">Track</span>
@@ -166,16 +156,16 @@ export function SettingsPanel({ prefs, onPrefs, onClose, state, onLoad, flash, o
               {(Object.keys(TRACKS) as Track[]).map((t) => <option key={t} value={t}>{TRACKS[t].name}</option>)}
             </select>
           </label>
-          <Toggle label="🔊 Sounds" on={audio.sound} onChange={(v) => set({ sound: v })} />
+          <Switch label="🔊 Sounds" on={audio.sound} onChange={(v) => set({ sound: v })} />
           <Slider label="Effects" value={audio.soundVolume} disabled={!audio.sound} onChange={(v) => set({ soundVolume: v })} />
           <Slider label="Ambience" value={audio.ambience} disabled={!audio.sound} onChange={(v) => set({ ambience: v })} />
         </div>
 
         <h3 className="mt-4 text-sm sect">Display</h3>
         <div className="mt-2 space-y-2">
-          <Toggle label="🌧️ Weather on the map" on={prefs.weatherFx} onChange={(v) => pref({ weatherFx: v })} />
-          <Toggle label="🧑‍🌾 Villagers on the map" on={prefs.villagers} onChange={(v) => pref({ villagers: v })} />
-          <Toggle label="👁️ Colour-blind friendly map colours" on={prefs.colourBlind} onChange={(v) => pref({ colourBlind: v })} />
+          <Switch label="🌧️ Weather on the map" on={prefs.weatherFx} onChange={(v) => pref({ weatherFx: v })} />
+          <Switch label="🧑‍🌾 Villagers on the map" on={prefs.villagers} onChange={(v) => pref({ villagers: v })} />
+          <Switch label="👁️ Colour-blind friendly map colours" on={prefs.colourBlind} onChange={(v) => pref({ colourBlind: v })} />
           <div className="flex items-center justify-between gap-2 text-sm text-stone-200">
             <span><Rich>🔠 Text size</Rich></span>
             <div className="flex gap-1">
@@ -190,7 +180,7 @@ export function SettingsPanel({ prefs, onPrefs, onClose, state, onLoad, flash, o
         <h3 className="mt-4 text-sm sect">Notifications</h3>
         <div className="mt-2 space-y-2">
           {notifySupported() ? (
-            <Toggle label="🔔 Tell me when things happen" on={prefs.notify} onChange={async (v) => {
+            <Switch label="🔔 While it is open in the background" on={prefs.notify} onChange={async (v) => {
               if (!v) return pref({ notify: false });
               const ok = await askToNotify();
               pref({ notify: ok });
@@ -198,7 +188,8 @@ export function SettingsPanel({ prefs, onPrefs, onClose, state, onLoad, flash, o
             }} />
           ) : <p className="text-[11px] text-stone-400">This browser cannot show notifications. On an iPhone, add Edenbridge to the home screen first.</p>}
           {note && <p className="text-[11px] text-amber-200">{note}</p>}
-          <p className="text-[11px] text-stone-400">Buildings finished, studies done, an expedition home, bandits, fire, strikes and omens, while Edenbridge is open in the background. They stop once it is closed.</p>
+          <p className="text-[11px] text-stone-400">Buildings and research finished, travellers home, bandits, fire and storms, while you are in another tab or app.</p>
+          <AlertSettings />
         </div>
         <h3 className="mt-4 text-sm sect">Save file</h3>
         <p className="mt-1 text-[11px] text-stone-400">Keep a copy of your city, or move it to another browser or device.</p>

@@ -8,12 +8,19 @@ import { neon } from "@neondatabase/serverless";
 import { headers } from "next/headers";
 import { memoryStore, sqlStore, type CityStore, type Sql } from "./cities";
 import { memorySocialStore, sqlSocialStore, type SocialStore } from "./social";
+import { memoryAlertStore, sqlAlertStore, type AlertStore } from "./alerts";
 import { selfMaking } from "./tables";
 
 /** A test build with two made-up players and towns kept in memory (components/account.tsx). Never on Vercel. */
 const LOCAL = process.env.NEXT_PUBLIC_LOCAL_PLAYERS === "1" && !process.env.VERCEL;
-const memory = globalThis as { edenbridgeLocal?: { cities: CityStore; social: SocialStore } };
-const local = () => (memory.edenbridgeLocal ??= { cities: memoryStore(), social: memorySocialStore() });
+const memory = globalThis as { edenbridgeLocal?: { cities: CityStore; social: SocialStore; alerts: AlertStore } };
+function local() {
+  if (!memory.edenbridgeLocal) { const cities = memoryStore(); memory.edenbridgeLocal = { cities, social: memorySocialStore(), alerts: memoryAlertStore(cities) }; }
+  return memory.edenbridgeLocal;
+}
+
+/** This site's own address: push services want to know who is sending. */
+export const siteAddress = () => `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL ?? "edenbridge-xi.vercel.app"}`;
 
 /** Sign-in is set up (both Clerk keys exist). */
 export const signInReady = () => !!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && !!process.env.CLERK_SECRET_KEY;
@@ -44,4 +51,14 @@ export function socialStore(): SocialStore | null {
   if (!url || !signInReady()) return null;
   social ??= sqlSocialStore(selfMaking(neon(url) as unknown as Sql));
   return social;
+}
+
+let alerts: AlertStore | null = null;
+/** Alerts for closed games (src/server/alerts.ts), or null until the database and sign-in are configured. */
+export function alertStore(): AlertStore | null {
+  if (LOCAL) return local().alerts;
+  const url = process.env.DATABASE_URL;
+  if (!url || !signInReady()) return null;
+  alerts ??= sqlAlertStore(selfMaking(neon(url) as unknown as Sql));
+  return alerts;
 }

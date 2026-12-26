@@ -37,13 +37,13 @@ export interface CloudStatus {
 /** Browsers refuse a request that must outlive its page above 64 KB, headers and all. */
 const KEEPALIVE_MAX = 60_000;
 
-async function put(state: GameState, baseVersion: number, keepalive = false) {
-  const body = JSON.stringify({ state: JSON.stringify(state), baseVersion });
+async function put(state: GameState, baseVersion: number, leaving = false) {
+  const body = JSON.stringify({ state: JSON.stringify(state), baseVersion, leaving });
   const res = await fetch("/api/city", {
     method: "PUT",
     headers: { "content-type": "application/json" },
     body,
-    keepalive: keepalive && new TextEncoder().encode(body).length < KEEPALIVE_MAX,
+    keepalive: leaving && new TextEncoder().encode(body).length < KEEPALIVE_MAX,
   });
   return (await res.json()) as { ok: true; version: number } | { ok: false; error: string; conflict?: StoredCity | null };
 }
@@ -73,12 +73,12 @@ export function CloudSync({ state, replace, flash, onStatus }: {
     writeLink({ owner, version: city.version });
   }, [replace]);
 
-  const save = useCallback(async (keepalive = false) => {
+  const save = useCallback(async (leaving = false) => {
     const owner = ready.current, s = latest.current, link = readLink();
     if (!owner || !s || link?.owner !== owner || saving.current) return;
     saving.current = true;
     try {
-      const r = await put(s, link.version, keepalive);
+      const r = await put(s, link.version, leaving);
       if (r.ok) {
         writeLink({ owner, version: r.version });
         onStatus({ signedIn: true, savedAt: Date.now(), error: null });
@@ -133,7 +133,9 @@ export function CloudSync({ state, replace, flash, onStatus }: {
 
   // Regular saves, and one more when the tab is hidden or closed.
   useEffect(() => {
-    const id = setInterval(() => void save(), CLOUD_SAVE_MS);
+    // Now and then a save counts as leaving, so that alerts (server/alerts.ts) are planned even if the computer just goes to sleep.
+    let n = 0;
+    const id = setInterval(() => void save(++n % 20 === 0), CLOUD_SAVE_MS);
     const hide = () => { if (document.visibilityState === "hidden") void save(true); };
     document.addEventListener("visibilitychange", hide);
     return () => { clearInterval(id); document.removeEventListener("visibilitychange", hide); };

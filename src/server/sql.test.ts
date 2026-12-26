@@ -10,7 +10,9 @@ import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 import { GUILD_WONDERS, AUCTION_MS, DAY_MS, newGame } from "../game";
 import { memoryStore, saveCity, sqlStore, type CityStore, type Sql } from "./cities";
+import { alertStory } from "./alertstory";
 import { selfMaking } from "./tables";
+import { memoryAlertStore, sqlAlertStore } from "./alerts";
 import { memorySocialStore, socialAction, sqlSocialStore, updateProfile, type SocialStore } from "./social";
 
 const DIR = process.env.PGLITE;
@@ -185,6 +187,9 @@ describe.skipIf(!DIR)("the social store on real Postgres", () => {
       try { return await sql(...a); } catch (e) { failed.push(`${(e as Error).message} in: ${a[0].join("?").replace(/\s+/g, " ").slice(0, 160)}`); return []; }
     }), sqlStore(sql));
     expect(failed).toEqual([]);
+    // Alerts, on a database of their own.
+    const cities = memoryStore(), fresh = selfMaking(tag(new PGlite()));
+    expect(await alertStory(sqlAlertStore(fresh), sqlStore(fresh), sqlSocialStore(fresh))).toEqual(await alertStory(memoryAlertStore(cities), cities));
     for (const [i, w] of want.entries()) expect(loose(got[i]), w[0]).toEqual(loose(w));
   });
 });

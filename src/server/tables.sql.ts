@@ -57,4 +57,10 @@ export const STATEMENTS: readonly string[] = [
   "create unique index if not exists guild_wonders_one on guild_wonders (guild_id, kind)",
   "create table if not exists wonder_givers ( guild_id integer not null, kind text not null, owner_id text not null, value integer not null default 0, claimed boolean not null default false, primary key (guild_id, kind, owner_id) )",
   "create index if not exists wonder_givers_owner on wonder_givers (owner_id, claimed)",
+  "create table if not exists alert_keys ( id integer primary key, public_key text not null, private_key text not null )",
+  "create table if not exists alert_devices ( endpoint text primary key, owner_id text not null, p256dh text not null, auth text not null, groups text not null, quiet boolean not null default true, tz text not null default 'UTC' )",
+  "create index if not exists alert_devices_owner on alert_devices (owner_id)",
+  "create table if not exists alerts ( id serial primary key, owner_id text not null, at timestamptz not null, grp text not null, title text not null, body text not null, tag text not null, plan boolean not null default true )",
+  "create index if not exists alerts_at on alerts (at)",
+  "create index if not exists alerts_owner on alerts (owner_id, plan)",
 ];
