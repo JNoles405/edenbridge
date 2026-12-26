@@ -8,7 +8,7 @@ import {
   VALE_TAXES, VALE_TAX_ORDER, sendBlocker, sizeOf, soldiersOf, valeFoe, valeMilitia, valeMoodOf, valeOptions, valeText, valeThreat,
   type Force, type GameState, type Tactic, type ValeTax,
 } from "@/game";
-import { Mark } from "./glyph";
+import { Mark, Rich } from "./glyph";
 import { FoeLine, Planner } from "./army";
 import { fmtTime } from "./ui";
 import { Line } from "./ventures";
@@ -57,13 +57,13 @@ export function ValeLines({ state, now, onOrder }: { state: GameState; now: numb
       <Line label="Guard">
         {v.guard ? (
           <span className="flex items-center justify-between gap-2">
-            <span>🚩 {men} soldiers{v.guard.arrives > now && <>, there in <span className="tabular-nums">{fmtTime((v.guard.arrives - now) / 1000)}</span></>}</span>
+            <span><Rich>🚩 </Rich>{men} soldiers{v.guard.arrives > now && <>, there in <span className="tabular-nums">{fmtTime((v.guard.arrives - now) / 1000)}</span></>}</span>
             <button onClick={() => onOrder({ do: "recall" })} className="rounded-lg btn-plain px-2 py-1">Call home</button>
           </span>
         ) : (
           <span className="flex items-center justify-between gap-2">
             <span>{valeMilitia(state, c)} of its own people</span>
-            {soldiersOf(state) > 0 ? <button onClick={() => setPlanning(!planning)} className="rounded-lg btn-plain px-2 py-1 font-semibold">{planning ? "Back" : "⚔️ Send soldiers"}</button> : <span className="text-stone-400">you have no soldiers</span>}
+            {soldiersOf(state) > 0 ? <button onClick={() => setPlanning(!planning)} className="rounded-lg btn-plain px-2 py-1 font-semibold"><Rich>{planning ? "Back" : "⚔️ Send soldiers"}</Rich></button> : <span className="text-stone-400">you have no soldiers</span>}
           </span>
         )}
       </Line>

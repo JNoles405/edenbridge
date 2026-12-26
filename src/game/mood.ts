@@ -34,6 +34,7 @@ import { watchMoods } from "./watch";
 import { PLAYS, showOn } from "./theatre";
 import { lordWorkMult } from "./warlord";
 import { festivalMood } from "./festival";
+import { fairMood } from "./fairs";
 import { familyMult, weddingMood } from "./weddings";
 import { COMMON_LAW_MOOD, hasTech, techOutput, TOWN_CRIERS_MOOD } from "./research";
 import { WOLF_MULT, wolvesAbout } from "./visitors";
@@ -163,6 +164,7 @@ export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, w
   const show = showOn(s, t);
   if (show) out.push({ label: `At the theatre: ${PLAYS[show.play].name}`, value: show.mood });
   if (festivalMood(s, t)) out.push({ label: "Festival", value: festivalMood(s, t) });
+  if (fairMood(s, t)) out.push({ label: "A fair on the green", value: fairMood(s, t) });
   return out;
 }
 

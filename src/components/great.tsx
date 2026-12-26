@@ -6,6 +6,7 @@ import {
   ANIMALS, ANIMAL_IDS, PAIR_MAX, PARK_MOOD, RESOURCE_META, STAGE_HOURS, WORKS, WORK_TOP, canAfford, homeless, housed, parkMood, penBlocker, pensAt, rescued, stageOf, stillWanted, workEffect,
   type AnimalId, type Building, type GameState, type Resource, type Work,
 } from "@/game";
+import { Rich } from "./glyph";
 import { ResIcon } from "./goods";
 import { Cost, fmt } from "./ui";
 
@@ -23,7 +24,7 @@ export function ParkView({ state, building, open, onPen, onExpedition }: { state
             const x = ANIMALS[a], n = state.park!.found[a] ?? 0;
             return (
               <li key={a}>
-                <div className="flex justify-between gap-2"><span className="text-stone-100">{x.icon} {x.name}</span><span className="text-xs text-stone-300">{x.names.slice(0, n).join(" and ")}</span></div>
+                <div className="flex justify-between gap-2"><span className="text-stone-100"><Rich>{x.icon}</Rich> {x.name}</span><span className="text-xs text-stone-300">{x.names.slice(0, n).join(" and ")}</span></div>
                 <p className="text-xs text-stone-400">{x.text}</p>
               </li>
             );
@@ -34,7 +35,7 @@ export function ParkView({ state, building, open, onPen, onExpedition }: { state
         const x = ANIMALS[a], why = penBlocker(state, a), short = why && !canAfford(state.resources, x.cost) && homes.length < pens;
         return (
           <div key={a} className="mt-2 rounded-lg bg-amber-300/10 p-2">
-            <div className="text-stone-100">{x.icon} {x.names[0]} the {x.name.toLowerCase()} is waiting</div>
+            <div className="text-stone-100"><Rich>{x.icon}</Rich> {x.names[0]} the {x.name.toLowerCase()} is waiting</div>
             <p className="mb-1.5 text-xs text-stone-300">Needs {x.home}.</p>
             <Cost cost={x.cost} have={state.resources} size={17} />
             <button disabled={!!why} onClick={() => onPen(a)} className="mt-2 w-full rounded-lg btn-gold py-1.5 text-xs font-semibold text-amber-50 disabled:cursor-not-allowed disabled:opacity-50">{why ? (short ? "Not enough materials yet" : why) : "Build a home"}</button>
@@ -45,7 +46,7 @@ export function ParkView({ state, building, open, onPen, onExpedition }: { state
         {housed(state) ? `Every kind with a home adds +${PARK_MOOD} mood while the park has keepers and a road (+${open ? parkMood(state) : 0} now), and every animal brings more visitors.` : "Until an animal lives here, nobody pays to come in."}
         {met < ANIMAL_IDS.length ? ` ${ANIMAL_IDS.length - met} kinds are still out in the hills.` : all ? " You have found every one." : " Some are still missing a mate."}
       </p>
-      {!all && <button onClick={onExpedition} className="mt-2 w-full rounded-lg btn-gold py-1.5 text-xs text-sky-100 ">🗺️ Send an expedition to look for more</button>}
+      {!all && <button onClick={onExpedition} className="mt-2 w-full rounded-lg btn-gold py-1.5 text-xs text-sky-100 "><Rich>🗺️ Send an expedition to look for more</Rich></button>}
     </div>
   );
 }
@@ -82,7 +83,7 @@ export function WorkView({ state, building, onGive }: { state: GameState; buildi
           <p className="mt-2 text-xs text-stone-400">Give as much as you like, as often as you like. When it is all here, the masons work for {STAGE_HOURS[building.level - 1]} hours by themselves.</p>
         </>
       ) : building.construction ? <p className="mt-3 text-xs text-stone-300">Everything is here, and the masons do the rest. They need none of your builders.</p>
-        : <p className="mt-3 text-stone-200">{W.icon} {W.done}</p>}
+        : <p className="mt-3 text-stone-200"><Rich>{W.icon}</Rich> {W.done}</p>}
     </div>
   );
 }

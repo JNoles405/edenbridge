@@ -3,13 +3,14 @@
 // Building catapults and ballistas, in the info panel of the siege workshop.
 
 import { ENGINES, ENGINE_KINDS, ballistasUp, engineBlocker, engineCount, engineRoom, enginesOf, type Engine, type GameState } from "@/game";
+import { Rich } from "./glyph";
 import { Cost, fmtTime } from "./ui";
 
 export function EnginesView({ state, now, onMake }: { state: GameState; now: number; onMake: (k: Engine) => void }) {
   const e = enginesOf(state), m = e.making, away = state.army?.march?.catapults ?? 0, up = ballistasUp(state);
   return (
     <div className="mt-3 space-y-2 rounded-xl tile p-3 text-sm">
-      <div className="flex justify-between"><span>🛠️ Engines</span><span className="tabular-nums">{engineCount(state)} of {engineRoom(state)}</span></div>
+      <div className="flex justify-between"><span><Rich>🛠️ Engines</Rich></span><span className="tabular-nums">{engineCount(state)} of {engineRoom(state)}</span></div>
       {m && (
         <div>
           <div className="flex justify-between text-xs text-sky-200"><span>{ENGINES[m.kind].name} being built</span><span className="tabular-nums">{fmtTime((m.endsAt - now) / 1000)}</span></div>
@@ -20,7 +21,7 @@ export function EnginesView({ state, now, onMake }: { state: GameState; now: num
         const d = ENGINES[k], why = engineBlocker(state, k);
         return (
           <div key={k} className="rounded-lg bg-black/25 p-2">
-            <div className="flex justify-between"><span>{d.icon} {d.many[0].toUpperCase() + d.many.slice(1)}</span><b className="tabular-nums text-amber-100">{e[k]}{k === "catapult" && away ? ` (+${away} away)` : ""}</b></div>
+            <div className="flex justify-between"><span><Rich>{d.icon}</Rich> {d.many[0].toUpperCase() + d.many.slice(1)}</span><b className="tabular-nums text-amber-100">{e[k]}{k === "catapult" && away ? ` (+${away} away)` : ""}</b></div>
             <p className="text-xs text-stone-400">{d.text}{k === "ballista" && e.ballista > up ? ` ${e.ballista - up} waiting for more wall.` : ""}</p>
             <div className="mt-1 flex items-center justify-between gap-2">
               <Cost cost={d.cost} have={state.resources} size={15} />

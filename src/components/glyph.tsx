@@ -1,6 +1,8 @@
 // The main menu's own icons: gold line drawings that take the colour of the
 // text around them. Pictures of things in the town stay renders and emoji.
 
+import { Children, Fragment, type ReactNode } from "react";
+
 const PATHS: Record<string, string> = {
   build: "M13.500 6.500 20 13l-2.500 2.500-6.500-6.500M15 5l-3.500-2L6 8.500l3 3L15 5ZM9.500 11 3.500 17a2 2 0 0 0 0 3 2 2 0 0 0 3 0l6-6",
   orders: "M8 4h10a2 2 0 0 1 2 2v2h-4M8 4a2 2 0 0 0-2 2v11M8 4a2 2 0 0 1 2 2M16 8v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1h9v1a2 2 0 0 0 2 2M9 9h4M9 12.500h4",
@@ -95,6 +97,36 @@ const PATHS: Record<string, string> = {
   bricks: "M3.500 5h17v14h-17V5ZM3.500 9.700h17M3.500 14.300h17M9 5v4.700M15 5v4.700M6 9.700v4.600M12 9.700v4.600M18 9.700v4.600M9 14.300V19M15 14.300V19",
   person: "M12 4a3.700 3.700 0 1 0 0 7.400A3.700 3.700 0 0 0 12 4ZM5 20.500c0-4 2.800-6.500 7-6.500s7 2.500 7 6.500H5ZM7.500 7.500h9",
   rat: "M4 17c0-5 3.500-8 8-8 3 0 4.500 1.200 5.500 2.500l4 3.500c-.5 1.500-2 2-4 2H4ZM4 17c-2.500 0-2.500 3.500 1 3.500h6M14.500 9.200a2 2 0 1 1 3 2.200M17.800 14v.1M8 17v1.500M15 17v1.500",
+  cloud: "M7 18h10.500a4 4 0 0 0 .7-7.900A6 6 0 0 0 6.600 9.600 4.300 4.300 0 0 0 7 18Z",
+  bolt: "M7 13.500h9.500a3.500 3.500 0 0 0 .6-6.900A5.500 5.500 0 0 0 6.700 6.200 3.700 3.700 0 0 0 7 13.500ZM12.500 11l-3 5h4l-3 5",
+  leaf: "M5 19C4 10 9 4.500 20 4c.5 11-5 16-13.500 14.500M5 20.500C8 14.500 11 11.500 15 9",
+  drop: "M12 3.500c3.500 4.500 6 7.300 6 10.700a6 6 0 0 1-12 0c0-3.400 2.500-6.200 6-10.700ZM9 14.500a3 3 0 0 0 3 3",
+  mug: "M5 8h10v12H5V8ZM15 10.500h2.500a2 2 0 0 1 2 2v2.500a2 2 0 0 1-2 2H15M8 11.500v5M12 11.500v5M5 8c0-3 2.500-3.500 4-2.500 1-1.800 4-1.800 4.500 0C15 5.300 15.500 6.500 15 8",
+  lock: "M5.500 11h13v9.500h-13V11ZM8 11V8a4 4 0 0 1 8 0v3M12 14.500v2.500",
+  bulb: "M9 17.500c0-2.500-3-3.800-3-7.500a6 6 0 0 1 12 0c0 3.700-3 5-3 7.500H9ZM9.500 20.500h5",
+  bell: "M5 17.500h14c-1.500-1.500-2-3-2-6.500a5 5 0 0 0-10 0c0 3.500-.5 5-2 6.500ZM10 20.500h4M12 6V3.500",
+  disk: "M4.500 4.500h12l3 3v12h-15v-15ZM8 4.500v5h7v-5M7.500 19.500v-6h9v6",
+  anchor: "M12 8.500v12M12 8.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5ZM8 11.500h8M4 14c.5 4 4 6.500 8 6.500s7.500-2.500 8-6.500M4 14l-1 2.500M4 14l2.500 1M20 14l1 2.500M20 14l-2.500 1",
+  apple: "M12 8c-2-1.800-7-1.500-7 4.500 0 4.500 3 8 5 8 1 0 1.200-.5 2-.5s1 .5 2 .5c2 0 5-3.500 5-8 0-6-5-6.300-7-4.500ZM12 8c0-2 .5-3.500 2.500-4.500",
+  candle: "M9 11h6v9.500H9V11ZM6 20.500h12M12 11V9M12 9c-1.500-1-1.500-3 0-5.500 1.500 2.500 1.500 4.500 0 5.500Z",
+  palette: "M12 4a8 8 0 1 0 0 16c1.500 0 1.800-1 1.300-2-.7-1.500.2-2.500 1.700-2.500h2.500c1.700 0 2.500-1.500 2.500-3.500C20 7.500 16.400 4 12 4ZM8 11v.1M10.500 7.800v.1M14.500 7.800v.1",
+  bubble: "M4 5h16v11h-8.500L7 20v-4H4V5ZM8 9h8M8 12h5",
+  wheel: "M12 3.500a7.500 7.500 0 1 0 0 15 7.500 7.500 0 0 0 0-15ZM12 3.500v15M4.500 11h15M6.700 5.700l10.600 10.600M17.300 5.700 6.700 16.300M9 20.500l3-9.500 3 9.500",
+  bee: "M8 13.500c0-3 1.800-4.500 4-4.500s4 1.500 4 4.500-2 7-4 7-4-4-4-7ZM8.200 13h7.600M8.700 16.500h6.600M10 9C7 4 2.500 7 7.500 11.500M14 9c3-5 7.500-2 2.500 2.500",
+  gem: "M7 5h10l4 5-9 10L3 10l4-5ZM3 10h18M9.500 10 12 20l2.500-10M9.500 10 12 5l2.500 5",
+  smile: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM8.500 13.500c1.500 3 5.500 3 7 0M9 9.500v.6M15 9.500v.6",
+  angry: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM8.500 16c1.500-2.500 5.500-2.500 7 0M8 9l2.500 1.500M16 9l-2.500 1.500",
+  heart: "M12 20C6 15.500 3.500 12.500 3.500 9a4.300 4.300 0 0 1 8.500-1.500A4.300 4.300 0 0 1 20.500 9c0 3.500-2.500 6.500-8.500 11Z",
+  horn: "M4 10v4h3l8 4.500v-13L7 10H4ZM18 9.500c1.500 1.500 1.500 3.500 0 5M7.500 14l1 5h2.500l-1-3.700",
+  gear: "M12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7ZM12 3.500v3M12 17.500v3M3.500 12h3M17.500 12h3M6 6l2.100 2.100M15.900 15.900 18 18M18 6l-2.100 2.100M8.100 15.900 6 18",
+  eye: "M3 12c3-4.500 6-6 9-6s6 1.500 9 6c-3 4.500-6 6-9 6s-6-1.500-9-6ZM12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5Z",
+  note: "M9 18V5.500l10-2V16M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0ZM19 16a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0Z",
+  bow: "M6 4c9 0 14 5 14 14M6 4l14 14M4 20 15 9M4 20v-3.500M4 20h3.500",
+  rod: "M4 20 17 4v9.500a2.500 2.500 0 1 1-5 0M4 20l3-1",
+  clock: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM12 7.500V12l3 2",
+  check: "M5 12.500 10 17.500 19.500 6.500",
+  what: "M8.500 9a3.500 3.500 0 1 1 5 3.200c-1.200.6-1.500 1.300-1.500 2.800M12 18.500v.1",
+  rock: "M4 19c-1-4 1-6 3-7l2-5 6-1 3.500 5c2 2 2.500 5 1 8H4ZM9 7l2 5-4 0M11 12l4 1 3.500-2",
   fish: "M3 12c3-4 6-5.500 9.500-5.500 3 0 5 2 6 3.500L21.500 7.500v9L18.500 14c-1 1.500-3 3.500-6 3.500C9 17.500 6 16 3 12ZM8 11.300v.1M11 9c1.200 2 1.200 4 0 6",
 };
 
@@ -111,12 +143,38 @@ const DRAWN: Record<string, string> = {
   "🧰": "hammer", "🏠": "home", "🌊": "wave", "🏇": "horseshoe", "✏": "pencil",
   "⛵": "ship", "🛶": "ship", "🍞": "loaf", "🥖": "loaf", "🏺": "vase", "🏮": "lantern", "😟": "sad", "🦌": "antlers", "🧱": "bricks", "🧑‍🔧": "person",
   "✊": "flag", "🏛": "council", "🐎": "horseshoe", "🪵": "axe", "🐀": "rat", "🐟": "fish", "🌾": "wheat", "⛏": "pick", "💍": "rings",
+  "🤝": "hands", "🤲": "hands", "💌": "hands", "🔨": "hammer", "🏗": "hammer", "🛠": "hammer", "🔧": "hammer", "🏭": "hammer", "🧹": "hammer",
+  "⭐": "star", "✨": "star", "🌟": "star", "🎉": "star", "📚": "book", "📒": "book", "📓": "book", "☁": "cloud", "🌧": "cloud",
+  "🌨": "cloud", "🏘": "houses", "🏡": "houses", "🏨": "houses", "🍂": "leaf", "🌿": "leaf", "🌱": "sprout", "🪴": "sprout", "💰": "coins",
+  "🏦": "coins", "🏷": "coins", "⚖": "scales", "🗳": "scales", "👥": "person", "👷": "person", "🧑‍🌾": "person", "🧑": "person", "🧑‍💼": "person",
+  "🧑‍🏫": "person", "🧒": "person", "👪": "person", "🧑‍🏭": "person", "💂": "person", "🏃": "person", "🏰": "council", "♥": "heart", "❤": "heart",
+  "💛": "heart", "💚": "heart", "📣": "horn", "🔊": "horn", "💧": "drop", "🧊": "drop", "🍺": "mug", "🍷": "mug", "🛢": "mug",
+  "🎪": "tent", "🏚": "home", "🌲": "tree", "🌳": "tree", "🌴": "tree", "🏹": "bow", "🚩": "flag", "🧺": "crate", "🧳": "crate",
+  "📬": "crate", "📥": "crate", "🏆": "trophy", "🔒": "lock", "🥉": "medal", "🥈": "medal", "🥇": "medal", "✅": "check", "🌼": "flower",
+  "🌷": "flower", "🌹": "flower", "🌻": "flower", "🐻": "paw", "🐑": "paw", "🐐": "paw", "🦊": "paw", "🦁": "paw", "🐾": "paw",
+  "🐄": "paw", "🐗": "paw", "🦫": "paw", "🦝": "paw", "🦇": "paw", "🪓": "axe", "🎣": "rod", "🥅": "rod", "🪨": "rock",
+  "🟫": "rock", "⚡": "bolt", "⛈": "bolt", "🚨": "bolt", "⚙": "gear", "🧲": "gear", "🚪": "door", "↪": "door", "💡": "bulb",
+  "🔦": "bulb", "🔮": "bulb", "💾": "disk", "💻": "disk", "⌨": "disk", "🔠": "disk", "🔔": "bell", "🆘": "bell", "⚠": "bell",
+  "⏰": "bell", "⚓": "anchor", "🏝": "anchor", "🐚": "anchor", "🦀": "anchor", "🐋": "anchor", "⛰": "mountain", "🏞": "mountain", "🧵": "spool",
+  "🧤": "spool", "🍎": "apple", "🍓": "apple", "🍐": "apple", "🌰": "apple", "🥒": "apple", "🕯": "candle", "🔭": "telescope", "🗼": "telescope",
+  "❔": "what", "🤥": "what", "📷": "camera", "🕊": "feather", "🦉": "feather", "🛣": "path", "🚜": "path", "🪜": "path", "🌅": "sun",
+  "🎨": "palette", "💬": "bubble", "👂": "bubble", "😠": "angry", "😊": "smile", "🙂": "smile", "😄": "smile", "⏱": "clock", "⏸": "clock",
+  "⏹": "clock", "📂": "paper", "🗞": "paper", "🎡": "wheel", "🐝": "bee", "🍯": "bee", "💎": "gem", "♣": "gem", "⛑": "shield",
+  "🩹": "care", "🏥": "care", "🧯": "care", "✂": "axe", "👀": "eye", "👁": "eye", "📈": "list", "🎵": "note", "🎻": "note",
+  "🥁": "note", "🎶": "note", "💨": "wind", "🔍": "lens", "💤": "moon", "🛌": "moon", "♨": "flame", "🥩": "pot", "🫓": "loaf",
+  "🥐": "loaf", "⬜": "square", "🟨": "square", "🟧": "square", "🟩": "square", "⬆": "square",
 };
 const bare = (e: string) => e.replace(/\uFE0F/g, "");
 export const drawn = (e: string) => bare(e) in DRAWN && DRAWN[bare(e)] in PATHS;
 
 /** A notice's icon, in the middle of a line of text. */
 export const Mark = ({ e, size = 17 }: { e: string; size?: number }) => <Glyph id={DRAWN[bare(e)] ?? ""} fallback={e} size={size} className="-mt-0.5 inline-block align-middle" />;
+
+const SPLIT = /(\p{Extended_Pictographic}(?:\uFE0F)?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*)/u;
+/** Words from the game's own data, their emoji drawn as the menus' icons are. Anything that is not text is left as it is. */
+export function Rich({ children }: { children: ReactNode }) {
+  return <>{Children.map(children, (c) => (typeof c === "string" && SPLIT.test(c) ? c.split(SPLIT).map((x, i) => (i % 2 && drawn(x) ? <Mark key={i} e={x} /> : <Fragment key={i}>{x}</Fragment>)) : c))}</>;
+}
 
 /** The icon for a menu entry, or what it had before when there is no drawing for it. */
 export function Glyph({ id, fallback, size = 22, className = "" }: { id: string; fallback: string; size?: number; className?: string }) {

@@ -11,6 +11,7 @@ import {
 } from "@/game";
 import { centerOn, drawFrame, screenToTile, type Camera } from "@/render/renderer";
 import type { Result } from "@/game/commands";
+import { Rich } from "./glyph";
 import { ColonyCard, type ColonyOrder } from "./colony";
 import { usePhone } from "./phone";
 import { BuildingThumb } from "./thumb";
@@ -49,7 +50,7 @@ function SitePicker({ name, onPick, onClose }: { name: string; onPick: (site: Ho
           {(Object.keys(HOLDING_SITES) as HoldingSite[]).map((k) => (
             <button key={k} onClick={() => onPick(k)} className="rounded-2xl border border-veil/10 tile p-3 text-left hover:border-amber-300/60 hover:bg-veil/10">
               <BuildingThumb type={k === "coast" ? "vjetty" : "vadit"} w={200} h={104} className="mx-auto" />
-              <b className="mt-2 block text-amber-100">{HOLDING_SITES[k].icon} {HOLDING_SITES[k].name}</b>
+              <b className="mt-2 block text-amber-100"><Rich>{HOLDING_SITES[k].icon}</Rich> {HOLDING_SITES[k].name}</b>
               <span className="mt-1 block text-xs text-stone-300">{HOLDING_SITES[k].text}</span>
             </button>
           ))}
@@ -220,7 +221,7 @@ export function HoldingVisit({ state, analysis, now, apply, say, sound, onColony
       <div className="pointer-events-none absolute inset-x-2 top-2 flex items-start justify-between gap-2 sm:inset-x-4 sm:top-4">
         <button onClick={() => { setPicked(null); setTool({ kind: "none" }); setLedger(!ledger); }} aria-expanded={ledger} className={`${CARD} min-w-0 px-3 py-1.5 text-left`}>
           <b className="block truncate text-sm text-amber-100">{c.name} <span className="font-normal text-stone-300">· {COLONY_TIERS[c.tier].name}</span></b>
-          <span className="block text-xs tabular-nums text-stone-200">👥 {c.folk}/{colonyCap(state, c)} · 🏠 {sum.used}/{sum.room} · 🛒 {fmtTime((c.next - now) / 1000)} <span className="text-amber-200">{ledger ? "▴" : "▾"}</span></span>
+          <span className="block text-xs tabular-nums text-stone-200"><Rich>👥 </Rich>{c.folk}/{colonyCap(state, c)}<Rich> · 🏠 </Rich>{sum.used}/{sum.room}<Rich> · 🛒 </Rich>{fmtTime((c.next - now) / 1000)} <span className="text-amber-200">{ledger ? "▴" : "▾"}</span></span>
         </button>
         <button onClick={onClose} className="pointer-events-auto h-10 shrink-0 rounded-xl btn-main px-4 text-sm font-semibold shadow-2xl">Go home</button>
       </div>

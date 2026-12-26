@@ -6,7 +6,7 @@
 
 import { isMidwinter } from "../game/midwinter";
 import { drawFireworks, lifeDraws } from "./life";
-import { groundOf, plansOf, isWork, pavedOf, waterworks, festivalOn, isWay, stockOf, watchReach, ballistaSpots, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, siteMarks, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type Season, type TerrainMap, type Who } from "@/game";
+import { inQuarterDress, groundOf, plansOf, isWork, pavedOf, waterworks, festivalOn, isWay, stockOf, watchReach, ballistaSpots, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, siteMarks, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type Season, type TerrainMap, type Who } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
 import { drawBirds, drawFireflies } from "./wings";
 import { drawCharacter, isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
@@ -29,6 +29,9 @@ import { weddingDraws } from "./wedding";
 import { campSpot, siegeDraws } from "./siege";
 import { drillDraws } from "./drill";
 import { festivalDraws, festivalSpots } from "./festival";
+import { errandDraws, updateErrands } from "./errands";
+import { fairSpots, guestFairDraws } from "./guestfair";
+import { markQuarters, quarterDraws } from "./quarters";
 import { daylight, multiplyColor } from "./daylight";
 import { loadFx } from "./fx";
 import { drawWeather, fogAt, wetness } from "./weather";
@@ -56,6 +59,8 @@ export interface FrameInput {
   hover: { x: number; y: number } | null;
   ghost: Ghost | null;
   /** The box being dragged round a street to copy (tiles, both ends in). */
+  /** Town districts outlined, while they are being laid out. */
+  marked?: boolean;
   box?: { x0: number; y0: number; x1: number; y1: number } | null;
   /** A street design under the pointer: its pieces, and whether each would fit. */
   stamp?: { type: BuildingType; x: number; y: number; ok: boolean }[] | null;
@@ -358,6 +363,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     const c = j.to === "water" ? "90,180,235" : j.to === "forest" ? "120,210,90" : "235,200,120";
     poly(ctx, tileDiamond(x, y, 1, 0.06), `rgba(${c},${i ? 0.22 : 0.4})`, `rgba(${c},0.95)`, 1.25);
   });
+  if (f.marked) markQuarters(ctx, f.state);
   if (f.box) {
     const { x0, y0, x1, y1 } = f.box;
     poly(ctx, [P(x0, y0), P(x1 + 1, y0), P(x1 + 1, y1 + 1), P(x0, y1 + 1)], "rgba(96,176,255,0.2)", "#aad7ff", 2.5);
@@ -371,8 +377,9 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   // Depth-sorted object layer.
   const night = day.sun < 0.05;
   const midwinter = isMidwinter(f.now);
-  updateWalkers(f.state, f.analysis, dt, night);
+  updateWalkers(f.state, f.analysis, dt, night, { now: f.now, phase: day.phase });
   updateWorkers(f.state, f.analysis, f.terrain, t, dt, night);
+  if (f.villagers !== false) updateErrands(f.state, f.analysis, f.now, day.phase, t, dt);
   const lights: Light[] = [];
   type Obj = { depth: number; draw: () => void };
   const objs: Obj[] = [];
@@ -418,8 +425,9 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     }
   // Aqueducts stepping over a road or a wall.
   for (const p of works.spans) if (visible(...P(p.x + 0.5, p.y + 0.5))) objs.push({ depth: p.x + p.y + 1.02, draw: () => drawSprite(ctx, `aqueduct_${p.alongX ? "x" : "y"}2${p.wet ? "_wet" : ""}`, p.x + 0.5, p.y + 0.5) });
-  for (const b of f.state.buildings) {
-    if (b.id === f.movingId) continue;
+  for (const plain of f.state.buildings) {
+    if (plain.id === f.movingId) continue;
+    const b = inQuarterDress(f.state, plain);
     if (b.type === "road") {
       if (b.gate && visible(...P(b.x + 0.5, b.y + 0.5))) objs.push({ depth: b.x + b.y + 1, draw: () => drawGate(ctx, b, wallAt) });
       // Paved streets have the better lamps.
@@ -505,7 +513,8 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   if (f.villagers !== false) objs.push(...workerDraws(ctx, t, night, visible));
   // Grazing animals (herd.ts), kept in while a fair or a camp is on their grass; boats and ducks (life.ts).
   if (season.season !== "winter") {
-    const stalls = festivalOn(f.state, f.now) ? festivalSpots(f.state, f.analysis, f.terrain) : [];
+    const stalls = festivalOn(f.state, f.now) ? [...festivalSpots(f.state, f.analysis, f.terrain)] : [];
+    if (f.state.guestFair && f.now < f.state.guestFair.endsAt) stalls.push(...fairSpots(f.state, f.analysis, f.terrain).map(([x, y]) => ({ part: "food" as const, x, y })));
     const camp = f.state.lord?.stage === "march" ? campSpot(f.state, f.analysis, f.terrain) : null;
     objs.push(...herdDraws(ctx, f.state, f.analysis, f.terrain, t, visible, (x, y) => stalls.some((o) => Math.abs(o.x - x) < 3 && Math.abs(o.y - y) < 3) || (!!camp && x >= camp.x && y >= camp.y && x < camp.x + 5 && y < camp.y + 5)));
   }
@@ -530,6 +539,11 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   const fest = festivalDraws(ctx, f.state, f.analysis, f.terrain, f.now, t, f.villagers !== false, visible);
   objs.push(...fest.objs);
   lights.push(...fest.lights);
+  // A guest fair: other towns' stalls (guestfair.ts).
+  objs.push(...quarterDraws(ctx, f.state, f.analysis, f.terrain, visible));
+  const guests = guestFairDraws(ctx, f.state, f.analysis, f.terrain, f.now, t, f.villagers !== false, visible);
+  objs.push(...guests.objs);
+  lights.push(...guests.lights);
   // The rival lord's camp (siege.ts).
   const siege = siegeDraws(ctx, f.state, f.analysis, f.terrain, t, visible);
   objs.push(...siege.objs);
@@ -545,6 +559,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   if (f.villagers !== false) objs.push(...petDraws(ctx, f.state, f.analysis, f.now, t, day.sun, visible));
   // Riders from the stables, and the field on race day (horses.ts).
   if (f.villagers !== false) objs.push(...riderDraws(ctx, f.state, f.analysis, f.now, t, night, visible), ...heroDraws(ctx, f.state, f.analysis, f.now, t, visible));
+  if (f.villagers !== false) objs.push(...errandDraws(ctx, t, night, visible, lights));
   for (const wk of f.villagers === false ? [] : walkers) {
     const { x, y } = walkerPos(wk);
     if (!visible(...P(x, y))) continue;

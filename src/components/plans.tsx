@@ -4,7 +4,7 @@
 
 import { useState } from "react";
 import { BUILDINGS, plansCost, plansOf, plansWait, type Analysis, type BuildingType, type GameState } from "../game";
-import { Mark } from "./glyph";
+import { Mark, Rich } from "./glyph";
 import { Cost, fmt } from "./ui";
 import { ResIcon } from "./goods";
 import type { Resource } from "../game";
@@ -15,7 +15,7 @@ export function PlanSwitch({ on, onChange }: { on: boolean; onChange: (on: boole
     <span className="inline-flex shrink-0 overflow-hidden rounded-lg bg-veil/10 text-xs" role="group" aria-label="Build now or plan">
       {([[false, "🔨 Now"], [true, "📐 Plan"]] as [boolean, string][]).map(([v, name]) => (
         <button key={name} onClick={() => onChange(v)} aria-pressed={on === v} title={v ? "Draw it on the ground. The builders start when the stores can pay for it." : "Pay for it and start at once"}
-          className={`px-2.5 py-1.5 font-medium ${on === v ? (v ? "chosen" : "chosen") : "text-stone-300 hover:bg-veil/10"}`}>{name}</button>
+          className={`px-2.5 py-1.5 font-medium ${on === v ? (v ? "chosen" : "chosen") : "text-stone-300 hover:bg-veil/10"}`}><Rich>{name}</Rich></button>
       ))}
     </span>
   );

@@ -6,6 +6,7 @@
 
 import { BUILDINGS, isHome, type BuildingType } from "./config";
 import { NAMES, hash, homeWants, householdOf, yearsAt } from "./families";
+import type { Dayfolk } from "./routine";
 import { festivalOn } from "./festival";
 import { contentmentOf } from "./mood";
 import { snowTalk } from "./pastimes";
@@ -57,12 +58,18 @@ function grownUps(s: GameState, now: number) {
 /** The slots people fill at work, in a fixed order: up to four a workplace, as the map shows. */
 const PER_PLACE = 4;
 
+interface Roster { crew: Map<string, { slot: Slot | null; place: number; b: Building }>; rest: (readonly [Slot, boolean])[] }
+const rosters = new WeakMap<GameState, { a: Analysis; r: Roster }>();
+
 /**
- * Who a figure is. Each place in turn picks the free grown-up who suits it best
- * by a fixed draw, so a new building elsewhere rarely changes who anyone is.
- * When the named people run out, the rest are lodgers.
+ * Who fills each place at work, by "building:number", and who is left over. Each
+ * place in turn picks the free grown-up who suits it best by a fixed draw, so a
+ * new building elsewhere rarely changes who anyone is. When the named people run
+ * out, the rest are lodgers. Kept for as long as the same state is asked about.
  */
-export function personOf(s: GameState, a: Analysis, who: Who, now: number): Person | null {
+function rosterOf(s: GameState, a: Analysis, now: number): Roster {
+  const had = rosters.get(s);
+  if (had?.a === a) return had.r;
   const { workers, elders } = grownUps(s, now);
   const free = new Map(workers.map((w) => [w.key, w]));
   const draw = (place: number) => {
@@ -71,26 +78,46 @@ export function personOf(s: GameState, a: Analysis, who: Who, now: number): Pers
     if (best) free.delete(best.key);
     return best;
   };
-  const make = (slot: Slot | null, place: number, work: Building | null, retired = false): Person => {
-    const job = work ? JOB_NAMES[work.type] ?? `Works at the ${BUILDINGS[work.type].name.toLowerCase()}` : retired ? "Retired" : "Looking for work";
-    if (slot) return { name: slot.name, surname: slot.surname, age: slot.age, home: slot.home, work, job };
-    // A lodger: a name of their own, a room in somebody's house.
-    const homes = s.buildings.filter((b) => isHome(b.type) && b.level >= 1), life = Math.floor(yearsAt(s, now) / 40);
-    const home = homes.length ? homes[Math.floor(hash(s.seed, place, 37) * homes.length)] : null;
-    const kin = home ? householdOf(s, home, now).surname : "";
-    return { name: NAMES[Math.floor(hash(s.seed, place, life, 41) * NAMES.length)], surname: kin, age: 18 + Math.floor(hash(s.seed, place, 43) * 30), home, work, job, lodger: true };
-  };
+  const crew: Roster["crew"] = new Map();
   for (const b of [...s.buildings].sort((p, q) => p.id - q.id)) {
     const rep = a.reports.get(b.id);
     if (!rep?.active || !BUILDINGS[b.type].workers) continue;
-    for (let i = 0; i < Math.min(PER_PLACE, rep.staffed); i++) {
-      const place = b.id * 8 + i, slot = draw(place);
-      if ("at" in who && who.at === b.id && who.i === i) return make(slot, place, b);
-    }
+    for (let i = 0; i < Math.min(PER_PLACE, rep.staffed); i++) crew.set(`${b.id}:${i}`, { slot: draw(b.id * 8 + i), place: b.id * 8 + i, b });
   }
-  if ("at" in who) return null;
   // On the roads: whoever has no work, then the retired out for a walk, then lodgers.
   const rest = [...[...free.values()].sort((p, q) => hash(s.seed, p.key, 47) - hash(s.seed, q.key, 47)).map((x) => [x, false] as const), ...elders.map((x) => [x, true] as const)];
+  const r = { crew, rest };
+  rosters.set(s, { a, r });
+  return r;
+}
+
+/** Where a lodger has a room. */
+function roomOf(s: GameState, place: number): Building | null {
+  const homes = s.buildings.filter((b) => isHome(b.type) && b.level >= 1);
+  return homes.length ? homes[Math.floor(hash(s.seed, place, 37) * homes.length)] : null;
+}
+
+/** Everybody with a place at work, by "building:number", as routine.ts needs them. */
+export function crewOf(s: GameState, a: Analysis, now: number): Map<string, Dayfolk> {
+  return new Map([...rosterOf(s, a, now).crew].map(([key, c]) => [key, { key: c.slot?.key ?? -c.place, home: c.slot?.home ?? roomOf(s, c.place), work: c.b }]));
+}
+/** The same for one person, on the roads or at work. */
+export function dayfolkOf(s: GameState, a: Analysis, who: Who, now: number): Dayfolk | null {
+  if ("at" in who) return crewOf(s, a, now).get(`${who.at}:${who.i}`) ?? null;
+  const pick = rosterOf(s, a, now).rest[who.road]?.[0];
+  return { key: pick?.key ?? -1 - who.road, home: pick?.home ?? roomOf(s, -1 - who.road), work: null };
+}
+
+export function personOf(s: GameState, a: Analysis, who: Who, now: number): Person | null {
+  const { crew, rest } = rosterOf(s, a, now);  const make = (slot: Slot | null, place: number, work: Building | null, retired = false): Person => {
+    const job = work ? JOB_NAMES[work.type] ?? `Works at the ${BUILDINGS[work.type].name.toLowerCase()}` : retired ? "Retired" : "Looking for work";
+    if (slot) return { name: slot.name, surname: slot.surname, age: slot.age, home: slot.home, work, job };
+    // A lodger: a name of their own, a room in somebody's house.
+    const home = roomOf(s, place), life = Math.floor(yearsAt(s, now) / 40);
+    const kin = home ? householdOf(s, home, now).surname : "";
+    return { name: NAMES[Math.floor(hash(s.seed, place, life, 41) * NAMES.length)], surname: kin, age: 18 + Math.floor(hash(s.seed, place, 43) * 30), home, work, job, lodger: true };
+  };
+  if ("at" in who) { const c = crew.get(`${who.at}:${who.i}`); return c ? make(c.slot, c.place, c.b) : null; }
   if (isSpy(s, who)) return { ...make(null, -1 - who.road, null), spy: true };
   const pick = rest[who.road];
   return make(pick?.[0] ?? null, -1 - who.road, null, pick?.[1]);

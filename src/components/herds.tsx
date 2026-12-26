@@ -5,6 +5,7 @@
 
 import { STOCK, birthsDue, hayNeed, hayShare, herdOf, roomOf, seasonAt, stockMult, youngOf, type GameState, type Stock } from "@/game";
 
+import { Rich } from "./glyph";
 const BTN = "flex-1 rounded-lg btn-gold py-1.5 text-xs font-medium text-amber-100 disabled:cursor-not-allowed disabled:opacity-40";
 
 export function HerdView({ state, kind, now, onTrade }: { state: GameState; kind: Stock; now: number; onTrade: (n: number) => void }) {
@@ -14,7 +15,7 @@ export function HerdView({ state, kind, now, onTrade }: { state: GameState; kind
   return (
     <div className="mt-3 rounded-xl tile p-3 text-sm">
       <div className="flex justify-between">
-        <span>{d.icon} The town&apos;s {d.many}</span><span className="tabular-nums">{have} of {room}</span>
+        <span><Rich>{d.icon}</Rich> The town&apos;s {d.many}</span><span className="tabular-nums">{have} of {room}</span>
       </div>
       <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/40"><div className="h-full rounded-full bg-emerald-400/80" style={{ width: `${room ? (have / room) * 100 : 0}%` }} /></div>
       <p className="mt-1.5 text-xs text-stone-400">

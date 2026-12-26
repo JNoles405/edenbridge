@@ -11,7 +11,7 @@ import {
   type Analysis, type BuildingType, type GameState, type Resource,
 } from "@/game";
 import { CrestBadge } from "./crest";
-import { Glyph } from "./glyph";
+import { Glyph, Rich } from "./glyph";
 import { ResIcon } from "./goods";
 import { Cost, PANEL, fmt, fmtTime, moodFace, ordersReady } from "./ui";
 
@@ -25,7 +25,7 @@ const watch = (f: () => void) => {
 };
 export const usePhone = () => useSyncExternalStore(watch, isPhone, () => false);
 
-export type MenuItem = { /** Shown once this part of the game is open (opening.ts). */ needs?: Feature; group: "town" | "world" | "game"; icon: string; /** Its line drawing (glyph.tsx). */ glyph?: string; label: string; /** A shorter label for the phone's grid. */ short?: string; /** What it is for, in the desktop menu. */ hint?: string; /** Already in the desktop side menu. */ rail?: boolean; tone: "sky" | "amber" | "emerald" | "rose"; run: () => void };
+export type MenuItem = { /** Shown once this part of the game is open (opening.ts). */ needs?: Feature; group: "town" | "world" | "game"; icon: string; /** Its line drawing (glyph.tsx). */ glyph?: string; label: string; /** A shorter label for the phone's grid. */ short?: string; /** How many things wait there. */ badge?: number; /** What it is for, in the desktop menu. */ hint?: string; /** Already in the desktop side menu. */ rail?: boolean; tone: "sky" | "amber" | "emerald" | "rose"; run: () => void };
 export type PhoneTab = "build" | "orders" | "notices" | "town" | "more";
 
 /** Shorter than fmt: the strip has about 45 px for each number. */
@@ -119,12 +119,12 @@ export function TownSheet({ state, analysis, rates, now, onMood, onResearch, onC
       </div>
       <p className="mb-2 mt-1 text-[11px] text-stone-500">Coloured numbers are the change per hour. Storage holds {fmt(analysis.storage)} of each.</p>
       <div className="space-y-1">
-        {trouble && <button onClick={onMood} className={`${row} bg-rose-500/20 text-rose-100`}>{trouble}<span>›</span></button>}
-        <button onClick={onMood} className={row}><span>{moodFace(contentmentOf(state))} Contentment</span><span className="tabular-nums text-stone-300">{Math.round(contentmentOf(state))} / 100 ›</span></button>
-        <button onClick={onResearch} className={row}><span>📚 Research</span><span className={`truncate text-right ${study ? "text-stone-300" : "text-sky-300"}`}>{study ? `${TECHS[study.id].name}, ${fmtTime((study.endsAt - now) / 1000)}` : "Pick a study"} ›</span></button>
-        <div className={row}><span>👥 {analysis.residents} residents</span><span className="text-right text-stone-300">{[analysis.idle > 0 && `${analysis.idle} idle`, vacancies > 0 && `${vacancies} jobs empty`, analysis.sick > 0 && `${analysis.sick} ill`].filter(Boolean).join(" · ") || "all at work"}</span></div>
-        <div className={row}><span>🔨 Builders</span><span className="tabular-nums text-stone-300">{analysis.buildersBusy} of {buildersOf(state)} busy</span></div>
-        <div className={row}><span>{SEASON_META[season.season].icon} {SEASON_META[season.season].label}</span><span className="text-right text-stone-300">{weather.icon} {weather.name} · {fmtTime((season.endsAt - now) / 1000)} left</span></div>
+        {trouble && <button onClick={onMood} className={`${row} bg-rose-500/20 text-rose-100`}><Rich>{trouble}</Rich><span>›</span></button>}
+        <button onClick={onMood} className={row}><span><Rich>{moodFace(contentmentOf(state))}</Rich> Contentment</span><span className="tabular-nums text-stone-300">{Math.round(contentmentOf(state))} / 100 ›</span></button>
+        <button onClick={onResearch} className={row}><span><Rich>📚 Research</Rich></span><span className={`truncate text-right ${study ? "text-stone-300" : "text-sky-300"}`}>{study ? `${TECHS[study.id].name}, ${fmtTime((study.endsAt - now) / 1000)}` : "Pick a study"} ›</span></button>
+        <div className={row}><span><Rich>👥 </Rich>{analysis.residents} residents</span><span className="text-right text-stone-300">{[analysis.idle > 0 && `${analysis.idle} idle`, vacancies > 0 && `${vacancies} jobs empty`, analysis.sick > 0 && `${analysis.sick} ill`].filter(Boolean).join(" · ") || "all at work"}</span></div>
+        <div className={row}><span><Rich>🔨 Builders</Rich></span><span className="tabular-nums text-stone-300">{analysis.buildersBusy} of {buildersOf(state)} busy</span></div>
+        <div className={row}><span><Rich>{SEASON_META[season.season].icon}</Rich> {SEASON_META[season.season].label}</span><span className="text-right text-stone-300"><Rich>{weather.icon}</Rich> {weather.name} · {fmtTime((season.endsAt - now) / 1000)} left</span></div>
       </div>
     </aside>
   );
@@ -143,8 +143,9 @@ export function MoreSheet({ items: all, show, onPick, account, onZoom, onClose }
           <h3 className="mb-1.5 text-[11px] sect">{g.label}</h3>
           <div className="grid grid-cols-5 gap-1.5">
             {items.filter((i) => i.group === g.id).map((i) => (
-              <button key={i.label} onClick={() => onPick(i)} className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-center text-[11px] leading-tight ${i.tone === "rose" ? "bg-rose-500/15 text-rose-200" : "tile text-stone-200"}`}>
+              <button key={i.label} onClick={() => onPick(i)} className={`relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-center text-[11px] leading-tight ${i.tone === "rose" ? "bg-rose-500/15 text-rose-200" : "tile text-stone-200"}`}>
                 <span className="text-lg leading-none"><Glyph id={i.glyph ?? ""} fallback={i.icon} size={20} /></span>{i.short ?? i.label}
+                {!!i.badge && <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white">{i.badge}</span>}
               </button>
             ))}
           </div>

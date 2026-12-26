@@ -1,11 +1,12 @@
 // Nature, ambient life and short-lived effects.
 
-import { isWay, BUILDINGS, MAP_SIZE, RESOURCES, outputMult, type Analysis, type GameState, type Resource } from "@/game";
+import { dayIndex, dayPlan, dayfolkOf, stopAt, isWay, BUILDINGS, MAP_SIZE, RESOURCES, outputMult, type Analysis, type GameState, type Resource } from "@/game";
 import { P, hash, line, type Ctx } from "./draw";
 import goodsSheet from "@/assets/goods.png";
 import { loadImage } from "./assets";
 import { drawSpriteAt, type SpriteLook } from "./sprites";
 import { scene } from "./seasonArt";
+import { doorTiles, streetMap, streetWay, type Tile } from "./ways";
 import { VILLAGERS, drawCarry, drawCharacter } from "./people";
 
 // ---------------------------------------------------------------- trees, rocks
@@ -267,12 +268,14 @@ export interface Walker {
   home?: { x: number; y: number; steps: number };
   /** Out after dark with a lantern (the night watch). */
   lantern?: boolean;
+  /** By day they too have somewhere to be (game/routine.ts): the building, the squares still to walk, and how long they stand about. */
+  goal?: number; way?: Tile[]; rest?: number;
 }
 /** How many stay out on the roads after dark, with lanterns. */
 const NIGHT_WATCH = 2;
 export const walkers: Walker[] = [];
 
-export function updateWalkers(state: GameState, a: Analysis, dt: number, night = false) {
+export function updateWalkers(state: GameState, a: Analysis, dt: number, night = false, clock?: { now: number; phase: number }) {
   const roadIds = new Set(state.buildings.filter((b) => isWay(b.type) && b.level > 0).map((b) => b.id));
   const roads = state.buildings.filter((b) => roadIds.has(b.id));
   if (!roads.length) {
@@ -323,7 +326,9 @@ export function updateWalkers(state: GameState, a: Analysis, dt: number, night =
     const w = walkers[i];
     if (w.home && w.p >= 1 && ((w.tx === w.home.x && w.ty === w.home.y) || w.home.steps <= 0)) walkers.splice(i, 1);
   }
+  const streets = clock && walkers.some((w) => w.p >= 1 || !w.goal) ? streetMap(state, a) : null;
   for (const w of walkers) {
+    if (w.rest && w.rest > 0 && !w.home) { w.rest -= dt; continue; }
     w.p += (dt / 1000) * w.speed * (w.home ? 1.3 : 1);
     if (w.p < 1) continue;
     w.fx = w.tx;
@@ -344,6 +349,16 @@ export function updateWalkers(state: GameState, a: Analysis, dt: number, night =
       const r = roads[Math.floor(Math.random() * roads.length)];
       w.fx = w.tx = r.x;
       w.fy = w.ty = r.y;
+      delete w.way;
+    }
+    if (!w.lantern && clock && streets) {
+      const who = dayfolkOf(state, a, { road: w.n }, clock.now), stop = who && stopAt(dayPlan(state, who, dayIndex(clock.now)), clock.phase);
+      if (stop && stop.to.id !== w.goal) { w.goal = stop.to.id; w.way = streetWay(streets, [w.fy * MAP_SIZE + w.fx], doorTiles(streets, stop.to))?.slice(1); }
+      const next = w.way?.shift();
+      if (next && isRoad(...next)) { [w.tx, w.ty] = next; w.p = 0; continue; }
+      // There: they stand about, and now and then take a turn.
+      delete w.way;
+      if (Math.random() < 0.6) { w.rest = 2000 + Math.random() * 5000; continue; }
     }
     const opts = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => isRoad(w.fx + dx, w.fy + dy));
     if (opts.length) {

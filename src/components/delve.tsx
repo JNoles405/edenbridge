@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { DELVE_LEADS, DELVE_ROOMS, HEARTS, TRIPS_A_DAY, climb, delveChoices, tripsLeft, type DelveLead, type GameState, type Resource } from "@/game";
 import { drawDelve } from "@/render/delve";
 import { ROOM_H, ROOM_W } from "@/render/inside";
+import { Rich } from "./glyph";
 import { DO, Goods } from "./ventures";
 
 export function DelveView({ state, now, onStart, onGo, onDo, onHome, onClose }: {
@@ -49,11 +50,11 @@ export function DelveView({ state, now, onStart, onGo, onDo, onHome, onClose }: 
     <div role="dialog" aria-modal="true" aria-label="The old mine" className="pointer-events-auto absolute inset-0 z-40 flex items-center justify-center bg-slate-950/75 p-2 backdrop-blur-sm sm:p-4">
       <div className="flex max-h-full w-full max-w-xl flex-col overflow-hidden frame text-stone-200 shadow-2xl">
         <div className="flex items-center gap-3 px-3 py-2">
-          <h2 className="min-w-0 truncate font-display text-xl text-amber-100">⛏️ <span className={run && !run.end ? "hidden sm:inline" : ""}>The old mine</span></h2>
+          <h2 className="min-w-0 truncate font-display text-xl text-amber-100"><Rich>⛏️ </Rich><span className={run && !run.end ? "hidden sm:inline" : ""}>The old mine</span></h2>
           {run && !run.end && <span className="ml-auto flex shrink-0 items-center gap-3 text-sm tabular-nums">
             <span>Floor <b className="text-amber-200">{run.floor}</b></span>
             <span aria-label={`${run.hearts} of ${HEARTS} knocks left`}>{"❤️".repeat(run.hearts)}<span className="opacity-25 grayscale">{"❤️".repeat(HEARTS - run.hearts)}</span></span>
-            <span className={tight ? "text-red-300" : ""}>🏮 <b>{run.lamps}</b></span>
+            <span className={tight ? "text-red-300" : ""}><Rich>🏮 </Rich><b>{run.lamps}</b></span>
           </span>}
           <button onClick={onClose} aria-label="Close" className={`h-9 w-9 shrink-0 rounded-lg text-stone-300 hover:bg-veil/10 ${run && !run.end ? "" : "ml-auto"}`}>✕</button>
         </div>
@@ -63,7 +64,7 @@ export function DelveView({ state, now, onStart, onGo, onDo, onHome, onClose }: 
             <p className="pt-1 text-xs text-stone-400">Who leads?</p>
             {(Object.keys(DELVE_LEADS) as DelveLead[]).map((l) => (
               <button key={l} aria-pressed={lead === l} onClick={() => setLead(l)} className={`${pick} ${lead === l ? "!border-amber-300 !bg-amber-300/15" : ""}`}>
-                <span className="text-2xl" aria-hidden>{DELVE_LEADS[l].icon}</span><span><b className="block text-amber-100">{DELVE_LEADS[l].name}</b><span className="text-xs text-stone-300">{DELVE_LEADS[l].text}</span></span>
+                <span className="text-2xl" aria-hidden><Rich>{DELVE_LEADS[l].icon}</Rich></span><span><b className="block text-amber-100">{DELVE_LEADS[l].name}</b><span className="text-xs text-stone-300">{DELVE_LEADS[l].text}</span></span>
               </button>
             ))}
             {!!d?.n && <p className="text-xs text-stone-400">Deepest so far: floor {d.deepest}. Miners brought home: {d.saved}.</p>}
@@ -75,7 +76,7 @@ export function DelveView({ state, now, onStart, onGo, onDo, onHome, onClose }: 
               <canvas ref={canvas} aria-hidden className="mx-auto block w-full" style={{ aspectRatio: `${ROOM_W} / ${ROOM_H}`, maxWidth: `calc(44dvh * ${ROOM_W / ROOM_H})` }} />
               {!ready && <p className="absolute inset-0 grid place-items-center text-sm text-stone-400">Lighting the lamps…</p>}
               {bag.length > 0 && !run.end && <p className="absolute left-2 top-2 flex flex-wrap gap-x-3 rounded-lg bg-slate-950/70 px-2 py-1 text-xs"><span className="text-stone-300">In the bag</span><Goods bag={run.bag} /></p>}
-              {run.saved > 0 && <p className="absolute right-2 top-2 rounded-lg bg-slate-950/70 px-2 py-1 text-xs text-emerald-200">⛑️ {run.saved} {run.saved === 1 ? "miner" : "miners"} with you</p>}
+              {run.saved > 0 && <p className="absolute right-2 top-2 rounded-lg bg-slate-950/70 px-2 py-1 text-xs text-emerald-200"><Rich>⛑️ </Rich>{run.saved} {run.saved === 1 ? "miner" : "miners"} with you</p>}
             </div>
             <div className="min-h-[19.75rem] space-y-2 overflow-y-auto p-3 text-sm">
               <p aria-live="polite" className={run.luck < 0 ? "text-red-200" : run.luck > 0 ? "text-emerald-200" : "text-stone-200"}>{run.room && !run.end && <b className="block font-display text-lg text-amber-100">{DELVE_ROOMS[run.room].name}</b>}{run.said}</p>
@@ -88,7 +89,7 @@ export function DelveView({ state, now, onStart, onGo, onDo, onHome, onClose }: 
               ) : (
                 <>
                   {run.ways ? run.ways.map((w, i) => (
-                    <button key={i} onClick={() => onGo(i)} className={pick}><span className="w-7 text-center text-xl" aria-hidden>{w.dark ? "❔" : DELVE_ROOMS[w.room].icon}</span><b className="text-amber-100">{w.dark ? "Silence. It could be anything" : DELVE_ROOMS[w.room].sign}</b></button>
+                    <button key={i} onClick={() => onGo(i)} className={pick}><span className="w-7 text-center text-xl" aria-hidden><Rich>{w.dark ? "❔" : DELVE_ROOMS[w.room].icon}</Rich></span><b className="text-amber-100">{w.dark ? "Silence. It could be anything" : DELVE_ROOMS[w.room].sign}</b></button>
                   )) : delveChoices(run).map((c, i) => (
                     <button key={c.label} disabled={(c.lamps ?? 0) > run.lamps || (c.bread ?? 0) > state.resources.bread} onClick={() => onDo(i)} className={pick}><span><b className="block text-amber-100">{c.label}</b><span className="text-xs text-stone-300">{c.note}</span></span></button>
                   ))}

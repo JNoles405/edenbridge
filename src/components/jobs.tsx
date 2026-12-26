@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { JOBS_PER_KEYSTONE, RESOURCES, jobMet, jobProgress, jobReward, jobText, type Analysis, type GameState, type GoalShow, type Resource } from "@/game";
-import { Mark } from "./glyph";
+import { Mark, Rich } from "./glyph";
 import { Cost, fmt } from "./ui";
 
 const PLENTY = Object.fromEntries(RESOURCES.map((r) => [r, Infinity])) as Record<Resource, number>;
@@ -30,7 +30,7 @@ export function JobsCard({ state, analysis, onClaim, onSwap, onShow }: {
             return (
               <li key={i} className="py-1.5 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <button onClick={() => setOpen(on ? null : i)} aria-expanded={on} className="min-w-0 flex-1 text-left text-stone-100 hover:text-white">{t.icon} {t.title}</button>
+                  <button onClick={() => setOpen(on ? null : i)} aria-expanded={on} className="min-w-0 flex-1 text-left text-stone-100 hover:text-white"><Rich>{t.icon}</Rich> {t.title}</button>
                   {met ? <button onClick={() => { setOpen(null); onClaim(i); }} className="shrink-0 rounded-lg btn-main px-2.5 py-0.5 font-semibold">Claim</button>
                     : t.show ? <button onClick={() => onShow(t.show!)} className="shrink-0 rounded-lg btn-gold px-2 py-0.5 text-[11px] text-sky-100 ">Show me</button> : null}
                 </div>

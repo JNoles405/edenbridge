@@ -125,6 +125,10 @@ const REGROW_MS = 50_000;
 const GROW_MS = 2500;
 
 interface Worker {
+  /** Off for the day, or out on an errand (errands.ts): they finish the job in hand and start no other. */
+  off?: boolean;
+  /** Just come into being: nobody has seen them yet. */
+  fresh?: boolean;
   b: number;
   who: string;
   job: Job;
@@ -236,7 +240,7 @@ export function updateWorkers(state: GameState, a: Analysis, terrain: TerrainMap
       workers.set(key, {
         b: b.id, who: spec.who, job: spec.job, anim: spec.anim, carryKey: spec.carry, work: spec.work,
         phase: "home", fx: dx, fy: dy, tx: dx, ty: dy, p: 1, way: [], out: [], until: t + 400 + hash(b.id, i) * 3000,
-        tile: -1, face: [1, 0], carrying: false, swings: 0, seed: hash(i, b.id),
+        tile: -1, face: [1, 0], carrying: false, swings: 0, seed: hash(i, b.id), fresh: true,
       });
     }
   }
@@ -253,7 +257,7 @@ export function updateWorkers(state: GameState, a: Analysis, terrain: TerrainMap
     const b = byId.get(w.b)!;
     const s = BUILDINGS[b.type].size;
     w.ns = !!b.nightShift;
-    const dark = night && !w.ns;
+    const dark = (night && !w.ns) || !!w.off;
     // On strike: down tools, walk out front and stand there until it is over.
     if (b.strike) {
       if (w.out.length && (w.phase === "out" || w.phase === "work")) {
@@ -418,6 +422,17 @@ function goHome(w: Worker) {
   const here = pos(w), turned = w.out.length - 1 - w.way.length;
   follow(w, [[here.x, here.y], ...w.out.slice(0, turned).reverse()]);
   w.phase = "back";
+}
+
+/** For errands.ts: who has a place at work, how they look, and whether they are indoors there and free to go. */
+export const crewKeys = () => workers.keys();
+export const crewLook = (key: string) => workers.get(key)?.who;
+export const crewReady = (key: string) => workers.get(key)?.phase === "home";
+/** Take somebody off work, or put them back on. True when they had not been seen at work yet. */
+export function keepOff(key: string, off: boolean) {
+  const w = workers.get(key), fresh = !!w?.fresh;
+  if (w) { w.off = off; w.fresh = false; }
+  return fresh;
 }
 
 let dark = false;

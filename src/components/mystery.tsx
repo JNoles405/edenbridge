@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 import { BUILDINGS, MYSTERY_MOOD, MYSTERY_TRIES, MYSTERY_WRONG_MOOD, MERCY_MOOD, FEATHERS, awaitsJudging, THINGS, TRAITS, alibi, claim, clueIn, clueOf, endingOf, magpieFine, remarkBy, mysteryCoins, mysteryStep, ruledOut, standsFor, type GameState, type MysteryStep } from "@/game";
-import { Mark } from "./glyph";
+import { Mark, Rich } from "./glyph";
 import { Sheet } from "./scenarios";
 import { fmt } from "./ui";
 
@@ -27,7 +27,7 @@ export function MysteryCard({ state, onGo, onBook }: { state: GameState; onGo: (
       <div className="flex justify-between gap-2 text-sm font-semibold text-stone-100"><span><Mark e={m.big ? "🪶" : "🔎"} /> Missing: {THINGS[m.thing].name}</span></div>
       <p className="mt-1 text-xs text-stone-300">{m.found ? step.text : THINGS[m.thing].missed}</p>
       <div className="mt-2 flex gap-1.5">
-        <button onClick={() => onGo(step)} className="min-h-9 flex-1 rounded-lg btn-main px-2 py-1 text-xs font-semibold">{goLabel(state, step)}</button>
+        <button onClick={() => onGo(step)} className="min-h-9 flex-1 rounded-lg btn-main px-2 py-1 text-xs font-semibold"><Rich>{goLabel(state, step)}</Rich></button>
         {step.do !== "name" && <button onClick={onBook} className="min-h-9 rounded-lg btn-plain px-2 py-1 text-xs">Notebook</button>}
       </div>
     </div>
@@ -38,15 +38,15 @@ export function MysteryCard({ state, onGo, onBook }: { state: GameState; onGo: (
 export function RoomClue({ state, building, onSearch, onBook }: { state: GameState; building: number; onSearch: () => void; onBook: () => void }) {
   const m = state.mystery;
   if (!m || m.over) return null;
-  if (clueIn(state, building)) return <button onClick={onSearch} className={`${GO} mb-2 w-full`}>🔎 Look for clues about {THINGS[m.thing].name}</button>;
+  if (clueIn(state, building)) return <button onClick={onSearch} className={`${GO} mb-2 w-full`}><Rich>🔎 Look for clues about </Rich>{THINGS[m.thing].name}</button>;
   const here = m.rooms.slice(0, m.found).findLastIndex((id) => standsFor(state, id).id === building);
   if (here < 0) return null;
   const t = m.order[here], v = clueOf(m, t);
   if (v === null) return null;
   return (
     <div className="mb-2 rounded-xl border border-amber-300/30 bg-amber-300/10 p-3 text-sm" aria-live="polite">
-      <p>🔎 {v === "both" ? TRAITS[t].both : TRAITS[t].clue[v]} <b className="text-amber-100">{v === "both" ? TRAITS[t].two : TRAITS[t].tells[v]}</b></p>
-      <button onClick={onBook} className="mt-2 min-h-9 w-full rounded-lg btn-plain text-sm">📓 Write it down, and see what is next</button>
+      <p><Rich>🔎 </Rich>{v === "both" ? TRAITS[t].both : TRAITS[t].clue[v]} <b className="text-amber-100">{v === "both" ? TRAITS[t].two : TRAITS[t].tells[v]}</b></p>
+      <button onClick={onBook} className="mt-2 min-h-9 w-full rounded-lg btn-plain text-sm"><Rich>📓 Write it down, and see what is next</Rich></button>
     </div>
   );
 }
@@ -65,7 +65,7 @@ export function MysteryBook({ state, talking, onGo, onAsk, onName, onJudge, onCl
       <h2 className="font-display text-2xl text-amber-100">{m.over !== "solved" ? "The trail is cold" : m.big ? "The Magpie is caught" : "Solved"}</h2>
       <p className="mt-2 text-sm">{m.over === "solved" ? endingOf(m) : `Two honest people were blamed, and nobody will talk about it any more. That night ${thing.name} was left on a doorstep, with no note.`}</p>
       {m.over === "solved" && <p className="mt-2 text-sm text-emerald-300">+{fmt(mysteryCoins(state, m))} coins, and people are happier: +{MYSTERY_MOOD} mood.</p>}
-      {m.over === "solved" && !m.big && !state.magpie?.caught && feathers > 0 && <p className="mt-2 rounded-xl border border-amber-300/30 bg-amber-300/10 p-3 text-sm">🪶 Beside it lay a black and white feather{feathers > 1 ? `, number ${feathers}` : ""}, and a letter asking them to do it. {feathers >= FEATHERS ? "That is enough to know the hand. The next case will be the Magpie's own." : `Somebody is behind this. ${FEATHERS - feathers} more, and you may know who.`}</p>}
+      {m.over === "solved" && !m.big && !state.magpie?.caught && feathers > 0 && <p className="mt-2 rounded-xl border border-amber-300/30 bg-amber-300/10 p-3 text-sm"><Rich>🪶 Beside it lay a black and white feather</Rich>{feathers > 1 ? `, number ${feathers}` : ""}, and a letter asking them to do it. {feathers >= FEATHERS ? "That is enough to know the hand. The next case will be the Magpie's own." : `Somebody is behind this. ${FEATHERS - feathers} more, and you may know who.`}</p>}
       {m.big && m.over === "solved" && (m.verdict
         ? <p className="mt-2 text-sm text-amber-100">{m.verdict === "mercy" ? "They were let off, and have mended every lock in town." : "They paid the fine, and said it had been worth it."}</p>
         : <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -82,8 +82,8 @@ export function MysteryBook({ state, talking, onGo, onAsk, onName, onJudge, onCl
         <h2 className="font-display text-xl text-amber-100">Missing: {thing.name}</h2>
         <button onClick={onClose} aria-label="Close" className="h-9 w-9 shrink-0 rounded-lg text-stone-400 hover:bg-veil/10 hover:text-white">✕</button>
       </div>
-      {m.lie !== undefined && <p className="mt-1 text-xs text-amber-200">🤥 One of these five will not tell you the truth about themselves.</p>}
-      {m.partner !== undefined && m.found > 0 && <p className="mt-1 text-xs text-amber-200">👥 Two of these five did it together.</p>}
+      {m.lie !== undefined && <p className="mt-1 text-xs text-amber-200"><Rich>🤥 One of these five will not tell you the truth about themselves.</Rich></p>}
+      {m.partner !== undefined && m.found > 0 && <p className="mt-1 text-xs text-amber-200"><Rich>👥 Two of these five did it together.</Rich></p>}
       {who && m.heard.includes(talking!) && (
         <div className="mt-1 rounded-xl tile p-3 text-sm" aria-live="polite">
           <b className="text-amber-100">{who.name}</b> <span className="text-xs text-stone-400">{who.job}</span>
@@ -103,7 +103,7 @@ export function MysteryBook({ state, talking, onGo, onAsk, onName, onJudge, onCl
                 {heard ? TRAITS.map((t, k) => {
                   const v = clues[k], says = claim(m, i, k), sure = v !== null && v !== "both", no = sure && v !== says;
                   return <td key={k} className={`whitespace-nowrap pr-1.5 ${!sure ? "" : no ? "text-rose-300" : "text-emerald-300"}`}>{!sure ? "" : no ? "✗ " : "✓ "}{t.of[says]}</td>;
-                }) : <td colSpan={3}>{m.found > 0 && !out ? <button onClick={() => onAsk(i)} className="min-h-9 w-full rounded-lg btn-plain px-2">💬 Talk to them</button> : <span className="text-stone-500">Not asked yet</span>}</td>}
+                }) : <td colSpan={3}>{m.found > 0 && !out ? <button onClick={() => onAsk(i)} className="min-h-9 w-full rounded-lg btn-plain px-2"><Rich>💬 Talk to them</Rich></button> : <span className="text-stone-500">Not asked yet</span>}</td>}
               </tr>
             );
           })}
@@ -114,7 +114,7 @@ export function MysteryBook({ state, talking, onGo, onAsk, onName, onJudge, onCl
         <ul className="mt-1 space-y-0.5">{gossip.map((g) => <li key={g.by}>{m.cast[g.by].name}: “{m.cast[g.of].name} {TRAITS[g.t].says[m.cast[g.of].traits[g.t]]}.”</li>)}</ul>
       </div>}
       <p className="mt-3 text-sm"><b className="text-amber-100">Next:</b> {step.text}{/[?]$/.test(step.text) ? "" : "."}</p>
-      {step.do !== "name" && <button onClick={() => onGo(step)} className={`${GO} mt-2 w-full`}>{goLabel(state, step)}</button>}
+      {step.do !== "name" && <button onClick={() => onGo(step)} className={`${GO} mt-2 w-full`}><Rich>{goLabel(state, step)}</Rich></button>}
       {m.heard.some((i) => !m.wrong.includes(i)) && (
         <div className="mt-3 border-t border-veil/10 pt-2">
           <p className="text-xs text-stone-400">Sure who it was? A wrong name costs {MYSTERY_WRONG_MOOD} mood. {MYSTERY_TRIES - m.wrong.length === 1 ? "This is your last try." : `You have ${MYSTERY_TRIES} tries.`} Right wins {fmt(mysteryCoins(state, m))} coins.</p>

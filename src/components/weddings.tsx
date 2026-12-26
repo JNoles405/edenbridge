@@ -1,7 +1,7 @@
 "use client";
 
 import { BOND_MAX, RESOURCE_META, TRADES, ageOfCouple, askOptions, askText, canAfford, familyRoom, kidAge, type Building, type GameState, type Resource, type ResourceBag } from "@/game";
-import { Mark } from "./glyph";
+import { Mark, Rich } from "./glyph";
 
 const goods = (c: ResourceBag) => (Object.entries(c) as [Resource, number][]).map(([r, v]) => `${v.toLocaleString("en")} ${RESOURCE_META[r].label.toLowerCase()}`).join(", ");
 
@@ -44,7 +44,7 @@ export function ChapelView({ state, building, now }: { state: GameState; buildin
   return (
     <div className="mt-3 rounded-xl tile p-3 text-sm">
       <div className="flex items-baseline justify-between">
-        <span className="font-semibold text-stone-100">💒 The parish book</span>
+        <span className="font-semibold text-stone-100"><Rich>💒 The parish book</Rich></span>
         <span className="text-[11px] text-stone-400">room for {familyRoom(building.level)} young families</span>
       </div>
       {day && <p className="mt-1 text-xs text-rose-200">Today: the wedding of {day.a} and {day.b}.</p>}

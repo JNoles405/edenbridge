@@ -4,15 +4,16 @@
 // when Clerk is set up (CLOUD below), so Clerk's hooks always have their
 // provider. Signed out, nothing here runs and the game saves locally as before.
 
-import { SignInButton, UserButton, useAuth } from "@clerk/nextjs";
+import { SignInButton, UserButton } from "@clerk/nextjs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { advance, migrate, type GameState } from "@/game";
 import type { StoredCity } from "@/server/cities";
 import { onSignIn, type CloudLink } from "@/server/sync";
+import { Rich } from "./glyph";
+import { CLOUD, LOCAL_PLAYERS, useAccount } from "./account";
 import { townHold } from "./onetab";
 
-/** Sign-in is set up for this build. */
-export const CLOUD = !!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
+export { CLOUD };
 
 const LINK_KEY = "edenbridge.cloud.v1";
 /** How often a signed-in game is saved to the cloud. */
@@ -58,7 +59,7 @@ export function CloudSync({ state, replace, flash, onStatus }: {
   flash: (msg: string, good?: boolean) => void;
   onStatus: (s: CloudStatus) => void;
 }) {
-  const { isLoaded, isSignedIn, userId } = useAuth();
+  const { isLoaded, isSignedIn, userId } = useAccount();
   const latest = useRef(state);
   useEffect(() => { latest.current = state; }, [state]);
   const [ask, setAsk] = useState<StoredCity | null>(null);
@@ -156,8 +157,8 @@ export function CloudSync({ state, replace, flash, onStatus }: {
         <p className="mt-2 text-sm text-stone-300">Your account already has a city in the cloud, and this browser has a different one. Which do you want to keep playing? The other is replaced.</p>
         <p className="mt-2 text-xs text-stone-400">Cloud city: {ask.state.buildings.length} buildings, saved {new Date(ask.updatedAt).toLocaleString()}. This browser: {state?.buildings.length ?? 0} buildings.</p>
         <div className="mt-4 grid gap-2">
-          <button onClick={() => choose(false)} className="rounded-xl btn-gold py-2 font-medium text-amber-100">☁️ Load the cloud city</button>
-          <button onClick={() => choose(true)} className="rounded-xl btn-plain py-2 text-stone-200">💻 Keep this browser&apos;s city</button>
+          <button onClick={() => choose(false)} className="rounded-xl btn-gold py-2 font-medium text-amber-100"><Rich>☁️ Load the cloud city</Rich></button>
+          <button onClick={() => choose(true)} className="rounded-xl btn-plain py-2 text-stone-200"><Rich>💻 Keep this browser&apos;s city</Rich></button>
         </div>
       </div>
     </div>
@@ -167,9 +168,9 @@ export function CloudSync({ state, replace, flash, onStatus }: {
 /** The sign-in line in the Edenbridge menu. */
 export function CloudMenu({ status, now }: { status: CloudStatus | null; now: number }) {
   if (!status?.signedIn) {
-    return (
+    return LOCAL_PLAYERS ? null : (
       <SignInButton mode="modal">
-        <button className="mb-2 w-full rounded-xl btn-gold py-2 text-sky-100 ">☁️ Sign in to save in the cloud</button>
+        <button className="mb-2 w-full rounded-xl btn-gold py-2 text-sky-100 "><Rich>☁️ Sign in to save in the cloud</Rich></button>
       </SignInButton>
     );
   }
@@ -177,9 +178,9 @@ export function CloudMenu({ status, now }: { status: CloudStatus | null; now: nu
   return (
     <div className="mb-2 flex items-center justify-between gap-2 rounded-xl tile px-3 py-2">
       <span className={`text-xs ${status.error ? "text-rose-300" : "text-sky-200"}`}>
-        {status.error ?? (ago === null ? "☁️ Cloud save on" : `☁️ Saved ${ago < 5 ? "just now" : `${ago}s ago`}`)}
+        <Rich>{status.error ?? (ago === null ? "☁️ Cloud save on" : `☁️ Saved ${ago < 5 ? "just now" : `${ago}s ago`}`)}</Rich>
       </span>
-      <UserButton />
+      {!LOCAL_PLAYERS && <UserButton />}
     </div>
   );
 }

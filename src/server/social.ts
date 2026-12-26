@@ -9,8 +9,9 @@
 // a day, an invite rewarded once.
 
 import { AUCTION_MS, MAX_OPEN_LOTS, PLEA_MS, RELIEF_MAX, WAR_PRIZES, lotProblem, nextBid, weekOf, type AuctionLot, type DistressKind } from "../game";
-import { CONVOYS_PER_DAY, convoyHours, convoyProblem, type Convoy, parseCrest, BUILDINGS, GIFT_MAX, GUILD_MAX_LEVEL, GUILD_PROJECT_GOAL, MAX_OFFER, projectValue, RESOURCES, GUILD_MAX_MEMBERS, HELPS_PER_DAY, analyze, offerProblem, titleOf, DAY_MS, type GameState, type MarketOffer, type Resource } from "../game";
+import { CONVOYS_PER_DAY, convoyHours, convoyProblem, type Convoy, parseCrest, BUILDINGS, GIFT_MAX, GUILD_MAX_LEVEL, GUILD_PROJECT_GOAL, MAX_OFFER, projectValue, RESOURCES, GUILD_MAX_MEMBERS, HELPS_PER_DAY, analyze, offerProblem, postcardOf, titleOf, DAY_MS, type GameState, type MarketOffer, type Resource } from "../game";
 import type { CityStore, Sql } from "./cities";
+import { memoryTogether, sqlTogether, togetherAction, type TogetherStore } from "./together";
 
 export interface Profile {
   owner: string;
@@ -36,7 +37,7 @@ export interface Plea { owner: string; kind: DistressKind; at: number; until: nu
 export interface StoredRelief { id: number; sender: string; recipient: string; good: Resource; amount: number; day: number; claimed: boolean }
 
 /** Where the shared records live. Each method is one statement in Postgres. */
-export interface SocialStore {
+export interface SocialStore extends TogetherStore {
   putProfile(p: Profile): Promise<void>;
   profile(owner: string): Promise<Profile | null>;
   /** Recently active towns, newest first, not counting `except`. */
@@ -46,6 +47,8 @@ export interface SocialStore {
   addHelp(h: Help): Promise<boolean>;
   helpsGiven(helper: string, day: number): Promise<number>;
   helpsReceived(target: string, day: number): Promise<number>;
+  /** Whom this player helped today. */
+  helpedToday(helper: string, day: number): Promise<string[]>;
   /** Mark every unclaimed help to `target` claimed; returns how many. */
   claimHelps(target: string): Promise<number>;
 
@@ -113,6 +116,8 @@ export interface SocialStore {
 }
 
 export const MAX_OPEN_OFFERS = 5;
+/** Actions taken in one request. */
+export const MANY_MAX = 24;
 
 /** The public face of a town, from its save. */
 export function profileOf(owner: string, s: GameState, name: string | null, now: number): Profile {
@@ -121,14 +126,6 @@ export function profileOf(owner: string, s: GameState, name: string | null, now:
     owner, name: (name ?? s.name ?? "").trim().slice(0, 32) || `Edenbridge ${owner.slice(-4)}`, title: titleOf(s).name,
     residents: a.residents, townhall: a.townhallLevel, guildId: s.guild?.id ?? null, updatedAt: now,
     crest: parseCrest(s.crest) ? s.crest! : null,
-  };
-}
-
-/** What a visitor may see of another town: the layout and its standing, not its stores. */
-export function visitView(s: GameState) {
-  return {
-    seed: s.seed, island: s.island, buildings: s.buildings.map(({ id, type, level, x, y }) => ({ id, type, level, x, y })),
-    title: titleOf(s).name, residents: analyze(s).residents, achievements: s.achievements?.length ?? 0,
   };
 }
 
@@ -145,6 +142,13 @@ const int = (v: unknown) => (Number.isInteger(v) ? (v as number) : NaN);
 export async function socialAction(store: SocialStore, cities: CityStore, owner: string, body: Record<string, unknown>, now: number): Promise<SocialResponse> {
   const day = Math.floor(now / DAY_MS);
   switch (body.action) {
+    case "many": {
+      // Several at once, so opening a panel is one request and not twenty.
+      const list = Array.isArray(body.list) ? body.list.slice(0, MANY_MAX) : [];
+      const replies = await Promise.all(list.map((b) => (b && typeof b === "object" && b.action !== "many" ? socialAction(store, cities, owner, b as Record<string, unknown>, now) : no("Unknown action"))));
+      return { ok: true, replies };
+    }
+
     case "rename": {
       const name = str(body.name, 32);
       if (name.length < 3) return no("A town name needs 3 to 32 letters");
@@ -155,7 +159,7 @@ export async function socialAction(store: SocialStore, cities: CityStore, owner:
     }
 
     case "towns":
-      return { ok: true, towns: await store.towns(owner, 500) };
+      return { ok: true, towns: await store.towns(owner, 500), helped: await store.helpedToday(owner, day) };
 
     case "visit": {
       const target = str(body.owner, 64);
@@ -163,7 +167,7 @@ export async function socialAction(store: SocialStore, cities: CityStore, owner:
       const city = await cities.get(target);
       if (!city) return no("That town has no city yet");
       const p = await store.profile(target);
-      return { ok: true, town: { ...visitView(city.state), name: p?.name ?? "A town", owner: target } };
+      return { ok: true, town: { ...postcardOf(city.state), name: p?.name ?? "A town", owner: target, helped: (await store.helpedToday(owner, day)).includes(target) } };
     }
 
     case "help": {
@@ -395,7 +399,8 @@ export async function socialAction(store: SocialStore, cities: CityStore, owner:
     }
 
     default:
-      return no("Unknown action");
+      // Guild phrases, requests and fairs.
+      return (await togetherAction(store, store, owner, body, now)) ?? no("Unknown action");
   }
 }
 
@@ -412,7 +417,14 @@ export function memorySocialStore(): SocialStore {
   const pleas = new Map<string, Plea>(), reliefs: StoredRelief[] = [];
   const convoys: (Convoy & { day: number })[] = [];
   const copy = <T>(v: T) => structuredClone(v);
+  const together = memoryTogether({
+    parcels: (o, now) => gifts.filter((g) => g.recipient === o && !g.claimed).length + reliefs.filter((r) => r.recipient === o && !r.claimed).length
+      + convoys.filter((c) => c.recipient === o && !c.claimed && c.arriveAt <= now).length + helps.filter((h) => h.target === o && !h.claimed).length,
+    sales: (o, now) => offers.filter((x) => x.seller === o && x.taker && !x.settled).length + refunds.filter((r) => r.bidder === o && !r.claimed).length
+      + lots.filter((l) => l.endsAt <= now && ((l.highBidder === o && !l.buyerSettled) || (l.seller === o && !l.sellerSettled))).length,
+  });
   return {
+    ...together,
     async putProfile(p) { profiles.set(p.owner, copy(p)); },
     async profile(o) { return copy(profiles.get(o) ?? null); },
     async towns(except, limit) { return copy([...profiles.values()].filter((p) => p.owner !== except).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, limit)); },
@@ -422,6 +434,7 @@ export function memorySocialStore(): SocialStore {
       return true;
     },
     async helpsGiven(helper, day) { return helps.filter((h) => h.helper === helper && h.day === day).length; },
+    async helpedToday(helper, day) { return helps.filter((h) => h.helper === helper && h.day === day).map((h) => h.target); },
     async helpsReceived(target, day) { return helps.filter((h) => h.target === target && h.day === day).length; },
     async claimHelps(target) {
       const due = helps.filter((h) => h.target === target && !h.claimed);
@@ -443,7 +456,7 @@ export function memorySocialStore(): SocialStore {
       if (g.level >= maxLevel) g.progress = Math.min(g.progress, goal);
       return copy(g);
     },
-    async top(limit) { return copy([...profiles.values()].sort((a, b) => b.residents - a.residents || b.townhall - a.townhall).slice(0, limit)); },
+    async top(limit) { return copy([...profiles.values()].sort((a, b) => b.residents - a.residents || b.townhall - a.townhall || (a.owner < b.owner ? -1 : 1)).slice(0, limit)); },
     async addGift(g) {
       if (gifts.some((x) => x.sender === g.sender && x.day === g.day)) return false;
       gifts.push({ ...copy(g), id: gifts.length + 1, claimed: false });
@@ -581,6 +594,7 @@ export function sqlSocialStore(sql: Sql): SocialStore {
   });
   const plea = (r: Record<string, unknown>): Plea => ({ owner: r.owner_id as string, kind: r.kind as DistressKind, at: ts(r.at), until: ts(r.until) });
   return {
+    ...sqlTogether(sql),
     async putProfile(p) {
       await sql`insert into profiles (owner_id, name, title, residents, townhall, guild_id, updated_at, crest)
                 values (${p.owner}, ${p.name}, ${p.title}, ${p.residents}, ${p.townhall}, ${p.guildId}, ${iso(p.updatedAt)}, ${p.crest ?? null})
@@ -594,6 +608,7 @@ export function sqlSocialStore(sql: Sql): SocialStore {
       return r.length > 0;
     },
     async helpsGiven(helper, day) { return Number((await sql`select count(*) as n from helps where helper = ${helper} and day = ${day}`)[0].n); },
+    async helpedToday(helper, day) { return (await sql`select target from helps where helper = ${helper} and day = ${day} order by target`).map((r) => String(r.target)); },
     async helpsReceived(target, day) { return Number((await sql`select count(*) as n from helps where target = ${target} and day = ${day}`)[0].n); },
     async claimHelps(target) { return (await sql`update helps set claimed = true where target = ${target} and not claimed returning day`).length; },
     async createGuild(g) {
@@ -610,7 +625,7 @@ export function sqlSocialStore(sql: Sql): SocialStore {
         where id = ${id} returning *`;
       return r.length ? guild(r[0]) : null;
     },
-    async top(limit) { return (await sql`select * from profiles order by residents desc, townhall desc limit ${limit}`).map(profile); },
+    async top(limit) { return (await sql`select * from profiles order by residents desc, townhall desc, owner_id collate "C" limit ${limit}`).map(profile); },
     async addGift(g) {
       const r = await sql`insert into gifts (sender, recipient, good, amount, day) values (${g.sender}, ${g.recipient}, ${g.good}, ${g.amount}, ${g.day})
                           on conflict do nothing returning id`;

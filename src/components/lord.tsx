@@ -4,7 +4,7 @@ import { useState } from "react";
 import {
   LORD, LORD_CHAPTERS, LORD_ENDINGS, SEARCH_COINS, SIEGE_PREPS, SPY_WORK, canAfford, lordTribute, prepValue, siegeDefence, type Analysis, type GameState, type SiegePrep,
 } from "@/game";
-import { Mark } from "./glyph";
+import { Mark, Rich } from "./glyph";
 import { Cost, fmtTime } from "./ui";
 
 export interface LordActions {
@@ -58,7 +58,7 @@ export function LordCard({ state, analysis, now, ...on }: { state: GameState; an
               const p = SIEGE_PREPS[k], cost = p.cost(analysis.residents), did = l.preps?.includes(k);
               return (
                 <div key={k} className="flex items-center justify-between gap-2 rounded-lg tile px-2 py-1.5">
-                  <div><div className="font-semibold text-stone-100">{p.icon} {p.name} <span className="font-normal text-emerald-300">+{prepValue(l)}</span></div>
+                  <div><div className="font-semibold text-stone-100"><Rich>{p.icon}</Rich> {p.name} <span className="font-normal text-emerald-300">+{prepValue(l)}</span></div>
                     {did ? <div className="text-stone-400">{p.text}</div> : <Cost cost={cost} have={state.resources} size={16} />}</div>
                   {did ? <span className="text-emerald-300">✓ Done</span> : <button className={main} disabled={!canAfford(state.resources, cost)} onClick={() => on.onPrep(k)}>Do it</button>}
                 </div>

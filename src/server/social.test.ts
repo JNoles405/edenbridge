@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { DAY_MS, GIFT_MAX, GUILD_PROJECT_GOAL, HELP_COINS, HELPS_PER_DAY, analyze, giveGoods, projectValue, receiveGifts, type PlayerGift, collectSales, guildTaxMult, inviteRewards, newGame, postOffer, receiveHelp, refundOffer, takeOffer, welcomeGift, type MarketOffer } from "../game";
+import { DAY_MS, GIFT_MAX, GUILD_PROJECT_GOAL, HELP_COINS, HELPS_PER_DAY, analyze, giveGoods, projectValue, receiveGifts, type PlayerGift, collectSales, guildTaxMult, inviteRewards, newGame, postOffer, receiveHelp, refundOffer, takeOffer, welcomeGift, type MarketOffer, type Postcard } from "../game";
 import { memoryStore } from "./cities";
-import { memorySocialStore, socialAction, updateProfile, visitView } from "./social";
+import { memorySocialStore, socialAction, updateProfile } from "./social";
 
 const T0 = Date.UTC(2026, 0, 1);
 
@@ -23,7 +23,7 @@ describe("social: server rules", () => {
     const v = await act("u1", { action: "visit", owner: "u2" });
     expect(v.ok).toBe(true);
     if (v.ok) {
-      const town = v.town as ReturnType<typeof visitView> & { name: string };
+      const town = v.town as Postcard & { name: string };
       expect(town.name).toBe("Town 2");
       expect(town.buildings.length).toBeGreaterThan(0);
       expect("resources" in town).toBe(false);

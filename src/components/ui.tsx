@@ -3,7 +3,7 @@
 import { createContext, useEffect, useMemo, useRef, useState } from "react";
 import { FestivalCard } from "./festival";
 import { ChainButton } from "./buckets";
-import { Glyph } from "./glyph";
+import { Glyph, Rich } from "./glyph";
 import { ResIcon } from "./goods";
 import { EnginesView } from "./engines";
 import { StreetView } from "./streets";
@@ -22,7 +22,7 @@ import {
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCE_META, buildTime, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoosts, hasTech, TECHS,
   STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, type FestPlan, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
-  cardShown, scenarioBan, LANE_SHUT, roadLane, PASTIMES, PASTIME_IDS, CAPSULE_TOWNHALL, nextRide, rideBlocker, delveBlocker, FORMS, canDress, type Part, type Dress, type Scope, type PastimeId, ISLANDS, type HomeIsland, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, KEYSTONE_OFF, nextLevelCost, upgradeBlocker, upgradeCost, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, interiorOf, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
+  belongs, quarterAt, cardShown, scenarioBan, LANE_SHUT, roadLane, PASTIMES, PASTIME_IDS, CAPSULE_TOWNHALL, nextRide, rideBlocker, delveBlocker, FORMS, canDress, type Part, type Dress, type Scope, type PastimeId, ISLANDS, type HomeIsland, DIFFICULTY, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, type Island, type Difficulty, isWonder, wonderEffect, KEYSTONE_OFF, nextLevelCost, upgradeBlocker, upgradeCost, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, interiorOf, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
   SMOKE, SMOKE_RADIUS, smokeMult, WORLD_EVENTS, worldEventAt,
   stockOf, type Stock, type PlayId, type Engine, GRADES, gradeOf, strengthenPlan, strengthenBlocker, shelterOf, MILL_RADIUS, LANDING_RADIUS, MILLED, HAULED, gap, type HuntPlan, type AnimalId, WORKS, isWork
@@ -109,7 +109,7 @@ export function BuildInfo({ state, analysis, type, peek, onClose }: {
         {def.storage && type !== "townhall" && <div className="flex justify-between"><span className="text-stone-400">Storage</span><span>+{fmt(def.storage)} of everything</span></div>}
         {def.harmony && <div className="flex justify-between"><span className="text-stone-400">Harmony</span><span>+{def.harmony} within {def.harmonyRadius} tile{def.harmonyRadius === 1 ? "" : "s"}</span></div>}
         {def.likes && <div className="flex justify-between"><span className="text-stone-400">Works best</span><span>next to {def.likes}</span></div>}
-        {DISTRICT_TYPES.includes(type) && <div className="flex justify-between"><span className="text-stone-400">District</span><span>+5% per {def.name.toLowerCase()} nearby</span></div>}
+        {DISTRICT_TYPES.includes(type) && <div className="flex justify-between"><span className="text-stone-400">Side by side</span><span>+5% per {def.name.toLowerCase()} nearby</span></div>}
         {SMOKE[type] && <div className="flex justify-between"><span className="text-stone-400">Smoke</span><span className="text-stone-300">homes within {SMOKE_RADIUS} tiles pay {SMOKE[type]}% less</span></div>}
         {FIRE_RISK[type] && <div className="flex justify-between"><span className="text-stone-400">Fire</span><span className="text-amber-200">can burn in summer: keep a well near</span></div>}
         {needs.length > 0 && <div className="flex justify-between gap-2"><span className="text-stone-400">Needs</span><span className={`text-right ${locked ? "text-rose-300" : ""}`}>{needs.join(", ")}</span></div>}
@@ -129,7 +129,7 @@ function RiverView({ state, analysis, building }: { state: GameState; analysis: 
     : !near.length ? `Nothing it can help within ${reach} tiles` : best === 1 ? "It needs workers" : null;
   return (
     <div className="mt-3 rounded-xl bg-sky-500/10 p-3 text-sm text-sky-100">
-      {why ?? <>{mill ? "🎡 Drives" : "🛶 Carries for"} {near.length} {near.length === 1 ? "workplace" : "workplaces"} <span className="text-emerald-300">+{Math.round((best - 1) * 100)}%</span></>}
+      {why ?? <><Rich>{mill ? "🎡 Drives" : "🛶 Carries for"}</Rich> {near.length} {near.length === 1 ? "workplace" : "workplaces"} <span className="text-emerald-300">+{Math.round((best - 1) * 100)}%</span></>}
     </div>
   );
 }
@@ -177,7 +177,7 @@ export function BuildMenu({ state, analysis, active, onPick, onPeek, onHide }: {
             {/* Five prices take three lines: the picture gives way, so that the name stays. */}
             <BuildingThumb type={t} w={110} h={Object.keys(cost).length > 4 && !locked ? 40 : 60} className={`mx-auto ${locked ? "opacity-35 grayscale" : ""}`} />
             <span className={`mt-0.5 w-full shrink-0 truncate text-xs font-semibold tracking-tight ${locked ? "text-stone-500" : "text-stone-100"}`}>{def.name}</span>
-            {locked ? <span className="mt-0.5 text-[11px] text-stone-400">🔒 {barred ?? `Town Hall level ${def.unlockAt}`}</span> : (
+            {locked ? <span className="mt-0.5 text-[11px] text-stone-400"><Rich>🔒 </Rich>{barred ?? `Town Hall level ${def.unlockAt}`}</span> : (
               <div className={`mt-0.5 ${afford ? "" : "opacity-80"}`}><Cost cost={cost} have={state.resources} size={16} /></div>
             )}
           </button>
@@ -254,7 +254,7 @@ export function Inspector({ state, analysis, building, now, onFight, onUpgrade, 
   onUpgrade: (keystone: boolean) => void; onAssign: (count: number) => void; onMove: () => void; onDemolish: () => void; onSettle: () => void; onClose: () => void;
 }) {
   const def = BUILDINGS[building.type];
-  const rep = analysis.reports.get(building.id)!;
+  const rep = analysis.reports.get(building.id)!, quarter = quarterAt(state, building);
   const c = building.construction;
   const [useStone, setStone] = useState(false), stone = useStone && !!state.keystones;
   const blocker = upgradeBlocker(state, building.id, stone);
@@ -287,7 +287,7 @@ export function Inspector({ state, analysis, building, now, onFight, onUpgrade, 
       <div className="flex items-start justify-between">
         <div>
           <h2 className="font-display text-2xl text-amber-200">{def.name}</h2>
-          <p className="text-xs text-stone-400">{building.type === "wall" ? GRADES[gradeOf(building)].name : isWork(building.type) ? `${Math.max(0, building.level - 1)} of 4 stages finished` : `Level ${building.level} / ${def.maxLevel}`}{building.type === "townhall" && state.path && <> · {PATHS[state.path].icon} {PATHS[state.path].name}</>}</p>
+          <p className="text-xs text-stone-400">{building.type === "wall" ? GRADES[gradeOf(building)].name : isWork(building.type) ? `${Math.max(0, building.level - 1)} of 4 stages finished` : `Level ${building.level} / ${def.maxLevel}`}{building.type === "townhall" && state.path && <> · <Rich>{PATHS[state.path].icon}</Rich> {PATHS[state.path].name}</>}</p>
         </div>
         <button onClick={onClose} className="rounded-lg px-2 text-stone-400 hover:bg-veil/10 hover:text-white">✕</button>
       </div>
@@ -316,7 +316,7 @@ export function Inspector({ state, analysis, building, now, onFight, onUpgrade, 
 
       {building.flood && (
         <div className="mt-3 rounded-xl bg-sky-600/20 p-3 text-sm text-sky-100">
-          <div className="font-semibold">🌊 Flooded · dry in {fmtTime((building.flood.endsAt - now) / 1000)}</div>
+          <div className="font-semibold"><Rich>🌊 Flooded · dry in </Rich>{fmtTime((building.flood.endsAt - now) / 1000)}</div>
           <p className="mt-1 opacity-80">
             {building.type === "farm"
               ? "Nothing grows while the water stands, but it leaves rich silt: this farm grows more until autumn."
@@ -327,7 +327,7 @@ export function Inspector({ state, analysis, building, now, onFight, onUpgrade, 
 
       {building.fire && (
         <div className={`mt-3 rounded-xl p-3 text-sm ${building.fire.doused ? "bg-sky-500/15 text-sky-100" : "bg-orange-500/20 text-orange-100"}`}>
-          <div className="font-semibold">🔥 On fire · out in {fmtTime((building.fire.endsAt - now) / 1000)}</div>
+          <div className="font-semibold"><Rich>🔥 On fire · out in </Rich>{fmtTime((building.fire.endsAt - now) / 1000)}</div>
           <p className="mt-1 opacity-80">
             {building.fire.doused
               ? "A well is in reach, so the fire is being put out. No harm done."
@@ -341,7 +341,7 @@ export function Inspector({ state, analysis, building, now, onFight, onUpgrade, 
 
       {building.strike && (
         <div className="mt-3 rounded-xl bg-rose-500/15 p-3 text-sm text-rose-100">
-          <div className="font-semibold">✊ On strike for {fmtTime((now - building.strike.since) / 1000)}</div>
+          <div className="font-semibold"><Rich>✊ On strike for </Rich>{fmtTime((now - building.strike.since) / 1000)}</div>
           <p className="mt-1 text-rose-200/80">The town is unhappy and this crew has walked out. They return when contentment is back to 45, or now if paid.</p>
           <button onClick={onSettle} disabled={state.resources.coins < pay}
             className="mt-2 w-full rounded-xl bg-rose-400/25 py-2 font-medium text-rose-50 hover:bg-rose-400/35 disabled:cursor-not-allowed disabled:opacity-50">
@@ -365,13 +365,13 @@ export function Inspector({ state, analysis, building, now, onFight, onUpgrade, 
           )}
           {def.workers && !building.strike && sk !== 1 && rep.active && (
             <div className="flex justify-between text-stone-400">
-              <span>{SEASON_META[season.season].icon} {SEASON_META[season.season].label}</span>
+              <span><Rich>{SEASON_META[season.season].icon}</Rich> {SEASON_META[season.season].label}</span>
               <span className={`tabular-nums ${sk > 1 ? "text-emerald-300" : "text-rose-300"}`}>{sk === 0 ? (building.type === "apiary" ? "the bees sleep" : building.type === "orchard" ? (season.season === "spring" ? "in blossom, no fruit yet" : "the trees rest") : "fields lie fallow") : `×${sk.toFixed(1)}`}</span>
             </div>
           )}
           {rep.active && boosts.map(([id, k]) => (
             <div key={id} className="flex justify-between text-stone-400">
-              <span>📚 {TECHS[id].name}</span><span className="tabular-nums text-emerald-300">×{k}</span>
+              <span><Rich>📚 </Rich>{TECHS[id].name}</span><span className="tabular-nums text-emerald-300">×{k}</span>
             </div>
           ))}
           {riverside(state, building) && (
@@ -381,7 +381,7 @@ export function Inspector({ state, analysis, building, now, onFight, onUpgrade, 
           )}
           {building.silt !== undefined && building.silt > state.time && (
             <div className="flex justify-between text-stone-400">
-              <span>🟫 Flood silt</span><span className="tabular-nums text-emerald-300">×{SILT_MULT} until autumn</span>
+              <span><Rich>🟫 Flood silt</Rich></span><span className="tabular-nums text-emerald-300">×{SILT_MULT} until autumn</span>
             </div>
           )}
           {FIRE_RISK[building.type] && rep.active && (
@@ -402,14 +402,20 @@ export function Inspector({ state, analysis, building, now, onFight, onUpgrade, 
           )}
           {(building.type === "apiary" || building.type === "orchard") && rep.active && (
             <div className="flex justify-between text-stone-400">
-              <span>{building.type === "apiary" ? "🌼 Blossom nearby" : "🐝 Bees nearby"}</span>
+              <span><Rich>{building.type === "apiary" ? "🌼 Blossom nearby" : "🐝 Bees nearby"}</Rich></span>
               <span className={`tabular-nums ${rep.bloom > 1 ? "text-emerald-300" : ""}`}>{rep.bloom > 1 ? `+${Math.round((rep.bloom - 1) * 100)}%` : building.type === "apiary" ? "plant flowers or an orchard" : "build a Bee Garden within 3 tiles"}</span>
             </div>
           )}
           {DISTRICT_TYPES.includes(building.type) && rep.active && (
             <div className="flex justify-between text-stone-400" title={`Each working ${def.name.toLowerCase()} within 2 tiles adds 5%, up to 3.`}>
-              <span>District</span>
+              <span>Side by side</span>
               <span className={`tabular-nums ${rep.district > 1 ? "text-emerald-300" : ""}`}>{rep.district > 1 ? `+${Math.round((rep.district - 1) * 100)}%` : `build more ${def.name.toLowerCase()}s nearby`}</span>
+            </div>
+          )}
+          {quarter && (
+            <div className="flex justify-between text-stone-400">
+              <span>{quarter.name}</span>
+              <span className={`tabular-nums ${rep.quarter > 1 ? "text-emerald-300" : ""}`}>{belongs(quarter, building.type) ? (rep.quarter > 1 ? `+${Math.round((rep.quarter - 1) * 100)}%` : "needs another kind beside it") : "does not belong here"}</span>
             </div>
           )}
           {isWonder(building.type) && (
@@ -419,19 +425,19 @@ export function Inspector({ state, analysis, building, now, onFight, onUpgrade, 
             </div>
           )}
           {building.type === "tradepost" && onTrade && building.level >= 1 && (
-            <button onClick={onTrade} className="mt-1 w-full rounded-xl btn-gold py-2 text-sm font-medium text-amber-100">🌉 Neighbours, routes and caravans</button>
+            <button onClick={onTrade} className="mt-1 w-full rounded-xl btn-gold py-2 text-sm font-medium text-amber-100"><Rich>🌉 Neighbours, routes and caravans</Rich></button>
           )}
           {rep.haul > 1 && (
-            <div className="flex justify-between text-stone-400"><span>🐎 Hauled by horses</span><span className="tabular-nums text-emerald-300">+{Math.round((rep.haul - 1) * 100)}%</span></div>
+            <div className="flex justify-between text-stone-400"><span><Rich>🐎 Hauled by horses</Rich></span><span className="tabular-nums text-emerald-300">+{Math.round((rep.haul - 1) * 100)}%</span></div>
           )}
           {rep.paving > 1 && (
-            <div className="flex justify-between text-stone-400"><span>🛣️ Paved way to the Town Hall</span><span className="tabular-nums text-emerald-300">+{((rep.paving - 1) * 100).toFixed(rep.paving < 1.1 ? 1 : 0)}%</span></div>
+            <div className="flex justify-between text-stone-400"><span><Rich>🛣️ Paved way to the Town Hall</Rich></span><span className="tabular-nums text-emerald-300">+{((rep.paving - 1) * 100).toFixed(rep.paving < 1.1 ? 1 : 0)}%</span></div>
           )}
           {rep.mill > 1 && (
-            <div className="flex justify-between text-stone-400"><span>🎡 Driven by the watermill</span><span className="tabular-nums text-emerald-300">+{Math.round((rep.mill - 1) * 100)}%</span></div>
+            <div className="flex justify-between text-stone-400"><span><Rich>🎡 Driven by the watermill</Rich></span><span className="tabular-nums text-emerald-300">+{Math.round((rep.mill - 1) * 100)}%</span></div>
           )}
           {rep.barge > 1 && (
-            <div className="flex justify-between text-stone-400"><span>🛶 Carried off by barge</span><span className="tabular-nums text-emerald-300">+{Math.round((rep.barge - 1) * 100)}%</span></div>
+            <div className="flex justify-between text-stone-400"><span><Rich>🛶 Carried off by barge</Rich></span><span className="tabular-nums text-emerald-300">+{Math.round((rep.barge - 1) * 100)}%</span></div>
           )}
           {isHome(building.type) && (
             <div className="flex justify-between text-stone-400">
@@ -440,7 +446,7 @@ export function Inspector({ state, analysis, building, now, onFight, onUpgrade, 
           )}
           {rep.smoke > 0 && (
             <div className="flex justify-between text-stone-400">
-              <span>💨 Smoke from workshops nearby</span><span className="tabular-nums text-rose-300">×{smokeMult(rep.smoke).toFixed(2)} taxes</span>
+              <span><Rich>💨 Smoke from workshops nearby</Rich></span><span className="tabular-nums text-rose-300">×{smokeMult(rep.smoke).toFixed(2)} taxes</span>
             </div>
           )}
           {home && luxuriesOf(rep.consumes).length > 0 && (() => {
@@ -455,22 +461,22 @@ export function Inspector({ state, analysis, building, now, onFight, onUpgrade, 
         </div>
       )}
       {PLACES[building.type] && onPlace && building.level >= 1 && (
-        <button onClick={() => onPlace(PLACES[building.type]!.panel)} className="mt-2 w-full rounded-xl btn-gold py-2 text-sm font-medium text-amber-100">{PLACES[building.type]!.label}</button>
+        <button onClick={() => onPlace(PLACES[building.type]!.panel)} className="mt-2 w-full rounded-xl btn-gold py-2 text-sm font-medium text-amber-100"><Rich>{PLACES[building.type]!.label}</Rich></button>
       )}
-      {onCapsule && building.type === "townhall" && building.level >= CAPSULE_TOWNHALL && <button onClick={onCapsule} className="mt-2 w-full rounded-xl btn-plain py-2 text-sm font-medium">⏳ Time capsule</button>}
+      {onCapsule && building.type === "townhall" && building.level >= CAPSULE_TOWNHALL && <button onClick={onCapsule} className="mt-2 w-full rounded-xl btn-plain py-2 text-sm font-medium"><Rich>⏳ Time capsule</Rich></button>}
       {onRide && building.type === "balloon" && building.level >= 1 && (() => { const why = rideBlocker(state, now); return (
-        <button disabled={!!why} onClick={onRide} className="mt-2 w-full rounded-xl btn-gold py-2 text-sm font-medium text-amber-100 disabled:bg-veil/5 disabled:text-stone-400">🎈 {!why ? "Go up" : now < nextRide(state) ? `Ready in ${fmtTime((nextRide(state) - now) / 1000)}` : why}</button>
+        <button disabled={!!why} onClick={onRide} className="mt-2 w-full rounded-xl btn-gold py-2 text-sm font-medium text-amber-100 disabled:bg-veil/5 disabled:text-stone-400"><Rich>🎈 </Rich>{!why ? "Go up" : now < nextRide(state) ? `Ready in ${fmtTime((nextRide(state) - now) / 1000)}` : why}</button>
       ); })()}
       {onGame && building.level >= 1 && PASTIME_IDS.filter((g) => PASTIMES[g].building === building.type && (g !== "snow" || seasonAt(state, now).season === "winter")).map((g) => (
-        <button key={g} onClick={() => onGame(g)} className="mt-2 w-full rounded-xl btn-gold py-2 text-sm font-medium text-amber-100">{PASTIMES[g].icon} {PASTIMES[g].go}</button>
+        <button key={g} onClick={() => onGame(g)} className="mt-2 w-full rounded-xl btn-gold py-2 text-sm font-medium text-amber-100"><Rich>{PASTIMES[g].icon}</Rich> {PASTIMES[g].go}</button>
       ))}
       {onMine && building.level >= 1 && (building.type === "quarry" || building.type === "mine") && !delveBlocker(state, analysis) && (
-        <button onClick={onMine} className="mt-2 w-full rounded-xl btn-gold py-2 text-sm font-medium text-amber-100">⛏️ Explore the old mine</button>
+        <button onClick={onMine} className="mt-2 w-full rounded-xl btn-gold py-2 text-sm font-medium text-amber-100"><Rich>⛏️ Explore the old mine</Rich></button>
       )}
       {onForm && building.level >= 1 && FORMS[building.type] && <FormsView state={state} building={building} onForm={onForm} />}
       {onDress && building.level >= 1 && canDress(building.type) && <LooksView key={building.id} state={state} analysis={analysis} building={building} onDress={onDress} />}
       {onInside && interiorOf(building) && (
-        <button onClick={onInside} className="mt-2 w-full rounded-xl btn-plain py-2 text-sm font-medium">🚪 Look inside</button>
+        <button onClick={onInside} className="mt-2 w-full rounded-xl btn-plain py-2 text-sm font-medium"><Rich>🚪 Look inside</Rich></button>
       )}
       {building.type === "road" && building.level >= 1 && <StreetView state={state} analysis={analysis} building={building} onPave={onPave} />}
       {(building.type === "wall" || (building.type === "road" && building.level >= 1)) && <WallView state={state} building={building} onGate={onGate} onStrengthen={onStrengthen} />}
@@ -489,7 +495,7 @@ export function Inspector({ state, analysis, building, now, onFight, onUpgrade, 
       {def.heals && rep.active && (
         <div className="mt-3 rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-100">
           <div className="flex justify-between">
-            <span>🌿 Tends up to</span><span className="tabular-nums">{Math.floor(careCapacity(state, analysis))} ill</span>
+            <span><Rich>🌿 Tends up to</Rich></span><span className="tabular-nums">{Math.floor(careCapacity(state, analysis))} ill</span>
           </div>
           <div className="mt-1 flex justify-between text-emerald-200/70">
             <span>Ill in town now</span><span className="tabular-nums">{analysis.sick}</span>
@@ -506,7 +512,7 @@ export function Inspector({ state, analysis, building, now, onFight, onUpgrade, 
         const share = skillShare(state, trade), skilled = state.school?.skilled[trade] ?? 0;
         return (
           <div className="mt-3 flex justify-between rounded-xl tile p-3 text-sm">
-            <span>🎓 Skilled in {TRADES[trade].name.toLowerCase()}</span>
+            <span><Rich>🎓 Skilled in </Rich>{TRADES[trade].name.toLowerCase()}</span>
             <span className={`tabular-nums ${share > 0 ? "text-emerald-300" : "text-stone-400"}`}>
               {skilled} / {tradeJobs(state, trade)} jobs · +{Math.round(SKILL_BONUS * share * 100)}%
             </span>
@@ -522,13 +528,13 @@ export function Inspector({ state, analysis, building, now, onFight, onUpgrade, 
         const mine = specOf(building);
         if (mine) return (
           <div className="mt-3 rounded-xl bg-amber-300/10 p-3 text-sm">
-            <div className="font-semibold text-amber-100">{mine.icon} {mine.name}</div>
+            <div className="font-semibold text-amber-100"><Rich>{mine.icon}</Rich> {mine.name}</div>
             <p className="mt-1 text-xs text-stone-300">{mine.text}</p>
           </div>
         );
         return (
           <div className="mt-3 rounded-xl tile p-3 text-sm">
-            <div className="mb-1">🛠️ Specialise {building.level < SPEC_LEVEL && <span className="text-xs text-stone-400">from level {SPEC_LEVEL}</span>}</div>
+            <div className="mb-1"><Rich>🛠️ Specialise </Rich>{building.level < SPEC_LEVEL && <span className="text-xs text-stone-400">from level {SPEC_LEVEL}</span>}</div>
             <p className="mb-2 text-xs text-stone-400">Choose a path for good ({SPEC_COST.coins} coins).</p>
             <div className="grid gap-2 sm:grid-cols-2">
               {specChoices(building.type).map(([id, sp]) => {
@@ -536,7 +542,7 @@ export function Inspector({ state, analysis, building, now, onFight, onUpgrade, 
                 return (
                   <button key={id} disabled={!!why} onClick={() => onSpec(id)} title={why ?? undefined}
                     className="rounded-lg btn-plain p-2 text-left text-xs disabled:cursor-not-allowed disabled:opacity-50">
-                    <div className="font-semibold text-stone-100">{sp.icon} {sp.name}</div>
+                    <div className="font-semibold text-stone-100"><Rich>{sp.icon}</Rich> {sp.name}</div>
                     <div className="mt-0.5 text-stone-300">{sp.text}</div>
                   </button>
                 );
@@ -548,14 +554,14 @@ export function Inspector({ state, analysis, building, now, onFight, onUpgrade, 
 
       {onPace && building.level >= 1 && paceChoices(building).length > 0 && (
         <div className="mt-3 rounded-xl tile p-3 text-sm">
-          <div className="mb-2">⚙️ Pace</div>
+          <div className="mb-2"><Rich>⚙️ Pace</Rich></div>
           <div className="grid grid-cols-3 gap-1">
             {(["rush", null, "careful"] as (Pace | null)[]).filter((p) => p === null || paceChoices(building).includes(p)).map((p) => {
               const on = (building.pace ?? null) === p;
               return (
                 <button key={p ?? "steady"} onClick={() => !on && onPace(p)} aria-pressed={on}
                   className={`rounded-lg px-2 py-1 text-xs font-medium ${on ? "chosen" : "btn-plain"}`}>
-                  {p ? `${PACE[p].icon} ${PACE[p].name}` : "⚖️ Steady"}
+                  <Rich>{p ? `${PACE[p].icon} ${PACE[p].name}` : "⚖️ Steady"}</Rich>
                 </button>
               );
             })}
@@ -571,7 +577,7 @@ export function Inspector({ state, analysis, building, now, onFight, onUpgrade, 
       {def.workers && def.produces && onShift && building.level >= 1 && (
         <div className={`mt-3 rounded-xl p-3 text-sm ${building.nightShift ? "bg-indigo-500/20 text-indigo-100" : "tile"}`}>
           <div className="flex items-center justify-between gap-2">
-            <span>🌙 Night shift</span>
+            <span><Rich>🌙 Night shift</Rich></span>
             <button onClick={() => onShift(!building.nightShift)}
               className={`rounded-lg px-3 py-1 text-xs font-medium ${building.nightShift ? "bg-indigo-400/40 hover:bg-indigo-400/50" : "btn-plain"}`}>
               {building.nightShift ? "On · stop it" : "Start it"}
@@ -585,7 +591,7 @@ export function Inspector({ state, analysis, building, now, onFight, onUpgrade, 
         <div className="mt-3 rounded-xl tile p-3">
           <div className="mb-2 flex justify-between text-sm">
             <span>{repairing(building) ? `Repair the fire damage: back to level ${building.level + 1}` : `Upgrade to ${building.level + 1}`}</span>
-            <span className="text-stone-400">⏱ {fmtTime(nextLevelTime(state, building))}</span>
+            <span className="text-stone-400"><Rich>⏱ </Rich>{fmtTime(nextLevelTime(state, building))}</span>
           </div>
           <Cost cost={nextCost} have={state.resources} />
           {!!state.keystones && !repairing(building) && (
@@ -655,7 +661,7 @@ export function AwayModal({ town, seconds, gains, begun, news, onShow, onClose }
           <ul className="mt-3 space-y-1.5 text-sm">
             {shown.map((n) => (
               <li key={n.text} className={`flex min-h-10 items-center gap-2 rounded-xl px-3 py-1.5 ${n.bad ? "bg-rose-500/15 text-rose-50" : "bg-emerald-500/10 text-emerald-50"}`}>
-                <span aria-hidden>{n.icon}</span><span className="min-w-0 flex-1">{n.text}</span>
+                <span aria-hidden><Rich>{n.icon}</Rich></span><span className="min-w-0 flex-1">{n.text}</span>
                 {n.id !== undefined && <button onClick={() => onShow(n.id!)} className="min-h-8 shrink-0 rounded-lg btn-plain px-2.5 text-xs">Show me</button>}
               </li>
             ))}
@@ -663,7 +669,7 @@ export function AwayModal({ town, seconds, gains, begun, news, onShow, onClose }
           </ul>
         ) : <p className="mt-2 text-sm text-emerald-300">All was quiet. Nothing went wrong.</p>}
         <div className="mt-4 grid grid-cols-2 gap-2">
-          {!!begun && <p className="col-span-2 rounded-xl bg-sky-400/15 px-3 py-2 text-sm text-sky-100">📐 The builders began {begun} {begun === 1 ? "building" : "buildings"} from your plans.</p>}
+          {!!begun && <p className="col-span-2 rounded-xl bg-sky-400/15 px-3 py-2 text-sm text-sky-100"><Rich>📐 The builders began </Rich>{begun} {begun === 1 ? "building" : "buildings"} from your plans.</p>}
           {items.length === 0 && !begun && <p className="col-span-2 text-sm text-stone-400">Nothing changed.</p>}
           {items.map(([r, v]) => (
             <div key={r} className="flex items-center gap-2 rounded-xl tile px-3 py-2">
@@ -702,8 +708,8 @@ export function OrdersBoard({ state, now, onDeliver, onDecline, onFair, onClose 
         {fair && (
           <div className={`rounded-xl bg-gradient-to-br from-orange-500/25 to-amber-600/15 p-3 ring-1 ${canAfford(state.resources, fair.wants) ? "ring-emerald-400/50" : "ring-orange-300/40"}`}>
             <div className="flex items-center justify-between">
-              <span className="font-display text-lg text-orange-100">🍂 Harvest fair</span>
-              <span className={`text-xs tabular-nums ${(fair.expiresAt - now) / 1000 < 1800 ? "text-rose-300" : "text-orange-200/80"}`}>⏳ {fmtTime((fair.expiresAt - now) / 1000)}</span>
+              <span className="font-display text-lg text-orange-100"><Rich>🍂 Harvest fair</Rich></span>
+              <span className={`text-xs tabular-nums ${(fair.expiresAt - now) / 1000 < 1800 ? "text-rose-300" : "text-orange-200/80"}`}><Rich>⏳ </Rich>{fmtTime((fair.expiresAt - now) / 1000)}</span>
             </div>
             <p className="mt-1 text-xs text-orange-100/70">Once a year, all autumn. Bring the harvest to the fair: it pays handsomely and the town celebrates. Mind the winter stores.</p>
             <div className="mt-2 space-y-1">
@@ -721,7 +727,7 @@ export function OrdersBoard({ state, now, onDeliver, onDecline, onFair, onClose 
             <div className="mt-2 flex items-center justify-between border-t border-veil/10 pt-2 text-sm">
               <span className="flex items-center gap-1.5">
                 <ResIcon r="coins" /><span className="tabular-nums text-amber-200">{fmt(fair.coins)}</span>
-                <span className="text-xs text-stone-300">· +{fair.reputation} rep · 🎉 festival</span>
+                <span className="text-xs text-stone-300">· +{fair.reputation}<Rich> rep · 🎉 festival</Rich></span>
               </span>
               <button onClick={onFair} disabled={!canAfford(state.resources, fair.wants)}
                 className="rounded-lg btn-main px-3 py-1 text-xs disabled:cursor-not-allowed">
@@ -744,7 +750,7 @@ export function OrdersBoard({ state, now, onDeliver, onDecline, onFair, onClose 
             <div key={`order-${order.id}`} className={`rounded-xl p-3 ${can ? "bg-emerald-500/10 ring-1 ring-emerald-400/30" : "tile"}`}>
               <div className="flex items-center justify-between text-xs text-stone-400">
                 <span>Order #{order.id}</span>
-                <span className={`tabular-nums ${left < 1800 ? "text-rose-300" : ""}`}>⏳ {fmtTime(left)}</span>
+                <span className={`tabular-nums ${left < 1800 ? "text-rose-300" : ""}`}><Rich>⏳ </Rich>{fmtTime(left)}</span>
               </div>
               <div className="mt-2 space-y-1">
                 {(Object.entries(order.wants) as [Resource, number][]).map(([r, v]) => {
@@ -800,7 +806,7 @@ export function MoodPanel({ state, analysis, now, onFestival, onSelect, onClose 
         <div>
           <h2 className="font-display text-2xl text-amber-200">Contentment</h2>
           <p className="text-xs text-stone-400">
-            {moodFace(mood)} {Math.round(mood)} / 100 · {Math.abs(drift) < 1 ? "steady" : drift > 0 ? `rising toward ${Math.round(target)}` : `falling toward ${Math.round(target)}`}
+            <Rich>{moodFace(mood)}</Rich> {Math.round(mood)} / 100 · {Math.abs(drift) < 1 ? "steady" : drift > 0 ? `rising toward ${Math.round(target)}` : `falling toward ${Math.round(target)}`}
           </p>
         </div>
         <button onClick={onClose} className="rounded-lg px-2 text-stone-400 hover:bg-veil/10 hover:text-white">✕</button>
@@ -808,12 +814,12 @@ export function MoodPanel({ state, analysis, now, onFestival, onSelect, onClose 
       <div className="rule mt-1" />
       <div className="mt-3 rounded-xl tile p-3 text-sm">
         <div className="flex justify-between">
-          <span className="font-semibold text-stone-100">{SEASON_META[season.season].icon} {SEASON_META[season.season].label}, year {season.year}</span>
-          <span className="text-xs text-stone-400">{SEASON_META[next].icon} {SEASON_META[next].label} in {fmtTime((season.endsAt - now) / 1000)}</span>
+          <span className="font-semibold text-stone-100"><Rich>{SEASON_META[season.season].icon}</Rich> {SEASON_META[season.season].label}, year {season.year}</span>
+          <span className="text-xs text-stone-400"><Rich>{SEASON_META[next].icon}</Rich> {SEASON_META[next].label} in {fmtTime((season.endsAt - now) / 1000)}</span>
         </div>
         <p className="mt-1 text-xs text-stone-400">{SEASON_META[season.season].blurb}</p>
-        {(() => { const wx = weatherAt(state, now), wm = WEATHER_META[wx.kind]; return <p className="mt-1 text-xs text-sky-200">{wm.icon} {wm.name} for {fmtTime((wx.endsAt - now) / 1000)}: {wm.effect.toLowerCase()}.</p>; })()}
-        {(() => { const we = worldEventAt(now); if (!we) return null; const wd = WORLD_EVENTS[we.id]; return <p className="mt-1 text-xs text-amber-200">{wd.icon} Across the realm, {wd.name.charAt(0).toLowerCase() + wd.name.slice(1)} for {fmtTime((we.endsAt - now) / 1000)}: {wd.text}</p>; })()}
+        {(() => { const wx = weatherAt(state, now), wm = WEATHER_META[wx.kind]; return <p className="mt-1 text-xs text-sky-200"><Rich>{wm.icon}</Rich> {wm.name} for {fmtTime((wx.endsAt - now) / 1000)}: {wm.effect.toLowerCase()}.</p>; })()}
+        {(() => { const we = worldEventAt(now); if (!we) return null; const wd = WORLD_EVENTS[we.id]; return <p className="mt-1 text-xs text-amber-200"><Rich>{wd.icon}</Rich> Across the realm, {wd.name.charAt(0).toLowerCase() + wd.name.slice(1)} for {fmtTime((we.endsAt - now) / 1000)}: {wd.text}</p>; })()}
       </div>
       <div className="relative mt-3 h-2.5 rounded-full bg-gradient-to-r from-rose-500/70 via-stone-400/40 to-emerald-400/70">
         <div className="absolute top-1/2 h-4 w-1 -translate-y-1/2 rounded bg-white shadow" style={{ left: `calc(${mood}% - 2px)` }} title="Now" />
@@ -841,7 +847,7 @@ export function MoodPanel({ state, analysis, now, onFestival, onSelect, onClose 
           {strikers.map((b) => (
             <button key={b.id} onClick={() => onSelect(b.id)}
               className="flex w-full items-center justify-between rounded-xl bg-rose-500/15 px-3 py-2 text-left text-sm text-rose-100 hover:bg-rose-500/25">
-              <span>✊ {BUILDINGS[b.type].name} on strike</span>
+              <span><Rich>✊ </Rich>{BUILDINGS[b.type].name} on strike</span>
               <span className="text-xs text-rose-200/80">{fmtTime((now - b.strike!.since) / 1000)} · view</span>
             </button>
           ))}
@@ -860,12 +866,12 @@ function SchoolCard({ state, now, onCourse, onCancel }: { state: GameState; now:
   return (
     <div className="mt-3 rounded-xl bg-sky-500/10 p-3 text-sm">
       <div className="flex items-center justify-between">
-        <span className="text-sky-100">🎓 Courses</span>
+        <span className="text-sky-100"><Rich>🎓 Courses</Rich></span>
         <span className="text-xs text-stone-400">{seats} residents a course · {Math.round(COURSE_MS / 60_000)} min</span>
       </div>
       {c && (
         <div className="mt-2">
-          <div className="flex justify-between text-xs"><span>{TRADES[c.trade].icon} {TRADES[c.trade].name}: {c.seats} learning</span><span className="tabular-nums">{fmtTime((c.endsAt - now) / 1000)}</span></div>
+          <div className="flex justify-between text-xs"><span><Rich>{TRADES[c.trade].icon}</Rich> {TRADES[c.trade].name}: {c.seats} learning</span><span className="tabular-nums">{fmtTime((c.endsAt - now) / 1000)}</span></div>
           <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-black/40">
             <div className="h-full bg-sky-300" style={{ width: `${Math.min(100, ((now - c.startedAt) / (c.endsAt - c.startedAt)) * 100)}%` }} />
           </div>
@@ -878,7 +884,7 @@ function SchoolCard({ state, now, onCourse, onCancel }: { state: GameState; now:
           const err = courseBlocker(state, t);
           return (
             <li key={t} className="flex items-center justify-between gap-2">
-              <span className="text-stone-200">{TRADES[t].icon} {TRADES[t].name} <span className="text-xs tabular-nums text-stone-400">{skilled}/{jobs}</span></span>
+              <span className="text-stone-200"><Rich>{TRADES[t].icon}</Rich> {TRADES[t].name} <span className="text-xs tabular-nums text-stone-400">{skilled}/{jobs}</span></span>
               <button disabled={!!err || !canAfford(state.resources, COURSE_COST)} title={err ?? undefined} onClick={() => onCourse(t)}
                 className="rounded-lg btn-main px-2 py-0.5 text-xs font-semibold">Teach</button>
             </li>
@@ -911,7 +917,7 @@ export function NewCityDialog({ onStart, onCancel }: { onStart: (island: Island,
         <div className="mt-1 grid grid-cols-2 gap-2">
           {(Object.keys(ISLANDS) as HomeIsland[]).map((k) => (
             <button key={k} onClick={() => setIsland(k)} aria-pressed={island === k} className={pick(island === k)}>
-              <span className="text-sm font-medium text-amber-100">{ISLANDS[k].icon} {ISLANDS[k].name}</span>
+              <span className="text-sm font-medium text-amber-100"><Rich>{ISLANDS[k].icon}</Rich> {ISLANDS[k].name}</span>
               <span className="block text-[11px] text-stone-400">{ISLANDS[k].blurb}</span>
             </button>
           ))}
@@ -920,7 +926,7 @@ export function NewCityDialog({ onStart, onCancel }: { onStart: (island: Island,
         <div className="mt-1 grid grid-cols-3 gap-2">
           {(Object.keys(DIFFICULTY) as Difficulty[]).map((k) => (
             <button key={k} onClick={() => setDifficulty(k)} aria-pressed={difficulty === k} className={pick(difficulty === k)}>
-              <span className="text-sm font-medium text-amber-100">{DIFFICULTY[k].icon} {DIFFICULTY[k].name}</span>
+              <span className="text-sm font-medium text-amber-100"><Rich>{DIFFICULTY[k].icon}</Rich> {DIFFICULTY[k].name}</span>
               <span className="block text-[11px] text-stone-400">{DIFFICULTY[k].blurb}</span>
             </button>
           ))}
@@ -947,14 +953,14 @@ export function DaughterTownDialog({ state, onFound, onDownload, onCancel }: {
   return (
     <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm">
       <div className="max-h-full w-full max-w-md overflow-y-auto frame p-4 text-stone-200 shadow-2xl">
-        <h2 className="font-display text-2xl text-emerald-100">🌱 Found a daughter town</h2>
+        <h2 className="font-display text-2xl text-emerald-100"><Rich>🌱 Found a daughter town</Rich></h2>
         <p className="mt-1 text-sm text-stone-300">{state.name ?? "Edenbridge"} has reached the top. Send settlers to start again on new land, richer for what this town learned.</p>
         <ul className="mt-2 space-y-0.5 text-xs text-stone-300">
-          <li>✅ Keeps: honours, reputation, island and difficulty</li>
-          <li>✨ Gains: +{Math.round(Math.min(LEGACY_CAP, LEGACY_OUTPUT * gen) * 100)}% output from every workplace, for good, and {(LEGACY_COINS * gen).toLocaleString("en")} extra coins</li>
-          <li className="text-rose-200">⚠️ Leaves behind: every building and all the goods in {state.name ?? "this town"}</li>
+          <li><Rich>✅ Keeps: honours, reputation, island and difficulty</Rich></li>
+          <li><Rich>✨ Gains: +</Rich>{Math.round(Math.min(LEGACY_CAP, LEGACY_OUTPUT * gen) * 100)}% output from every workplace, for good, and {(LEGACY_COINS * gen).toLocaleString("en")} extra coins</li>
+          <li className="text-rose-200"><Rich>⚠️ Leaves behind: every building and all the goods in </Rich>{state.name ?? "this town"}</li>
         </ul>
-        <button onClick={() => { onDownload(); setSaved(true); }} className="mt-3 w-full rounded-xl btn-plain py-2 text-sm">{saved ? "✅ Saved — download again" : "💾 Keep a save file of this town"}</button>
+        <button onClick={() => { onDownload(); setSaved(true); }} className="mt-3 w-full rounded-xl btn-plain py-2 text-sm"><Rich>{saved ? "✅ Saved — download again" : "💾 Keep a save file of this town"}</Rich></button>
         {choices.length > 0 && (
           <>
             <h3 className="mt-3 text-sm sect">An heirloom to carry</h3>
@@ -963,7 +969,7 @@ export function DaughterTownDialog({ state, onFound, onDownload, onCancel }: {
               {choices.map((h) => (
                 <button key={h} onClick={() => setHeirloom(h)} aria-pressed={heirloom === h}
                   className={`rounded-lg p-2 text-left text-xs ${heirloom === h ? "bg-emerald-400/20 ring-1 ring-emerald-300" : "tile hover:bg-veil/10"}`}>
-                  <div className="font-semibold text-stone-100">{HEIRLOOMS[h].icon} {HEIRLOOMS[h].name}</div>
+                  <div className="font-semibold text-stone-100"><Rich>{HEIRLOOMS[h].icon}</Rich> {HEIRLOOMS[h].name}</div>
                   <div className="text-emerald-300">{HEIRLOOMS[h].perkText}</div>
                 </button>
               ))}
@@ -992,19 +998,19 @@ function FamilyView({ state, analysis, building, now }: { state: GameState; anal
   return (
     <div className="mt-3 rounded-xl tile p-3 text-sm">
       <div className="flex items-baseline justify-between">
-        <span className="font-semibold text-stone-100">👪 The {fam.surname}s</span>
+        <span className="font-semibold text-stone-100"><Rich>👪 The </Rich>{fam.surname}s</span>
         <span className="text-[11px] text-stone-400">{fam.members.length + fam.lodgers} living here</span>
       </div>
       <ul className="mt-1.5 space-y-0.5 text-xs">
         {fam.members.map((m, j) => (
           <li key={j} className="flex justify-between gap-2">
-            <span className="text-stone-200">{stageIcon[m.stage]} {m.name}, {m.age}</span>
+            <span className="text-stone-200"><Rich>{stageIcon[m.stage]}</Rich> {m.name}, {m.age}</span>
             <span className="text-right text-stone-400">{memberRole(state, building, m, j)}</span>
           </li>
         ))}
       </ul>
       {fam.lodgers > 0 && <p className="mt-1 text-[11px] text-stone-400">…and {fam.lodgers} lodger{fam.lodgers === 1 ? "" : "s"}.</p>}
-      {petsAt(state, building.id).map((p, i) => <p key={i} className="mt-1 text-xs text-stone-200">{BREEDS[p.breed].cat ? "🐈" : "🐕"} {p.name}, the {BREEDS[p.breed].name}</p>)}
+      {petsAt(state, building.id).map((p, i) => <p key={i} className="mt-1 text-xs text-stone-200"><Rich>{BREEDS[p.breed].cat ? "🐈" : "🐕"}</Rich> {p.name}, the {BREEDS[p.breed].name}</p>)}
       <HealthLine state={state} building={building} />
       <p className="mt-2 text-xs"><span className="text-stone-400">Wants next:</span> <span className={wants.startsWith("Nothing") ? "text-emerald-300" : "text-amber-200"}>{wants}</span></p>
     </div>
@@ -1022,7 +1028,7 @@ function WallView({ state, building, onGate, onStrengthen }: { state: GameState;
   return (
     <div className="mt-3 rounded-xl tile p-3 text-sm">
       <div className="flex items-baseline justify-between">
-        <span className="font-semibold text-stone-100">🧱 The town wall</span>
+        <span className="font-semibold text-stone-100"><Rich>🧱 The town wall</Rich></span>
         <span className="text-[11px] text-stone-400">{w.walls} wall{w.walls === 1 ? "" : "s"} · {w.gates} gate{w.gates === 1 ? "" : "s"}</span>
       </div>
       <p className="mt-1 text-xs text-stone-300">
@@ -1039,7 +1045,7 @@ function WallView({ state, building, onGate, onStrengthen }: { state: GameState;
       {isRoad && onGate && (
         <button disabled={!!why} title={why ?? undefined} onClick={onGate}
           className="mt-2 flex w-full items-center justify-center gap-1 rounded-lg bg-stone-200/15 py-1.5 text-xs text-stone-100 hover:bg-stone-200/25 disabled:text-stone-500">
-          {building.gate ? "Take the gate down" : <>🚪 Hang a gate here: <Cost cost={GATE_COST} have={state.resources} /></>}
+          {building.gate ? "Take the gate down" : <><Rich>🚪 Hang a gate here: </Rich><Cost cost={GATE_COST} have={state.resources} /></>}
         </button>
       )}
     </div>

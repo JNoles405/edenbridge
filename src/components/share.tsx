@@ -5,6 +5,7 @@
 
 import { useState } from "react";
 import { DO } from "./ventures";
+import { Rich } from "./glyph";
 
 const touch = () => window.matchMedia("(pointer: coarse)").matches && typeof navigator.share === "function";
 
@@ -18,7 +19,7 @@ export function ShareButton({ text, label, quiet }: { text: string; label: strin
   };
   return (
     <>
-      <button onClick={share} className={quiet ? "mt-2 w-full rounded-lg btn-plain py-1.5 text-sm" : DO}><span aria-live="polite">{done === "copied" ? "✓ Copied: paste it to a friend" : label}</span></button>
+      <button onClick={share} className={quiet ? "mt-2 w-full rounded-lg btn-plain py-1.5 text-sm" : DO}><span aria-live="polite"><Rich>{done === "copied" ? "✓ Copied: paste it to a friend" : label}</Rich></span></button>
       {done === "by hand" && <textarea readOnly value={text} rows={5} onFocus={(e) => e.target.select()} aria-label="Copy this" className="mt-2 w-full select-text rounded-lg bg-black/40 p-2 text-xs text-stone-200" />}
     </>
   );

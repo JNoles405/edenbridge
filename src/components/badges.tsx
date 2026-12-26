@@ -4,6 +4,7 @@
 // town knows of (game/explore.ts). Opened by tapping the marker.
 
 import { BUILDINGS, SITES, analyze, buyablePlots, plotOf, ruinPay, suggestSpot, type BuildingType, type GameState, type SiteKind } from "@/game";
+import { Rich } from "./glyph";
 import { Sheet } from "./scenarios";
 import { DO } from "./ventures";
 
@@ -19,7 +20,7 @@ export function SiteSheet({ state, plot, kind, owned, onBuild, onLand, onSearch,
   return (
     <Sheet label={site.name} onClose={onClose}>
       <div className="flex items-start gap-3">
-        <span aria-hidden className={`grid size-12 shrink-0 place-items-center rounded-full text-2xl ${owned ? "bg-emerald-900/80" : "bg-slate-800"}`}>{site.icon}</span>
+        <span aria-hidden className={`grid size-12 shrink-0 place-items-center rounded-full text-2xl ${owned ? "bg-emerald-900/80" : "bg-slate-800"}`}><Rich>{site.icon}</Rich></span>
         <div className="min-w-0 flex-1">
           <h2 className="font-display text-xl text-amber-100">{site.name}</h2>
           <p className="text-xs text-stone-400">{owned ? "A special place on your land" : "A special place outside your land"}</p>
@@ -29,9 +30,9 @@ export function SiteSheet({ state, plot, kind, owned, onBuild, onLand, onSearch,
       </div>
       {!owned && <>
         <p className="mt-3 text-sm">{buyable ? "Buy this land to use it." : "It is too far from your land to buy yet. Buy the land in between first."}</p>
-        <button onClick={onLand} className={DO}>🗺️ {buyable ? "Buy this land" : "See the land for sale"}</button>
+        <button onClick={onLand} className={DO}><Rich>🗺️ </Rich>{buyable ? "Buy this land" : "See the land for sale"}</button>
       </>}
-      {owned && kind === "ruin" && <button onClick={onSearch} className={DO}>🏚️ Search the ruin: {ruinPay(state)} coins</button>}
+      {owned && kind === "ruin" && <button onClick={onSearch} className={DO}><Rich>🏚️ Search the ruin: </Rich>{ruinPay(state)} coins</button>}
       {owned && kind === "spring" && <p className="mt-3 text-sm text-emerald-200">✓ It is yours, and the town already has its +{site.mood} mood.</p>}
       {owned && types.length > 0 && <>
         <p className="mt-3 text-sm">{here.length

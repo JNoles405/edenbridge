@@ -28,7 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${geist.variable} ${cinzel.variable} h-full antialiased`}>
       <body className="h-full">
         {/* Sign-in only once Clerk is set up; without keys the game runs signed out. */}
-        {process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ? <ClerkProvider>{children}</ClerkProvider> : children}
+        {process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.NEXT_PUBLIC_LOCAL_PLAYERS !== "1" ? <ClerkProvider>{children}</ClerkProvider> : children}
       </body>
     </html>
   );

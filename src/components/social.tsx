@@ -6,27 +6,20 @@
 // what a city gains or pays is applied here with the game's own commands.
 
 import { CrestBadge } from "./crest";
-import { useAuth } from "@clerk/nextjs";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   CONVOY_MAX, CONVOYS_PER_DAY, convoyHours, guildHalls, type Convoy, GIFT_MAX, GUILD_PROJECT_GOAL, giveGoods, giveProblem, guildTaxMult, projectValue, receiveGifts, type PlayerGift,
-  BUILDINGS, HELPS_PER_DAY, RESOURCES, RESOURCE_META, collectSales, helpGiven, inviteRewards, postOffer, receiveHelp, refundOffer, setGuild, takeOffer,
-  welcomeGift, AUCTION_HOURS, RELIEF_MAX, WAR_PRIZES, auctionReturns, distress, nextBid, placeBid, putUpLot, receiveRelief, sendRelief, warPrize,
-  type AuctionReturns, type Relief, type BuildingType, type GameState, type GuildInfo, type MarketOffer, type OtherTown, type Resource, type Result,
+  HELPS_PER_DAY, RESOURCES, RESOURCE_META, collectSales, helpGiven, inviteRewards, postOffer, receiveHelp, refundOffer, setGuild, takeOffer,
+  welcomeGift, AUCTION_HOURS, RELIEF_MAX, WAR_PRIZES, auctionReturns, distress, nextBid, fairReturns, placeBid, putUpLot, receiveRelief, sendRelief, warPrize,
+  type AuctionReturns, type FairReturns, type Relief, type GameState, type GuildInfo, type MarketOffer, type OtherTown, type Resource, type Result,
 } from "@/game";
 import type { Plea, Profile, Standing, StoredLot, StoredOffer } from "@/server/social";
+import { useAccount } from "./account";
+import { call, callMany, type Reply } from "./call";
+import { Glyph, Rich } from "./glyph";
+import { FairsTab, GuildTalk, RequestsTab, markSeen } from "./together";
 import { PANEL, fmt, fmtTime } from "./ui";
 import { WorldMap } from "./worldmap";
-
-type Reply = { ok: true; [k: string]: unknown } | { ok: false; error: string };
-async function call(body: Record<string, unknown>): Promise<Reply> {
-  try {
-    const res = await fetch("/api/social", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-    return await res.json();
-  } catch {
-    return { ok: false, error: "Could not reach the server" };
-  }
-}
 
 /** The time, outside render. */
 const clock = () => Date.now();
@@ -54,10 +47,15 @@ export function InviteCatcher({ apply, flash }: { apply: (f: (s: GameState) => R
   return null;
 }
 
-/** The open panel's help action, for the visit modal. */
-export const helpRef: { current: ((owner: string) => Promise<void>) | null } = { current: null };
-
-type Tab = "towns" | "ranks" | "guild" | "war" | "market" | "auction" | "relief" | "invite";
+type Tab = "towns" | "ranks" | "guild" | "war" | "market" | "auction" | "requests" | "relief" | "invite" | "fairs";
+/** Five things to do with other towns, each with its own pages. */
+const GROUPS: { id: string; glyph: string; label: string; pages: [Tab, string][] }[] = [
+  { id: "towns", glyph: "houses", label: "Towns", pages: [["towns", "All towns"], ["ranks", "Ranks"], ["invite", "Invite"]] },
+  { id: "guild", glyph: "shield", label: "Guild", pages: [["guild", "Guild"], ["war", "Guild war"]] },
+  { id: "help", glyph: "hands", label: "Help", pages: [["requests", "Requests"], ["relief", "Relief"]] },
+  { id: "fairs", glyph: "tent", label: "Fairs", pages: [["fairs", "Fairs"]] },
+  { id: "trade", glyph: "scales", label: "Trade", pages: [["market", "Market"], ["auction", "Auction"]] },
+];
 type Rank = { rank: number; owner: string; name: string; title: string; residents: number; townhall: number };
 type MyGuild = GuildInfo & { progress?: number; goal?: number };
 
@@ -68,7 +66,7 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
   onVisit: (owner: string) => void;
   onClose: () => void;
 }) {
-  const owner = useAuth().userId ?? "";
+  const owner = useAccount().userId ?? "";
   const [tab, setTab] = useState<Tab>("towns");
   const [towns, setTowns] = useState<Profile[] | null>(null);
   const [guilds, setGuilds] = useState<(GuildInfo & { members: number })[]>([]);
@@ -80,7 +78,7 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
   const [project, setProject] = useState<{ progress: number; goal: number } | null>(null);
   const [giftTo, setGiftTo] = useState<string | null>(null);
   const [caravanTo, setCaravanTo] = useState<string | null>(null);
-  const me = useAuth().userId ?? null;
+  const me = useAccount().userId ?? null;
   const [road, setRoad] = useState<(Convoy & { senderName?: string; recipientName?: string })[]>([]);
   const [war, setWar] = useState<{ standings: Standing[]; last: Standing[] } | null>(null);
   const [lots, setLots] = useState<StoredLot[]>([]);
@@ -93,9 +91,9 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
   const fail = useCallback((r: Reply) => { if (!r.ok) flash(r.error); return r.ok; }, [flash]);
 
   const refresh = useCallback(async () => {
-    const [t, g, m, o, lb] = await Promise.all([call({ action: "towns" }), call({ action: "guilds" }), call({ action: "myGuild" }), call({ action: "offers" }), call({ action: "leaderboard" })]);
+    const [t, g, m, o, lb] = await callMany(["towns", "guilds", "myGuild", "offers", "leaderboard"]);
     if (lb.ok) setRanks(lb.top as Rank[]);
-    if (t.ok) setTowns(t.towns as Profile[]);
+    if (t.ok) { setTowns(t.towns as Profile[]); setHelped(new Set(t.helped as string[])); }
     if (g.ok) setGuilds(g.guilds as (GuildInfo & { members: number })[]);
     if (m.ok) {
       setMembers((m.members as Profile[]) ?? []);
@@ -106,12 +104,19 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
     }
     if (o.ok) { setOffers(o.offers as StoredOffer[]); setMine(o.mine as StoredOffer[]); }
     // Collect what came in while away: help from neighbours, and payment for sales.
-    const [h, sold, gifts, arrived, onRoad] = await Promise.all([call({ action: "claimHelps" }), call({ action: "settle" }), call({ action: "claimGifts" }), call({ action: "claimConvoys" }), call({ action: "convoys" })]);
+    const [h, sold, gifts, arrived, loads, fairs] = await callMany(["claimHelps", "settle", "claimGifts", "claimConvoys", "claimAsks", "settleFairs"]);
+    if (loads.ok && (loads.gifts as PlayerGift[]).length) {
+      const list = loads.gifts as PlayerGift[];
+      if (apply((s) => receiveGifts(s, list, Date.now()))) flash(`📦 ${list[0].senderName} ${list.length > 1 ? `and ${list.length - 1} more ` : ""}sent what you asked for`, true);
+    }
+    if (fairs.ok) {
+      const r = fairs as unknown as FairReturns;
+      if ((r.hosted.length || r.sent.length) && apply((s) => fairReturns(s, r, Date.now()))) flash(r.hosted.length ? "🎪 Your fair is over, and the stalls have paid" : "🎪 Your stall is home from the fair with its takings", true);
+    }
     if (arrived.ok && (arrived.convoys as PlayerGift[]).length) {
       const list = arrived.convoys as PlayerGift[];
       if (apply((s) => receiveGifts(s, list, Date.now()))) flash(`🐪 ${list.length} ${list.length === 1 ? "caravan" : "caravans"} arrived from friends`, true);
     }
-    if (onRoad.ok) setRoad(onRoad.mine as typeof road);
     if (gifts.ok && (gifts.gifts as PlayerGift[]).length) {
       const list = gifts.gifts as PlayerGift[];
       if (apply((s) => receiveGifts(s, list, Date.now()))) flash(`🎁 ${list.length} ${list.length === 1 ? "gift" : "gifts"} from friends`, true);
@@ -122,7 +127,7 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
       if (apply((s) => collectSales(s, list, Date.now()))) flash(`💰 ${list.length} market ${list.length === 1 ? "sale" : "sales"} paid`, true);
     }
     // Guild wars, the auction house and relief: collect what is owed, then list what is on.
-    const [prize, auction, rel] = await Promise.all([call({ action: "claimWar" }), call({ action: "settleAuctions" }), call({ action: "claimRelief" })]);
+    const [prize, auction, rel] = await callMany(["claimWar", "settleAuctions", "claimRelief"]);
     if (prize.ok && Number(prize.place) > 0 && apply((s) => warPrize(s, Number(prize.place), Number(prize.week), Date.now()))) flash(`⚔️ Your guild placed ${prize.place} in last week's guild war!`, true);
     if (auction.ok) {
       const r = auction as unknown as AuctionReturns;
@@ -132,7 +137,9 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
       const list = rel.relief as Relief[];
       if (apply((s) => receiveRelief(s, list, Date.now()))) flash(`🆘 Relief arrived from ${list.length} ${list.length === 1 ? "town" : "towns"}`, true);
     }
-    const [w, l, p] = await Promise.all([call({ action: "war" }), call({ action: "lots" }), call({ action: "pleas" })]);
+    const [w, l, p, onRoad] = await callMany(["war", "lots", "pleas", "convoys"]);
+    if (onRoad.ok) setRoad(onRoad.mine as typeof road);
+    markSeen();
     if (w.ok) setWar({ standings: w.standings as Standing[], last: w.last as Standing[] });
     if (l.ok) { setLots(l.lots as StoredLot[]); setMyLots(l.mine as StoredLot[]); }
     if (p.ok) setPleas(p.pleas as (Plea & { name: string })[]);
@@ -148,7 +155,6 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
       flash("🤝 You lent a hand", true);
     }
   }, [apply, fail, flash]);
-  useEffect(() => { helpRef.current = help; }, [help]);
   const post = async () => {
     const o = { give: form.give, giveAmount: form.giveAmount, want: form.want, wantAmount: form.wantAmount };
     const check = postOffer(state, o, clock());
@@ -223,19 +229,28 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
 
   const goods = RESOURCES.filter((r) => r !== "coins");
   const link = typeof location !== "undefined" ? `${location.origin}/?invite=${encodeURIComponent(owner)}` : "";
-  const tabBtn = (t: Tab, label: string) => (
-    <button onClick={() => setTab(t)} className={`rounded-lg px-2 py-1 text-xs ${tab === t ? "bg-amber-300/25 text-amber-100" : "tile text-stone-300 hover:bg-veil/10"}`}>{label}</button>
-  );
+  const group = GROUPS.find((g) => g.pages.some(([t]) => t === tab))!;
   const sel = "rounded bg-veil/10 px-1 py-0.5 text-xs text-stone-100";
 
   return (
     <aside className={PANEL}>
       <div className="flex items-start justify-between">
-        <h2 className="font-display text-2xl text-amber-200">Neighbours</h2>
+        <h2 className="font-display text-2xl text-amber-200">Friends</h2>
         <button onClick={onClose} className="text-stone-400 hover:text-stone-100" aria-label="Close">✕</button>
       </div>
       <div className="rule mt-1" />
-      <div className="mt-2 flex flex-wrap gap-1">{tabBtn("towns", "🏘️ Towns")}{tabBtn("ranks", "🏆 Ranks")}{tabBtn("guild", "🛡️ Guild")}{tabBtn("war", "⚔️ War")}{tabBtn("market", "⚖️ Market")}{tabBtn("auction", "🔨 Auction")}{tabBtn("relief", "🆘 Relief")}{tabBtn("invite", "💌 Invite")}</div>
+      <div className="mt-2 grid grid-cols-5 gap-1" role="tablist">
+        {GROUPS.map((g) => (
+          <button key={g.id} role="tab" aria-selected={g === group} onClick={() => setTab(g.pages[0][0])} className={`flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] ${g === group ? "chosen" : "tile text-stone-300 hover:bg-veil/10"}`}><Glyph id={g.glyph} fallback="" size={18} />{g.label}</button>
+        ))}
+      </div>
+      {group.pages.length > 1 && (
+        <div className="mt-1.5 flex gap-1">
+          {group.pages.map(([t, label]) => <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)} className={`flex-1 rounded-lg px-2 py-1 text-xs ${tab === t ? "bg-amber-300/25 text-amber-100" : "text-stone-400 hover:bg-veil/10"}`}>{label}</button>)}
+        </div>
+      )}
+      {tab === "requests" && <RequestsTab state={state} apply={apply} flash={flash} />}
+      {tab === "fairs" && <FairsTab state={state} apply={apply} flash={flash} />}
 
       {tab === "towns" && (
         <div className="mt-3 space-y-2">
@@ -245,7 +260,7 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
           {road.length > 0 && (
             <div className="rounded-xl bg-amber-400/10 px-3 py-2 text-xs text-amber-100">
               {road.map((c) => (
-                <div key={c.id}>🐪 {c.amount} {RESOURCE_META[c.good].label.toLowerCase()} {c.sender === me ? `to ${c.recipientName}` : `from ${c.senderName}`} · {c.arriveAt > state.time ? `arrives in ${fmtTime((c.arriveAt - state.time) / 1000)}` : "arrived"}</div>
+                <div key={c.id}>{c.amount} {RESOURCE_META[c.good].label.toLowerCase()} {c.sender === me ? `to ${c.recipientName}` : `from ${c.senderName}`} · {c.arriveAt > state.time ? `arrives in ${fmtTime((c.arriveAt - state.time) / 1000)}` : "arrived"}</div>
               ))}
             </div>
           )}
@@ -257,9 +272,9 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
               </div>
               <div className="flex shrink-0 gap-1">
                 <button onClick={() => onVisit(t.owner)} className="rounded-lg btn-plain px-2 py-1 text-xs">Visit</button>
-                <button disabled={helped.has(t.owner)} onClick={() => help(t.owner)} className="rounded-lg btn-gold px-2 py-1 text-xs text-emerald-100  disabled:opacity-40">🤝 Help</button>
-                <button onClick={() => setGiftTo(giftTo === t.owner ? null : t.owner)} aria-label="Send a gift" className="rounded-lg bg-pink-400/20 px-2 py-1 text-xs text-pink-100 hover:bg-pink-400/30">🎁</button>
-                <button onClick={() => setCaravanTo(caravanTo === t.owner ? null : t.owner)} aria-label="Send a caravan" className="rounded-lg bg-amber-400/20 px-2 py-1 text-xs text-amber-100 hover:bg-amber-400/30">🐪</button>
+                <button disabled={helped.has(t.owner)} onClick={() => help(t.owner)} className="rounded-lg btn-gold px-2 py-1 text-xs disabled:opacity-40">Help</button>
+                <button onClick={() => setGiftTo(giftTo === t.owner ? null : t.owner)} aria-label="Send a gift" title="Send a gift" className="rounded-lg btn-plain px-2 py-1"><Glyph id="gift" fallback="" size={16} /></button>
+                <button onClick={() => setCaravanTo(caravanTo === t.owner ? null : t.owner)} aria-label="Send a caravan" title="Send a caravan" className="rounded-lg btn-plain px-2 py-1"><Glyph id="cart" fallback="" size={16} /></button>
               </div>
               {caravanTo === t.owner && (
                 <div className="flex w-full flex-wrap items-center gap-1 text-xs">
@@ -273,7 +288,7 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
                 <div className="flex w-full flex-wrap items-center gap-1 text-xs">
                   <input type="number" min={1} max={GIFT_MAX} value={form.giftAmount} onChange={(e) => setForm({ ...form, giftAmount: Math.floor(+e.target.value) })} className={`${sel} w-16`} />
                   <select value={form.gift} onChange={(e) => setForm({ ...form, gift: e.target.value as Resource })} className={sel}>{goods.map((r) => <option key={r} value={r}>{RESOURCE_META[r].label}</option>)}</select>
-                  <button onClick={() => sendGift(t)} className="rounded-lg bg-pink-400/80 px-2 py-0.5 font-semibold text-slate-950 hover:bg-pink-300">Send</button>
+                  <button onClick={() => sendGift(t)} className="rounded-lg btn-main px-2 py-0.5 font-semibold">Send</button>
                   <span className="text-[10px] text-stone-500">one gift a day, up to {GIFT_MAX}</span>
                 </div>
               )}
@@ -289,7 +304,7 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
           {ranks?.map((r) => (
             <button key={r.owner} onClick={() => r.owner !== owner && onVisit(r.owner)}
               className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-xs ${r.owner === owner ? "bg-amber-300/20 text-amber-100" : "tile hover:bg-veil/10"}`}>
-              <span className="w-6 text-right tabular-nums text-stone-400">{r.rank <= 3 ? ["🥇", "🥈", "🥉"][r.rank - 1] : r.rank}</span>
+              <span className="w-6 text-right tabular-nums text-stone-400"><Rich>{r.rank <= 3 ? ["🥇", "🥈", "🥉"][r.rank - 1] : r.rank}</Rich></span>
               <span className="min-w-0 flex-1 truncate">{r.name} <span className="text-stone-500">· {r.title}</span></span>
               <span className="tabular-nums">{fmt(r.residents)}</span>
             </button>
@@ -303,11 +318,11 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
             <>
               <div className="rounded-xl bg-amber-300/10 px-3 py-2">
                 <div className="text-amber-100">[{state.guild.tag}] {state.guild.name}</div>
-                <div className="text-[11px] text-stone-400">Level {state.guild.level ?? 0} · {state.guild.members} members · taxes +{Math.round((guildTaxMult(state) - 1) * 100)}%</div>
+                <div className="text-[11px] text-stone-400">Level {state.guild.level ?? 0} · {state.guild.members} {state.guild.members === 1 ? "member" : "members"} · taxes +{Math.round((guildTaxMult(state) - 1) * 100)}%</div>
               </div>
               {project && (
                 <div className="rounded-xl tile p-2 text-xs">
-                  <div className="flex justify-between text-stone-300"><span>🏗️ Guild project</span><span className="tabular-nums">{fmt(project.progress)} / {fmt(project.goal)}</span></div>
+                  <div className="flex justify-between text-stone-300"><span>Guild project</span><span className="tabular-nums">{fmt(project.progress)} / {fmt(project.goal)}</span></div>
                   <div className="mt-1 h-1.5 rounded-full bg-veil/10"><div className="h-full rounded-full bg-amber-300" style={{ width: `${Math.min(100, (project.progress / project.goal) * 100)}%` }} /></div>
                   <p className="mt-1 text-[10px] text-stone-500">Goods count at their trade value. Each finished project raises the guild a level: +3% taxes for every member.</p>
                   <div className="mt-1 flex flex-wrap items-center gap-1">
@@ -318,6 +333,7 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
                   </div>
                 </div>
               )}
+              <GuildTalk now={state.time} names={new Map(members.map((m) => [m.owner, m.name]))} flash={flash} />
               {members.map((m) => <div key={m.owner} className="flex items-center gap-1.5 text-xs text-stone-300"><CrestBadge crest={m.crest} size={18} />{m.name} · {m.title}</div>)}
               <button onClick={() => guildDo({ action: "leaveGuild" })} className="w-full rounded-xl bg-rose-500/20 py-1.5 text-xs text-rose-200 hover:bg-rose-500/30">Leave the guild</button>
             </>
@@ -375,10 +391,10 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
           <div className="text-stone-300">This week</div>
           {war?.standings.length ? war.standings.map((g, i) => (
             <div key={g.guildId} className={`flex justify-between rounded-xl px-3 py-1.5 ${g.guildId === state.guild?.id ? "bg-amber-300/15 text-amber-100" : "tile"}`}>
-              <span>{["🥇", "🥈", "🥉"][i] ?? `${i + 1}.`} [{g.tag}] {g.name}</span><span className="tabular-nums">{fmt(g.score)}</span>
+              <span><Rich>{["🥇", "🥈", "🥉"][i] ?? `${i + 1}.`}</Rich> [{g.tag}] {g.name}</span><span className="tabular-nums">{fmt(g.score)}</span>
             </div>
           )) : <p className="text-stone-500">No guild has given anything yet this week.</p>}
-          {!!war?.last.length && <div className="text-stone-500">Last week: {war.last.map((g, i) => `${["🥇", "🥈", "🥉"][i]} ${g.name}`).join("  ")}</div>}
+          {!!war?.last.length && <div className="text-stone-500">Last week: <Rich>{war.last.map((g, i) => `${["🥇", "🥈", "🥉"][i]} ${g.name}`).join("  ")}</Rich></div>}
         </div>
       )}
 
@@ -394,12 +410,12 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
             <button onClick={postLot} className="mt-2 w-full rounded-lg btn-main py-1 font-semibold">Put it up</button>
           </div>
           {myLots.filter((l) => l.endsAt > clock()).map((l) => (
-            <div key={l.id} className="rounded-xl bg-amber-300/10 px-3 py-1.5">Yours: {l.amount} {RESOURCE_META[l.good].label} · {l.highBid ? `high bid ${fmt(l.highBid)}` : "no bids yet"} · ends in {Math.max(1, Math.round((l.endsAt - clock()) / 60_000))} min</div>
+            <div key={l.id} className="rounded-xl bg-amber-300/10 px-3 py-1.5">Yours: {l.amount} {RESOURCE_META[l.good].label} · {l.highBid ? `high bid ${fmt(l.highBid)}` : "no bids yet"} · ends in {fmtTime((l.endsAt - clock()) / 1000)}</div>
           ))}
           {lots.filter((l) => l.seller !== owner).length === 0 && <p className="text-stone-400">No other lots right now.</p>}
           {lots.filter((l) => l.seller !== owner).map((l) => (
             <div key={l.id} className="flex flex-wrap items-center justify-between gap-1 rounded-xl tile px-3 py-1.5">
-              <span>{l.amount} {RESOURCE_META[l.good].label} · {l.highBidder === owner ? "you lead at" : l.highBid ? "high bid" : "from"} {fmt(l.highBid || l.minBid)} · {Math.max(1, Math.round((l.endsAt - clock()) / 60_000))} min</span>
+              <span>{l.amount} {RESOURCE_META[l.good].label} · {l.highBidder === owner ? "you lead at" : l.highBid ? "high bid" : "from"} {fmt(l.highBid || l.minBid)} · {fmtTime((l.endsAt - clock()) / 1000)}</span>
               <span className="flex items-center gap-1">
                 <input type="number" min={nextBid(l)} value={bids[l.id] ?? nextBid(l)} onChange={(e) => setBids({ ...bids, [l.id]: Math.floor(+e.target.value) })} className={`${sel} w-20`} />
                 <button onClick={() => bid(l)} disabled={l.highBidder === owner} className="rounded-lg btn-gold px-2 py-0.5 text-emerald-100  disabled:opacity-40">Bid</button>
@@ -425,7 +441,7 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
           {pleas.length === 0 && <p className="text-stone-500">No town is calling for help right now.</p>}
           {pleas.map((p) => (
             <div key={p.owner} className="flex items-center justify-between rounded-xl tile px-3 py-1.5">
-              <span>{{ fire: "🔥", flood: "🌊", raid: "🗡️" }[p.kind]} {p.name}</span>
+              <span><Rich>{{ fire: "🔥", flood: "🌊", raid: "🗡️" }[p.kind]}</Rich> {p.name}</span>
               <button onClick={() => relieve(p)} className="rounded-lg btn-gold px-2 py-0.5 text-emerald-100 ">Send relief</button>
             </div>
           ))}
@@ -443,57 +459,18 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
   );
 }
 
-type Visit = { name: string; title: string; residents: number; achievements: number; buildings: { id: number; type: string; level: number; x: number; y: number }[] };
-
-/** A visit to another town: its standing and a plan of its buildings. */
-export function VisitModal({ owner, onClose, onHelp }: { owner: string; onClose: () => void; onHelp: (owner: string) => void }) {
-  const [town, setTown] = useState<Visit | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    void call({ action: "visit", owner }).then((r) => (r.ok ? setTown(r.town as Visit) : setError(r.error)));
-  }, [owner]);
-  const known = town?.buildings.filter((b) => b.type in BUILDINGS) ?? [];
-  const xs = known.flatMap((b) => [b.x, b.x + BUILDINGS[b.type as BuildingType].size]), ys = known.flatMap((b) => [b.y, b.y + BUILDINGS[b.type as BuildingType].size]);
-  const x0 = Math.min(...xs, 99), y0 = Math.min(...ys, 99), w = Math.max(1, Math.max(...xs, 0) - x0), h = Math.max(1, Math.max(...ys, 0) - y0);
-  return (
-    <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm" onClick={onClose}>
-      <div className="w-full max-w-md frame p-4 text-stone-200" onClick={(e) => e.stopPropagation()}>
-        {error && <p className="text-rose-200">{error}</p>}
-        {!town && !error && <p className="text-stone-400">Travelling…</p>}
-        {town && (
-          <>
-            <h2 className="font-display text-2xl text-amber-100">{town.name}</h2>
-            <p className="text-xs text-stone-400">{town.title} · {fmt(town.residents)} residents · {town.achievements} honours</p>
-            <div className="relative mt-3 aspect-square w-full rounded-xl bg-emerald-900/40">
-              {known.map((b) => {
-                const def = BUILDINGS[b.type as BuildingType];
-                return (
-                  <div key={b.id} title={`${def.name} (level ${b.level})`} className="absolute rounded-sm"
-                    style={{ left: `${((b.x - x0) / w) * 100}%`, top: `${((b.y - y0) / h) * 100}%`, width: `${(def.size / w) * 100}%`, height: `${(def.size / h) * 100}%`, background: b.type === "road" ? "#a8a29e" : b.type === "townhall" ? "#f59e0b" : "#78350f", outline: "1px solid rgba(0,0,0,.3)" }} />
-                );
-              })}
-            </div>
-            <div className="mt-3 flex gap-2">
-              <button onClick={onClose} className="flex-1 rounded-xl btn-plain py-2">Go home</button>
-              <button onClick={() => { onHelp(owner); onClose(); }} className="flex-1 rounded-xl btn-gold py-2 text-emerald-50 ">🤝 Lend a hand</button>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-
 /** The world map with other players' villages (signed in). */
 export function WorldMapOnline(props: Omit<Parameters<typeof WorldMap>[0], "others" | "me">) {
-  const me = useAuth().userId ?? null;
+  const me = useAccount().userId ?? null;
   const [others, setOthers] = useState<(OtherTown & { guildId?: number | null })[]>([]);
   const [guilds, setGuilds] = useState<{ id: number; name: string; tag: string; level?: number }[]>([]);
   const [road, setRoad] = useState<Pick<Convoy, "id" | "sender" | "recipient" | "sentAt" | "arriveAt" | "good">[]>([]);
   useEffect(() => {
-    void call({ action: "towns" }).then((r) => { if (r.ok) setOthers(r.towns as OtherTown[]); });
-    void call({ action: "guilds" }).then((r) => { if (r.ok) setGuilds(r.guilds as typeof guilds); });
-    void call({ action: "convoys" }).then((r) => { if (r.ok) setRoad(r.road as typeof road); });
+    void callMany(["towns", "guilds", "convoys"]).then(([t, g, c]) => {
+      if (t.ok) setOthers(t.towns as OtherTown[]);
+      if (g.ok) setGuilds(g.guilds as typeof guilds);
+      if (c.ok) setRoad(c.road as typeof road);
+    });
   }, []);
   // The player's own town counts towards its guild's hall too.
   const halls = useMemo(() => guildHalls([...others, ...(me ? [{ owner: me, guildId: props.state.guild?.id ?? null }] : [])], guilds), [others, guilds, me, props.state.guild?.id]);

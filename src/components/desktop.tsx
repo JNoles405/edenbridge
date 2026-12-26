@@ -12,7 +12,7 @@ import {
   type Analysis, type BuildingType, type Feature, type GameState, type Resource,
 } from "@/game";
 import { CrestBadge } from "./crest";
-import { Glyph } from "./glyph";
+import { Glyph, Rich } from "./glyph";
 import { ResIcon } from "./goods";
 import type { MenuItem } from "./phone";
 import { PANEL, fmt, fmtTime, moodFace, moodTone } from "./ui";
@@ -114,27 +114,27 @@ export function TopBar({ state, analysis, rates, now, pins, open, onOpen }: {
       </div>
       <Tip className="shrink-0" tip={low.length ? <>Running low: <span className="text-rose-300">{low.map((r) => RESOURCE_META[r].label.toLowerCase()).join(", ")}</span>.<br />Open the stores for everything the town holds.</> : "Everything the town holds, who makes it, and how long it will last."}>
         <button onClick={() => onOpen("stores")} aria-pressed={open === "stores"} className={`${CHIP} ${chipTone(open === "stores", "btn-gold text-amber-100")}`}>
-          <span className="text-base">📦</span><Two a="All goods" b={low.length ? <span className="font-semibold text-rose-300">{low.length} running low</span> : `room for ${fmt(analysis.storage)} each`} />
+          <span className="text-base"><Rich>📦</Rich></span><Two a="All goods" b={low.length ? <span className="font-semibold text-rose-300">{low.length} running low</span> : `room for ${fmt(analysis.storage)} each`} />
         </button>
       </Tip>
       <div className="ml-1 flex shrink-0 items-center gap-1.5 border-l border-veil/10 pl-2">
-        <Tip tip={<><b className="text-stone-100">{SEASON_META[season.season].label}, year {season.year}</b><br />{SEASON_META[season.season].blurb}<br />{wx.icon} {wx.name}: {wx.effect.toLowerCase()}</>}>
+        <Tip tip={<><b className="text-stone-100">{SEASON_META[season.season].label}, year {season.year}</b><br />{SEASON_META[season.season].blurb}<br /><Rich>{wx.icon}</Rich> {wx.name}: {wx.effect.toLowerCase()}</>}>
           <button onClick={() => onOpen("season")} aria-pressed={open === "season"} className={`${CHIP} ${chipTone(open === "season")}`}>
-            <span className="text-base">{SEASON_META[season.season].icon}</span><Two a={SEASON_META[season.season].label} b={`${fmtTime((season.endsAt - now) / 1000)} left`} />
+            <span className="text-base"><Rich>{SEASON_META[season.season].icon}</Rich></span><Two a={SEASON_META[season.season].label} b={`${fmtTime((season.endsAt - now) / 1000)} left`} />
           </button>
         </Tip>
-        <Tip tip={<><b className="text-stone-100">Mood {Math.round(mood)} of 100</b><br />{trouble && <>{trouble}<br /></>}Happy towns work faster. Below 25 a crew may strike.</>}>
+        <Tip tip={<><b className="text-stone-100">Mood {Math.round(mood)} of 100</b><br />{trouble && <><Rich>{trouble}</Rich><br /></>}Happy towns work faster. Below 25 a crew may strike.</>}>
           <button onClick={() => onOpen("mood")} aria-pressed={open === "mood"} className={`${CHIP} ${chipTone(open === "mood", trouble ? "bg-rose-500/25 text-rose-100 hover:bg-rose-500/35" : moodTone(mood))}`}>
-            <span className="text-base">{moodFace(mood)}</span><Two a={Math.round(mood)} b={[strikes && `✊${strikes}`, fires && `🔥${fires}`, floods && `🌊${floods}`].filter(Boolean).join(" ") || "Mood"} />
+            <span className="text-base"><Rich>{moodFace(mood)}</Rich></span><Two a={Math.round(mood)} b={<Rich>{[strikes && `✊${strikes}`, fires && `🔥${fires}`, floods && `🌊${floods}`].filter(Boolean).join(" ") || "Mood"}</Rich>} />
           </button>
         </Tip>
         <Tip tip={<><b className="text-stone-100">{analysis.residents} people</b><br />{analysis.idle} without work · {vacancies} empty jobs · {analysis.sick} ill<br />{analysis.buildersBusy} of {buildersOf(state)} builders busy</>}>
           <button onClick={() => onOpen("people")} aria-pressed={open === "people"}
             className={`${CHIP} ${chipTone(open === "people", analysis.idle > 0 && vacancies > 0 ? "bg-amber-400/20 text-amber-100 hover:bg-amber-400/30" : undefined)}`}>
-            <span className="text-base">👥</span>
+            <span className="text-base"><Rich>👥</Rich></span>
             <Two a={analysis.residents} b={analysis.idle > 0 ? `${analysis.idle} idle` : vacancies > 0 ? `${vacancies} jobs empty` : "all at work"} />
             <span className="mx-0.5 h-6 w-px bg-veil/10" />
-            <span className="text-base">🔨</span><Two a={`${free} free`} b="Builders" />
+            <span className="text-base"><Rich>🔨</Rich></span><Two a={`${free} free`} b="Builders" />
           </button>
         </Tip>
       </div>
@@ -153,7 +153,7 @@ export function SideMenu({ items: all, show, onZoom }: { show: (f: Feature) => b
       {items.map((i) => (
         <Tip key={i.id} side="right" className="block" tip={<><b className="text-stone-100">{i.label}</b><br />{i.tip}</>}>
           <button onClick={i.run} aria-pressed={i.on}
-            className={`relative flex h-[3.125rem] w-full flex-col items-center justify-center gap-1 rounded-xl [@media(max-height:47rem)]:h-10 [@media(max-height:47rem)]:gap-0.5 leading-none transition ${i.on ? "chosen" : "text-stone-300 hover:bg-veil/10 hover:text-stone-100"}`}>
+            className={`relative flex h-[3.125rem] w-full flex-col items-center justify-center gap-1 rounded-xl [@media(max-height:54rem)]:h-10 [@media(max-height:54rem)]:gap-0.5 leading-none transition ${i.on ? "chosen" : "text-stone-300 hover:bg-veil/10 hover:text-stone-100"}`}>
             <span className="grid h-[1.375rem] place-items-center text-xl leading-none"><Glyph id={i.id} fallback={i.icon} /></span>
             <span className="font-display text-[10px] font-semibold tracking-wide">{i.label}</span>
             {!!i.badge && <span className={`absolute right-1.5 top-0.5 grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full px-1 text-[10px] font-bold text-white ${i.tone ?? "bg-amber-500"}`}>{i.badge}</span>}
@@ -303,10 +303,10 @@ export function SeasonPanel({ state, now, onClose }: { state: GameState; now: nu
     <aside className={PANEL}>
       <Head title={`${SEASON_META[season.season].icon} ${SEASON_META[season.season].label}`} note={`Year ${season.year} · ${fmtTime((season.endsAt - now) / 1000)} left`} onClose={onClose} />
       <p className="mt-2 text-sm text-stone-200">{SEASON_META[season.season].blurb}</p>
-      <p className="mt-3 rounded-xl tile p-3 text-sm text-stone-300"><b className="text-stone-100">{wm.icon} {wm.name}</b> for {fmtTime((wx.endsAt - now) / 1000)}<br />{wm.effect}</p>
-      {wd && we && <p className="mt-2 rounded-xl bg-amber-300/10 p-3 text-sm text-stone-300"><b className="text-amber-100">{wd.icon} {wd.name}</b> for {fmtTime((we.endsAt - now) / 1000)}<br />{wd.text}</p>}
+      <p className="mt-3 rounded-xl tile p-3 text-sm text-stone-300"><b className="text-stone-100"><Rich>{wm.icon}</Rich> {wm.name}</b> for {fmtTime((wx.endsAt - now) / 1000)}<br />{wm.effect}</p>
+      {wd && we && <p className="mt-2 rounded-xl bg-amber-300/10 p-3 text-sm text-stone-300"><b className="text-amber-100"><Rich>{wd.icon}</Rich> {wd.name}</b> for {fmtTime((we.endsAt - now) / 1000)}<br />{wd.text}</p>}
       <h3 className="mb-1 mt-4 text-xs sect">Coming next</h3>
-      {[1, 2, 3].map((k) => { const m = SEASON_META[SEASONS[(season.index + k) % 4]]; return <p key={k} className="mb-1.5 text-xs leading-snug text-stone-400"><b className="text-stone-200">{m.icon} {m.label}.</b> {m.blurb}</p>; })}
+      {[1, 2, 3].map((k) => { const m = SEASON_META[SEASONS[(season.index + k) % 4]]; return <p key={k} className="mb-1.5 text-xs leading-snug text-stone-400"><b className="text-stone-200"><Rich>{m.icon}</Rich> {m.label}.</b> {m.blurb}</p>; })}
     </aside>
   );
 }

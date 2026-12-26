@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 import { BUILDINGS, GIFTS, LESSONS, MASTERPIECES, TRADES, TRADE_ORDER, apprenticeNews, bentOf, hopefuls, lessonOf, openTrades, schoolroom, type Analysis, type Bent, type GameState, type Trade } from "@/game";
-import { Mark } from "./glyph";
+import { Mark, Rich } from "./glyph";
 import { Sheet } from "./scenarios";
 import { SpriteThumb } from "./thumb";
 import { fmtTime } from "./ui";
@@ -43,13 +43,13 @@ export function ApprenticeSheet({ state, analysis, now, onTake, onLesson, onShow
       </div>
       {l ? <>
         <div className="mt-1 flex items-center gap-1.5 text-xs text-stone-400" aria-label={`${l.taken.length} of ${LESSONS} lessons done`}>
-          {Array.from({ length: LESSONS }, (_, i) => <span key={i} title={l.taken[i] ? `Took it the ${GIFTS[l.taken[i]].way} way` : `Lesson ${i + 1}`} className={`grid h-8 w-8 place-items-center rounded-full ${l.taken[i] ? "bg-amber-300/25" : "tile"}`}>{l.taken[i] ? GIFTS[l.taken[i]].icon : i + 1}</span>)}
+          {Array.from({ length: LESSONS }, (_, i) => <span key={i} title={l.taken[i] ? `Took it the ${GIFTS[l.taken[i]].way} way` : `Lesson ${i + 1}`} className={`grid h-8 w-8 place-items-center rounded-full ${l.taken[i] ? "bg-amber-300/25" : "tile"}`}><Rich>{l.taken[i] ? GIFTS[l.taken[i]].icon : i + 1}</Rich></span>)}
           {bent && <span className="ml-1">So far, a {GIFTS[bent].way} one</span>}
         </div>
         {lesson ? <>
           <p className="mt-3 text-sm text-stone-200">{lesson.text}</p>
-          <div className="mt-2 space-y-1.5">{lesson.ways.map((w) => <button key={w.bent} onClick={() => onLesson(w.bent)} className={`${PICK} ${lit(false)}`}><span aria-label={GIFTS[w.bent].way}>{GIFTS[w.bent].icon}</span>{w.text}</button>)}</div>
-          <ul className="mt-3 space-y-0.5 text-xs text-stone-400"><li>The way they learn most often becomes their gift:</li>{(["care", "bold", "kind"] as const).map((b) => <li key={b}>{GIFTS[b].icon} {GIFTS[b].name}. {GIFTS[b].text(l.trade)}</li>)}</ul>
+          <div className="mt-2 space-y-1.5">{lesson.ways.map((w) => <button key={w.bent} onClick={() => onLesson(w.bent)} className={`${PICK} ${lit(false)}`}><span aria-label={GIFTS[w.bent].way}><Rich>{GIFTS[w.bent].icon}</Rich></span>{w.text}</button>)}</div>
+          <ul className="mt-3 space-y-0.5 text-xs text-stone-400"><li>The way they learn most often becomes their gift:</li>{(["care", "bold", "kind"] as const).map((b) => <li key={b}><Rich>{GIFTS[b].icon}</Rich> {GIFTS[b].name}. {GIFTS[b].text(l.trade)}</li>)}</ul>
         </> : ready ? (
           <div className="mt-3 text-center">
             <p className="text-sm text-stone-300">There is something under a cloth by the {BUILDINGS[schoolroom(state, analysis, l.trade)?.type ?? "townhall"].name.toLowerCase()}.</p>
@@ -60,14 +60,14 @@ export function ApprenticeSheet({ state, analysis, now, onTake, onLesson, onShow
         <p className="mt-3 text-sm">Who learns?</p>
         <div className="mt-1 space-y-1.5" role="radiogroup" aria-label="Who learns">{kids.map((c, i) => <button key={`${c.home}.${c.i}`} role="radio" aria-checked={c === who} onClick={() => setKid(i)} className={`${PICK} justify-between ${lit(c === who)}`}><span>{c.name} {c.surname}</span><span className="text-xs text-stone-400">aged {c.age}</span></button>)}</div>
         <p className="mt-3 text-sm">What, and from whom?</p>
-        <div className="mt-1 grid gap-1.5 sm:grid-cols-2" role="radiogroup" aria-label="Which trade">{trades.map((t) => <button key={t} role="radio" aria-checked={t === want} onClick={() => setTrade(t)} className={`${PICK} ${lit(t === want)}`}><span>{TRADES[t].icon}</span><span>{TRADES[t].name}<span className="block text-[11px] text-stone-400">at the {BUILDINGS[schoolroom(state, analysis, t)!.type].name.toLowerCase()}</span></span></button>)}</div>
+        <div className="mt-1 grid gap-1.5 sm:grid-cols-2" role="radiogroup" aria-label="Which trade">{trades.map((t) => <button key={t} role="radio" aria-checked={t === want} onClick={() => setTrade(t)} className={`${PICK} ${lit(t === want)}`}><span><Rich>{TRADES[t].icon}</Rich></span><span>{TRADES[t].name}<span className="block text-[11px] text-stone-400">at the {BUILDINGS[schoolroom(state, analysis, t)!.type].name.toLowerCase()}</span></span></button>)}</div>
         <button onClick={() => onTake(who.home, who.i, want)} className={DO}>{who.name} learns {TRADES[want].name.toLowerCase()}</button>
         <p className="mt-2 text-xs text-stone-400">{LESSONS} short lessons, half an hour apart. Each trade can have one master of the town&apos;s own.</p>
       </> : <p className="mt-3 text-sm text-stone-300">{trades.length || done.length < TRADE_ORDER.length ? "Nobody is looking for a trade just now." : "Every trade has a master of the town's own."}</p>}
       {done.length > 0 && <>
         <h3 className="mt-4 text-sm sect">Masters of our own: {done.length} of {TRADE_ORDER.length}</h3>
         <ul className="mt-1 space-y-1.5">{done.map((d) => (
-          <li key={d.trade} className="flex items-center gap-3 rounded-xl tile p-2 text-sm"><SpriteThumb id={`mp_${d.trade}`} w={48} h={48} /><span><b className="block text-stone-100">{MASTERPIECES[d.trade].name}, by {d.name} {d.surname}</b><span className="text-xs text-emerald-200">{GIFTS[d.bent].icon} {GIFTS[d.bent].text(d.trade)}</span></span></li>
+          <li key={d.trade} className="flex items-center gap-3 rounded-xl tile p-2 text-sm"><SpriteThumb id={`mp_${d.trade}`} w={48} h={48} /><span><b className="block text-stone-100">{MASTERPIECES[d.trade].name}, by {d.name} {d.surname}</b><span className="text-xs text-emerald-200"><Rich>{GIFTS[d.bent].icon}</Rich> {GIFTS[d.bent].text(d.trade)}</span></span></li>
         ))}</ul>
       </>}
     </Sheet>
@@ -84,7 +84,7 @@ export function MasterpieceSheet({ state, trade, onLook, onClose }: { state: Gam
         <div className="mx-auto grid w-fit place-items-center rounded-2xl bg-emerald-900/40 p-4"><SpriteThumb id={`mp_${trade}`} w={150} h={150} /></div>
         <h2 className="mt-3 font-display text-2xl text-amber-100">{m.name}</h2>
         <p className="text-sm text-stone-300">{m.text[d.bent]}</p>
-        <p className="mt-3 rounded-xl bg-emerald-400/10 p-2 text-sm"><b>{d.name} {d.surname}: {GIFTS[d.bent].name.toLowerCase()}</b><span className="block text-xs text-emerald-200">{GIFTS[d.bent].icon} {GIFTS[d.bent].text(trade)}, for good</span></p>
+        <p className="mt-3 rounded-xl bg-emerald-400/10 p-2 text-sm"><b>{d.name} {d.surname}: {GIFTS[d.bent].name.toLowerCase()}</b><span className="block text-xs text-emerald-200"><Rich>{GIFTS[d.bent].icon}</Rich> {GIFTS[d.bent].text(trade)}, for good</span></p>
       </div>
       <button onClick={onLook} className={DO}>See it in the town</button>
     </Sheet>

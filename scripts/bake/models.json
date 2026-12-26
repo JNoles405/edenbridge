@@ -5867,6 +5867,46 @@
       "file": "blender/spy_wash.glb",
       "k": 1,
       "origin": true
+    },
+    "stall_pies": {
+      "file": "blender/stall_pies.glb",
+      "k": 1,
+      "origin": true
+    },
+    "stall_toys": {
+      "file": "blender/stall_toys.glb",
+      "k": 1,
+      "origin": true
+    },
+    "stall_pots": {
+      "file": "blender/stall_pots.glb",
+      "k": 1,
+      "origin": true
+    },
+    "fair_post": {
+      "file": "blender/fair_post.glb",
+      "k": 1.25,
+      "origin": true
+    },
+    "dist_market": {
+      "file": "blender/dist_market.glb",
+      "k": 1.6,
+      "origin": true
+    },
+    "dist_craft": {
+      "file": "blender/dist_craft.glb",
+      "k": 1.6,
+      "origin": true
+    },
+    "dist_farm": {
+      "file": "blender/dist_farm.glb",
+      "k": 1.6,
+      "origin": true
+    },
+    "dist_noble": {
+      "file": "blender/dist_noble.glb",
+      "k": 1.6,
+      "origin": true
     }
   }
 }

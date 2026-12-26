@@ -9,6 +9,7 @@ import {
   scouted, sizeOf, soldiersOf, trainBlocker, trainCost, trainSeconds, type Analysis, type Battle, type Foe, type Force, type GameState, type Resource, type Tactic, type Troop,
 } from "@/game";
 import { BATTLE_MS, castOf, drawBattle } from "@/render/battle";
+import { Rich } from "./glyph";
 import { GO, PanelHead, ROW } from "./places";
 import { Cost, PANEL, fmt, fmtTime } from "./ui";
 
@@ -24,7 +25,7 @@ const small = "h-8 min-w-8 rounded-lg btn-plain px-2 text-sm font-semibold text-
 export function FoeLine({ foe, known, hint = "staff a watchtower to see it" }: { foe: Foe; known: boolean; hint?: string }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-stone-300">
-      {TROOPS.map((t) => <span key={t} title={TROOP_META[t].name}>{TROOP_META[t].icon} {foe.force[t]}</span>)}
+      {TROOPS.map((t) => <span key={t} title={TROOP_META[t].name}><Rich>{TROOP_META[t].icon}</Rich> {foe.force[t]}</span>)}
       <span className={known ? "text-amber-200" : "text-stone-400"}>{known ? `They mean to ${TACTIC_META[foe.tactic].name.toLowerCase()}` : `Plan unknown: ${hint}`}</span>
     </div>
   );
@@ -36,7 +37,7 @@ function TacticPicker({ value, onPick }: { value: Tactic; onPick: (t: Tactic) =>
       <div className="grid grid-cols-3 gap-1.5">
         {TACTICS.map((k) => (
           <button key={k} onClick={() => onPick(k)} aria-pressed={value === k} className={`rounded-lg px-1.5 py-1.5 text-xs font-medium ${value === k ? "chosen" : "btn-plain text-stone-200"}`}>
-            {TACTIC_META[k].icon} {TACTIC_META[k].name}
+            <Rich>{TACTIC_META[k].icon}</Rich> {TACTIC_META[k].name}
           </button>
         ))}
       </div>
@@ -83,7 +84,7 @@ export function Planner({ state, foe, known, most, support = 0, haul, go, stop, 
       {children}
       {own > 0 && (
         <div className="flex items-center justify-between gap-2 rounded-lg tile p-1.5 text-xs text-stone-300">
-          <span>🪨 Catapults: {cats ? `the foe is ${Math.round(BREACH * 100 * cats)}% weaker` : "none"}</span>
+          <span><Rich>🪨 Catapults: </Rich>{cats ? `the foe is ${Math.round(BREACH * 100 * cats)}% weaker` : "none"}</span>
           <span className="flex shrink-0 items-center gap-2">
             <button className={small} aria-label="Take fewer catapults" disabled={cats < 1} onClick={() => setLeft(own - cats + 1)}>−</button>
             <b className="tabular-nums text-stone-100">{cats}</b>
@@ -95,7 +96,7 @@ export function Planner({ state, foe, known, most, support = 0, haul, go, stop, 
         <span className={sure ? "text-emerald-200" : maybe ? "text-amber-200" : "text-rose-200"}>{sure ? "You will win" : maybe ? "Could go either way" : "They are too strong"}</span>
         <span className="tabular-nums">{low === high ? low : `${low} to ${high}`} against {most ? `up to ${most}` : strength}</span>
       </div>
-      <button disabled={!!why} onClick={() => onGo(send, tactic, cats)} className={`${GO} w-full`}>{why ?? `${go}${falls ? ` · about ${falls} may fall` : ""}`}</button>
+      <button disabled={!!why} onClick={() => onGo(send, tactic, cats)} className={`${GO} w-full`}><Rich>{why ?? `${go}${falls ? ` · about ${falls} may fall` : ""}`}</Rich></button>
     </div>
   );
 }
@@ -147,10 +148,10 @@ export function ArmyPanel({ state, analysis, now, onTrain, onDismiss, onTactic, 
           );
         })}
       </ul>
-      {hurt.length > 0 && <div className={`${ROW} mt-1.5`}><span>🩹 Wounded</span><span className="text-xs text-stone-300">{hurt.reduce((n, x) => n + sizeOf(x.force), 0)}, up again in {fmtTime((Math.min(...hurt.map((x) => x.back)) - now) / 1000)}</span></div>}
+      {hurt.length > 0 && <div className={`${ROW} mt-1.5`}><span><Rich>🩹 Wounded</Rich></span><span className="text-xs text-stone-300">{hurt.reduce((n, x) => n + sizeOf(x.force), 0)}, up again in {fmtTime((Math.min(...hurt.map((x) => x.back)) - now) / 1000)}</span></div>}
 
-      {march && <div className={`${ROW} mt-1.5`}><span>🚩 {sizeOf(march.force)} {march.won === undefined ? "marching on" : "coming home from"} {lostPlace(march.place)?.name.replace(/^The /, "the ")}</span><span className="shrink-0 text-xs tabular-nums text-stone-300">home in {fmtTime((march.returns - now) / 1000)}</span></div>}
-      {riding.map((c) => <div key={c.id} className={`${ROW} mt-1.5`}><span>🐪 {sizeOf(c.escort!.force)} with the caravan to {marketById(c.market)?.name}</span><span className="shrink-0 text-xs tabular-nums text-stone-300">home in {fmtTime((c.returns - now) / 1000)}</span></div>)}
+      {march && <div className={`${ROW} mt-1.5`}><span><Rich>🚩 </Rich>{sizeOf(march.force)} {march.won === undefined ? "marching on" : "coming home from"} {lostPlace(march.place)?.name.replace(/^The /, "the ")}</span><span className="shrink-0 text-xs tabular-nums text-stone-300">home in {fmtTime((march.returns - now) / 1000)}</span></div>}
+      {riding.map((c) => <div key={c.id} className={`${ROW} mt-1.5`}><span><Rich>🐪 </Rich>{sizeOf(c.escort!.force)} with the caravan to {marketById(c.market)?.name}</span><span className="shrink-0 text-xs tabular-nums text-stone-300">home in {fmtTime((c.returns - now) / 1000)}</span></div>)}
       <p className="mt-2 text-[11px] text-stone-400">Soldiers can also clear lost places on the world map, and ride with caravans to distant markets.</p>
 
       <h3 className="mt-4 font-display text-xl text-amber-100">March on a camp</h3>
@@ -158,11 +159,11 @@ export function ArmyPanel({ state, analysis, now, onTrain, onDismiss, onTactic, 
         <div className="mt-2 space-y-2">
           {camps.length > 1 && (
             <div className="flex flex-wrap gap-1.5">{camps.map((c) => (
-              <button key={c.id} onClick={() => setPick(c.id)} aria-pressed={c.id === camp.id} className={`rounded-lg px-2 py-1 text-xs ${c.id === camp.id ? "chosen" : "bg-veil/10 text-stone-200"}`}>{c.den ? "🏴 Stronghold" : "⛺ Camp"} · {c.strength}</button>
+              <button key={c.id} onClick={() => setPick(c.id)} aria-pressed={c.id === camp.id} className={`rounded-lg px-2 py-1 text-xs ${c.id === camp.id ? "chosen" : "bg-veil/10 text-stone-200"}`}><Rich>{c.den ? "🏴 Stronghold" : "⛺ Camp"}</Rich> · {c.strength}</button>
             ))}</div>
           )}
           <div className="rounded-xl tile p-2">
-            <div className="mb-1 text-sm font-semibold text-stone-100">{camp.den ? "🏴 A bandit stronghold" : "⛺ A bandit camp"} of {camp.strength}</div>
+            <div className="mb-1 text-sm font-semibold text-stone-100"><Rich>{camp.den ? "🏴 A bandit stronghold" : "⛺ A bandit camp"}</Rich> of {camp.strength}</div>
             <FoeLine foe={foe} known={known} />
             <div className="mt-1 flex items-center gap-1 text-xs text-stone-300">Holds <Cost cost={campLoot(camp)} have={{ ...state.resources, ...campLoot(camp) } as GameState["resources"]} size={15} /></div>
           </div>
@@ -176,7 +177,7 @@ export function ArmyPanel({ state, analysis, now, onTrain, onDismiss, onTactic, 
       <p className="mb-1.5 mt-1 text-xs text-stone-400">What the army at home does when somebody attacks the town.</p>
       {threat && <div className="mb-1.5"><FoeLine foe={threat} known={known} /></div>}
       <TacticPicker value={state.army?.tactic ?? "hold"} onPick={onTactic} />
-      {last && <button onClick={() => onWatch(last)} className={`${GO} mt-4 w-full`}>⚔️ Watch the last battle</button>}
+      {last && <button onClick={() => onWatch(last)} className={`${GO} mt-4 w-full`}><Rich>⚔️ Watch the last battle</Rich></button>}
     </aside>
   );
 }

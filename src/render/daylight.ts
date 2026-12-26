@@ -1,9 +1,7 @@
 // Day/night cycle. Purely visual: it never affects the simulation.
 
+import { dayPhase } from "@/game";
 import { mix } from "./draw";
-
-/** One full day lasts this long in real time. */
-export const DAY_MS = 24 * 60 * 1000;
 
 interface Key { at: number; tint: string; strength: number; sun: number; lights: number }
 
@@ -23,10 +21,9 @@ const KEYS: Key[] = [
 export interface Daylight { phase: number; tint: string; strength: number; sun: number; lights: number }
 
 export function daylight(now: number): Daylight {
-  // Offset so a fresh city opens mid-morning rather than at a random hour.
   // For testing, `window.edenPhase = 0.8` in the console pins the time of day.
   const forced = typeof window !== "undefined" ? (window as { edenPhase?: number }).edenPhase : undefined;
-  const phase = forced ?? ((now / DAY_MS) + 0.18) % 1;
+  const phase = forced ?? dayPhase(now);
   let i = 0;
   while (i < KEYS.length - 2 && KEYS[i + 1].at <= phase) i++;
   const a = KEYS[i], b = KEYS[i + 1];

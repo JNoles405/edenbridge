@@ -5,6 +5,7 @@
 import type { Who } from "@/game";
 import { P, type Ctx } from "./draw";
 import { walkerPos, walkers } from "./effects";
+import { errandsOut } from "./errands";
 import { workersOut } from "./people";
 
 /** Height of a figure in world pixels, feet to hat. */
@@ -12,7 +13,7 @@ const TALL = 20;
 
 export function figures(): { who: Who; x: number; y: number }[] {
   return [
-    ...workersOut().map(({ b, i, x, y }) => ({ who: { at: b, i }, x, y })),
+    ...[...workersOut(), ...errandsOut()].map(({ b, i, x, y }) => ({ who: { at: b, i }, x, y })),
     ...walkers.map((w) => ({ who: { road: w.n }, ...walkerPos(w) })),
   ];
 }

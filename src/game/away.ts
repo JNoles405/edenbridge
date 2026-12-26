@@ -48,5 +48,7 @@ export function awayNews(before: GameState, after: GameState): AwayNews[] {
   if (mood <= -10) past.push({ icon: "😟", text: `People are less happy: ${mood} mood`, bad: true });
   if (sick >= 3) past.push({ icon: "🤒", text: `${sick} more people are ill`, bad: true });
   each(good, real.filter((b) => b.level > (old.get(b.id)?.level ?? 0)), "🔨", (b) => ((old.get(b.id)?.level ?? 0) ? `The ${nameOf(b)} was raised to level ${b.level}` : `The ${nameOf(b)} is finished`), (n) => `${n} buildings were finished or raised`, false);
+  const chores = (after.chores?.count ?? 0) - (before.chores?.count ?? 0);
+  if (chores > 0) good.push({ icon: "👑", text: `Your steward saw to ${chores} ${chores === 1 ? "chore" : "chores"}`, bad: false });
   return [...now, ...past, ...good];
 }

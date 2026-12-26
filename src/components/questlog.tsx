@@ -6,6 +6,7 @@
 
 import { useState, type ReactNode } from "react";
 import {
+  CHORES, CHORE_IDS, CHORE_LEVELS, KEEP_COINS, KEEP_GOODS, choreRoom, choresOf, nextChoreLevel, setChore, setChoreRules, type Result,
   BOUNTY_GRADES, BOUNTY_TERMS, BOUNTY_TOWNHALL, KITS, KIT_META, PERK_RANKS, QUEST_GROUPS, RESOURCES, STEWARD, STEWARD_MAX, STEWARD_PERKS, STEWARD_PERK_IDS, XP_FOR,
   bountiesOpen, bountyBack, bountyBlocker, bountyOdds, bountyOn, bountyPay, bountyTaken, canAfford, dayOf, hasTrophy, kitBlocker, kitCost, perkOffers, perkRank, perksToPick, questLog, stewardLevel, trophiesOf, TROPHY_IDS, trophyHall,
   type Analysis, type GameState, type GoalShow, type Grade, type Kit, type LogEntry, type QuestAct, type QuestStep, type Resource, type StewardPerk,
@@ -174,7 +175,44 @@ function Bounties({ state, analysis, now, onTake, onHear, onShow }: { state: Gam
   );
 }
 
-function Steward({ state, onPick }: { state: GameState; onPick: (p: StewardPerk) => void }) {
+const clock = () => Date.now();
+/** What the steward sees to unasked (game/chores.ts). */
+function Chores({ state, now, apply }: { state: GameState; now: number; apply: (r: Result) => boolean }) {
+  const c = choresOf(state), room = choreRoom(state), next = nextChoreLevel(state);
+  const rule = <T extends number>(label: string, list: T[], value: T, name: (v: T) => string, pick: (v: T) => void) => (
+    <div className="mt-1.5 flex items-center gap-1 text-xs"><span className="w-14 shrink-0 text-stone-300">{label}</span>{list.map((v) => <button key={v} aria-pressed={v === value} onClick={() => pick(v)} className={`min-h-8 flex-1 rounded-lg px-1 ${v === value ? "chosen" : "tile text-stone-300 hover:bg-veil/10"}`}>{name(v)}</button>)}</div>
+  );
+  return (
+    <section className="mt-3">
+      <h3 className="text-xs sect">Chores</h3>
+      <p className="mt-1 text-xs text-stone-300">{room ? `Your steward sees to these every half hour, even while you are away. ${c.on.length} of ${room} given out${next ? `, one more at level ${next}` : ""}.` : `From level ${CHORE_LEVELS[0]} your steward can take a chore off your hands, even while you are away.`}</p>
+      <ul className="mt-1.5 space-y-1">
+        {CHORE_IDS.map((id) => {
+          const on = c.on.includes(id), full = !on && c.on.length >= room;
+          return (
+            <li key={id}>
+              <button role="switch" aria-checked={on} disabled={full} onClick={() => apply(setChore(state, id, !on, clock()))} className={`flex w-full items-center gap-3 rounded-xl p-2 text-left disabled:opacity-50 ${on ? "tile !border-amber-300/70" : "tile hover:bg-veil/10"}`}>
+                <Glyph id={CHORES[id].icon} fallback="" size={20} />
+                <span className="min-w-0 flex-1"><span className="block text-sm text-stone-100">{CHORES[id].name}</span><span className="block text-[11px] leading-tight text-stone-400">{CHORES[id].text}</span></span>
+                <span aria-hidden className={`flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 ${on ? "justify-end bg-amber-400" : "bg-veil/15"}`}><span className="size-4 rounded-full bg-stone-50" /></span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {room > 0 && (
+        <>
+          <p className="mt-2 text-xs text-stone-300">Always leave in the stores:</p>
+          {rule("Goods", KEEP_GOODS, c.goods, (v) => `${v * 100}% full`, (v) => apply(setChoreRules(state, v, c.coins, clock())))}
+          {rule("Coins", KEEP_COINS, c.coins, (v) => fmt(v), (v) => apply(setChoreRules(state, c.goods, v, clock())))}
+        </>
+      )}
+      {c.done.length > 0 && <ul className="mt-2 space-y-0.5 text-xs text-stone-300">{c.done.slice(0, 5).map((d, i) => <li key={i} className="flex justify-between gap-2"><span>{d.text}</span><span className="shrink-0 text-stone-500">{now - d.at < 60_000 ? "just now" : `${fmtTime((now - d.at) / 1000)} ago`}</span></li>)}</ul>}
+    </section>
+  );
+}
+
+function Steward({ state, now, apply, onPick }: { state: GameState; now: number; apply: (r: Result) => boolean; onPick: (p: StewardPerk) => void }) {
   const { level, into, need } = stewardLevel(state), offers = perkOffers(state), more = perksToPick(state), held = STEWARD_PERK_IDS.filter((p) => perkRank(state, p) > 0);
   if (state.challenge) return <p className="mt-3 rounded-xl tile p-3 text-sm text-stone-300">{STEWARD.name} stayed at home to mind your own town.</p>;
   return (
@@ -203,6 +241,7 @@ function Steward({ state, onPick }: { state: GameState; onPick: (p: StewardPerk)
           </div>
         </section>
       )}
+      <Chores state={state} now={now} apply={apply} />
       <section className="mt-3">
         <h3 className="text-xs sect">Perks so far</h3>
         {held.length ? <ul className="mt-1 divide-y divide-veil/10">{held.map((p) => (
@@ -217,7 +256,9 @@ function Steward({ state, onPick }: { state: GameState; onPick: (p: StewardPerk)
   );
 }
 
-export function QuestPanel({ state, analysis, now, tab, badges, onTab, onAct, onStep, onShow, onTake, onHear, onPick, onClose }: {
+export function QuestPanel({ state, analysis, now, tab, badges, apply, onTab, onAct, onStep, onShow, onTake, onHear, onPick, onClose }: {
+  /** For the steward's chores. */
+  apply: (r: Result) => boolean;
   state: GameState; analysis: Analysis; now: number; tab: QuestTab; badges: Record<QuestTab, number>; onTab: (t: QuestTab) => void; onAct: (a: QuestAct) => void; onStep: (s: QuestStep) => void; onShow: (s: GoalShow) => void;
   onTake: (grade: number, kits: Kit[]) => void; onHear: () => void; onPick: (p: StewardPerk) => void; onClose: () => void;
 }) {
@@ -233,7 +274,7 @@ export function QuestPanel({ state, analysis, now, tab, badges, onTab, onAct, on
         ))}
       </div>
       {tab === "quests" ? <Log state={state} analysis={analysis} now={now} onAct={onAct} onShow={onStep} />
-        : tab === "bounties" ? <Bounties state={state} analysis={analysis} now={now} onTake={onTake} onHear={onHear} onShow={onShow} /> : <Steward state={state} onPick={onPick} />}
+        : tab === "bounties" ? <Bounties state={state} analysis={analysis} now={now} onTake={onTake} onHear={onHear} onShow={onShow} /> : <Steward state={state} now={now} apply={apply} onPick={onPick} />}
     </aside>
   );
 }

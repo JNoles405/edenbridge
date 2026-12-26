@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PASTIMES, PASTIME_IDS, PLAYS_A_DAY, bestOf, medalOf, pastimeBlocker, pastimePrize, playsLeft, type Analysis, type GameState, type PastimeId, type ResourceBag } from "@/game";
 import { VIEW_H, VIEW_W, startPlay, type Noise, type Play, type Thumb } from "@/render/pastimes";
+import { Rich } from "./glyph";
 import { DO, Goods } from "./ventures";
 
 const MEDALS = ["", "🥉", "🥈", "🥇"], MEDAL_NAMES = ["No medal", "Bronze", "Silver", "Gold"];
@@ -94,13 +95,13 @@ export function PastimeView({ state, analysis, now, id, onPick, onDone, onHeard,
   }, [id, onClose]);
 
   const p = id && PASTIMES[id], why = id && pastimeBlocker(state, id, now), playing = !!play && !end;
-  const medals = (g: PastimeId) => <span className="text-xs text-stone-300">{PASTIMES[g].marks.map((m, i) => `${MEDALS[i + 1]} ${m}`).join("  ")}</span>;
+  const medals = (g: PastimeId) => <span className="text-xs text-stone-300"><Rich>{PASTIMES[g].marks.map((m, i) => `${MEDALS[i + 1]} ${m}`).join("  ")}</Rich></span>;
 
   return (
     <div role="dialog" aria-modal="true" aria-label={p ? p.name : "Games"} className="absolute inset-0 z-40 flex items-center justify-center bg-slate-950/75 p-2 backdrop-blur-sm sm:p-4">
       <div className="flex max-h-full w-full max-w-md flex-col overflow-hidden frame text-stone-200 shadow-2xl">
         <div className="flex items-center gap-2 px-3 py-2">
-          <h2 className="min-w-0 truncate font-display text-xl text-amber-100">{p ? `${p.icon} ${p.name}` : "Games"}</h2>
+          <h2 className="min-w-0 truncate font-display text-xl text-amber-100"><Rich>{p ? `${p.icon} ${p.name}` : "Games"}</Rich></h2>
           {playing && <span className="ml-auto shrink-0 text-sm tabular-nums"><b className="text-amber-200">{shown.score}</b> <span className="text-stone-300">· {shown.left}</span></span>}
           <button onClick={onClose} aria-label="Close" className={`h-9 w-9 shrink-0 rounded-lg text-stone-300 hover:bg-veil/10 ${playing ? "" : "ml-auto"}`}>✕</button>
         </div>
@@ -111,9 +112,9 @@ export function PastimeView({ state, analysis, now, id, onPick, onDone, onHeard,
               return (
                 <li key={g}>
                   <button disabled={!built} onClick={() => { setPlay(null); setEnd(null); onPick(g); }} className="flex w-full items-center gap-3 rounded-xl border border-veil/10 tile p-3 text-left hover:border-amber-300/60 hover:bg-veil/10 disabled:opacity-50">
-                    <span className="text-3xl" aria-hidden>{q.icon}</span>
+                    <span className="text-3xl" aria-hidden><Rich>{q.icon}</Rich></span>
                     <span className="min-w-0 flex-1"><b className="block text-amber-100">{q.name}</b><span className="text-xs text-stone-300">{!built ? no : left > 0 ? `${left} of ${PLAYS_A_DAY} prizes left today` : "Play for fun: more prizes tomorrow"}</span></span>
-                    {best > 0 && <span className="shrink-0 text-right text-xs text-stone-300">Best<b className="block text-sm tabular-nums text-stone-100">{MEDALS[medalOf(g, best)]} {best}</b></span>}
+                    {best > 0 && <span className="shrink-0 text-right text-xs text-stone-300">Best<b className="block text-sm tabular-nums text-stone-100"><Rich>{MEDALS[medalOf(g, best)]}</Rich> {best}</b></span>}
                   </button>
                 </li>
               );
@@ -129,7 +130,7 @@ export function PastimeView({ state, analysis, now, id, onPick, onDone, onHeard,
                 <div className="w-full max-w-xs frame p-4 text-sm">
                   {end ? (
                     <div aria-live="polite">
-                      <p className="text-center font-display text-2xl text-amber-100">{MEDALS[medalOf(id, end.score)]} {end.score}</p>
+                      <p className="text-center font-display text-2xl text-amber-100"><Rich>{MEDALS[medalOf(id, end.score)]}</Rich> {end.score}</p>
                       <p className="text-center text-stone-300">{MEDAL_NAMES[medalOf(id, end.score)]}{end.best && end.score > 0 ? " · your best yet!" : ""}</p>
                       <div className="mt-2 flex justify-center">{end.won && Object.keys(end.won).length ? <Goods bag={end.won} /> : <span className="text-xs text-stone-400">{end.won ? "Nothing to bring home this time" : "Played for fun: more prizes tomorrow"}</span>}</div>
                     </div>

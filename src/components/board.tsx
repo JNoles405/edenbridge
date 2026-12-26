@@ -9,7 +9,7 @@ import {
   type Analysis, type FindId, type GameState, type GoalShow,
 } from "@/game";
 import { drawSpriteAt, spriteBox } from "@/render/sprites";
-import { Glyph } from "./glyph";
+import { Glyph, Rich } from "./glyph";
 import { ResIcon } from "./goods";
 import { GO, PanelHead } from "./places";
 import { Cost, PANEL, fmt, fmtTime } from "./ui";
@@ -87,7 +87,7 @@ function Baskets({ state, analysis, now, onLook }: { state: GameState; analysis:
     <>
       <div className="mt-3 rounded-xl tile p-3">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="font-semibold text-stone-100">{B.icon} {B.name}{gold ? " 🎀" : ""}</span>
+          <span className="font-semibold text-stone-100"><Rich>{B.icon}</Rich> {B.name}<Rich>{gold ? " 🎀" : ""}</Rich></span>
           <span className="text-xs tabular-nums text-stone-400">{n} of {mine.length} · {fmtTime((endsAt - now) / 1000)} left</span>
         </div>
         <div className="mt-2 grid grid-cols-4 gap-1.5">
@@ -123,7 +123,7 @@ function Baskets({ state, analysis, now, onLook }: { state: GameState; analysis:
           const done = f.sets.includes(q), k = findsOf(q).filter((x) => foundEver(state, x)).length;
           return (
             <li key={q} className="flex items-baseline justify-between gap-3 rounded-lg px-1 py-1">
-              <span className="shrink-0 text-stone-200">{BASKETS[q].icon} {SEASON_META[q].label}{f.gold.includes(q) ? " 🎀" : ""}</span>
+              <span className="shrink-0 text-stone-200"><Rich>{BASKETS[q].icon}</Rich> {SEASON_META[q].label}<Rich>{f.gold.includes(q) ? " 🎀" : ""}</Rich></span>
               <span className={`text-right ${done ? "text-emerald-300" : "text-stone-400"}`}>{done ? `✓ ${BASKETS[q].perkText}` : `${k} of 4`}</span>
             </li>
           );
@@ -142,7 +142,7 @@ export function BoardPanel({ state, analysis, now, tab, onTab, onDo, onRefuse, o
     <aside className={PANEL}>
       <PanelHead title="Town board" onClose={onClose} />
       <div className="mt-2 grid grid-cols-2 gap-1 rounded-xl tile p-1">
-        {tabs.map(([id, label]) => <button key={id} onClick={() => tab !== id && onTab(id)} aria-pressed={tab === id} className={`rounded-lg py-1.5 text-sm ${tab === id ? "bg-amber-300/25 font-medium text-amber-100" : "text-stone-300 hover:bg-veil/10"}`}>{label}</button>)}
+        {tabs.map(([id, label]) => <button key={id} onClick={() => tab !== id && onTab(id)} aria-pressed={tab === id} className={`rounded-lg py-1.5 text-sm ${tab === id ? "bg-amber-300/25 font-medium text-amber-100" : "text-stone-300 hover:bg-veil/10"}`}><Rich>{label}</Rich></button>)}
       </div>
       {tab === "favours" ? <Favours state={state} analysis={analysis} now={now} onDo={onDo} onRefuse={onRefuse} onShow={onShow} /> : <Baskets state={state} analysis={analysis} now={now} onLook={onLook} />}
     </aside>
@@ -157,7 +157,7 @@ export function BoardLine({ state, analysis, now, quests, onOpen }: { state: Gam
   return (
     <div className="flex w-full gap-1.5 sm:w-72">
       <button onClick={() => onOpen("quests")} className={btn}><span className="flex items-center gap-1.5 whitespace-nowrap"><Glyph id="quests" fallback="" size={16} />Quests</span>{quests > 0 ? <span className="rounded-full bg-emerald-500 px-1.5 text-[10px] font-bold text-white" title="Waiting for you">{quests}</span> : <span aria-hidden className="text-stone-500">›</span>}</button>
-      {findsOpen(state, th) && <button onClick={() => onOpen("finds")} className={btn}><span className="whitespace-nowrap">🧺 Basket {findsOf(season).filter((x) => foundEver(state, x)).length}/4</span>{out > 0 ? <span className="rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-white" title="Lying about the town, waiting to be picked up">{out}</span> : <span className="text-stone-500">›</span>}</button>}
+      {findsOpen(state, th) && <button onClick={() => onOpen("finds")} className={btn}><span className="whitespace-nowrap"><Rich>🧺 Basket </Rich>{findsOf(season).filter((x) => foundEver(state, x)).length}/4</span>{out > 0 ? <span className="rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-white" title="Lying about the town, waiting to be picked up">{out}</span> : <span className="text-stone-500">›</span>}</button>}
     </div>
   );
 }

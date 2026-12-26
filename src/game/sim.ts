@@ -39,6 +39,7 @@ import { nextColony, resolveColony, type Colony } from "./colony";
 import { nextHolding, resolveHolding } from "./holding";
 import { nextEngine, resolveEngines, type Engines } from "./engines";
 import { nextTheftTick, resolveThefts, type Theft } from "./watch";
+import type { HomeFair } from "./fairs";
 import { resolveFestival, type Festival, type FestivalResult } from "./festival";
 import { nextVisitTick, resolveVisitors, type Visitor } from "./visitors";
 import { chronicle, type ChronicleEntry } from "./chronicle";
@@ -73,6 +74,8 @@ import { resolveQuests, type QuestSlot } from "./quests";
 import { resolveJobs, type Jobs } from "./jobs";
 import { resolveFavours, type Favours } from "./favours";
 import { stewardTax, type StewardPerk } from "./steward";
+import { quarterBonuses } from "./quarters";
+import { ROUND_MS, nextChores, workChores } from "./chores";
 import { resolveWager, type Wager, type WagerTally } from "./wager";
 import type { Bounties } from "./bounties";
 import { resolveFinds, type Finds } from "./finds";
@@ -246,6 +249,10 @@ export interface GameState {
   favours?: Favours;
   /** The perks the steward has picked, one a level (steward.ts). */
   steward?: StewardPerk[];
+  /** Districts laid out by the player (quarters.ts). */
+  quarters?: import("./quarters").Quarter[];
+  /** What the steward sees to unasked, and the rules for it (chores.ts). */
+  chores?: import("./chores").Chores;
   /** Parties sent on bounties, and what they won (bounties.ts). */
   bounties?: Bounties;
   /** This season's bet with a neighbouring lord, and how the others went (wager.ts). */
@@ -369,6 +376,9 @@ export interface GameState {
   farthest?: boolean;
   /** The player's guild, as last told by the server (see social.ts). */
   guild?: GuildInfo;
+  /** A fair this town is holding, as last told by the server, and the ribbons from walking round fairs (see fairs.ts). */
+  guestFair?: HomeFair;
+  fairWalks?: { count: number; last: number[] };
   /** The last lightning strike (see weather.ts), for the UI. */
   lightning?: { id: number; at: number };
   /** The island the town was founded on, and how hard the game is (missing: river valley, normal). */
@@ -417,6 +427,8 @@ export interface BuildingReport {
   connected: boolean;
   /** District multiplier: neighbours of the same kind (1 = none). */
   district: number;
+  /** The district it belongs in (quarters.ts; 1 = none). */
+  quarter: number;
   /** Bees and blossom: flowers near a hive, or a hive near an orchard (1 = none). */
   bloom: number;
   /** Horses hauling raw goods (1 = no stables, or not a hauled good). */
@@ -612,7 +624,7 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
     .map(({ b }) => ({ b, crew: (staffedById.get(b.id) ?? 0) / jobsAt(b.type, b.level) }));
   const pavedAt = (i: number) => pavedOf(byId.get(occupancy[i]) ?? {});
   const { fed } = waterworks(state);
-  const reports = new Map<number, BuildingReport>();
+  const reports = new Map<number, BuildingReport>(), quarters = quarterBonuses(state);
   for (const { b, connected, active } of pre) {
     const def = BUILDINGS[b.type];
     let terrainMult = 1;
@@ -634,6 +646,7 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
     const haul = HAULED.includes(b.type) ? haulMult(horses, haulBonus(state)) : 1;
     const mill = millMult(river, b), barge = bargeMult(river, b);
     let district = 1, bloom = 1;
+    const quarter = quarters.get(b.id) ?? 1;
     const treats: BuildingReport["treats"] = {};
     const produces: BuildingReport["produces"] = {};
     const consumes: BuildingReport["consumes"] = {};
@@ -641,7 +654,7 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
       const ls = levelScale(b.level);
       // A bathhouse with no water stays shut.
       const work = b.type === "bathhouse" && !fed.has(b.id) ? 0 : (def.workers ? staffed / jobs : 1) * (b.type === "lodge" ? huntMult(state) : b.type === "park" ? parkMult(state) : 1);
-      storage += Math.round((def.storage ?? 0) * ls * work);
+      storage += Math.round((def.storage ?? 0) * ls * work * quarter);
       if (active && DISTRICT_TYPES.includes(b.type)) {
       const near = pre.filter((o) => o.active && o.b !== b && o.b.type === b.type && gap(o.b, b) <= 2).length;
       district = 1 + Math.min(DISTRICT_CAP, near) * DISTRICT_BONUS;
@@ -649,7 +662,7 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
     if (b.type === "apiary") bloom = 1 + BLOOM_BONUS * Math.min(BLOOM_CAP, pre.filter((o) => o.active && BLOOM_TYPES.includes(o.b.type) && gap(o.b, b) <= BLOOM_RADIUS).length);
     if (b.type === "orchard" && pre.some((o) => o.active && o.b.type === "apiary" && gap(o.b, b) <= BLOOM_RADIUS)) bloom = 1 + POLLINATION;
     for (const [g, v] of Object.entries(TREATS[b.type] ?? {}) as [Treat, number][]) treats[g] = v * ls;
-    const out = ls * work * terrainMult * district * bloom * haul * paving * mill * barge * (isHome(b.type) ? harmonyMult(harmony) * smokeMult(smoke) : 1);
+    const out = ls * work * terrainMult * district * quarter * bloom * haul * paving * mill * barge * (isHome(b.type) ? harmonyMult(harmony) * smokeMult(smoke) : 1);
       const pace = paceOf(b);
       const spec = specOf(b);
       for (const [r, v] of Object.entries(def.produces ?? {}) as [Resource, number][]) produces[r] = v * out * (pace?.out ?? 1) * (spec?.out ?? 1);
@@ -660,7 +673,7 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
       if (fine) produces.fine = Object.entries(produces).reduce((n, [r, v]) => n + (r === "coins" ? 0 : v ?? 0), 0) * fine;
       for (const [r, v] of Object.entries(spec?.extra ?? {}) as [Resource, number][]) produces[r] = (produces[r] ?? 0) + v * out;
     }
-    reports.set(b.id, { id: b.id, active, connected, district, terrainMult, harmony, smoke, jobs, staffed, produces, consumes, bloom, haul, paving, mill, barge, treats });
+    reports.set(b.id, { id: b.id, active, connected, district, quarter, terrainMult, harmony, smoke, jobs, staffed, produces, consumes, bloom, haul, paving, mill, barge, treats });
   }
 
   storage = Math.round(storage * storageMult(state));
@@ -777,6 +790,14 @@ export const MAX_OFFLINE_MS = 7 * 24 * HOUR;
  * Bring the state forward to `now`, applying production and finishing any
  * construction whose time has come, in order. Pure: returns a new state.
  */
+/** The layout, worked out only if somebody looks at it. Most of what `advance` checks for is not due, and a large town is slow to study a dozen times a second. */
+const whenAsked = (s: GameState): Analysis => {
+  let a: Analysis | undefined;
+  return new Proxy({} as Analysis, { get: (_, key) => (a ??= analyze(s))[key as keyof Analysis] });
+};
+/** As `analyze` gives it. */
+const townhallOf = (s: GameState) => s.buildings.find((b) => b.type === "townhall")?.level ?? 0;
+
 export function advance(state: GameState, now: number): GameState {
   if (now <= state.time) return state;
   const s: GameState = structuredClone(state);
@@ -807,7 +828,7 @@ export function advance(state: GameState, now: number): GameState {
     for (const m of s.modifiers ?? []) if (m.until > t) nextEvent = Math.min(nextEvent, m.until);
     // Bandits may be sighted on a raid tick, and fight when they arrive.
     nextEvent = Math.min(nextEvent, nextRaidTick(s, t), nextTheftTick(s, t), nextCurtain(s, t), nextEngine(s, t), nextColony(s, t), nextHolding(s, t), nextWeds(s, t), nextWoods(s, t), nextVale(s, t));
-    nextEvent = Math.min(nextEvent, nextScenario(s, t), nextPlan(s, t), nextGround(s, t), nextMystery(s, t), nextPets(s, t), nextMenu(s, t), nextBloom(s, t), nextCapsule(s, t));
+    nextEvent = Math.min(nextEvent, nextScenario(s, t), nextPlan(s, t), nextGround(s, t), nextMystery(s, t), nextPets(s, t), nextMenu(s, t), nextBloom(s, t), nextCapsule(s, t), nextChores(s, t));
     if (s.raid && s.raid.at > t) nextEvent = Math.min(nextEvent, s.raid.at);
     // The weather changes output, and a storm may strike as it begins.
     nextEvent = Math.min(nextEvent, nextWeatherChange(s, t));
@@ -816,6 +837,7 @@ export function advance(state: GameState, now: number): GameState {
     // Explorers, outpost wagons and boats come home.
     nextEvent = Math.min(nextEvent, nextWilds(s, t), nextFleet(s, t));
     // A planned festival ends: its guests pay up.
+    if (s.guestFair) for (const at of [s.guestFair.opensAt, s.guestFair.endsAt]) if (at > t) nextEvent = Math.min(nextEvent, at);
     if (s.festival && (s.festivalUntil ?? 0) > t) nextEvent = Math.min(nextEvent, s.festivalUntil!);
     // The rival lord's next move.
     nextEvent = Math.min(nextEvent, nextLord(s, t));
@@ -854,7 +876,7 @@ export function advance(state: GameState, now: number): GameState {
     }
     workPlans(s, t);
     for (const id of resolveResearch(s, t)) chronicle(s, t, `The scholars completed ${TECHS[id].name}.`);
-    if (s.army) resolveMarches(s, analyze(s), t);
+    if (s.army) resolveMarches(s, whenAsked(s), t);
     for (const c of resolveCaravans(s, t)) {
       const m = MARKETS.find((x) => x.id === c.market);
       chronicle(s, t, c.robbed
@@ -862,19 +884,19 @@ export function advance(state: GameState, now: number): GameState {
         : `The caravan came home from ${m?.name} with ${c.coins.toLocaleString("en")} coins.`);
     }
     if (s.buildings.some((b) => b.type === "stables")) {
-      const at = analyze(s);
+      const at = whenAsked(s);
       resolveRace(s, at.horses, at.townhallLevel, t);
     }
     for (const h of s.heroes ?? []) if (h.until <= t) addRelic(s, keepsakeOf(h.id), t);
     resolveHeroes(s, t);
     resolveFestival(s, t);
     if (s.survey || s.outposts || s.fleet) {
-      const at = analyze(s);
+      const at = whenAsked(s);
       resolveWilds(s, at, t);
       resolveFleet(s, at, t);
     }
-    if (s.buildings.some((b) => b.type === "harbour")) resolveShips(s, analyze(s), t);
-    if (s.packet || s.buildings.some((b) => b.type === "landing")) resolvePacket(s, analyze(s), t);
+    if (s.buildings.some((b) => b.type === "harbour")) resolveShips(s, whenAsked(s), t);
+    if (s.packet || s.buildings.some((b) => b.type === "landing")) resolvePacket(s, whenAsked(s), t);
     const taught = resolveSchool(s, t);
     if (taught) chronicle(s, t, `${taught.seats} residents finished a course in ${TRADES[taught.trade].name.toLowerCase()}.`);
     for (const b of finished) if (b.type === "townhall") chronicle(s, t, `The Town Hall rose to level ${b.level}.`);
@@ -886,35 +908,35 @@ export function advance(state: GameState, now: number): GameState {
     }
     const flooded = resolveFloods(s, t);
     if (flooded.length) chronicle(s, t, `The river burst its banks and flooded ${flooded.length === 1 ? `the ${BUILDINGS[flooded[0].type].name.toLowerCase()}` : `${flooded.length} buildings`}.`);
-    resolveSickness(s, analyze(s), t);
+    resolveSickness(s, whenAsked(s), t);
     resolveStock(s, finished, t, (s.heroes ?? []).some((h) => h.id === "ranger"));
-    resolveVisitors(s, analyze(s), t);
-    const choice = resolveDilemmas(s, analyze(s), t);
+    resolveVisitors(s, whenAsked(s), t);
+    const choice = resolveDilemmas(s, whenAsked(s), t);
     if (choice) chronicle(s, t, `${choice} (No answer was given in time.)`);
     resolveArmy(s, t);
     resolveGround(s, t);
     resolveMystery(s, t);
     resolvePets(s, t);
     resolveBloom(s, t);
-    const fought = resolveRaids(s, analyze(s), t);
+    const fought = resolveRaids(s, whenAsked(s), t);
     if (fought) chronicle(s, t, fought.held
       ? `Bandits came, ${fought.strength} strong, and were driven off by ${fought.defence} defenders. The town paid a bounty of ${fought.bounty} coins.`
       : `Bandits, ${fought.strength} strong, overran ${fought.defence} defenders and made off with ${Object.values(fought.lost ?? {}).reduce((x, y) => x + (y ?? 0), 0).toLocaleString("en")} goods.`);
-    if (s.challenge?.scenario) resolveScenario(s, analyze(s), t, fought?.held);
+    if (s.challenge?.scenario) resolveScenario(s, whenAsked(s), t, fought?.held);
     if (s.raid && s.raid.at === t + RAID_WARN_MS) chronicle(s, t, `Bandits were sighted on the road, ${s.raid.strength} strong.`);
     resolveEngines(s, t);
     resolveHolding(s, t);
-    if (s.colony && s.colony.next <= t) resolveColony(s, analyze(s), t);
-    if (s.colony) resolveVale(s, analyze(s), t);
-    resolveWoods(s, analyze(s).townhallLevel, t, (s.heroes ?? []).some((h) => h.id === "ranger"));
-    resolveWeds(s, analyze(s).townhallLevel, t);
+    if (s.colony && s.colony.next <= t) resolveColony(s, whenAsked(s), t);
+    if (s.colony) resolveVale(s, whenAsked(s), t);
+    resolveWoods(s, townhallOf(s), t, (s.heroes ?? []).some((h) => h.id === "ranger"));
+    resolveWeds(s, townhallOf(s), t);
     const played = resolveShow(s, t);
     if (played) chronicle(s, t, `The curtain fell on “${PLAYS[played.play].name}”: ${played.coins} coins at the door.`);
     const theft = resolveThefts(s, t), robbed = theft && s.buildings.find((b) => b.id === theft.id);
     if (theft && robbed) chronicle(s, t, theft.caught
       ? `A thief was caught at the ${BUILDINGS[robbed.type].name.toLowerCase()} and fined ${theft.n} coins.`
       : `A thief broke into the ${BUILDINGS[robbed.type].name.toLowerCase()} and got away with ${theft.n} ${RESOURCE_META[theft.res].label.toLowerCase()}.`);
-    resolveLord(s, analyze(s), t);
+    resolveLord(s, whenAsked(s), t);
     // A finished workplace takes on idle residents, up to its new job count.
     if (finished.some((b) => BUILDINGS[b.type].workers)) {
       let idle = analyze(s).idle;
@@ -926,10 +948,12 @@ export function advance(state: GameState, now: number): GameState {
         }
       }
     }
+    // The steward's round (chores.ts).
+    if (s.chores?.on.length && t % ROUND_MS === 0) workChores(s, t);
   }
   s.time = now;
-  if (ordersDue(s, now)) refreshOrders(s, analyze(s), now);
-  for (const name of resolveQuests(s, analyze(s).townhallLevel, now)) chronicle(s, now, `${name} gave up waiting for their delivery, and thought a little less of the town.`);
+  if (ordersDue(s, now)) refreshOrders(s, whenAsked(s), now);
+  for (const name of resolveQuests(s, townhallOf(s), now)) chronicle(s, now, `${name} gave up waiting for their delivery, and thought a little less of the town.`);
   // Titles and achievements are checked once, at the end: they only ever add coins and reputation.
   resolveHonours(s, analyze(s), now);
   rollWeek(s, now);

@@ -157,3 +157,55 @@ create table if not exists convoys (
 create index if not exists convoys_sender_day on convoys (sender, day);
 create index if not exists convoys_recipient on convoys (recipient, claimed);
 create index if not exists convoys_road on convoys (arrive_at);
+
+-- Guild phrases, requests for goods and fairs (src/server/together.ts).
+create table if not exists guild_notes (
+  id       serial primary key,
+  guild_id integer not null,
+  owner_id text not null,
+  phrase   text not null,
+  at       timestamptz not null
+);
+create index if not exists guild_notes_guild on guild_notes (guild_id, id desc);
+create index if not exists guild_notes_owner on guild_notes (owner_id, at);
+create table if not exists asks (
+  id       serial primary key,
+  owner_id text not null,
+  good     text not null,
+  amount   integer not null,
+  filled   integer not null default 0,
+  at       timestamptz not null,
+  until    timestamptz not null,
+  day      integer not null
+);
+create index if not exists asks_until on asks (until);
+create index if not exists asks_owner on asks (owner_id, day);
+create table if not exists ask_loads (
+  id       serial primary key,
+  owner_id text not null,
+  sender   text not null,
+  good     text not null,
+  amount   integer not null,
+  claimed  boolean not null default false
+);
+create index if not exists ask_loads_owner on ask_loads (owner_id, claimed);
+create table if not exists fairs (
+  id       serial primary key,
+  host     text not null,
+  theme    text not null,
+  opens_at timestamptz not null,
+  ends_at  timestamptz not null,
+  settled  boolean not null default false
+);
+create index if not exists fairs_ends on fairs (ends_at);
+create index if not exists fairs_host on fairs (host, settled);
+create table if not exists fair_stalls (
+  id      serial primary key,
+  fair_id integer not null,
+  sender  text not null,
+  kind    text not null,
+  size    integer not null,
+  settled boolean not null default false
+);
+create unique index if not exists fair_stalls_one on fair_stalls (fair_id, sender);
+create index if not exists fair_stalls_sender on fair_stalls (sender, settled);

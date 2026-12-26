@@ -4,7 +4,7 @@
 
 import { useMemo, useState } from "react";
 import { BUILDINGS, CHAIN_REST_MS, chainBlocker, needsChain, type Building, type GameState } from "@/game";
-import { Mark } from "./glyph";
+import { Mark, Rich } from "./glyph";
 import { Buckets } from "@/render/buckets";
 import type { Noise } from "@/render/pastimes";
 import { PlayCanvas } from "./pastimes";
@@ -30,7 +30,7 @@ export function FireCard({ state, now, onFight, onGo }: { state: GameState; now:
 /** The button in a burning building's panel, or why there is none. */
 export function ChainButton({ state, id, now, onFight }: { state: GameState; id: number; now: number; onFight: () => void }) {
   const why = chainBlocker(state, id, now), tried = state.buildings.find((b) => b.id === id)?.fire?.tried;
-  return <button onClick={onFight} disabled={!!why} className={DO}>{why ? `${why}${tried !== undefined ? `: ${mins(tried + CHAIN_REST_MS - now)}` : ""}` : "🪣 Call out a bucket chain"}</button>;
+  return <button onClick={onFight} disabled={!!why} className={DO}><Rich>{why ? `${why}${tried !== undefined ? `: ${mins(tried + CHAIN_REST_MS - now)}` : ""}` : "🪣 Call out a bucket chain"}</Rich></button>;
 }
 
 export function BucketsView({ building, onHeard, onDone, onClose }: { building: Building; onHeard: (n: Noise) => void; /** Says whether it counted. */ onDone: (score: number) => boolean; onClose: () => void }) {
@@ -41,7 +41,7 @@ export function BucketsView({ building, onHeard, onDone, onClose }: { building: 
     <div role="dialog" aria-modal="true" aria-label="Bucket chain" className="absolute inset-0 z-40 flex items-center justify-center bg-slate-950/75 p-2 backdrop-blur-sm sm:p-4">
       <div className="flex max-h-full w-full max-w-md flex-col overflow-hidden frame text-stone-200 shadow-2xl">
         <div className="flex items-center gap-2 px-3 py-2">
-          <h2 className="min-w-0 truncate font-display text-xl text-amber-100">🪣 Save the {name}</h2>
+          <h2 className="min-w-0 truncate font-display text-xl text-amber-100"><Rich>🪣 Save the </Rich>{name}</h2>
           {playing && <span className="ml-auto shrink-0 text-sm tabular-nums text-stone-300">{shown.left}</span>}
           <button onClick={onClose} aria-label="Close" className={`h-9 w-9 shrink-0 rounded-lg text-stone-300 hover:bg-veil/10 ${playing ? "" : "ml-auto"}`}>✕</button>
         </div>

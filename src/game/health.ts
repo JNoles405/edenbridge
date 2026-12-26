@@ -28,14 +28,24 @@ export interface HomeHealth {
   risk: number;
 }
 
-const serves = (s: GameState, b: Building, test: (o: Building) => boolean) =>
-  s.buildings.some((o) => o.level >= 1 && test(o) && gap(o, b) < HEALTH_REACH);
+/** The buildings that matter to a home's health, picked out once: the roads are most of a town. */
+const sortOut = (s: GameState) => {
+  const out = { homes: [] as Building[], wells: [] as Building[], drains: [] as Building[] };
+  for (const o of s.buildings) {
+    if (o.type === "road" || o.level < 1) continue;
+    if (isHome(o.type)) out.homes.push(o);
+    if (BUILDINGS[o.type].douses !== undefined) out.wells.push(o);
+    if (o.type === "drain") out.drains.push(o);
+  }
+  return out;
+};
+const serves = (b: Building, from: Building[]) => from.some((o) => gap(o, b) < HEALTH_REACH);
 
-export function homeHealth(s: GameState, b: Building): HomeHealth {
-  const crowd = s.buildings.filter((o) => o !== b && o.level >= 1 && isHome(o.type) && gap(o, b) <= CROWD_GAP).length;
+export function homeHealth(s: GameState, b: Building, town = sortOut(s)): HomeHealth {
+  const crowd = town.homes.filter((o) => o !== b && gap(o, b) <= CROWD_GAP).length;
   const running = waterNear(s, b);
-  const well = running || serves(s, b, (o) => BUILDINGS[o.type].douses !== undefined);
-  const drain = running || serves(s, b, (o) => o.type === "drain");
+  const well = running || serves(b, town.wells);
+  const drain = running || serves(b, town.drains);
   const packed = crowd < CROWD_FROM ? 0 : Math.min(1, (crowd - CROWD_FROM + 1) / 4);
   return { crowd, well, drain, risk: packed * ((well ? 0 : NO_WELL_RISK) + (drain ? 0 : NO_DRAIN_RISK)) };
 }
@@ -43,10 +53,10 @@ export function homeHealth(s: GameState, b: Building): HomeHealth {
 /** Residents in at-risk homes, weighted by risk, and all residents. */
 export function townHealth(s: GameState) {
   let weighted = 0, total = 0, atRisk = 0, bathers = 0;
-  for (const b of s.buildings) {
-    if (!isHome(b.type) || b.level < 1) continue;
+  const town = sortOut(s);
+  for (const b of town.homes) {
     const r = Math.round((BUILDINGS[b.type].residents ?? 0) * levelScale(b.level));
-    const h = homeHealth(s, b);
+    const h = homeHealth(s, b, town);
     total += r;
     weighted += r * h.risk;
     if (h.risk > 0) atRisk += r;

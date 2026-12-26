@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from "react";
 import { madeRules, sameMade, TROUBLES, type Made, ALL_STARS, DAY_MS, FORMS, SCENARIOS, SCENARIO_IDS, dayOf, rulesOf, todayRules, type Scenario, nextTrouble, scenarioEnds, scenarioOf, starsNow, todayShare, type Analysis, type GameState, type ScenarioId } from "@/game";
-import { Mark } from "./glyph";
+import { Mark, Rich } from "./glyph";
 import { fmtTime } from "./ui";
 import { ShareButton } from "./share";
 import { madeLink, readMade } from "./codes";
@@ -69,7 +69,7 @@ function Choice({ id, c, stars, sub, on, here, onStart, onResume, lit, share, sh
   return (
             <li className={`rounded-xl border p-3 ${lit ? "border-amber-300/50 bg-amber-300/10" : "border-veil/10 tile"}`}>
               <div className="flex items-start gap-2">
-                <span className="text-2xl" aria-hidden>{c.icon}</span>
+                <span className="text-2xl" aria-hidden><Rich>{c.icon}</Rich></span>
                 <div className="min-w-0 flex-1"><b className="block text-amber-100">{c.name}</b><span className="text-xs text-stone-400">{sub}</span></div>
                 <Stars n={stars} />
                 {prize && <span className={`-my-1 shrink-0 ${stars ? "" : "opacity-45 grayscale"}`} title={`One star wins an ornament for your town: ${prize.name.toLowerCase()}`}><SpriteThumb id={prize.key} w={38} h={42} /></span>}
@@ -109,7 +109,7 @@ export function ScenarioPicker({ here, hereMade, sent, onStart, onResume, onClos
       </div>
       <div className="rule mt-1" />
       <p className="mt-1 text-sm text-stone-300">Another town, one great trouble, and an ending. Your own town is left as it is. The clock stops when you leave.</p>
-      {sent ? shelfHere : <button onClick={() => { setChange(null); setView("make"); }} className="mt-2 rounded-lg btn-plain px-3 py-1.5 text-sm">✏️ Make your own</button>}
+      {sent ? shelfHere : <button onClick={() => { setChange(null); setView("make"); }} className="mt-2 rounded-lg btn-plain px-3 py-1.5 text-sm"><Rich>✏️ Make your own</Rich></button>}
       <ul className="mt-3 space-y-3">
         <Choice id="daily" c={{ ...todayRules(today), name: "The town of the day" }} stars={rec?.day === today ? rec.stars : 0} lit
           sub={`Lasts 15 min. A new one in ${fmtTime(((today + 1) * DAY_MS - opened) / 1000)}${run > 1 ? `. ${run} days in a row` : ""}`} on={here !== "daily" && underWay("daily", today)} here={here === "daily"} share={rec?.day === today ? rec.share : undefined} onStart={onStart} onResume={onResume} />
@@ -133,7 +133,7 @@ function Shelf({ here, sent, onStart, onResume, onMake }: { here?: Made; sent?: 
   return (
     <section className="mt-4">
       <h3 className="text-sm sect">Made by you and your friends</h3>
-      <button onClick={() => onMake(null)} className={DO}>✏️ Make a scenario</button>
+      <button onClick={() => onMake(null)} className={DO}><Rich>✏️ Make a scenario</Rich></button>
       <div className="mt-2 flex gap-2">
         <input value={paste} onChange={(e) => { setPaste(e.target.value); setBad(false); }} placeholder="Or paste what a friend sent" aria-label="Paste a scenario a friend sent" className="min-w-0 flex-1 rounded-lg bg-black/40 px-2 py-1.5 text-sm text-stone-100" />
         <button disabled={!paste.trim()} onClick={take} className="rounded-lg btn-plain px-3 text-sm disabled:opacity-40">Add</button>
@@ -144,7 +144,7 @@ function Shelf({ here, sent, onStart, onResume, onMake }: { here?: Made; sent?: 
           <Choice key={JSON.stringify(m)} id="made" c={madeRules(m)} stars={stars} lit={!!sent && sent !== "bad" && sameMade(sent, m)} here={!!here && sameMade(here, m)} on={!!playing && !here && sameMade(playing, m)}
             sub={`Lasts ${lasts(m.minutes)}. ${m.trouble === "none" ? "No trouble" : TROUBLES[m.trouble].name}. ${mine ? "Yours" : "From a friend"}`} onStart={() => onStart(m)} onResume={onResume}
             share={`I made a town for you in Edenbridge: ${m.name}${stars ? `\nI won ${"⭐".repeat(stars)}. Can you?` : ""}\n${madeLink(m)}`} shareLabel="📣 Send it to a friend"
-            extra={<div className="flex gap-2 text-xs">{mine && <button onClick={() => onMake(m)} className="mt-2 rounded-lg px-2 py-1.5 text-stone-300 hover:bg-veil/10">✏️ Change it</button>}<button onClick={() => { takeOffShelf(m); setAll(shelf()); }} className="mt-2 rounded-lg px-2 py-1.5 text-stone-300 hover:bg-veil/10">✕ Throw it away</button></div>} />
+            extra={<div className="flex gap-2 text-xs">{mine && <button onClick={() => onMake(m)} className="mt-2 rounded-lg px-2 py-1.5 text-stone-300 hover:bg-veil/10"><Rich>✏️ Change it</Rich></button>}<button onClick={() => { takeOffShelf(m); setAll(shelf()); }} className="mt-2 rounded-lg px-2 py-1.5 text-stone-300 hover:bg-veil/10">✕ Throw it away</button></div>} />
         ))}
       </ul>
     </section>
@@ -169,7 +169,7 @@ export function ScenarioCard({ state, analysis, now, onLeave }: { state: GameSta
       </ul>
       {r.news && !r.over && <p className="mt-1.5 rounded-lg tile px-2 py-1 text-[11px] text-amber-100">{r.news}</p>}
       <p className="mt-1 text-[11px] text-stone-400">Now: {r.id === "daily" ? tally : `${analysis.residents} people${tally ? `, ${tally}` : ""}`}</p>
-      <button onClick={onLeave} className="mt-2 w-full rounded-lg btn-plain py-1 text-xs text-stone-100">🏠 Back to my town</button>
+      <button onClick={onLeave} className="mt-2 w-full rounded-lg btn-plain py-1 text-xs text-stone-100"><Rich>🏠 Back to my town</Rich></button>
     </aside>
   );
 }
@@ -187,7 +187,7 @@ export function ScenarioEnd({ state, analysis, best, onAgain, onLeave, onClose }
         <h2 className="font-display text-2xl text-amber-100">{c.name}</h2>
         <p className="mt-1 text-sm">{r.over.how}{best ? " Your best yet!" : ""}</p>
       </div>
-      <ul className="mx-auto mt-3 max-w-xs space-y-1 text-sm">{c.stars.map((x, i) => <li key={x.text} className={met[i] ? "" : "text-stone-400"}>{met[i] ? "✅" : "▫️"} {x.text}</li>)}</ul>
+      <ul className="mx-auto mt-3 max-w-xs space-y-1 text-sm">{c.stars.map((x, i) => <li key={x.text} className={met[i] ? "" : "text-stone-400"}><Rich>{met[i] ? "✅" : "▫️"}</Rich> {x.text}</li>)}</ul>
       {share && <><p className="mt-3 whitespace-pre-line rounded-lg tile px-3 py-2 text-center text-sm">{share.split("\n").slice(0, -1).join("\n")}</p><ShareButton text={share} label="📣 Share this result" /></>}
       <button onClick={onLeave} className={share ? "mt-2 w-full rounded-lg btn-plain py-1.5 text-sm" : DO}>Back to my town</button>
       <div className="flex gap-2">

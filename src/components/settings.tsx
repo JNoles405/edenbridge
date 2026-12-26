@@ -4,6 +4,7 @@
 // (kept here). Both are stored in this browser only.
 
 import { useRef, useState } from "react";
+import { Rich } from "./glyph";
 import { resetHints } from "./hints";
 import { askToNotify, notifySupported } from "./notify";
 import { DEFAULT_PINS, NAME_MAX, nameProblem, type GameState, type Resource } from "@/game";
@@ -63,7 +64,7 @@ function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange:
   return (
     <button role="switch" aria-checked={on} onClick={() => onChange(!on)}
       className="flex w-full items-center justify-between rounded-xl tile px-3 py-2 text-sm hover:bg-veil/10">
-      <span className="text-stone-200">{label}</span>
+      <span className="text-stone-200"><Rich>{label}</Rich></span>
       <span className={`relative h-5 w-9 rounded-full transition ${on ? "bg-amber-400" : "bg-veil/20"}`}>
         <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${on ? "left-[18px]" : "left-0.5"}`} />
       </span>
@@ -176,7 +177,7 @@ export function SettingsPanel({ prefs, onPrefs, onClose, state, onLoad, flash, o
           <Toggle label="🧑‍🌾 Villagers on the map" on={prefs.villagers} onChange={(v) => pref({ villagers: v })} />
           <Toggle label="👁️ Colour-blind friendly map colours" on={prefs.colourBlind} onChange={(v) => pref({ colourBlind: v })} />
           <div className="flex items-center justify-between gap-2 text-sm text-stone-200">
-            <span>🔠 Text size</span>
+            <span><Rich>🔠 Text size</Rich></span>
             <div className="flex gap-1">
               {TEXT_SIZES.map(([v, l]) => (
                 <button key={v} onClick={() => pref({ textSize: v })} aria-pressed={prefs.textSize === v}
@@ -202,11 +203,11 @@ export function SettingsPanel({ prefs, onPrefs, onClose, state, onLoad, flash, o
         <h3 className="mt-4 text-sm sect">Save file</h3>
         <p className="mt-1 text-[11px] text-stone-400">Keep a copy of your city, or move it to another browser or device.</p>
         <div className="mt-2 grid grid-cols-2 gap-2">
-          <button onClick={download} className="rounded-xl btn-plain py-2 text-sm">💾 Download</button>
-          <button onClick={() => file.current?.click()} className="rounded-xl btn-plain py-2 text-sm">📂 Load a file</button>
+          <button onClick={download} className="rounded-xl btn-plain py-2 text-sm"><Rich>💾 Download</Rich></button>
+          <button onClick={() => file.current?.click()} className="rounded-xl btn-plain py-2 text-sm"><Rich>📂 Load a file</Rich></button>
           <input ref={file} type="file" accept=".json,application/json" className="hidden" onChange={(e) => void load(e.target.files?.[0])} />
-          <button onClick={() => void copyCode()} className="rounded-xl btn-plain py-2 text-sm">📋 Copy as text</button>
-          <button onClick={() => setPaste((p) => (p === null ? "" : null))} className="rounded-xl btn-plain py-2 text-sm">📥 Paste a code</button>
+          <button onClick={() => void copyCode()} className="rounded-xl btn-plain py-2 text-sm"><Rich>📋 Copy as text</Rich></button>
+          <button onClick={() => setPaste((p) => (p === null ? "" : null))} className="rounded-xl btn-plain py-2 text-sm"><Rich>📥 Paste a code</Rich></button>
         </div>
         <p className="mt-1 text-[11px] text-stone-500">A transfer code is the whole town as text: send it to yourself and paste it on your phone.</p>
         {code !== null && (
@@ -220,7 +221,7 @@ export function SettingsPanel({ prefs, onPrefs, onClose, state, onLoad, flash, o
             <button onClick={() => void loadCode()} disabled={!paste.trim()} className="w-full rounded-xl btn-main py-1.5 text-sm font-semibold">Load this town</button>
           </div>
         )}
-        <button onClick={() => { resetHints(); flash("💡 Hints will show again", true); }} className="mt-3 w-full rounded-xl tile py-1.5 text-xs text-stone-300 hover:bg-veil/10">💡 Show the first-time hints again</button>
+        <button onClick={() => { resetHints(); flash("💡 Hints will show again", true); }} className="mt-3 w-full rounded-xl tile py-1.5 text-xs text-stone-300 hover:bg-veil/10"><Rich>💡 Show the first-time hints again</Rich></button>
         <p className="mt-3 text-[11px] text-stone-500">Settings are kept in this browser.</p>
       </div>
     </div>

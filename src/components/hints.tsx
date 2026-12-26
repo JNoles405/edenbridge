@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FEATURES, featureNews, opened, type GameState } from "@/game";
 
+import { Rich } from "./glyph";
 const KEY = "edenbridge.hints.v1";
 
 export const HINTS: Record<string, { title: string; text: string }> = {
@@ -17,7 +18,7 @@ export const HINTS: Record<string, { title: string; text: string }> = {
   chronicle: { title: "Chronicle", text: "The town's history: fires, festivals, caravans, choices. Nothing to do here, just a record." },
   bridges: { title: "Trade", text: "Build a bridge to a neighbour and goods flow every hour. Neighbours also send requests: deliver them for coins and friendship. Fine goods are sold here too." },
   honours: { title: "Honours", text: "Titles and achievements. Each one pays coins and reputation once, and reputation raises what traders pay." },
-  neighbours: { title: "Neighbours", text: "Other players' towns. Visit them, lend a hand each day, join a guild, or trade on the player market." },
+  neighbours: { title: "Friends", text: "Other players' towns. Visit them, lend a hand each day, join a guild, ask for goods, hold a fair or trade." },
   inspect: { title: "Buildings", text: "This panel shows what a building makes and needs. Workplaces need workers: use + and − to staff them. Upgrade for more output." },
   world: { title: "The wide world", text: "Every player's town has a spot on this continent. Tap a town to visit or trade; tap a numbered circle to zoom into a crowd." },
 };
@@ -43,7 +44,7 @@ export function FirstHint({ id }: { id: string | null }) {
   return (
     <div className={`pointer-events-auto absolute left-1/2 top-12 z-30 w-[min(22rem,92vw)] -translate-x-1/2 ${shown === "inspect" ? "sm:top-32" : "sm:left-auto sm:right-3 sm:top-20 sm:translate-x-0"} rounded-xl border border-amber-200/40 bg-slate-950/95 p-3 text-sm text-stone-200 shadow-2xl`}>
       {/* On a desktop it stands clear of the panel it is about, and of the messages at the top. */}
-      <div className="font-semibold text-amber-100">💡 {h.title}</div>
+      <div className="font-semibold text-amber-100"><Rich>💡 </Rich>{h.title}</div>
       <p className="mt-1 text-xs text-stone-300">{h.text}</p>
       <button onClick={() => setShown(null)} className="mt-2 w-full rounded-lg btn-main py-1 text-xs font-semibold">Got it</button>
     </div>

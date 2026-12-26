@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ISLANDS, MADE_AIMS, MADE_BANS, MADE_EVERY, MADE_LANDS, MADE_MINUTES, MADE_NAME, MADE_STORES, MADE_STORY, MADE_TOWNS, TROUBLES, checkMade, generateTerrain, newMade, sameMade, type HomeIsland, type Island, type Made, type MadeAim, type MadeBan, type MadeTrouble } from "@/game";
 import { groundPicture } from "@/render/terrainArt";
+import { Rich } from "./glyph";
 import { DO } from "./ventures";
 
 const SHELF_KEY = "edenbridge.made", SHELF = 20;
@@ -32,8 +33,8 @@ export function madeStars(m: Made, stars: number): boolean {
   return true;
 }
 
-const landName = (l: Island) => (l === "drowned" ? "🌊 Drowned valley" : `${ISLANDS[l as HomeIsland].icon} ${ISLANDS[l as HomeIsland].name}`);
-const SEASONS = ["🌱 Spring", "☀️ Summer", "🍂 Autumn", "❄️ Winter"];
+const landName = (l: Island) => (l === "drowned" ? "Drowned valley" : `${ISLANDS[l as HomeIsland].name}`);
+const SEASONS = ["Spring", "Summer", "Autumn", "Winter"];
 const BOX = "w-full min-w-0 rounded-lg bg-slate-800 px-2 py-2 text-sm text-stone-100";
 
 function Pick<T extends string | number>({ label, value, of, onChange }: { label: string; value: T; of: [T, string][]; onChange: (v: T) => void }) {
@@ -77,7 +78,7 @@ export function Maker({ from, onDone, onBack }: { /** One to change; none to beg
           <LandPicture seed={m.seed} land={m.land} />
           <div className="min-w-0 flex-1 space-y-2">
             <Pick label="Kind of land" value={m.land} of={MADE_LANDS.map((l) => [l, landName(l)])} onChange={(land) => set({ land })} />
-            <button type="button" onClick={() => set({ seed: Math.floor(Math.random() * 2 ** 31) })} className="w-full rounded-lg btn-plain py-2 text-sm">🎲 Another map</button>
+            <button type="button" onClick={() => set({ seed: Math.floor(Math.random() * 2 ** 31) })} className="w-full rounded-lg btn-plain py-2 text-sm"><Rich>🎲 Another map</Rich></button>
           </div>
         </div>
         <div className="mt-2 grid grid-cols-2 gap-2">

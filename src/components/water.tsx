@@ -2,6 +2,7 @@
 
 import { BATH_CARE, BATH_REACH, MAP_SIZE, WATER_REACH, bathNear, hasWater, isHome, waterNear, waterworks, type Building, type GameState } from "@/game";
 
+import { Rich } from "./glyph";
 /** Whether water runs here, whom it serves, and how to bring it if it does not (game/waterworks.ts). */
 export function WaterView({ state, building }: { state: GameState; building: Building }) {
   const works = waterworks(state), duct = building.type === "aqueduct";
@@ -11,7 +12,7 @@ export function WaterView({ state, building }: { state: GameState; building: Bui
   return (
     <div className="mt-3 rounded-xl tile p-3 text-sm">
       <div className="flex items-baseline justify-between">
-        <span className="font-semibold text-stone-100">💧 Running water</span>
+        <span className="font-semibold text-stone-100"><Rich>💧 Running water</Rich></span>
         <span className={wet ? "text-sky-300" : "text-amber-200"}>{wet ? "Flowing" : "Dry"}</span>
       </div>
       <p className="mt-1 text-xs text-stone-300">

@@ -9,6 +9,7 @@ import {
   type Analysis, type Building, type Dress, type Flag, type GameState, type Hue, type Part, type Scope, type Step,
 } from "../game";
 import { spriteKey } from "../render/buildings";
+import { Rich } from "./glyph";
 import { SpriteThumb } from "./thumb";
 import { prizesWon } from "./scenarios";
 
@@ -31,7 +32,7 @@ export function LooksView({ state, analysis, building, onDress }: { state: GameS
   const parts = PARTS.filter((p) => wears(building.type, p)), worn = building.dress ?? {};
   const [open, setOpen] = useState(false), [tab, setTab] = useState<Part>(parts[0]), [scope, setScope] = useState<Scope>("one");
   const [pick, setPick] = useState<Dress>({ hue: "blue", ...worn });
-  if (!open) return <button onClick={() => setOpen(true)} className="mt-2 w-full rounded-xl btn-plain py-2 text-sm font-medium">🎨 Change how it looks</button>;
+  if (!open) return <button onClick={() => setOpen(true)} className="mt-2 w-full rounded-xl btn-plain py-2 text-sm font-medium"><Rich>🎨 Change how it looks</Rich></button>;
   const want: Dress = tab === "flag" ? (pick.flag ? { flag: pick.flag, hue: pick.hue } : {}) : pick[tab] ? { [tab]: pick[tab] } : {};
   const plan = dressPlan(state, analysis, building.id, tab, want, scope), short = state.resources.coins < plan.coins;
   const count = (w: Scope) => dressPlan(state, analysis, building.id, tab, want, w).ids.length;
@@ -76,7 +77,7 @@ export function LooksView({ state, analysis, building, onDress }: { state: GameS
         ))}
       </div>
       <button disabled={!n || short} onClick={() => onDress(tab, want, scope)} className="mt-2 w-full rounded-xl btn-main py-2 text-sm font-semibold">
-        {!n ? "It looks like that already" : short ? `Needs ${plan.coins} coins` : !want[tab] ? `Put ${n === 1 ? "it" : `all ${n}`} back as built` : `${tab === "roof" ? "Paint" : "Put up"}${n > 1 ? ` ${n} buildings` : ""} · 🪙 ${plan.coins}`}
+        <Rich>{!n ? "It looks like that already" : short ? `Needs ${plan.coins} coins` : !want[tab] ? `Put ${n === 1 ? "it" : `all ${n}`} back as built` : `${tab === "roof" ? "Paint" : "Put up"}${n > 1 ? ` ${n} buildings` : ""} · 🪙 ${plan.coins}`}</Rich>
       </button>
     </div>
   );
@@ -87,19 +88,19 @@ export function FormsView({ state, building, onForm }: { state: GameState; build
   const has = (id: string) => { const p = all[id].prize; return !p || won.includes(p) || !!state.prizes?.includes(p); };
   return (
     <div className="mt-3 rounded-xl tile p-3">
-      <div className="flex items-baseline justify-between text-xs"><span className="font-semibold text-stone-100">{all[now].name}</span><span className="text-stone-400">{coins ? `A new one: 🪙 ${coins}` : "Change it as often as you like"}</span></div>
+      <div className="flex items-baseline justify-between text-xs"><span className="font-semibold text-stone-100">{all[now].name}</span><span className="text-stone-400"><Rich>{coins ? `A new one: 🪙 ${coins}` : "Change it as often as you like"}</Rich></span></div>
       <div className="mt-2 grid grid-cols-4 gap-1.5">
         {Object.entries(all).map(([id, f]) => {
           const ok = has(id), tip = ok ? f.name : `${f.name}: win a star in ${SCENARIOS[f.prize!].name}`;
           return (
             <button key={id} disabled={!ok || id === now || state.resources.coins < coins} onClick={() => onForm(id)} aria-label={tip} title={tip} aria-pressed={id === now} className={`relative grid place-items-center rounded-lg py-1 ${ring(id === now)}`}>
               <SpriteThumb id={f.key === "season" ? "season_spring" : f.key} w={50} h={50} className={ok ? "" : "opacity-35 grayscale"} />
-              {!ok && <span className="absolute right-1 top-1 text-xs">🔒</span>}{f.key === "season" && <span className="absolute right-1 top-0.5 text-xs">🍂</span>}
+              {!ok && <span className="absolute right-1 top-1 text-xs"><Rich>🔒</Rich></span>}{f.key === "season" && <span className="absolute right-1 top-0.5 text-xs"><Rich>🍂</Rich></span>}
             </button>
           );
         })}
       </div>
-      {Object.keys(all).some((id) => !has(id)) && <p className="mt-2 text-[11px] leading-snug text-stone-400">🔒 Won with a star in {Object.entries(all).filter(([id]) => !has(id)).map(([, f]) => SCENARIOS[f.prize!].name).join(", ")}. Open Scenarios from the menu.</p>}
+      {Object.keys(all).some((id) => !has(id)) && <p className="mt-2 text-[11px] leading-snug text-stone-400"><Rich>🔒 Won with a star in </Rich>{Object.entries(all).filter(([id]) => !has(id)).map(([, f]) => SCENARIOS[f.prize!].name).join(", ")}. Open Scenarios from the menu.</p>}
     </div>
   );
 }

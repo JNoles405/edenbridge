@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { CHARGES, DIVISIONS, SHAPES, TINCTURES, parseCrest, type Crest } from "@/game";
 import { drawCrest } from "@/render/crest";
 
+import { Rich } from "./glyph";
 export function CrestBadge({ crest, size = 24, className = "" }: { crest: Crest | string | null | undefined; size?: number; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const c = typeof crest === "string" ? parseCrest(crest) : crest ?? null;
@@ -42,7 +43,7 @@ export function CrestDesigner({ crest, townName, onSave, onCancel }: { crest: Cr
   return (
     <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm">
       <div className="max-h-full w-full max-w-md overflow-y-auto frame p-4 text-stone-200 shadow-2xl">
-        <h2 className="font-display text-2xl text-amber-100">🛡️ The crest of {townName}</h2>
+        <h2 className="font-display text-2xl text-amber-100"><Rich>🛡️ The crest of </Rich>{townName}</h2>
         <p className="mt-1 text-xs text-stone-400">Shown by your town&apos;s name, on the world map and in guild lists.</p>
         <div className="my-3 flex justify-center"><CrestBadge crest={c} size={120} /></div>
         <div className="space-y-3 text-sm">

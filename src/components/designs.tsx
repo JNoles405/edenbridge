@@ -4,6 +4,7 @@
 
 import { useState } from "react";
 import { BUILDINGS, BUILD_GROUPS, MOST_DESIGNS, NAME_LENGTH, STARTERS, designCost, designsOf, type BuildingType, type Design, type GameState } from "@/game";
+import { Rich } from "./glyph";
 import { designLink, readDesign } from "./codes";
 import { Sheet } from "./scenarios";
 import { ShareButton } from "./share";
@@ -70,7 +71,7 @@ export function DesignsSheet({ state, draft, onCopy, onDraft, onKeep, onUse, onD
       ) : (
         <>
           <p className="mt-1 text-sm text-stone-300">Copy a street you like and draw it again elsewhere. It goes down as a town plan: the builders raise it as goods come in.</p>
-          <button onClick={onCopy} className={DO}>✂️ Copy a street from the map</button>
+          <button onClick={onCopy} className={DO}><Rich>✂️ Copy a street from the map</Rich></button>
           <div className="mt-2 flex gap-2">
             <input value={paste} onChange={(e) => { setPaste(e.target.value); setBad(false); }} placeholder="Or paste what a friend sent" aria-label="Paste what a friend sent" className="min-w-0 flex-1 rounded-lg bg-black/40 px-2 py-1.5 text-sm text-stone-100" />
             <button disabled={!paste.trim()} onClick={() => { const d = readDesign(paste); if (d) { onDraft(d); setPaste(""); } else setBad(true); }} className="rounded-lg btn-plain px-3 text-sm disabled:opacity-40">Open</button>
@@ -90,7 +91,7 @@ export function StampBar({ design, out, placed, onTurn, onPlace, onDone }: { des
   return (
     <div className="pointer-events-auto w-full max-w-md rounded-2xl bg-slate-950/85 p-2 text-xs text-stone-200 shadow-2xl backdrop-blur-md">
       <div className="flex items-center gap-1.5">
-        <span className="min-w-0 flex-1 truncate px-1 text-sm font-medium">📐 {design.name}</span>
+        <span className="min-w-0 flex-1 truncate px-1 text-sm font-medium"><Rich>📐 </Rich>{design.name}</span>
         <button onClick={onTurn} className="min-h-10 rounded-lg btn-plain px-3 font-medium">⟳ Turn</button>
         {placed && <button onClick={onPlace} className="min-h-10 rounded-lg btn-main px-3 font-semibold">Draw it here</button>}
         <button onClick={onDone} className="min-h-10 rounded-lg btn-plain px-3 font-semibold">Done</button>

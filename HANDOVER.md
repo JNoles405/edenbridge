@@ -259,7 +259,7 @@ Signed out with accounts not set up (`CLOUD` false), the menu shows an "Accounts
 - Actions: `leaderboard` (top 50 by residents), `gift` (owner, good, amount ≤ `GIFT_MAX` 500, no coins; one per sender per day — unique index `gifts_one_a_day`), `claimGifts` (marks claimed, returns with sender names), `contribute` (good, amount ≤ `MAX_OFFER`; adds `projectValue` = amount × `ORDER_VALUE`, coins count 1).
 - Guild level: `GUILD_PROJECT_GOAL` 20,000 per level, at most `GUILD_MAX_LEVEL` 10; the overflow carries over. The SQL update is one statement so two members giving at once both count. `GuildInfo.level` is synced into the save by the Neighbours panel; `guildTaxMult` adds `GUILD_LEVEL_TAX` 3% per level.
 - Game commands: `giveGoods` (gift or contribution leaves the town; checked by `giveProblem`), `receiveGifts`.
-- **db/social.sql must be re-run** after this change: it adds `guilds.level`, `guilds.progress`, the `gifts` table and an index (all `if not exists`).
+- **db/social.sql must be re-run** (no longer by hand: the live site adds what is missing itself, `server/tables.ts`). This change added `guilds.level`, `guilds.progress`, the `gifts` table and an index (all `if not exists`).
 - As with the market, the server trusts the client to have the goods; the client checks first with `giveProblem`.
 
 ### Daughter towns (game/legacy.ts)
@@ -665,6 +665,16 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 
 - **The notices' icons**: `Mark` in `src/components/glyph.tsx` turns the emoji a notice carries into its gold line drawing, in the list's rows, the cards' headings and the Advisor's lines. The game's data keeps the emoji, because the log, the newspaper and the flashes print them. A new notice, visitor, dilemma, story or omen needs its emoji in `DRAWN` (`glyph.test.ts` fails if it is missing); without one the emoji is shown.
 
+- **Playing together** lives in one panel, Friends (`src/components/social.tsx`, `together.tsx`, `visit.tsx`), with five tabs: Towns, Guild, Help, Fairs, Trade. `<SocialWatch>` polls for news and shows the badge.
+- **Guild phrases, not free chat**: guild notes are ready-made lines by number, so there is nothing to moderate. Requests for goods are `game/asks.ts`; fairs are `game/fairs.ts`; the server half of both is `server/together.ts`.
+- **A visit draws the real town**: the server sends a `Postcard` (`game/postcard.ts`: land, buildings, people, districts, never the stores) and the visitor's browser draws it with the same `drawFrame`.
+- **The live site makes its own missing tables** (`server/tables.ts`, from `tables.sql.ts`), additive only. After changing any `db/*.sql` run `node scripts/tables.mjs`. Nobody has to paste SQL into Neon any more.
+- **Steward's chores** (`game/chores.ts`): seven jobs, the first at steward level 3 and one more every second level, run every 30 minutes inside `advance()` through the ordinary commands. They always leave the player's chosen share of each good and coins.
+- **Town districts** (`game/quarters.ts`; "quarter" in code, because `report.district` already means neighbours of the same kind, which the panels now call "Side by side"): a box of 4 to 10 squares a side, +3% for every kind of matching building after the first, up to 15%. Roofs are coloured at drawing time (`inQuarterDress`), never written to the save, and a roof the player painted wins.
+- **A living day** (`game/routine.ts`, `render/errands.ts`, `render/ways.ts`): a day plan follows from the person, the town and the date. `errands.ts` takes workers off the job and walks them along the streets; `crewOf` in `people.ts` gives everybody's home in one pass and is kept per state object.
+- **Emoji in panels** are drawn as gold line icons by wrapping text in `<Rich>` (`glyph.tsx`); the game's data keeps its emoji. A new emoji needs a line in `DRAWN`, or it shows as it is.
+- **`advance()` looks at the town only when something is due**: resolvers get `whenAsked(s)`, an `Analysis` worked out at the first property read. Give a new resolver that, not `analyze(s)`, and have it return before touching it when nothing is due.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1042,6 +1052,11 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - The notices have gold line icons like the menus, 46 newly drawn. Their buttons lost the emoji too ("Show me", "Bucket chain").
 
+- **Real multiplayer, tested with two players.** Guilds, projects, guild wars, gifts, visits, the market, auctions and relief were each played through by two signed-in test towns. Added: guild phrases, requests for goods, guest fairs, and a visit to the friend's real town. "Lend a hand" from the world map did nothing before; it does now.
+- **Guest fairs**: announce one, friends send a stall, both towns earn. Stalls, post and district signs are Blender models (`scripts/props/edenbridge_fairs.py`, `fairs.sh`).
+- **Steward's chores, town districts, villagers with a day of their own**, and the last colour emoji in the panels replaced with the menus' icons.
+- **Large towns run lighter**: the once-a-second update of a 220-building, 985-person town went from 17.7 to 7.4 ms (town health counted once, analysis only when needed). Results are the same to the last digit: old and new code compared step by step on five saves over 4 to 12 days.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1363,6 +1378,12 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 
 
 - A name exported from one file of `src/game/` clashes with the same name in another through `index.ts` (`GRADES` in walls, `rivalOf` in diplomacy). Search before naming.
+
+- **`React.useCallback` with a setter** fails the React compiler lint: use a plain arrow.
+- **`syncFair` must return the very same state when nothing changed**, or every poll saves the town.
+- **A cached roster is keyed on the state object** (`rosterOf`): a test that changes a state in place and asks again gets the old people. Clone first.
+- **Frame rates from the hidden browser pane mean nothing**: it is throttled to one frame a second. Time the loop by calling the saved `requestAnimationFrame` callback by hand.
+- **`<option>` text cannot hold `<Rich>`**: leave emoji out of it.
 
 ## 8. How things are verified
 
@@ -1872,6 +1893,12 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - Every icon looked at on a contact sheet at 64 and 18 px; all rows of a town with 20 notices opened one by one, each card with its drawing; seen at 1280×800 and 375×812, muted.
 
+- **Two players on one computer**: build with `NEXT_PUBLIC_LOCAL_PLAYERS=1` and open `localhost` and `127.0.0.1`: each is its own player, kept in memory. The switch is ignored on Vercel.
+- **SQL against real Postgres**: `src/server/sql.test.ts` runs in PGlite when `PGLITE` names a folder with `@electric-sql/pglite` in it, and is skipped otherwise.
+- Browser, 2026-12-25: fair opened on time in the host's town and on a visit, ribbon paid once; chores, a district (sign, roofs, +3%), the day card and following, at 1024 and 375 wide; 19 panels swept, no colour emoji left. The crest's charges are still emoji, on purpose: 16 distinct pictures.
+- Frame work in the big town: 4 ms of script at normal zoom, 6 ms zoomed right out (about 1,100 images). Not measured on a real phone.
+- Payoffs at Town Hall 8: a fair costs 800 and brings 720 to 900 from the two neighbours alone, plus 240 for walking round; a stall sells for 1.2 to 2.4 times its worth.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -1959,6 +1986,10 @@ The current notifications come from the open page. For "your building finished" 
 
 
 - Quest log, bounties and wagers: no person has played them for days yet. The wagers a player tries to win are untuned, and the bot cannot tell.
+
+- A last check of the shared features on the live site with two real accounts: needs the owner to sign in with a second one.
+- How a very large town runs on a real phone has not been measured, only the work per frame on a desktop.
+- A fair ending (settlement) was checked by tests, not watched on screen.
 
 ## 10. Code conventions
 

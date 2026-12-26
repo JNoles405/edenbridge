@@ -10,6 +10,7 @@ import {
   enginesOf, isCleared, isFound, placeBlocker, placeFoe, placeLoot, sendBlocker, sizeOf, soldiersOf, type Force, type LostPlace, type Tactic,
   type Analysis, type GameState, type OutpostKind, type Place, type Resource, type ResourceBag,
 } from "@/game";
+import { Rich } from "./glyph";
 import { FoeLine, Planner } from "./army";
 import { ResIcon } from "./goods";
 import { GO, PanelHead, ROW } from "./places";
@@ -33,18 +34,18 @@ function BandLine({ state, analysis, now, place: p, open, onOpen, onMarch }: {
   state: GameState; analysis: Analysis; now: number; place: LostPlace; open: boolean; onOpen: (open: boolean) => void; onMarch: (id: number, send: Force, tactic: Tactic, catapults: number) => void;
 }) {
   const foe = placeFoe(state, p), march = state.army?.march, known = isFound(state, p.id), why = placeBlocker(state, analysis, p);
-  if (march?.place === p.id) return <p className="mt-2 rounded-lg tile p-2 text-xs">🚩 {sizeOf(march.force)} soldiers {march.won === undefined ? "are on the way" : march.won ? "won, and are bringing the hoard home" : "were beaten, and are coming home"}. Back in <b className="tabular-nums text-amber-100">{fmtTime((march.returns - now) / 1000)}</b>.</p>;
-  if (isCleared(state, p.id)) return <Line label="Cleared">🚩 The army drove the bandits out</Line>;
+  if (march?.place === p.id) return <p className="mt-2 rounded-lg tile p-2 text-xs"><Rich>🚩 </Rich>{sizeOf(march.force)} soldiers {march.won === undefined ? "are on the way" : march.won ? "won, and are bringing the hoard home" : "were beaten, and are coming home"}. Back in <b className="tabular-nums text-amber-100">{fmtTime((march.returns - now) / 1000)}</b>.</p>;
+  if (isCleared(state, p.id)) return <Line label="Cleared"><Rich>🚩 The army drove the bandits out</Rich></Line>;
   if (!open) return (
     <div className="mt-2 flex items-center justify-between gap-2 border-t border-veil/10 pt-2 text-xs">
-      <span>🏴 Held by {foe.strength} bandits</span>
-      {soldiersOf(state) > 0 ? <button disabled={!!why} title={why ?? undefined} onClick={() => onOpen(true)} className="rounded-lg btn-plain px-3 py-1.5 font-semibold text-stone-100 disabled:opacity-40">⚔️ March</button> : <span className="text-stone-400">Soldiers could clear it</span>}
+      <span><Rich>🏴 Held by </Rich>{foe.strength} bandits</span>
+      {soldiersOf(state) > 0 ? <button disabled={!!why} title={why ?? undefined} onClick={() => onOpen(true)} className="rounded-lg btn-plain px-3 py-1.5 font-semibold text-stone-100 disabled:opacity-40"><Rich>⚔️ March</Rich></button> : <span className="text-stone-400">Soldiers could clear it</span>}
     </div>
   );
   const loot = placeLoot(state, p);
   return (
     <div className="mt-2 space-y-2">
-      <div className="flex items-center justify-between text-xs"><b>🏴 {foe.strength} bandits</b><button onClick={() => onOpen(false)} className="text-stone-300 underline">Back</button></div>
+      <div className="flex items-center justify-between text-xs"><b><Rich>🏴 </Rich>{foe.strength} bandits</b><button onClick={() => onOpen(false)} className="text-stone-300 underline">Back</button></div>
       <FoeLine foe={foe} known={known} hint="send explorers first to learn it" />
       <Line label="Journey">{fmtTime(surveyTime(p, analysis.horses, state) / 1000)}, there and back{enginesOf(state).catapult ? " (a quarter longer with catapults)" : ""}</Line>
       <Line label="Brings"><Goods bag={loot.goods} />{!known && <span className="mt-0.5 block text-stone-300">and a piece for the museum</span>}</Line>
@@ -63,8 +64,8 @@ export function VentureCard({ place, state, analysis, now, onExplore, onMarch, o
     if (!p) return null;
     const band = <BandLine state={state} analysis={analysis} now={now} place={p} open={planning} onOpen={setPlanning} onMarch={onMarch} />;
     if (planning) return band;
-    if (!place.hidden) return <><Line label="Found">🏺 {RELICS[p.relic].name}, for the museum</Line>{band}</>;
-    if (state.survey?.place === p.id) return <p className="mt-2 rounded-lg tile p-2 text-xs">🧭 Your explorers are on their way. Back in <b className="tabular-nums text-amber-100">{fmtTime((state.survey.returns - now) / 1000)}</b>.</p>;
+    if (!place.hidden) return <><Line label="Found"><Rich>🏺 </Rich>{RELICS[p.relic].name}, for the museum</Line>{band}</>;
+    if (state.survey?.place === p.id) return <p className="mt-2 rounded-lg tile p-2 text-xs"><Rich>🧭 Your explorers are on their way. Back in </Rich><b className="tabular-nums text-amber-100">{fmtTime((state.survey.returns - now) / 1000)}</b>.</p>;
     const { goods, reputation } = lostReward(p), { cost } = RINGS[p.ring], why = surveyBlocker(state, analysis, p);
     return (
       <>
@@ -124,7 +125,7 @@ export function ShipyardPanel({ state, analysis, now, port, onBuild, onSail, onC
       <ul className="mt-1 space-y-1.5">
         {fleet.map((b) => (
           <li key={b.id} className={ROW}>
-            <span className="text-stone-100">⛵ {b.name}</span>
+            <span className="text-stone-100"><Rich>⛵ </Rich>{b.name}</span>
             <span className="text-right text-xs text-stone-300">{b.ready > now ? <>building, <b className="tabular-nums">{fmtTime((b.ready - now) / 1000)}</b></> : b.voyage ? <>{portById(b.voyage.port)?.name}, back in <b className="tabular-nums">{fmtTime((b.voyage.returns - now) / 1000)}</b></> : "in port"}</span>
           </li>
         ))}
@@ -143,7 +144,7 @@ export function ShipyardPanel({ state, analysis, now, port, onBuild, onSail, onC
               const shut = analysis.townhallLevel < q.unlockAt;
               return (
                 <button key={q.id} disabled={shut} aria-pressed={q.id === p.id} onClick={() => setPort(q.id)} className={`rounded-xl px-2.5 py-2 text-left text-xs disabled:opacity-40 ${q.id === p.id ? "chosen" : "tile hover:bg-veil/10"}`}>
-                  <span className="block text-stone-100">{q.icon} {q.name}</span>
+                  <span className="block text-stone-100"><Rich>{q.icon}</Rich> {q.name}</span>
                   <span className="mt-0.5 flex items-center gap-1 text-stone-400">{shut ? `Town Hall ${q.unlockAt}` : <>{fmtTime(voyageTime(state, q) / 1000)} for <ResIcon r={q.gives} size={16} /></>}</span>
                 </button>
               );
@@ -156,9 +157,9 @@ export function ShipyardPanel({ state, analysis, now, port, onBuild, onSail, onC
             ))}
           </div>
           <label className="mt-2 flex items-center gap-2 text-xs"><span className="w-24 shrink-0 tabular-nums">{fmt(amount)} of {fmt(hold)}</span><input type="range" min={0.05} max={1} step={0.05} value={part} onChange={(e) => setPart(Number(e.target.value))} className="w-full accent-amber-300" aria-label="How much to load" /></label>
-          <label className={`${ROW} mt-2 cursor-pointer`}><span>🧭 Take a pilot<span className="block text-[11px] text-stone-400">{fmt(pilotFee(good, amount))} coins. Without one, {Math.round(p.risk * 100)}% chance of a storm taking half the cargo.</span></span><input type="checkbox" checked={piloted} onChange={(e) => setPiloted(e.target.checked)} className="h-4 w-4 accent-amber-300" /></label>
+          <label className={`${ROW} mt-2 cursor-pointer`}><span><Rich>🧭 Take a pilot</Rich><span className="block text-[11px] text-stone-400">{fmt(pilotFee(good, amount))} coins. Without one, {Math.round(p.risk * 100)}% chance of a storm taking half the cargo.</span></span><input type="checkbox" checked={piloted} onChange={(e) => setPiloted(e.target.checked)} className="h-4 w-4 accent-amber-300" /></label>
           <div className={`${ROW} mt-2`}><span className="text-stone-300">Brings home</span><span className="flex items-center gap-1 tabular-nums text-emerald-200"><ResIcon r={p.gives} />{fmt(portTrade(state, p, good, amount))} {RESOURCE_META[p.gives].label.toLowerCase()}</span></div>
-          {!hasRelic(state, p.relic) && <p className="mt-1.5 text-xs text-violet-200">🏺 The first safe voyage there brings a piece for the museum.</p>}
+          {!hasRelic(state, p.relic) && <p className="mt-1.5 text-xs text-violet-200"><Rich>🏺 The first safe voyage there brings a piece for the museum.</Rich></p>}
           <button disabled={!!stop} onClick={() => idle && onSail(idle.id, p.id, good, amount, piloted)} className={DO}>{stop ?? `Send the ${idle?.name}`}</button>
         </>
       )}
@@ -179,11 +180,11 @@ export function MuseumPanel({ state, onClose }: { state: GameState; onClose: () 
           const set = RELIC_SETS[id], all = relicsOf(id), n = all.filter((r) => hasRelic(state, r)).length, whole = setWhole(state, id);
           return (
             <li key={id} className={`rounded-xl p-2.5 text-sm ${whole ? "bg-amber-300/10 ring-1 ring-amber-300/30" : "tile"}`}>
-              <div className="flex items-center justify-between gap-2"><span className="text-amber-100">{set.icon} {set.name}</span><span className="text-xs tabular-nums text-stone-300">{n} of {all.length}</span></div>
+              <div className="flex items-center justify-between gap-2"><span className="text-amber-100"><Rich>{set.icon}</Rich> {set.name}</span><span className="text-xs tabular-nums text-stone-300">{n} of {all.length}</span></div>
               <div className={`text-xs ${whole && open ? "text-emerald-300" : "text-stone-400"}`}>{whole ? (open ? "✓ " : "Paused: ") : "Whole set: "}{set.bonus}</div>
               <ul className="mt-1.5 space-y-1">
                 {all.map((r) => hasRelic(state, r)
-                  ? <li key={r} className="text-xs"><span className="text-stone-100">🏺 {RELICS[r].name}</span> <span className="text-stone-400">{RELICS[r].text}</span></li>
+                  ? <li key={r} className="text-xs"><span className="text-stone-100"><Rich>🏺 </Rich>{RELICS[r].name}</span> <span className="text-stone-400">{RELICS[r].text}</span></li>
                   : <li key={r} className="text-xs text-stone-500">▫️ Not found yet</li>)}
               </ul>
               {!whole && <div className="mt-1.5 text-[11px] text-stone-400">From: {set.from.charAt(0).toLowerCase() + set.from.slice(1)}</div>}

@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { RIDE_MS, SPIES, SPY_FAR, SPY_IDS, type SpyId } from "@/game";
-import { Mark } from "./glyph";
+import { Mark, Rich } from "./glyph";
 import { Sheet } from "./scenarios";
 import { SpriteThumb } from "./thumb";
 import { fmt } from "./ui";
@@ -74,7 +74,7 @@ export function RideSheet({ news, onClose, onMap }: { news: RideNews; onClose: (
       </ul>
       {news.pay > 0 && <p className="mt-3 text-sm text-stone-200">People were glad to have their things back: <b className="text-amber-200">{fmt(news.pay)} coins</b>.</p>}
       {news.land ? (
-        <p className="mt-2 text-sm text-stone-200">🔭 You also saw over the edge of the map: one more piece of land is known.</p>
+        <p className="mt-2 text-sm text-stone-200"><Rich>🔭 You also saw over the edge of the map: one more piece of land is known.</Rich></p>
       ) : n < SPY_FAR && <p className="mt-2 text-sm text-stone-300">Spot {SPY_FAR} or more and you will see new land too.</p>}
       <div className="mt-4 flex gap-2">
         {news.land && <button onClick={onMap} className="min-h-10 flex-1 rounded-xl chosen font-semibold">Show the land</button>}
