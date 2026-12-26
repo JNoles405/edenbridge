@@ -6,6 +6,7 @@ import { FINE_VALUE } from "./fine";
 import { deliverQuest, questsOf } from "./quests";
 import { applyOption, canChoose } from "./dilemmas";
 import { paceChoices, type Pace } from "./pace";
+import { GOALS, goalIndex } from "./goals";
 import { BARD_MS, BUILDINGS, FESTIVAL_MS, MAP_SIZE, ORDER_REFILL_MS, buildSeconds, upgradeCost, type BuildingType, type Resource, type ResourceBag } from "./config";
 import { type Building, buildersOf, advance, analyze, footprint, jobsAt, type GameState } from "./sim";
 import { strikePay } from "./mood";
@@ -79,8 +80,14 @@ export function checkPlacement(state: GameState, type: BuildingType, x: number, 
   return null;
 }
 
+/** While the town is still being shown the ropes, nobody waits: new buildings and second levels take this long at most. */
+export const LESSON_SECONDS = 5;
+const inLessons = (s: GameState, level: number) => level <= 2 && !s.challenge && goalIndex(s) < GOALS.length && s.buildings.some((b) => b.type === "townhall" && b.level <= 2);
 /** Seconds a level takes to build now: a giant on the crew speeds it up. */
-export const buildTime = (s: GameState, type: BuildingType, level: number) => Math.round(buildSeconds(type, level) * buildTechMult(s) * (heroHere(s, "barbarian") ? HERO_BUILD : 1));
+export const buildTime = (s: GameState, type: BuildingType, level: number) => {
+  const secs = Math.round(buildSeconds(type, level) * buildTechMult(s) * (heroHere(s, "barbarian") ? HERO_BUILD : 1));
+  return inLessons(s, level) ? Math.min(LESSON_SECONDS, secs) : secs;
+};
 
 /** What a new building costs on this ground: roads are dearer through forest and rock. */
 export const placeCost = (s: GameState, type: BuildingType, x: number, y: number) => (type === "road" ? roadCostOn(terrainAt(terrainOf(s), x, y)) : upgradeCost(type, 1));

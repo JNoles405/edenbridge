@@ -3,7 +3,7 @@ import {
   BUILDINGS, MAP_SIZE, ORDER_LIFETIME_MS, ORDER_REFILL_MS, ORDER_SLOTS, START_RESOURCES, advance, declineOrder, fulfilOrder, grossOutput, analyze, assignWorkers, migrate, generateTerrain, netRates, newGame, place, upgrade,
   deliverFair, FAIR_PREMIUM, FAIR_REPUTATION, ORDER_VALUE, RESOURCES, type Resource,
   BUILD_GROUPS, BUILD_ORDER, BEAUTY_CAP, CHRONICLE_MAX, chronicle, neighbourTowns, buildBridge, setRoute, activeRoutes, routeRates, ROUTE_GAIN, acceptVisitor, dismissVisitor, visitorFor, VISIT_TICK_MS, VISIT_MS, wolvesAbout, type Visitor,
-  claimGoal, currentGoal, goalMet, GOALS, seasonAdvice,
+  buildTime, claimGoal, currentGoal, goalMet, GOALS, seasonAdvice,
   startResearch, cancelResearch, TECHS, hasTech, firewoodNeed, careCapacity,
   seasonOutput, checkPlacement, terrainAt, riverside, leveeHolds, SILT_MULT, FLOOD_MS, outputMult, type BuildingType,
   CENTER, CONTENTMENT_START, SEASON_MS, seasonAt, upgradeBlocker, wellCovers, type Building, festivalCost, holdFestival, moodFactors, moodTarget, settleStrike, workMult, type GameState,
@@ -49,7 +49,7 @@ describe("new game", () => {
 
 describe("construction", () => {
   it("charges cost, uses a builder, and completes exactly at its end time", () => {
-    const s0 = newGame(SEED, T0);
+    const s0 = { ...newGame(SEED, T0), goal: GOALS.length };
     const { x, y } = spotAboveRing(s0, 2);
     const s1 = ok(place(s0, "house", x, y, T0));
     expect(s1.resources.coins).toBe(START_RESOURCES.coins - 60);
@@ -58,6 +58,20 @@ describe("construction", () => {
     const secs = BUILDINGS.house.buildSeconds;
     expect(advance(s1, T0 + secs * 1000 - 1).buildings.at(-1)!.level).toBe(0);
     expect(advance(s1, T0 + secs * 1000).buildings.at(-1)!.level).toBe(1);
+  });
+
+  it("takes 5 seconds at most while the town is still on its first goals", () => {
+    const s = newGame(SEED, T0), hall = (level: number) => ({ ...s, buildings: s.buildings.map((b) => (b.type === "townhall" ? { ...b, level } : b)) });
+    const { x, y } = spotAboveRing(s, 2), built = ok(place(s, "house", x, y, T0));
+    expect(advance(built, T0 + 4999).buildings.at(-1)!.level).toBe(0);
+    expect(advance(built, T0 + 5000).buildings.at(-1)!.level).toBe(1);
+    expect(buildTime(s, "road", 1)).toBe(0);
+    expect(buildTime(s, "townhall", 2)).toBe(5);
+    expect(buildTime(hall(2), "bakery", 1)).toBe(5);
+    // Bigger work, and a town that has learnt the ropes, take their time.
+    expect(buildTime(hall(2), "house", 3)).toBeGreaterThan(20);
+    expect(buildTime(hall(3), "house", 1)).toBe(20);
+    expect(buildTime({ ...s, goal: GOALS.length }, "quarry", 1)).toBe(BUILDINGS.quarry.buildSeconds);
   });
 
   it("rejects blocked tiles, overlaps and unaffordable builds without changing state", () => {
@@ -606,7 +620,7 @@ describe("fire", () => {
     const a = analyze(base);
     const h = base.buildings.find((b) => b.type === "house" && b.level === 2 && a.reports.get(b.id)!.active)!;
     const fire = { since: T0, endsAt: T0 + 30 * 60_000, doused: false };
-    let s: GameState = { ...base, buildings: base.buildings.map((b) => (b.id === h.id ? { ...b, fire } : b)), resources: { ...base.resources, coins: 1e4, stone: 1e4 } };
+    let s: GameState = { ...base, goal: GOALS.length, buildings: base.buildings.map((b) => (b.id === h.id ? { ...b, fire } : b)), resources: { ...base.resources, coins: 1e4, stone: 1e4 } };
     // The tile just north of the cottage's footprint.
     s = ok(place(s, "well", h.x, h.y - 1, T0));
     const built = T0 + BUILDINGS.well.buildSeconds * 1000;

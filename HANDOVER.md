@@ -1114,6 +1114,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Weekend contests**: boat race, archery match and cook-off in turn, three tries a round, a bracket, and a cup (Blender model) that can stand in town as an ornament. The cook-off is a new hands-on game (the tavern's), with eleven modelled things on the bench.
 
+- **Short waits in the tutorial** (owner's request): until the first goals are done, and while the Town Hall is at level 1 or 2, new buildings and second levels take 5 seconds at most (`LESSON_SECONDS` in `commands.ts`). Weekly challenges and level 3 up keep their times.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1468,6 +1470,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 
 - `Sheet` content on phones: a list that must be read at a glance (the cook's trays) needed sprites 1.6 times the size that looked right on a desktop.
 - To play a hands-on game through in the throttled browser pane, replace `requestAnimationFrame` in the page with a `setTimeout` that adds 33 ms to a made-up clock.
+
+- A test that needs a real building time must use a town past its goals (`goal: GOALS.length`), or it gets the tutorial's 5 seconds.
 
 ## 8. How things are verified
 
