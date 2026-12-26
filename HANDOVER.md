@@ -706,6 +706,8 @@ Three kinds of thing reach `/api/desk` from any player, signed in or not: notes 
 
 - **Lands and towns.** `src/game/lands.ts` says what each land does (output, fire, flood, sickness, firewood, and the lore it teaches at Town Hall 5); `terrain.ts` `homeland()` makes the ground; `dilemmas.ts` `LAND_TROUBLES` holds each land's own events. `src/game/towns.ts` keeps the player's other towns whole, as text, in `state.others` (3 towns at most); their clocks stand still and `wake` moves every moment on when one is gone back to. What is the player's and not the town's (daily gift, guild, contest, cups, keepsakes, shared island) is listed in `PLAYERS` there and goes along: **a new player-owned field must be added to that list**, or it can be had once in every town. `src/render/lands.ts` picks the trees, rocks and landmarks (`lt_`, `lr_`, `ll_` sprites, `scripts/props/lands.sh`); `ground.ts` `SOILS` has the colours.
 
+- **Walking the streets.** `src/game/walk.ts` holds the rules: what somebody asks (`askOfWalker`, the same for everyone that day until answered), the four favours (something lost, a message, spare goods, something pretty near their door), four a day, one at a time, kept in `state.walks`. `overheard` only ever says things that are really in `moodFactors`, with the real number. `src/components/walk.tsx` is the bar; `walk` in Game.tsx is the zoom to go back to, or null. The bar replaces the panels as photo mode does, and the renderer's `walking` hides the marks. `carryOver` takes the day's count between towns but leaves the favour in the town it was asked in.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1131,6 +1133,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Different lands to start in.** River valley, sea coast, mountain valley, deep forest and marsh, each with its own ground, trees, landmark, strengths, troubles and events. 'Start a new city' is now 'Your towns': founding another keeps the old one, and the player can go back and forth. Reaching Town Hall 5 in a land teaches something all their towns gain by, which is the reason for a second town. The older four islands stay as they were for saves, the weekly challenge and the maker.
 
+- **Walk your streets.** From the menu, or 'Walk with them' on a person's card (it replaces 'Follow them'): close up along with one of the townsfolk, with one bar at the foot of the screen. Passers-by are overhead saying what really moves the town's mood, and people stop you for favours worth 40 coins a Town Hall level and 1 mood, with reputation for every fifth. An accepted favour is also a notice card, with a button that shows where. The six lost things are Blender models (`scripts/props/walk.sh`).
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1494,6 +1498,10 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 
 
 - The test player offered the shared island's buildings to the second settlement, because it chose by `unlockAt === 99`, which both use. Choose settlement buildings from `HOLDINGS`.
+
+- **`hash()` in families.ts hardly stirs its last two arguments.** `hash(seed, n, 71)` for 60 values of n came out between 0.14 and 0.33 almost every time, so a list picked with it always gives the same entries. Put two constants after what varies (`mix` in walk.ts does). Do not repair `hash` itself: every family's name and looks come from it. Older callers that end in the varying number and one constant have not been looked through.
+- In Game.tsx a helper that a pointer handler uses has to be declared above it, or the React compiler lint reports every `Date.now()` in the handler as called during render.
+- A hidden Browser pane draws no frames, so nobody walks and the camera does not follow. Replace `requestAnimationFrame` with a 30 ms timer in the test page.
 
 ## 8. How things are verified
 
@@ -2036,6 +2044,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - Lands: `lands.test.ts` (24 seeds of every land: clear centre, river in the west, wood within 12 tiles and stone within 18). `BALANCE_LANDS=1 BALANCE_DAYS=8 npm run balance` plays two towns in each: Town Hall 6 to 9 after 8 days, no hour without food, net coins 1,040 to 3,140 an hour; the river valley reaches 7 to 9 in 10 days. Test player: 4 towns, no faults. Seen on screen at 1024 and 375 wide.
 
+- Walk: `walk.test.ts` (every kind of favour over 40 days can be done, lost things lie on open grass, four a day, the carry between towns). The test player takes, does and drops favours: 3 towns, no faults. Seen on screen at 1024 and 375: following, overhearing, being asked, a message delivered, the fiddle found, leaving the walk.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -2143,6 +2153,8 @@ The current notifications come from the open page. For "your building finished" 
 
 
 - The test player never goes back and forth between towns (only the unit tests do). The lands' winter look and lantern glow were not looked at on screen.
+
+- Walk: giving spare goods, 'Show a good spot', 'Look inside' and the notice card were not tried on screen. Older uses of `hash` that end in one constant may choose from too few entries.
 
 ## 10. Code conventions
 

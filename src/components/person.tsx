@@ -6,9 +6,9 @@ import { Rich } from "./glyph";
 import { PANEL } from "./ui";
 
 /** Someone you tapped on the map: who they are, where they live and work, and what is on their mind. */
-export function PersonCard({ state, analysis, who, now, following, onFollow, onAccuse, onShow, onClose }: {
-  state: GameState; analysis: Analysis; who: Who; now: number; following: boolean;
-  onFollow: (on: boolean) => void; onAccuse: (road: number) => void; onShow: (building: number) => void; onClose: () => void;
+export function PersonCard({ state, analysis, who, now, onWalk, onAccuse, onShow, onClose }: {
+  state: GameState; analysis: Analysis; who: Who; now: number;
+  onWalk: () => void; onAccuse: (road: number) => void; onShow: (building: number) => void; onClose: () => void;
 }) {
   const p = personOf(state, analysis, who, now);
   if (!p) return null;
@@ -44,10 +44,7 @@ export function PersonCard({ state, analysis, who, now, following, onFollow, onA
           </ul>
         </section>
       )}
-      <button onClick={() => onFollow(!following)} aria-pressed={following}
-        className={`mt-3 w-full rounded-xl py-2 text-sm font-medium ${following ? "chosen" : "btn-plain"}`}>
-        {following ? "Following: tap to stop" : "Follow them through the day"}
-      </button>
+      <button onClick={onWalk} className="mt-3 w-full rounded-xl btn-main py-2 text-sm font-semibold">Walk with them</button>
       {state.lord?.stage === "spy" && "road" in who && (
         <button onClick={() => onAccuse(who.road)} className="mt-2 w-full rounded-xl bg-rose-500/20 py-2 text-sm font-medium text-rose-100 hover:bg-rose-500/30"><Rich>🦅 “You are the spy!”</Rich></button>
       )}

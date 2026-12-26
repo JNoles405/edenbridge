@@ -2,7 +2,7 @@
 // and the animals of the park in their pens (game/animals.ts). Blender models
 // (scripts/props/edenbridge_ages.py); only the glint over a find is drawn here.
 
-import { ANIMAL_IDS, FIND_IDS, type AnimalId, type Building, type GameState } from "@/game";
+import { ANIMAL_IDS, FIND_IDS, type AnimalId, type Building, type GameState, MAP_SIZE, BUILDINGS, walkAskOf } from "@/game";
 import { P, hash, type Ctx } from "./draw";
 import { drawSprite } from "./sprites";
 
@@ -24,6 +24,47 @@ export function findAt(s: GameState, wx: number, wy: number, slack: number): num
     best = o.n;
   }
   return best;
+}
+
+/** Whether a tap is on the thing somebody lost (walk.ts). */
+export function lostAt(s: GameState, wx: number, wy: number, slack: number): number | null {
+  const k = walkAskOf(s);
+  if (k?.kind !== "lost") return null;
+  const [px, py] = P(k.x + 0.5, k.y + 0.5);
+  return Math.abs(wx - px) <= 16 + slack && Math.abs(wy - (py - 9)) <= 16 + slack ? k.y * MAP_SIZE + k.x : null;
+}
+/** It lies there with a glint now and then and no ring: it is for looking for. */
+export function lostDraws(ctx: Ctx, s: GameState, t: number): Obj[] {
+  const k = walkAskOf(s);
+  if (k?.kind !== "lost") return [];
+  return [{ depth: k.x + k.y + 1, draw: () => {
+    drawSprite(ctx, `lost_${k.id}`, k.x + 0.5, k.y + 0.5);
+    const u = (t / 3400) % 1, [px, py] = P(k.x + 0.5, k.y + 0.5);
+    if (u < 0.24) glint(ctx, px + 6, py - 18, Math.sin((u / 0.24) * Math.PI));
+  } }];
+}
+
+/** The door a message is for: its plot outlined in gold and a pointer over it, on top of everything, since a town has many houses alike. */
+export function drawErrand(ctx: Ctx, s: GameState, t: number) {
+  const k = walkAskOf(s), b = k?.kind === "word" ? s.buildings.find((x) => x.id === k.to) : undefined;
+  if (!b) return;
+  const n = BUILDINGS[b.type].size, beat = 0.5 + 0.5 * Math.sin(t / 380), [mx, my] = P(b.x + n / 2, b.y + n / 2), up = my - 34 - n * 14 + Math.sin(t / 260) * 2.5;
+  ctx.strokeStyle = `rgba(255,216,102,${0.55 + 0.4 * beat})`;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ([[0, 0], [n, 0], [n, n], [0, n]] as const).forEach(([x, y], i) => { const [px, py] = P(b.x + x, b.y + y); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); });
+  ctx.closePath();
+  ctx.stroke();
+  ctx.fillStyle = "#ffd866";
+  ctx.strokeStyle = "rgba(60,36,12,0.8)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(mx - 7, up - 9);
+  ctx.lineTo(mx + 7, up - 9);
+  ctx.lineTo(mx, up);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
 }
 
 /** A small four-pointed glint, `k` from 0 to 1. */

@@ -4,7 +4,7 @@ import { CrestDesigner } from "./crest";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   ANIMALS, SITES, searchRuin, ruinPay, siteAt, type SiteKind, showFor, BASKETS, FINDS, WORKS, STAGE_HOURS, buildPen, doFavour, findsOpen, giveToWork, pickFind, refuseFavour, isWork, buyFromShip, loadCrate, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
-  foundTown, giveUpTown, goToTown, seeLands, judge, freshPaper, openPaper, type Paper, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, JOURNEY_TOWNHALL, type MarvelId, buryCapsule, openCapsule, PLOT, plotXY, rideBalloon, rideBlocker, ridePay, balloonField, enterShow, tendShow, seeShow, takeApprentice, takeLesson, showMasterpiece, GIFTS, type Trade, cook, serveDish, DISHES, feedStray, adoptStray, takeFind, fightFire, chainBlocker, awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
+  LOST, dropWalk, finishWalk, walkAskOf, walkBlocker, walkPay, foundTown, giveUpTown, goToTown, seeLands, judge, freshPaper, openPaper, type Paper, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, JOURNEY_TOWNHALL, type MarvelId, buryCapsule, openCapsule, PLOT, plotXY, rideBalloon, rideBlocker, ridePay, balloonField, enterShow, tendShow, seeShow, takeApprentice, takeLesson, showMasterpiece, GIFTS, type Trade, cook, serveDish, DISHES, feedStray, adoptStray, takeFind, fightFire, chainBlocker, awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
   dayOf, ISLE_TOWNHALL, TOUR_TOWNHALL, PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, delveBlocker, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
   inbox, asking, todayShare,
@@ -17,9 +17,9 @@ import {
 import { Mark, Rich } from "./glyph";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
 import { buildingAt } from "@/render/pick";
-import { personAt, placeOf } from "@/render/folk";
+import { personAt, placeOf, somebodyOut } from "@/render/folk";
 import { petAt, strokePet } from "@/render/critters";
-import { findAt } from "@/render/ages";
+import { findAt, lostAt } from "@/render/ages";
 import { badgeAt } from "@/render/badges";
 import { SiteSheet } from "./badges";
 import { Sheet } from "./scenarios";
@@ -52,6 +52,7 @@ import { ArmyPanel, BattleView } from "./army";
 import { InsideView } from "./inside";
 import { MysteryBook, MysteryCard, RoomClue } from "./mystery";
 import { PersonCard } from "./person";
+import { WalkBar, WalkCard, type Said, type WalkDo } from "./walk";
 import { MuseumPanel, ShipyardPanel } from "./ventures";
 import { PacketPanel } from "./packet";
 import { HarbourPanel, StablesPanel, TavernPanel } from "./places";
@@ -201,6 +202,9 @@ function Town() {
   // Someone tapped on the map, and whether the camera goes with them.
   const [person, setPerson] = useState<Who | null>(null);
   const [follow, setFollow] = useState(false);
+  /** Walking the streets (game/walk.ts): the zoom to go back to afterwards, or null. */
+  const [walk, setWalk] = useState<number | null>(null);
+  const [said, setSaid] = useState<Said | null>(null);
   const setSelectedId = (id: number | null) => { selectId(id); setPerson(null); };
   const [state, setState] = useState<GameState | null>(null);
   /** The raw save, when it would not load: nothing is saved until the player chooses. */
@@ -886,9 +890,9 @@ function Town() {
 
   // Render loop reads the latest values through a ref.
   const landPrice = state && mode.kind === "land" ? Object.entries(landCost(state)).map(([r, v]) => `${fmt(v as number)} ${RESOURCE_META[r as Resource].label.toLowerCase()}`).join(", ") : null;
-  const frame = useRef({ state, analysis, terrain, ghost, stamp, box: null as ReturnType<typeof boxOf> | null, marked: false, hover, selectedId, movingId: null as number | null, landMode: null as { price: string; drain: string } | null, exploreMode: false, person, follow, prefs, suggest: null as { x: number; y: number; size: number } | null, photo: null as { season: Season | null } | null, ride: null as Ride | null });
+  const frame = useRef({ state, analysis, terrain, ghost, stamp, box: null as ReturnType<typeof boxOf> | null, marked: false, hover, selectedId, movingId: null as number | null, landMode: null as { price: string; drain: string } | null, exploreMode: false, person, follow, prefs, suggest: null as { x: number; y: number; size: number } | null, photo: null as { season: Season | null } | null, ride: null as Ride | null, saying: null as Said | null, walking: false });
   useEffect(() => {
-    frame.current = { state: lapseState ?? state, analysis: lapseAnalysis ?? analysis, terrain, ghost, stamp, box: corner && hover && (mode.kind === "copy" || mode.kind === "quarter") ? boxOf(corner, hover, mode.kind === "quarter" ? QUARTER_MOST : undefined) : null, marked: mode.kind === "quarter", hover: photo || ride ? null : hover, selectedId: photo || ride ? null : selectedId, movingId: mode.kind === "move" ? mode.id : null, landMode: landPrice ? { price: landPrice, drain: Object.entries(drainCost(state!)).map(([r, v]) => `${fmt(v as number)} ${RESOURCE_META[r as Resource].label.toLowerCase()}`).join(", ") } : null, exploreMode: mode.kind === "explore", person: photo ? null : person, follow, prefs, suggest: photo ? null : shownSuggest, photo: photo ? { season: photoSeason } : null, ride };
+    frame.current = { state: lapseState ?? state, analysis: lapseAnalysis ?? analysis, terrain, ghost, stamp, box: corner && hover && (mode.kind === "copy" || mode.kind === "quarter") ? boxOf(corner, hover, mode.kind === "quarter" ? QUARTER_MOST : undefined) : null, marked: mode.kind === "quarter", hover: photo || ride || walk !== null ? null : hover, selectedId: photo || ride ? null : selectedId, movingId: mode.kind === "move" ? mode.id : null, landMode: landPrice ? { price: landPrice, drain: Object.entries(drainCost(state!)).map(([r, v]) => `${fmt(v as number)} ${RESOURCE_META[r as Resource].label.toLowerCase()}`).join(", ") } : null, exploreMode: mode.kind === "explore", person: photo ? null : person, follow, prefs, suggest: photo ? null : shownSuggest, photo: photo ? { season: photoSeason } : null, ride, saying: walk !== null ? said : null, walking: walk !== null };
   });
 
   useEffect(() => {
@@ -921,7 +925,7 @@ function Town() {
       if (f.state && f.analysis && f.terrain && !elsewhere.current) {
         drawFrame(ctx, {
           state: f.state, analysis: f.analysis, terrain: f.terrain, now: Date.now(), camera: camera.current,
-          hover: f.hover, ghost: f.ghost, stamp: f.stamp, box: f.box, marked: f.marked, selectedId: f.selectedId, movingId: f.movingId, landMode: f.landMode, exploreMode: f.exploreMode, suggest: f.suggest, photo: f.photo, ride: f.ride, person: f.person, weatherFx: f.prefs.weatherFx, colourBlind: f.prefs.colourBlind, villagers: f.prefs.villagers,
+          hover: f.hover, ghost: f.ghost, stamp: f.stamp, box: f.box, marked: f.marked, selectedId: f.selectedId, movingId: f.movingId, landMode: f.landMode, exploreMode: f.exploreMode, suggest: f.suggest, photo: f.photo, ride: f.ride, person: f.person, saying: f.saying, walking: f.walking, weatherFx: f.prefs.weatherFx, colourBlind: f.prefs.colourBlind, villagers: f.prefs.villagers,
         });
       }
       raf = requestAnimationFrame(loop);
@@ -1070,6 +1074,36 @@ function Town() {
     if (!endPointer(e)) drag.current = null;
   };
 
+  /** Close up, and along with somebody. */
+  const goWalking = (with_: Who | null) => {
+    if (prefs.villagers === false) return flash("Townsfolk are turned off: Settings, Display");
+    setMode({ kind: "none" }); setSelectedId(null); setLeft(null); setMenuOpen(false);
+    if (walk === null) setWalk(camera.current.zoom);
+    camera.current.zoom = Math.max(camera.current.zoom, phone ? 2 : 2.4);
+    setPerson(with_ ?? somebodyOut(person));
+    setFollow(true);
+  };
+  const endWalk = () => { if (walk !== null) camera.current.zoom = walk; setWalk(null); setSaid(null); setPerson(null); setFollow(false); };
+  /** A favour asked in the street is done. `at`: what was tapped. */
+  const favour = (at: number) => {
+    const k = state && walkAskOf(state);
+    if (!state || !analysis || !k) return;
+    const r = finishWalk(state, at, Date.now());
+    if (!apply(r) || !r.ok) return;
+    sound.play("coin");
+    flash(`${k.kind === "lost" ? `You found ${LOST[k.id].one}! ` : ""}${k.name} thanks you: +${walkPay(analysis)} coins, +1 mood`, true);
+  };
+  const walkDo: WalkDo = {
+    done: () => favour(0),
+    drop: () => { if (state) apply(dropWalk(state)); },
+    show: (k) => {
+      if (k.kind === "pretty") { endWalk(); showFix({ build: "garden", near: k.home }); return; }
+      setFollow(false);
+      const b = state?.buildings.find((x) => x.id === (k.kind === "word" ? k.to : k.kind === "lost" ? k.by : 0));
+      if (b) lookAt(b.x + BUILDINGS[b.type].size / 2, b.y + BUILDINGS[b.type].size / 2);
+    },
+  };
+
   const pickUp = (n: number) => {
     if (!state) return;
     const r = pickFind(state, n, Date.now());
@@ -1179,8 +1213,14 @@ function Town() {
       const n = findAt(state, (e.clientX - box.left - box.width / 2) / cam.zoom + cam.x, (e.clientY - box.top - box.height / 2) / cam.zoom + cam.y, e.pointerType === "touch" ? 6 / cam.zoom : 0);
       if (n !== null) { pickUp(n); return; }
     }
+    // What somebody lost, and the door a message is for (walk.ts).
+    {
+      const box = canvasRef.current!.getBoundingClientRect(), cam = camera.current;
+      const at = lostAt(state, (e.clientX - box.left - box.width / 2) / cam.zoom + cam.x, (e.clientY - box.top - box.height / 2) / cam.zoom + cam.y, e.pointerType === "touch" ? 6 / cam.zoom : 0);
+      if (at !== null) { favour(at); return; }
+    }
     // Badges float over everything else, and each says what it means.
-    if (!ride) {
+    if (!ride && walk === null) {
       const box = canvasRef.current!.getBoundingClientRect(), cam = camera.current;
       const hit = badgeAt(state, analysis, Date.now(), (e.clientX - box.left - box.width / 2) / cam.zoom + cam.x, (e.clientY - box.top - box.height / 2) / cam.zoom + cam.y, cam.zoom, e.pointerType === "touch" ? 5 / cam.zoom : 0);
       if (hit) {
@@ -1225,6 +1265,8 @@ function Town() {
     }
     const view = canvasRef.current!.getBoundingClientRect(), eye = camera.current;
     const id = buildingAt(state.buildings, inside ? analysis.occupancy[t.y * MAP_SIZE + t.x] : 0, (e.clientX - view.left - view.width / 2) / eye.zoom + eye.x, (e.clientY - view.top - view.height / 2) / eye.zoom + eye.y);
+    if (id && walkAskOf(state)?.kind === "word" && !walkBlocker(state, id)) { favour(id); return; }
+    if (walk !== null) return;
     setSelectedId(id || null);
     setMenuOpen(false);
     if (narrow()) {
@@ -1279,14 +1321,15 @@ function Town() {
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
     if (e.key === "Escape") {
       // One thing at a time, the topmost first.
-      if (mode.kind !== "none") setMode({ kind: "none" });
+      if (walk !== null) endWalk();
+      else if (mode.kind !== "none") setMode({ kind: "none" });
       else if (menuOpen) setMenuOpen(false);
       else if (selectedId || person) setSelectedId(null);
       else setLeft(null);
       return;
     }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); doUndo(); return; }
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || walk !== null) return;
     const k = e.key.toLowerCase();
     if (k === "c") copySelected();
     else if (k === "r") { setSelectedId(null); setMode({ kind: "build", type: "road" }); }
@@ -1338,6 +1381,7 @@ function Town() {
     { needs: "council", group: "town", tone: "amber", glyph: "scales", icon: "⚖️", label: "Laws", hint: "Rules that help in one way and cost in another", run: () => toggleLeft("laws") },
     ...(state && analysis && findsOpen(state, analysis.townhallLevel) ? [{ group: "town", tone: "amber", glyph: "hands", icon: "🤝", label: "Town board", hint: "Favours for the neighbours, and the seasonal baskets", short: "Board", run: () => toggleLeft(analysis.townhallLevel >= 3 ? "favours" : "finds") } as MenuItem] : []),
     { needs: "council", group: "town", tone: "amber", glyph: "council", icon: "🏛️", label: "Council", hint: "Seats, factions and the yearly vote", rail: true, run: () => toggleLeft("council") },
+    ...(state && !state.challenge ? [{ group: "town", tone: "amber", glyph: "boots", icon: "🚶", label: "Walk your streets", hint: "Go along with somebody, listen, and lend a hand", short: "Walk", run: () => goWalking(null) } satisfies MenuItem] : []),
     { group: "game", tone: "amber", glyph: "camera", icon: "📷", label: "Photo mode", hint: "Hide everything and take a picture", short: "Photo", run: () => { setPhoto(true); setSelectedId(null); setMenuOpen(false); setLeft(null); setMode({ kind: "none" }); } },
     ...(hasArmy ? [{ group: "world", tone: "amber", glyph: "army", icon: "⚔️", label: "Army", hint: "Soldiers, standing orders and marches", rail: true, run: () => toggleLeft("army") } as MenuItem] : []),
     { needs: "council", group: "world", tone: "amber", glyph: "trade", icon: "🌉", label: "Trade", hint: "Neighbour towns, bridges and caravans", rail: true, run: () => toggleLeft("bridges") },
@@ -1585,6 +1629,7 @@ function Town() {
                 onSwap={(i) => apply(swapJob(state, i, Date.now()))} />
     ),
     bounty: state && <SmallCard icon="🎒" title="The bounty party is back" foot={<button onClick={did.bounty} className="rounded-lg btn-main px-3 py-1 text-xs font-semibold">Hear how it went</button>}>Muddy boots in the hall, and everybody talking at once.</SmallCard>,
+    walk: state && analysis && walkAskOf(state) && <WalkCard state={state} analysis={analysis} act={walkDo} />,
     lands: state && <LandsCard state={state} onLater={() => apply(seeLands(state))} onSee={() => { apply(seeLands(state)); setTowns("found"); }} />,
     invited: state?.invited && <InvitedCard state={state} signedIn={!!cloud?.signedIn} apply={applyWith} flash={flash} onVisit={setVisiting} />,
     wager: state?.wager && (
@@ -1701,7 +1746,7 @@ function Town() {
   const inspector = ready && (
     <>
             {person && !selected && mode.kind === "none" && (
-              <PersonCard state={state} analysis={analysis} who={person} now={now} following={follow} onFollow={setFollow}
+              <PersonCard state={state} analysis={analysis} who={person} now={now} onWalk={() => goWalking(person)}
                 onAccuse={(road) => {
                   const r = accuse(state, road, Date.now());
                   if (!apply(r) || !r.ok) return;
@@ -1825,7 +1870,9 @@ function Town() {
       )}
 
       {ride && <RideBar start={ride.start} found={ride.found} there={ride.spies.map((v) => v.id)} onDown={comeDown} />}
-      {phone && state && analysis && rates && !photo && !ride && (
+      {walk !== null && state && analysis && <WalkBar key={JSON.stringify(person)} state={state} analysis={analysis} who={person} now={now} following={follow} act={walkDo} onSaid={setSaid} onInside={setInsideId}
+        onBack={() => setFollow(true)} onNext={() => goWalking(null)} onAnswer={(yes, r) => { if (apply(r)) sound.play(yes ? "chime" : "click"); }} onClose={endWalk} />}
+      {phone && state && analysis && rates && !photo && !ride && walk === null && (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center gap-1.5 p-1.5">
           <PhoneStrip state={state} analysis={analysis} rates={rates} onOpen={() => toggleLeft("town")} />
           <div className="flex min-h-0 w-full flex-1 items-end justify-center landscape:justify-start">
@@ -1889,7 +1936,7 @@ function Town() {
         }} />}
       {battle && <BattleView key={battle.b.at} battle={battle.b} onOver={battle.fresh ? (won) => sound.play(won ? "fanfare" : "thunder") : undefined} onClose={() => setBattle(null)} />}
 
-      {!phone && state && analysis && rates && !photo && !ride && (
+      {!phone && state && analysis && rates && !photo && !ride && walk === null && (
         <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3">
           <TopBar state={state} analysis={analysis} rates={rates} now={now} pins={pins} open={left} onOpen={toggleLeft} />
 

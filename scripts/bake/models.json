@@ -6616,6 +6616,36 @@
       "file": "blender/lt_shore_2.glb",
       "k": 1,
       "origin": true
+    },
+    "lost_ball": {
+      "file": "blender/lost_ball.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lost_basket": {
+      "file": "blender/lost_basket.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lost_fiddle": {
+      "file": "blender/lost_fiddle.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lost_hat": {
+      "file": "blender/lost_hat.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lost_horse": {
+      "file": "blender/lost_horse.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lost_kite": {
+      "file": "blender/lost_kite.glb",
+      "k": 1,
+      "origin": true
     }
   }
 }

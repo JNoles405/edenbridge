@@ -37,6 +37,7 @@ import { CONTESTS, contestOf, tourAsks } from "./tour";
 import { weekOf } from "./weekly";
 import { isleAsks } from "./isle";
 import { landsAsk } from "./towns";
+import { walkAskOf, walkBlocker } from "./walk";
 import { FEASTS_OF_YEAR, feastBlocker, feastOn } from "./calendar";
 import { snowCalls } from "./pastimes";
 import { showNews } from "./bloom";
@@ -45,7 +46,7 @@ import { LORD, LORD_CHAPTERS } from "./warlord";
 import { askText } from "./weddings";
 
 export type InboxId =
-  | "scenario" | "raid" | "lord" | "vale" | "advice" | "goal" | "visitor" | "dilemma" | "family" | "path" | "expeditions" | "daily"
+  | "walk" | "scenario" | "raid" | "lord" | "vale" | "advice" | "goal" | "visitor" | "dilemma" | "family" | "path" | "expeditions" | "daily"
   | "midwinter" | "story" | "folk" | "jobs" | "challenge" | "camps" | "plans" | "night" | "mystery" | "fire" | "pets" | "kitchen" | "apprentice" | "bloom" | "snow" | "balloon" | "capsule" | "journey" | "paper" | "bounty" | "wager" | "invited" | "tour" | "feast" | "isle" | "lands";
 
 export interface InboxItem {
@@ -70,6 +71,8 @@ export function inbox(s: GameState, a: Analysis = analyze(s), advice: Advice[] =
   // In a scenario only its own trouble is on the notices.
   const run = scenarioOf(s), plight = !!run;
 
+  const walk = walkAskOf(s);
+  if (walk) add("walk", "🚶", `${walk.name} is counting on you`, 6, walk.kind !== "lost" && walk.kind !== "word" && !walkBlocker(s));
   if (run) add("scenario", rulesOf(run).icon, rulesOf(run).name, 20);
   if (s.raid && s.raid.at > now) add("raid", "🗡️", "Bandits on the road", 12, true);
   if (needsChain(s, now)) add("fire", "🔥", `Fire at the ${BUILDINGS[needsChain(s, now)!.type].name.toLowerCase()}`, 14, true);

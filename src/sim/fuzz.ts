@@ -7,7 +7,7 @@ import {
   ANIMALS, LANDS, DIFFICULTY, siteMarks, BUILDINGS, CENTER, COLONY_TRADES, DELVE_LEADS, RIVERS, MARVELS, journeyAsks, ENGINES, EXPEDITIONS, FEST, FOLK, HEROES, HOLDING_SITES, HUNT_PLANS, LAWS, MAP_SIZE, MERCHANT_GOODS, OUTPOSTS, PARTS, PASTIMES, PLAYS, PREPS,
   RESOURCES, SCOPES, SEATS, SIEGE_PREPS, SKILLS, STOCK, TACTICS, TECHS, TOOLS, TRADES, TROOPS, VALE_TAXES,
   HOLDINGS, bountyBack, perksToPick, perkOffers, STEWARD_PERK_IDS, KITS, buyLand, CHALLENGES, HUES, FLAGS, STEPS, answerAsk, answerDilemma, answerVale, checkPlacement, layLane, settleStrike, MARKETS, PORTS, SPECS, FORMS, DESIGN_SIDE, neighbourTowns, campsAt, LOST_PLACES, buyablePlots, wetPlots, holdingSpot, WORK_TYPES, isHome,
-  advance, advise, analyze, assignWorkers, footprint, inbox, insideOf, isWay, jobsAt, jobsReady, migrate, awaitsJudging, mysteryStep, needsChain, takers, ALL_POTS, DISHES, LARDER, kitchenNews, apprenticeNews, showNews, capsuleNews, KEEPSAKE_IDS, rideBlocker, SPY_IDS, feastBlocker, snowCalls, CROP_IDS, hopefuls, openTrades, BENTS, netRates, newGame, newScenarioTown, onlyOne,
+  walkAskOf, walkAsksLeft, advance, advise, analyze, assignWorkers, footprint, inbox, insideOf, isWay, jobsAt, jobsReady, migrate, awaitsJudging, mysteryStep, needsChain, takers, ALL_POTS, DISHES, LARDER, kitchenNews, apprenticeNews, showNews, capsuleNews, KEEPSAKE_IDS, rideBlocker, SPY_IDS, feastBlocker, snowCalls, CROP_IDS, hopefuls, openTrades, BENTS, netRates, newGame, newScenarioTown, onlyOne,
   type BuildingType, type GameState, type Result,
 } from "@/game";
 import { COMMANDS } from "@/server/commands";
@@ -138,6 +138,9 @@ function asked(s: GameState, r: () => number): [string, unknown[]] | null {
   if (r() < 0.02) return r() < 0.8 ? ["playTour", [Math.floor(r() * 140)]] : ["claimTour", []];
   if (r() < 0.4 && snowCalls(s, s.time)) return ["playPastime", ["snow", Math.floor(r() * 120)]];
   if (r() < 0.4 && !rideBlocker(s, s.time)) return ["rideBalloon", [SPY_IDS.filter(() => r() < 0.6)]];
+  const errand = walkAskOf(s);
+  if (errand && r() < 0.3) return r() < 0.15 ? ["dropWalk", []] : ["finishWalk", [errand.kind === "lost" ? errand.y * MAP_SIZE + errand.x : errand.kind === "word" ? errand.to : 0]];
+  if (!errand && r() < 0.1 && walkAsksLeft(s, s.time) > 0) { const at = s.buildings[Math.floor(r() * s.buildings.length)]; return ["answerWalker", [r() < 0.5 ? -1 : at.id, Math.floor(r() * 3), r() < 0.8]]; }
   const boat = r() < 0.5 ? journeyAsks(s, s.time) : null;
   if (boat) return boat === "choice" ? ["chooseJourney", [Math.floor(r() * 3)]] : boat === "end" ? ["searchEnd", []] : boat === "home" ? ["welcomeBoat", []] : ["headHome", [s.upriver!.run!.offer![0] ?? null]];
   const chest = capsuleNews(s, s.time);

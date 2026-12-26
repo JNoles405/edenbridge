@@ -134,7 +134,7 @@ const PATHS: Record<string, string> = {
 const DRAWN: Record<string, string> = {
   "🎓": "cap", "🏅": "medal", "🎀": "medal", "💐": "flower", "🎈": "balloon", "🔥": "flame", "⏳": "hourglass", "🍲": "pot",
   "🍖": "pot", "🦅": "rival", "🪶": "feather", "🔎": "lens", "📰": "paper", "🐈": "paw", "🐕": "paw", "🦴": "bone",
-  "📐": "square", "🗡": "army", "⚔": "army", "⛺": "tent", "🎁": "gift", "🎯": "target", "📋": "list", "🧭": "map",
+  "📐": "square", "🗡": "army", "⚔": "army", "⛺": "tent", "🎁": "gift", "🎯": "target", "📋": "list", "🧭": "map", "🚶": "boots",
   "🛤": "path", "🗺": "land", "🥾": "boots", "🏔": "mountain", "🌙": "moon", "🎄": "tree", "🏁": "flag", "❄": "snow",
   "🎒": "bounty", "🎲": "wager", "🐪": "cart", "🛒": "cart", "🪕": "lyre", "🎩": "hat", "🐺": "wolf", "🙏": "hands",
   "🧪": "flask", "☀": "sun", "🌬": "wind", "🗝": "key", "📜": "orders", "📦": "crate", "🌉": "bridge", "🤒": "care",

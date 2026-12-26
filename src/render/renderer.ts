@@ -12,7 +12,7 @@ import { drawBirds, drawFireflies } from "./wings";
 import { drawCharacter, isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
 import { cartAt, cartRoutes, drawCart } from "./carts";
 import { drawShip, shipAt } from "./ships";
-import { drawFollowed } from "./folk";
+import { drawSaying, drawFollowed } from "./folk";
 import { drawBarges, drawBridges, drawPacket, packetAt } from "./river";
 import { drawHorse, heroDraws, riderDraws } from "./horses";
 import { drawBuilding, drawCamp, drawGate, drawReeds, drawLamp, drawRoads, drawPaving, drawStreetLamp, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
@@ -22,7 +22,7 @@ import { yearDraws } from "./year";
 import { drawLand } from "./lands";
 import { balloonDraws, type Ride } from "./balloon";
 import { herdDraws, penCount } from "./herd";
-import { findDraws, parkDraws } from "./ages";
+import { drawErrand, findDraws, lostDraws, parkDraws } from "./ages";
 import { badgeOn, badgeSpot, siteRadius, siteSpot } from "./badges";
 import { patrolDraws } from "./patrol";
 import { stageDraws } from "./stage";
@@ -78,6 +78,10 @@ export interface FrameInput {
   villagers?: boolean;
   /** The person being looked at (folk.ts). */
   person?: Who | null;
+  /** Along with somebody in the street (walk.ts): no marks over the town. */
+  walking?: boolean;
+  /** Something said in the street, and by whom, while the mayor walks there. */
+  saying?: { who: Who; text: string } | null;
   /** The second settlement (holding.ts): the land round it is only dimmed, not lost in fog. */
   settlers?: boolean;
   /** Photo mode: no marks over the town, and the season to show it in (null: as it is). */
@@ -175,7 +179,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   drawLand(f.state.island);
   setScene(season.season, posed ? Infinity : f.now - real.startsAt);
   /** Bars, badges and bubbles over the buildings: not in a photo. */
-  const marks = !f.photo && !f.ride;
+  const marks = !f.photo && !f.ride && !f.walking;
 
   // Sky.
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -511,7 +515,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   }
   const park = f.state.park?.homes.length ? f.state.buildings.find((b) => b.type === "park" && b.level >= 1 && b.id !== f.movingId) : undefined;
   if (park && visible(...P(park.x + 2, park.y + 2))) objs.push(...parkDraws(ctx, park, f.state, t, season.season === "winter"));
-  objs.push(...findDraws(ctx, f.state, t, visible));
+  objs.push(...findDraws(ctx, f.state, t, visible), ...lostDraws(ctx, f.state, t));
   if (f.villagers !== false) objs.push(...workerDraws(ctx, t, night, visible));
   // Grazing animals (herd.ts), kept in while a fair or a camp is on their grass; boats and ducks (life.ts).
   if (season.season !== "winter") {
@@ -601,6 +605,8 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   objs.sort((a, b) => a.depth - b.depth);
   for (const o of objs) o.draw();
   if (f.person && f.villagers !== false) drawFollowed(ctx, f.person, t);
+  if (!f.photo && !f.ride) drawErrand(ctx, f.state, t);
+  if (f.saying && f.villagers !== false) drawSaying(ctx, f.saying.who, f.saying.text, f.camera.zoom);
 
   // The steward's suggested spot: a pulsing gold diamond round the footprint, with an arrow above.
   if (f.suggest) {

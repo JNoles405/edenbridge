@@ -30,6 +30,9 @@ export interface PutBy {
 const PLAYERS = ["daily", "pastimes", "midwinter", "feast", "keepsakes", "tour", "cups", "prizes", "designs", "guild", "warClaimed", "invited", "isle", "isleBoats", "guestFair", "fairWalks"] as const;
 export function carryOver(from: GameState, to: GameState): void {
   for (const k of PLAYERS) if (from[k] === undefined) delete to[k]; else (to as unknown as Record<string, unknown>)[k] = from[k];
+  // The day's count of favours goes along; the favour itself belongs to the people who asked.
+  const ask = to.walks?.ask;
+  if (from.walks || to.walks) { to.walks = { day: 0, heard: 0, done: 0, ...from.walks, ask }; if (!ask) delete to.walks.ask; }
 }
 
 const nameOf = (s: GameState) => s.name ?? "Edenbridge";

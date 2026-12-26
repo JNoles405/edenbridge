@@ -38,6 +38,51 @@ export function placeOf(who: Who): [number, number] | null {
   return f ? P(f.x, f.y) : null;
 }
 
+/** Somebody else within a few steps of the person followed, to overhear. */
+export function neighbourOf(who: Who, reach = 3.2): Who | null {
+  const all = figures(), me = all.find((f) => sameWho(f.who, who));
+  if (!me) return null;
+  const by = all.filter((f) => f !== me).map((f) => ({ f, d: Math.hypot(f.x - me.x, f.y - me.y) })).filter((o) => o.d <= reach).sort((a, b) => a.d - b.d);
+  return by[0]?.f.who ?? null;
+}
+/** Somebody out of doors to walk with, other than the last. People on the streets come before people at their work. */
+export function somebodyOut(last: Who | null): Who | null {
+  const all = figures().filter((f) => !sameWho(f.who, last)), out = new Set(errandsOut().map((e) => `${e.b}:${e.i}`)), street = all.filter((f) => "road" in f.who || out.has(`${f.who.at}:${f.who.i}`)), list = street.length ? street : all;
+  return list[Math.floor(Math.random() * list.length)]?.who ?? null;
+}
+
+/** What somebody says, over their head. `z` is the camera's zoom: the words stay one size on the screen. */
+export function drawSaying(ctx: Ctx, who: Who, text: string, z: number) {
+  const at = placeOf(who);
+  if (!at) return;
+  const px = 13, pad = 9, wide = 190;
+  ctx.save();
+  ctx.translate(at[0], at[1] - TALL - 6);
+  ctx.scale(1 / z, 1 / z);
+  ctx.font = `500 ${px}px system-ui, sans-serif`;
+  const lines: string[] = [];
+  for (const w of text.split(" ")) {
+    const with_ = lines.length ? `${lines.at(-1)} ${w}` : w;
+    if (lines.length && ctx.measureText(with_).width <= wide) lines[lines.length - 1] = with_; else lines.push(w);
+  }
+  const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + pad * 2, h = lines.length * (px + 4) + pad * 1.4;
+  ctx.beginPath();
+  ctx.roundRect(-w / 2, -h - 8, w, h, 9);
+  ctx.moveTo(-6, -8.5);
+  ctx.lineTo(0, 0);
+  ctx.lineTo(6, -8.5);
+  ctx.fillStyle = "rgba(253,247,232,0.96)";
+  ctx.shadowColor = "rgba(0,0,0,0.35)";
+  ctx.shadowBlur = 6;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "#3b2a1a";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  lines.forEach((l, i) => ctx.fillText(l, 0, -h - 8 + pad * 0.7 + (i + 0.5) * (px + 4)));
+  ctx.restore();
+}
+
 /** A gold ring at the feet of the person being followed, and a pointer over their head. */
 export function drawFollowed(ctx: Ctx, who: Who, t: number) {
   const at = placeOf(who);
