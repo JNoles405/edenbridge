@@ -38,4 +38,17 @@ describe("service worker", () => {
     expect(await get("/sprites/garden.png?v=1")).toBe("a");
     expect(await get("/sprites/garden.png?v=2")).toBe("b");
   });
+  it("shows an alert, then tells the open pages it came", async () => {
+    const on: Record<string, (e: unknown) => void> = {}, did: unknown[] = [];
+    const self = {
+      location: { origin: "https://e" }, addEventListener: (k: string, f: (e: unknown) => void) => { on[k] = f; },
+      registration: { showNotification: async (title: string, o: { body: string }) => { did.push([title, o.body]); } },
+      clients: { matchAll: async () => [{ postMessage: (m: unknown) => did.push(m) }] },
+    };
+    new Function("self", readFileSync("public/sw.js", "utf8"))(self);
+    let wait: Promise<unknown> | undefined;
+    on.push({ data: { json: () => ({ title: "T", body: "B", tag: "test" }) }, waitUntil: (p: Promise<unknown>) => { wait = p; } });
+    await wait;
+    expect(did).toEqual([["T", "B"], { alerted: "test" }]);
+  });
 });

@@ -1102,6 +1102,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Test alert repairs a dead address:** when the push service answers 404/410, the settings page makes a new subscription, keeps the choices and sends once more. Turning alerts on always makes a new subscription.
 
+- **The test alert says where it got to:** public/sw.js posts `{ alerted: tag }` to open pages once a push has been handed to the system. The settings page waits 20 seconds for it, then says either that it reached the browser (and where this device hides notifications) or that it has not arrived.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1449,6 +1451,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - `npm run balance` and the fuzz run together do not fit in two minutes; run them separately, the fuzz one seed at a time.
 
 - **A browser can hold a push subscription its push service has already dropped** (FCM answers 410, "unsubscribed or expired"). `getSubscription()` still returns it, so re-using it registers a dead address. Pass `fresh` to `subscribe()` in components/alerts.tsx after a "gone" answer. "gone" used to be the only silent failure in webpush.ts; it now logs the service's name and status.
+
+- **"Sent" is not "seen".** The owner's second test was accepted by FCM and still not shown: Windows had Chrome's notifications off (`HKCU\\...\\Notifications\\Settings\\Chrome`, Enabled 0). Check that before looking for a fault in the code. The first failure was confirmed in the log as a dead address: FCM 410.
 
 ## 8. How things are verified
 
@@ -1978,6 +1982,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - Dead push address: with stand-in subscriptions in the browser and the real FCM answering 410, the settings page went test, gone, unsubscribe, subscribe, set, test. Delivery of a real alert is not verified.
 
+- Test alert's answers: worker test in sw.test.ts (shows, then reports); both messages seen in the settings page with a stand-in service worker.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -2077,6 +2083,8 @@ The current notifications come from the open page. For "your building finished" 
 - Still kept in one browser only: a scenario town that is half played, first-time hints already read, and settings (sound, text size), which belong to a device.
 
 - **Alerts on a real device:** the owner's first test alert failed (2026-12-25, dead push address, see traps). After the fix the owner still has to confirm that one arrives.
+
+- The owner is to turn Chrome on in Windows Settings > System > Notifications, then confirm that a test alert is seen.
 
 ## 10. Code conventions
 

@@ -70,7 +70,9 @@ self.addEventListener("fetch", (e) => {
 self.addEventListener("push", (e) => {
   let m = {};
   try { m = e.data.json(); } catch { /* shown with plain words below */ }
-  e.waitUntil(self.registration.showNotification(m.title || "Edenbridge", { body: m.body || "Something has happened in your town.", tag: m.tag || "alert", icon: "/icon-192.png", badge: "/icon-192.png" }));
+  e.waitUntil(self.registration.showNotification(m.title || "Edenbridge", { body: m.body || "Something has happened in your town.", tag: m.tag || "alert", icon: "/icon-192.png", badge: "/icon-192.png" })
+    // Open pages hear of it: the test in Settings can then say whether the browser or the computer is the one hiding alerts.
+    .then(() => self.clients.matchAll({ type: "window", includeUncontrolled: true })).then((all) => { for (const c of all) c.postMessage({ alerted: m.tag || "alert" }); }));
 });
 
 // A tap on any notification brings the game up: the open window if there is one.

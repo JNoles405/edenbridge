@@ -37,6 +37,26 @@ async function subscribe(key: string, fresh: boolean): Promise<PushSubscription>
   return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: want });
 }
 
+/** True when the service worker says the test alert reached this browser and was handed to the system (public/sw.js). */
+function arrival(ms: number): Promise<boolean> {
+  return new Promise((done) => {
+    const end = (yes: boolean) => { clearTimeout(id); navigator.serviceWorker.removeEventListener("message", hear); done(yes); };
+    const hear = (e: MessageEvent) => { if (e.data?.alerted === "test") end(true); };
+    const id = setTimeout(() => end(false), ms);
+    navigator.serviceWorker.addEventListener("message", hear);
+  });
+}
+
+/** Where this device keeps the switch that hides a browser's notifications. */
+function whereHidden(): string {
+  const ua = navigator.userAgent;
+  if (/Windows/.test(ua)) return "Windows is hiding it: open Windows Settings, System, Notifications. Turn on notifications and your browser in the list, and turn off Do not disturb.";
+  if (/Android/.test(ua)) return "the phone is hiding it: open the phone's Settings, Notifications, and allow your browser. Check that Do Not Disturb is off.";
+  if (/iPhone|iPad/.test(ua)) return "the phone is hiding it: open Settings, Notifications, Edenbridge and allow them. Check that no Focus is on.";
+  if (/Mac/.test(ua)) return "the Mac is hiding it: open System Settings, Notifications, allow your browser and turn off any Focus.";
+  return "the computer is hiding it: allow your browser in its notification settings.";
+}
+
 export function AlertSettings() {
   return CLOUD ? <Alerts /> : null;
 }
@@ -86,6 +106,7 @@ function Alerts() {
   const test = async () => {
     setBusy(true);
     const send = async () => ask({ action: "test", endpoint: (await current())?.endpoint ?? "" });
+    const heard = arrival(20_000);
     let r = await send();
     if (r.gone && choice) {
       // The old address was dead: get a new one, keep the choices, and try once more.
@@ -94,7 +115,10 @@ function Alerts() {
       r = await send();
       if (r.gone) setChoice(null);
     }
-    setNote(r.ok ? "Sent. It should appear in a moment." : r.gone ? "This browser gave an address that does not work, twice. Close the browser fully, open it again and turn alerts on." : r.error ?? null);
+    if (r.ok) {
+      setNote("Sent. Waiting for it to arrive...");
+      setNote((await heard) ? `It reached this browser. If you cannot see it, ${whereHidden()}` : "It was sent, but has not reached this browser yet. Close the browser fully, open it again and try once more.");
+    } else setNote(r.gone ? "This browser gave an address that does not work, twice. Close the browser fully, open it again and turn alerts on." : r.error ?? null);
     setBusy(false);
   };
 
