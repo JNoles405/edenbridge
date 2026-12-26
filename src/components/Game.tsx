@@ -41,6 +41,7 @@ import { ApprenticeCard, ApprenticeSheet, MasterpieceSheet } from "./apprentice"
 import { bloomSpot, standing } from "@/render/year";
 import { PaperCard, PaperSheet } from "./paper";
 import { PastimeView } from "./pastimes";
+import { FeastCard, YearSheet } from "./calendar";
 import { TourCard, TourResult, TourSheet, useTour, type TourNews } from "./tour";
 import { DelveView } from "./delve";
 import { PlanSwitch, PlansCard } from "./plans";
@@ -326,6 +327,7 @@ function Town() {
   const [capsule, setCapsule] = useState(false);
   /** The river boat: its page, and what it has just brought ashore. */
   const [journey, setJourney] = useState(false);
+  const [yearOpen, setYearOpen] = useState(false);
   const [contest, setContest] = useState(false), [tourNews, setTourNews] = useState<TourNews | null>(null);
   const [telling, setTelling] = useState(false);
   useTally(state, prefs.count, !!cloud?.signedIn);
@@ -1325,6 +1327,7 @@ function Town() {
     { group: "town", tone: "amber", glyph: "shield", icon: "🛡️", label: "Town crest", hint: "Design the town's banner", short: "Crest", run: () => setCrestOpen(true) },
     { needs: "town", group: "town", tone: "amber", glyph: "quests", icon: "📖", label: "Quests", hint: "Everything you are asked to do", rail: true, run: () => toggleLeft("quests") },
     { needs: "town", group: "town", tone: "amber", glyph: "book", icon: "📖", label: "Town chronicle", hint: "The town's story so far, and its yearly figures", short: "Chronicle", run: () => toggleLeft("chronicle") },
+    ...(!state?.challenge ? [{ needs: "town", group: "town", tone: "rose", glyph: "flower", icon: "💐", label: "Calendar", hint: "The feasts of the year: when they are, and what they leave", run: () => { setLeft(null); setYearOpen(true); } } as MenuItem] : []),
     { needs: "town", group: "town", tone: "amber", glyph: "medal", icon: "🏅", label: "Honours", hint: "Titles, achievements and weekly challenges", run: () => toggleLeft("honours") },
     { needs: "council", group: "town", tone: "amber", glyph: "scales", icon: "⚖️", label: "Laws", hint: "Rules that help in one way and cost in another", run: () => toggleLeft("laws") },
     ...(state && analysis && findsOpen(state, analysis.townhallLevel) ? [{ group: "town", tone: "amber", glyph: "hands", icon: "🤝", label: "Town board", hint: "Favours for the neighbours, and the seasonal baskets", short: "Board", run: () => toggleLeft(analysis.townhallLevel >= 3 ? "favours" : "finds") } as MenuItem] : []),
@@ -1485,6 +1488,7 @@ function Town() {
       </div>
     ),
     capsule: state && <CapsuleCard state={state} now={now} onOpen={() => setCapsule(true)} />,
+    feast: state && <FeastCard state={state} now={now} onOpen={() => setYearOpen(true)} />,
     tour: state && <TourCard state={state} now={now} onOpen={() => setContest(true)} />,
     journey: state && <JourneyCard state={state} now={now} onOpen={() => setJourney(true)} />,
     balloon: state && <BalloonCard onRide={goUp} onGo={() => { const b = balloonField(state); if (b) lookAt(b.x + 1, b.y + 1); }} />,
@@ -1937,6 +1941,7 @@ function Town() {
         onShow={() => { const at = analysis && standing(state, analysis, terrain).find((o) => o.key === "capsule_stone"); setCapsule(false); if (at) lookAt(at.x + 0.5, at.y + 0.5); }}
         onDig={() => { if (apply(openCapsule(state, Date.now()))) sound.play("fanfare"); }} />}
       {telling && state && <TellSheet state={state} onClose={() => setTelling(false)} flash={flash} />}
+      {yearOpen && state && <YearSheet state={state} now={now} apply={applyWith} onClose={() => setYearOpen(false)} onAnswer={(last) => sound.play(last ? "fanfare" : "coin")} onPlace={() => { setYearOpen(false); showFix({ build: "ornament" }); }} />}
       {contest && state && !tourNews && <TourSheet state={state} now={now} online={online} book={tour.book} onRefresh={tour.refresh} onSend={tour.send} apply={applyWith} onNews={(n) => { sound.play("fanfare"); setTourNews(n); }} onClose={() => setContest(false)}
         onHeard={(n) => sound.play(n === "good" ? "coin" : n === "bad" ? "error" : n === "bite" ? "chime" : n === "loose" ? "click" : n === "thud" ? "chop" : "place", 0.8)} />}
       {tourNews && state && <TourResult news={tourNews} state={state} onClose={() => { setTourNews(null); setContest(false); }} onPlace={() => { setTourNews(null); setContest(false); showFix({ build: "ornament" }); }} />}

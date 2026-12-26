@@ -35,6 +35,7 @@ import { rideBlocker } from "./balloon";
 import { journeyAsks, journeyBlocker, RIVERS } from "./journey";
 import { CONTESTS, contestOf, tourAsks } from "./tour";
 import { weekOf } from "./weekly";
+import { FEASTS_OF_YEAR, feastBlocker, feastOn } from "./calendar";
 import { snowCalls } from "./pastimes";
 import { showNews } from "./bloom";
 import { rootedDue } from "./invites";
@@ -43,7 +44,7 @@ import { askText } from "./weddings";
 
 export type InboxId =
   | "scenario" | "raid" | "lord" | "vale" | "advice" | "goal" | "visitor" | "dilemma" | "family" | "path" | "expeditions" | "daily"
-  | "midwinter" | "story" | "folk" | "jobs" | "challenge" | "camps" | "plans" | "night" | "mystery" | "fire" | "pets" | "kitchen" | "apprentice" | "bloom" | "snow" | "balloon" | "capsule" | "journey" | "paper" | "bounty" | "wager" | "invited" | "tour";
+  | "midwinter" | "story" | "folk" | "jobs" | "challenge" | "camps" | "plans" | "night" | "mystery" | "fire" | "pets" | "kitchen" | "apprentice" | "bloom" | "snow" | "balloon" | "capsule" | "journey" | "paper" | "bounty" | "wager" | "invited" | "tour" | "feast";
 
 export interface InboxItem {
   id: InboxId;
@@ -116,6 +117,8 @@ export function inbox(s: GameState, a: Analysis = analyze(s), advice: Advice[] =
   if (!plight && !s.challenge && !rideBlocker(s, now)) add("balloon", "🎈", "The balloon is ready to go up", 3);
   const cup = plight ? null : tourAsks(s, now), what = cup && CONTESTS[contestOf(cup === "result" ? s.tour!.week : weekOf(now))];
   if (cup && what) add("tour", what.icon, cup === "result" ? `${what.name} is over` : `${what.name} is on`, cup === "result" ? 7 : 6, true);
+  const day = plight || feastBlocker(s, now) ? null : feastOn(now);
+  if (day) add("feast", FEASTS_OF_YEAR[day.id].icon, FEASTS_OF_YEAR[day.id].name, 6, true);
   const boat = plight || s.challenge ? null : journeyAsks(s, now);
   if (boat) add("journey", "⛵", boat === "home" ? "The river boat is home" : boat === "choice" ? "The river boat waits for you" : `The boat has reached ${RIVERS[s.upriver!.run!.river].end.replace(/^The /, "the ")}`, 6, true);
   else if (!plight && !s.challenge && !journeyBlocker(s, "reeds", now)) add("journey", "⛵", "The river boat is ready", 2);

@@ -68,6 +68,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "all_bridges", name: "Friends on Every Side", icon: "🤝", text: "Build bridges to all three neighbouring towns.", met: (s) => (s.bridges?.open.length ?? 0) >= 3 },
   { id: "beauty", name: "A Beautiful Town", icon: "🌷", text: "Decorate the town to its full beauty.", met: (s) => s.buildings.reduce((n, b) => n + (b.level >= 1 ? BUILDINGS[b.type].beauty ?? 0 : 0), 0) >= BEAUTY_CAP },
   { id: "midwinter_feast", name: "Midwinter Feast", icon: "🎄", text: "Send 3 feasts in one Midwinter festival.", met: (s) => (s.midwinter?.feasts ?? 0) >= 3 },
+  { id: "year_round", name: "All the Year Round", icon: "💐", text: "Hear the story of all four feasts of the year to its end.", met: (s) => Object.keys(s.keepsakes ?? {}).length >= 4 },
   { id: "fair", name: "Harvest Home", icon: "🍂", text: "Deliver the autumn harvest fair.", met: (s) => !!s.fair?.delivered },
   { id: "joy", name: "Joyful", icon: "😄", text: "Reach a town mood of 90.", met: (s) => (s.contentment ?? 0) >= 90 },
   { id: "night_owl", name: "Night Owls", icon: "🌙", text: "Run a night shift.", met: (s) => s.buildings.some((b) => b.nightShift) },

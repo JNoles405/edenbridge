@@ -7,7 +7,7 @@ import {
   ANIMALS, siteMarks, BUILDINGS, CENTER, COLONY_TRADES, DELVE_LEADS, RIVERS, MARVELS, journeyAsks, ENGINES, EXPEDITIONS, FEST, FOLK, HEROES, HOLDING_SITES, HUNT_PLANS, LAWS, MAP_SIZE, MERCHANT_GOODS, OUTPOSTS, PARTS, PASTIMES, PLAYS, PREPS,
   RESOURCES, SCOPES, SEATS, SIEGE_PREPS, SKILLS, STOCK, TACTICS, TECHS, TOOLS, TRADES, TROOPS, VALE_TAXES,
   bountyBack, perksToPick, perkOffers, STEWARD_PERK_IDS, KITS, buyLand, CHALLENGES, HUES, FLAGS, STEPS, answerAsk, answerDilemma, answerVale, checkPlacement, layLane, settleStrike, MARKETS, PORTS, SPECS, FORMS, DESIGN_SIDE, neighbourTowns, campsAt, LOST_PLACES, buyablePlots, wetPlots, holdingSpot, WORK_TYPES, isHome,
-  advance, advise, analyze, assignWorkers, footprint, inbox, insideOf, isWay, jobsAt, jobsReady, migrate, awaitsJudging, mysteryStep, needsChain, takers, ALL_POTS, DISHES, LARDER, kitchenNews, apprenticeNews, showNews, capsuleNews, KEEPSAKE_IDS, rideBlocker, SPY_IDS, snowCalls, CROP_IDS, hopefuls, openTrades, BENTS, netRates, newGame, newScenarioTown, onlyOne,
+  advance, advise, analyze, assignWorkers, footprint, inbox, insideOf, isWay, jobsAt, jobsReady, migrate, awaitsJudging, mysteryStep, needsChain, takers, ALL_POTS, DISHES, LARDER, kitchenNews, apprenticeNews, showNews, capsuleNews, KEEPSAKE_IDS, rideBlocker, SPY_IDS, feastBlocker, snowCalls, CROP_IDS, hopefuls, openTrades, BENTS, netRates, newGame, newScenarioTown, onlyOne,
   type BuildingType, type GameState, type Result,
 } from "@/game";
 import { COMMANDS } from "@/server/commands";
@@ -134,6 +134,7 @@ function asked(s: GameState, r: () => number): [string, unknown[]] | null {
   if (burning) return ["fightFire", [burning.id, r() < 0.5 ? 100 : Math.floor(r() * 100)]];
   if (dug >= 0) return ["takeFind", [dug]];
   if (p?.stray) return p.stray.fed ? ["adoptStray", [takers(s)[0]?.id ?? 0, "Moss"]] : ["feedStray", []];
+  if (r() < 0.05 && !feastBlocker(s, s.time)) return ["answerFeast", [Math.floor(r() * 2)]];
   if (r() < 0.02) return r() < 0.8 ? ["playTour", [Math.floor(r() * 140)]] : ["claimTour", []];
   if (r() < 0.4 && snowCalls(s, s.time)) return ["playPastime", ["snow", Math.floor(r() * 120)]];
   if (r() < 0.4 && !rideBlocker(s, s.time)) return ["rideBalloon", [SPY_IDS.filter(() => r() < 0.6)]];

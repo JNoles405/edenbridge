@@ -79,6 +79,7 @@ export * from "./social";
 export * from "./invites";
 export * from "./guildwonders";
 export * from "./tour";
+export * from "./calendar";
 export * from "./rivalry";
 export * from "./asks";
 export * from "./fairs";

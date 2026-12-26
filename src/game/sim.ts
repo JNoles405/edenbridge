@@ -323,6 +323,9 @@ export interface GameState {
   /** This weekend's contest, and the cups won in all of them (tour.ts). */
   tour?: import("./tour").Tour;
   cups?: Partial<Record<import("./tour").ContestId, number>>;
+  /** The feast of the year being kept, and the year each keepsake came (calendar.ts). */
+  feast?: import("./calendar").HeldFeast;
+  keepsakes?: Partial<Record<import("./calendar").FeastId, number>>;
   /** Journeys upriver, and what they brought home (journey.ts). */
   upriver?: import("./journey").Upriver;
   /** Rides in the balloon (balloon.ts). */

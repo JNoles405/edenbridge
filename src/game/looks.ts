@@ -10,6 +10,7 @@ import type { Result } from "./commands";
 import type { ScenarioId } from "./scenarios";
 import type { MarvelId } from "./journey";
 import type { ContestId } from "./tour";
+import type { FeastId } from "./calendar";
 
 /** Colours for roofs and cloth: hue in degrees, saturation and brightness of a middling tile. */
 export const HUES = {
@@ -88,7 +89,7 @@ export function dressUp(state: GameState, id: number, part: Part, want: Dress, s
   return { ok: true, state: next };
 }
 
-export interface Form { name: string; /** Its sprite; "season" follows the year. */ key: string; /** The scenario that must be won for it. */ prize?: ScenarioId; /** The river journey that brings it home (journey.ts). */ find?: MarvelId; /** The weekend contest it is the cup of (tour.ts). */ cup?: ContestId }
+export interface Form { name: string; /** Its sprite; "season" follows the year. */ key: string; /** The scenario that must be won for it. */ prize?: ScenarioId; /** The feast of the year that leaves it (calendar.ts). */ kept?: FeastId; /** The river journey that brings it home (journey.ts). */ find?: MarvelId; /** The weekend contest it is the cup of (tour.ts). */ cup?: ContestId }
 /** What can stand on a plinth, in a basin, or on a tile of its own. The first of each is what a new one gets. */
 export const FORMS: Partial<Record<BuildingType, Record<string, Form>>> = {
   statue: { founder: { name: "The founder", key: "statue" }, rider: { name: "The rider", key: "statue_rider" }, lion: { name: "The lion", key: "statue_lion" }, miller: { name: "The miller", key: "statue_miller" } },
@@ -99,6 +100,7 @@ export const FORMS: Partial<Record<BuildingType, Record<string, Form>>> = {
     ark: { name: "The ark", key: "won_ark", prize: "drowned" }, shield: { name: "Shields of the wall", key: "won_shield", prize: "siege" }, hearth: { name: "The kept fire", key: "won_hearth", prize: "hunger" },
     bell: { name: "The fire bell", key: "won_bell", prize: "fire" }, herbs: { name: "The mortar", key: "won_herbs", prize: "plague" }, cup: { name: "The crown's cup", key: "won_cup", prize: "rival" }, glass: { name: "The hourglass", key: "won_glass", prize: "daily" },
     oar: { name: "The Golden Oar", key: "tour_race", cup: "race" }, arrow: { name: "The Golden Arrow", key: "tour_arrow", cup: "arrow" }, ladle: { name: "The Golden Ladle", key: "tour_cook", cup: "cook" },
+    swing: { name: "The May swing", key: "keep_blossom", kept: "blossom" }, sunstone: { name: "The sun that stayed up", key: "keep_midsummer", kept: "midsummer" }, hare: { name: "The hare in the moon", key: "keep_moon", kept: "moon" }, stonelight: { name: "The light that came home", key: "keep_lantern", kept: "lantern" },
     lily: { name: "Blue river lily", key: "cur_lily", find: "lily" }, heron: { name: "Tame herons", key: "cur_heron", find: "heron" }, pipes: { name: "Singing pipes", key: "cur_pipes", find: "pipes" }, otters: { name: "Three otters", key: "cur_otters", find: "otters" },
     pine: { name: "Cloud pine", key: "cur_pine", find: "pine" }, ram: { name: "Stone ram", key: "cur_ram", find: "ram" }, crystal: { name: "Falls crystal", key: "cur_crystal", find: "crystal" }, cascade: { name: "Little cascade", key: "cur_cascade", find: "cascade" },
     moonflower: { name: "Moonflowers", key: "cur_moonflower", find: "moonflower" }, tortoise: { name: "Garden tortoise", key: "cur_tortoise", find: "tortoise" }, moongate: { name: "Moon gate", key: "cur_moongate", find: "moongate" }, dragon: { name: "Dragon prow", key: "cur_dragon", find: "dragon" },
@@ -125,6 +127,7 @@ export function setForm(state: GameState, id: number, form: string, now: number)
   const f = all[form], coins = formCost(b.type);
   if (f.prize && !s.prizes?.includes(f.prize)) return { ok: false, error: "Win a star in its scenario first" };
   if (f.find && !s.upriver?.found.includes(f.find)) return { ok: false, error: "The river boat has to bring it home first" };
+  if (f.kept && !s.keepsakes?.[f.kept]) return { ok: false, error: "Hear the story of its feast first" };
   if (f.cup && !s.cups?.[f.cup]) return { ok: false, error: "Win its weekend contest first" };
   if (s.resources.coins < coins) return { ok: false, error: "Not enough coins" };
   const next = structuredClone(s);

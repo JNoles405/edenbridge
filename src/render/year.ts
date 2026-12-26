@@ -2,8 +2,8 @@
 // All of it Blender models (scripts/props/edenbridge_year.py). Where each one
 // stands follows from the town: the nearest open grass, and nothing is stored.
 
-import { BUILDINGS, CROP_IDS, MAP_SIZE, bloomNow, cropAt, festivalOn, showStands, type Analysis, type GameState, type TerrainMap } from "@/game";
-import { P, type Ctx } from "./draw";
+import { feastOn, scenarioOf, BUILDINGS, CROP_IDS, MAP_SIZE, bloomNow, cropAt, festivalOn, showStands, type Analysis, type GameState, type TerrainMap } from "@/game";
+import { P, hash, type Ctx } from "./draw";
 import { festivalSpots } from "./festival";
 import { drawSprite } from "./sprites";
 
@@ -65,12 +65,43 @@ export function bloomSpot(s: GameState, a: Analysis, terrain: TerrainMap, now: n
   return at ? [at.x, at.y] : null;
 }
 
+let feastLaid: { key: GameState["buildings"]; terrain: TerrainMap; spots: Spot[]; main: Spot | null } | null = null;
+/** Where the feast of the year stands: its middle near the Town Hall, and the rest beside the roads, a few tiles apart. */
+export function feastSpots(s: GameState, a: Analysis, terrain: TerrainMap) {
+  if (feastLaid?.key === s.buildings && feastLaid.terrain === terrain) return feastLaid;
+  const taken = new Set([...standing(s, a, terrain), ...festivalSpots(s, a, terrain)].map((o) => o.y * MAP_SIZE + o.x)), hall = s.buildings.find((b) => b.type === "townhall");
+  const main = hall ? openBeside(s, a, terrain, hall.id, taken) : null, spots: Spot[] = [], roads = new Set(s.buildings.filter((b) => b.type === "road").map((b) => b.id));
+  const at = (x: number, y: number) => a.occupancy[y * MAP_SIZE + x], all: [number, number, number][] = [];
+  for (let y = 1; y < MAP_SIZE - 1; y++) for (let x = 1; x < MAP_SIZE - 1; x++) {
+    const i = y * MAP_SIZE + x;
+    if (at(x, y) || terrain[i] !== "grass" || taken.has(i) || !hall) continue;
+    // Beside a road, and not behind a roof.
+    if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([p, q]) => roads.has(at(x + p, y + q)))) continue;
+    if ([[1, 0], [0, 1], [1, 1]].some(([p, q]) => at(x + p, y + q) && !roads.has(at(x + p, y + q)))) continue;
+    all.push([x, y, Math.hypot(x - hall.x - 1, y - hall.y - 1) + hash(x, y) * 3]);
+  }
+  for (const [x, y] of all.sort((p, q) => p[2] - q[2])) {
+    if (spots.length >= 16) break;
+    if ([...spots, ...(main ? [main] : [])].every((o) => Math.hypot(o[0] - x, o[1] - y) >= 3.2)) spots.push([x, y]);
+  }
+  return (feastLaid = { key: s.buildings, terrain, spots, main });
+}
+function feastThings(s: GameState, a: Analysis, terrain: TerrainMap, now: number) {
+  const f = s.challenge || scenarioOf(s) ? null : feastOn(now);
+  if (!f) return [];
+  const { main, spots } = feastSpots(s, a, terrain), lies = new Set((s.finds?.out ?? []).map((o) => o.y * MAP_SIZE + o.x));
+  return [...(main ? [{ key: `fe_${f.id}_main`, x: main[0], y: main[1] }] : []), ...spots.filter(([x, y]) => !lies.has(y * MAP_SIZE + x)).map(([x, y], i) => ({ key: `fe_${f.id}_${i % 2 ? "b" : "a"}`, x, y }))];
+}
+/** What shines after dark: height in pixels, and how far. */
+const SHINES: Record<string, [number, number]> = { mp_crafts: [16, 40], fe_midsummer_main: [16, 120], fe_lantern_main: [30, 90], fe_lantern_a: [26, 52], fe_lantern_b: [30, 46], fe_moon_main: [36, 60] };
+
 export function yearDraws(ctx: Ctx, s: GameState, a: Analysis, terrain: TerrainMap, now: number, visible: (x: number, y: number) => boolean) {
   const objs: Obj[] = [], lights: [number, number, number, number][] = [];
-  for (const o of [...standing(s, a, terrain), ...tables(s, a, terrain, now)]) {
+  for (const o of [...standing(s, a, terrain), ...tables(s, a, terrain, now), ...feastThings(s, a, terrain, now)]) {
     if (!visible(...P(o.x + 0.5, o.y + 0.5))) continue;
     objs.push({ depth: o.x + o.y + 1, draw: () => drawSprite(ctx, o.key, o.x + 0.5, o.y + 0.5, 1.25) });
-    if (o.key === "mp_crafts") lights.push([o.x + 0.5, o.y + 0.5, 16, 40]);
+    const l = SHINES[o.key];
+    if (l) lights.push([o.x + 0.5, o.y + 0.5, ...l]);
   }
   return { objs, lights };
 }

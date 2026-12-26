@@ -6296,6 +6296,86 @@
       "file": "blender/cook_pumpkin.glb",
       "k": 1.75,
       "origin": true
+    },
+    "fe_blossom_main": {
+      "file": "blender/fe_blossom_main.glb",
+      "k": 1,
+      "origin": true
+    },
+    "fe_blossom_a": {
+      "file": "blender/fe_blossom_a.glb",
+      "k": 1,
+      "origin": true
+    },
+    "fe_blossom_b": {
+      "file": "blender/fe_blossom_b.glb",
+      "k": 1,
+      "origin": true
+    },
+    "keep_blossom": {
+      "file": "blender/keep_blossom.glb",
+      "k": 1,
+      "origin": true
+    },
+    "fe_midsummer_main": {
+      "file": "blender/fe_midsummer_main.glb",
+      "k": 1,
+      "origin": true
+    },
+    "fe_midsummer_a": {
+      "file": "blender/fe_midsummer_a.glb",
+      "k": 1,
+      "origin": true
+    },
+    "fe_midsummer_b": {
+      "file": "blender/fe_midsummer_b.glb",
+      "k": 1,
+      "origin": true
+    },
+    "keep_midsummer": {
+      "file": "blender/keep_midsummer.glb",
+      "k": 1,
+      "origin": true
+    },
+    "fe_moon_main": {
+      "file": "blender/fe_moon_main.glb",
+      "k": 1,
+      "origin": true
+    },
+    "fe_moon_a": {
+      "file": "blender/fe_moon_a.glb",
+      "k": 1,
+      "origin": true
+    },
+    "fe_moon_b": {
+      "file": "blender/fe_moon_b.glb",
+      "k": 1,
+      "origin": true
+    },
+    "keep_moon": {
+      "file": "blender/keep_moon.glb",
+      "k": 1,
+      "origin": true
+    },
+    "fe_lantern_main": {
+      "file": "blender/fe_lantern_main.glb",
+      "k": 1,
+      "origin": true
+    },
+    "fe_lantern_a": {
+      "file": "blender/fe_lantern_a.glb",
+      "k": 1,
+      "origin": true
+    },
+    "fe_lantern_b": {
+      "file": "blender/fe_lantern_b.glb",
+      "k": 1,
+      "origin": true
+    },
+    "keep_lantern": {
+      "file": "blender/keep_lantern.glb",
+      "k": 1,
+      "origin": true
     }
   }
 }

@@ -698,6 +698,8 @@ Three kinds of thing reach `/api/desk` from any player, signed in or not: notes 
 
 - **The weekend contest** (`src/game/tour.ts` rules, `src/server/tour.ts` store and actions, `src/components/tour.tsx` screens). Friday to Sunday UTC, a round a day, eight seats to a group; empty seats are teams of the valleys, whose scores come from the week and seat alone, so nothing is stored for them and every machine works out the same bracket. A guild shares one seat; a player keeps the seat they first played from even if they leave the guild. Actions: `tour`, `tourPlay`, `claimTour` (in one `callMany` on opening the game). Without an account `playTour`/`claimTour` play the same bracket alone. Tables: `tour_entries`, `tour_scores`.
 
+- **The feasts of the year** (`src/game/calendar.ts`, `components/calendar.tsx`, drawn by `render/year.ts`): flower week 1-7 May, midsummer 20-26 June, harvest moon 22-28 September, lantern night 5-11 November (UTC). A story in four parts, one a real day, two answers to each; the end leaves a keepsake (`Form.kept`, `state.keepsakes`). Decorations stand on grass beside roads and are worked out from the town, never stored. Midwinter stays in `midwinter.ts` and is only listed in the calendar.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1116,6 +1118,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Short waits in the tutorial** (owner's request): until the first goals are done, and while the Town Hall is at level 1 or 2, new buildings and second levels take 5 seconds at most (`LESSON_SECONDS` in `commands.ts`). Weekly challenges and level 3 up keep their times.
 
+- **Calendar** (Menu): four real-date feasts with stories, 12 town decorations and 4 keepsakes, all Blender models (`scripts/props/feasts.sh`), and the honour All the Year Round.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1472,6 +1476,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - To play a hands-on game through in the throttled browser pane, replace `requestAnimationFrame` in the page with a `setTimeout` that adds 33 ms to a made-up clock.
 
 - A test that needs a real building time must use a town past its goals (`goal: GOALS.length`), or it gets the tutorial's 5 seconds.
+
+- To look at another date in the browser, give the test save a `time` on that date before loading it, then shift `Date.now` in the page. Skipping months in a running town burns it down.
 
 ## 8. How things are verified
 
@@ -2006,6 +2012,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - The desk: 4 tests in desk.test.ts and the same story on real Postgres (sql.test.ts). In the browser: a note sent at 375 wide and read at /desk; the second player is refused.
 
 - Contest: 6 rule tests, 1 server story (24 steps) that reads the same on memory and real Postgres; a scripted cook with 1.1 to 1.4 s an ingredient scores 125 to 184, so medals are 50/100/150. Seen in the browser at 375 and 1280 wide: sheet, game, a try sent to the server, the win card (with a made-up server reply), the cup in town.
+
+- Calendar: 3 tests (no two feasts overlap over 800 days; every story told to its end; no part asks for more than 60% of what a town can store). Seen in the browser: flower week and lantern night on the map, one part answered; the harvest moon told to its end at 375 wide. The glow of the lanterns after dark was not seen.
 
 ## 9. Outstanding
 
