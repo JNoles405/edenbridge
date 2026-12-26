@@ -24,14 +24,14 @@ const ask = async (body: Record<string, unknown>): Promise<Record<string, unknow
 const current = async () => (await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription()) ?? null;
 const bytes = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
-/** This browser's address at its push service, made for our key. */
-async function subscribe(key: string): Promise<PushSubscription> {
+/** This browser's address at its push service, made for our key. An address can die while the browser still holds it: `fresh` asks for a new one. */
+async function subscribe(key: string, fresh: boolean): Promise<PushSubscription> {
   // Asked for here too: waiting for one that nobody registered would wait for ever.
   await navigator.serviceWorker.register("/sw.js");
   const reg = await navigator.serviceWorker.ready, want = bytes(key), old = await reg.pushManager.getSubscription();
   if (old) {
     const has = new Uint8Array(old.options.applicationServerKey ?? new ArrayBuffer(0));
-    if (has.length === want.length && has.every((v, i) => v === want[i])) return old;
+    if (!fresh && has.length === want.length && has.every((v, i) => v === want[i])) return old;
     await old.unsubscribe();
   }
   return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: want });
@@ -59,15 +59,16 @@ function Alerts() {
   if (!pushSupported()) return null;
   if (!isSignedIn) return <p className="text-[11px] text-stone-400">Sign in to get alerts when Edenbridge is closed too.</p>;
 
-  const save = async (c: Choice) => {
+  const save = async (c: Choice, fresh = false): Promise<unknown> => {
     if (!key) return;
     setBusy(true);
     setNote(null);
     try {
       if (!(await askToNotify())) return setNote("Notifications are blocked for this site. Allow them in the browser's site settings, then try again.");
-      const r = await ask({ action: "set", subscription: (await subscribe(key)).toJSON(), ...c, tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
+      const r = await ask({ action: "set", subscription: (await subscribe(key, fresh)).toJSON(), ...c, tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
       if (!r.ok) return setNote(r.error ?? null);
       setChoice(c);
+      return true;
     } catch {
       setNote("This browser would not set up alerts. Some private windows and in-app browsers do not allow them.");
     } finally {
@@ -84,14 +85,22 @@ function Alerts() {
   };
   const test = async () => {
     setBusy(true);
-    const r = await ask({ action: "test", endpoint: (await current())?.endpoint ?? "" });
-    setNote(r.ok ? "Sent. It should appear in a moment." : r.error ?? null);
+    const send = async () => ask({ action: "test", endpoint: (await current())?.endpoint ?? "" });
+    let r = await send();
+    if (r.gone && choice) {
+      // The old address was dead: get a new one, keep the choices, and try once more.
+      if (!(await save(choice, true))) return;
+      setBusy(true);
+      r = await send();
+      if (r.gone) setChoice(null);
+    }
+    setNote(r.ok ? "Sent. It should appear in a moment." : r.gone ? "This browser gave an address that does not work, twice. Close the browser fully, open it again and turn alerts on." : r.error ?? null);
     setBusy(false);
   };
 
   return (
     <div className={`space-y-2 ${busy ? "opacity-60" : ""}`}>
-      <Switch label="🌙 Alerts when the game is closed" on={!!choice} onChange={(v) => { if (!busy) void (v ? save(FIRST) : off()); }} />
+      <Switch label="🌙 Alerts when the game is closed" on={!!choice} onChange={(v) => { if (!busy) void (v ? save(FIRST, true) : off()); }} />
       {choice && (
         <div className="space-y-1 rounded-xl tile p-2">
           {ALERT_GROUP_IDS.map((g) => (

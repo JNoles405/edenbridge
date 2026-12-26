@@ -56,7 +56,10 @@ export async function push(to: PushTarget, message: object, keys: PushKeys, site
       headers: { authorization: pass(to.endpoint, keys, site, now), "content-encoding": "aes128gcm", "content-type": "application/octet-stream", ttl: "3600", urgency: urgent ? "high" : "normal" },
       body: new Uint8Array(encrypt(JSON.stringify(message), to)),
     });
-    if (res.status === 404 || res.status === 410) return "gone";
+    if (res.status === 404 || res.status === 410) {
+      console.warn("A browser's alert address is dead:", new URL(to.endpoint).hostname, res.status);
+      return "gone";
+    }
     if (!res.ok) console.error("A push service refused an alert:", new URL(to.endpoint).hostname, res.status);
     return res.ok ? "sent" : "failed";
   } catch (e) {

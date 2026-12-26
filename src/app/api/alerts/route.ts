@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     if (!d) return Response.json({ ok: false, error: "Turn alerts on for this device first" }, { status: 400 });
     const r = await push(d, { title: "🏰 Edenbridge", body: "Alerts work on this device.", tag: "test" }, await store.keys(), siteAddress(), Date.now(), true);
     if (r === "gone") await store.dropDevice(d.endpoint);
-    return Response.json(r === "sent" ? { ok: true } : { ok: false, error: "The alert could not be sent. Turn alerts off and on again" });
+    return Response.json(r === "sent" ? { ok: true } : { ok: false, gone: r === "gone", error: "The browser's alert service did not take it. Try again in a minute" });
   }
   const r = await alertAction(store, owner, body);
   return Response.json(r, { status: r.ok ? 200 : 400 });

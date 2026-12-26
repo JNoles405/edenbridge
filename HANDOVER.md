@@ -1100,6 +1100,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **The river journey** (the last of "Invites, then all"): send the old boat upriver, choose what to do at each of four places, and bring home one of twelve marvels to stand in town. New: Menu > River boat, a notice when the boat waits, phone alerts (group "trips"), two honours, and 23 Blender models. The bot sails too (skip it with `"boat"`).
 
+- **Test alert repairs a dead address:** when the push service answers 404/410, the settings page makes a new subscription, keeps the choices and sends once more. Turning alerts on always makes a new subscription.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1445,6 +1447,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - A `snowed` sprite's `__snow` picture is a full white layer for roofs. It buries flowers and pools, so ornaments use the `"snowy"` tint instead and stay out of `snowed`.
 - A long concave face in `eb._mesh` can fill in badly (a dark smear along an edge). Build such a shape as a strip of four-sided faces.
 - `npm run balance` and the fuzz run together do not fit in two minutes; run them separately, the fuzz one seed at a time.
+
+- **A browser can hold a push subscription its push service has already dropped** (FCM answers 410, "unsubscribed or expired"). `getSubscription()` still returns it, so re-using it registers a dead address. Pass `fresh` to `subscribe()` in components/alerts.tsx after a "gone" answer. "gone" used to be the only silent failure in webpush.ts; it now logs the service's name and status.
 
 ## 8. How things are verified
 
@@ -1972,6 +1976,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - River journey: 7 tests in journey.test.ts (every picture exists, a free safe choice everywhere, waiting, first find is certain, all twelve within 36 careful journeys, broken hull, one sign better after nothing). Sailed from start to the lily on the quay in the browser at 1024x768, one place at 375 wide (no overflow), and all twelve seen standing in Bigton. Test player: seeds 1 to 3, 150 steps each, no faults.
 
+- Dead push address: with stand-in subscriptions in the browser and the real FCM answering 410, the settings page went test, gone, unsubscribe, subscribe, set, test. Delivery of a real alert is not verified.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -2069,6 +2075,8 @@ The current notifications come from the open page. For "your building finished" 
 - An alert has not yet been seen arriving on a real phone: switch it on under Settings > Notifications on the live site and press "Send a test alert". On an iPhone the game must first be added to the home screen.
 
 - Still kept in one browser only: a scenario town that is half played, first-time hints already read, and settings (sound, text size), which belong to a device.
+
+- **Alerts on a real device:** the owner's first test alert failed (2026-12-25, dead push address, see traps). After the fix the owner still has to confirm that one arrives.
 
 ## 10. Code conventions
 
