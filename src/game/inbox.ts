@@ -34,12 +34,13 @@ import { capsuleNews } from "./capsule";
 import { rideBlocker } from "./balloon";
 import { snowCalls } from "./pastimes";
 import { showNews } from "./bloom";
+import { rootedDue } from "./invites";
 import { LORD, LORD_CHAPTERS } from "./warlord";
 import { askText } from "./weddings";
 
 export type InboxId =
   | "scenario" | "raid" | "lord" | "vale" | "advice" | "goal" | "visitor" | "dilemma" | "family" | "path" | "expeditions" | "daily"
-  | "midwinter" | "story" | "folk" | "jobs" | "challenge" | "camps" | "plans" | "night" | "mystery" | "fire" | "pets" | "kitchen" | "apprentice" | "bloom" | "snow" | "balloon" | "capsule" | "paper" | "bounty" | "wager";
+  | "midwinter" | "story" | "folk" | "jobs" | "challenge" | "camps" | "plans" | "night" | "mystery" | "fire" | "pets" | "kitchen" | "apprentice" | "bloom" | "snow" | "balloon" | "capsule" | "paper" | "bounty" | "wager" | "invited";
 
 export interface InboxItem {
   id: InboxId;
@@ -102,6 +103,8 @@ export function inbox(s: GameState, a: Analysis = analyze(s), advice: Advice[] =
     if (bountyBack(s, now)) add("bounty", "🎒", "The bounty party is back", 7, true);
     if (s.wager?.state === "offered") add("wager", "🎲", `${wagerText(s, s.wager).lord} bets against you`, 4, true);
   }
+  const host = s.invited;
+  if (host && !plight && (!host.read || rootedDue(s, th))) add("invited", "💌", !host.met ? `${host.name} invited you` : rootedDue(s, th) ? `A cart from ${host.name}` : `You are welcome, says ${host.name}`, 8, true);
   const paper = freshPaper(s);
   if (paper) add("paper", "📰", `The paper: ${paper.lead.head}`, 5, true);
   const pet = petNews(s);

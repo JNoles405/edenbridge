@@ -85,6 +85,12 @@ async function story(store: SocialStore, cities: CityStore) {
   await act("cy", t, { action: "acceptInvite", inviter: "ann" });
   await act("cy", t, { action: "acceptInvite", inviter: "bea" });
   await act("ann", t, { action: "claimInvites" });
+  const grown = newGame(3, T0);
+  grown.buildings.find((b) => b.type === "townhall")!.level = 3;
+  await updateProfile(store, "cy", grown, "Cyton", t);
+  await act("ann", t, { action: "waiting", since: 0 });
+  await act("ann", t, { action: "invites" });
+  await act("ann", t, { action: "claimInvites" });
   // Auction: outbid, refund, win.
   await act("ann", t, { action: "postLot", good: "planks", amount: 100, minBid: 100 });
   await act("ann", t, { action: "postLot", good: "tools", amount: 10, minBid: 100 });

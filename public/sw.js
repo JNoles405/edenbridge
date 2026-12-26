@@ -54,7 +54,8 @@ self.addEventListener("fetch", (e) => {
     );
     return;
   }
-  if (req.mode === "navigate") {
+  // Only the game itself is kept for offline play: an invite page (/i/...) must not take its place.
+  if (req.mode === "navigate" && url.pathname === "/") {
     e.respondWith(
       fetch(req).then((res) => {
         const copy = res.clone();

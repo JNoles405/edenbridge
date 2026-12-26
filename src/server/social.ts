@@ -8,7 +8,7 @@
 // each thing happens once: an offer is taken by one buyer, a help counted once
 // a day, an invite rewarded once.
 
-import { AUCTION_MS, MAX_OPEN_LOTS, PLEA_MS, RELIEF_MAX, WAR_PRIZES, lotProblem, nextBid, weekOf, type AuctionLot, type DistressKind } from "../game";
+import { INVITE_TOWNHALL, AUCTION_MS, MAX_OPEN_LOTS, PLEA_MS, RELIEF_MAX, WAR_PRIZES, lotProblem, nextBid, weekOf, type AuctionLot, type DistressKind } from "../game";
 import { CONVOYS_PER_DAY, convoyHours, convoyProblem, type Convoy, parseCrest, BUILDINGS, GIFT_MAX, GUILD_MAX_LEVEL, GUILD_PROJECT_GOAL, MAX_OFFER, projectValue, RESOURCES, GUILD_MAX_MEMBERS, HELPS_PER_DAY, analyze, offerProblem, postcardOf, titleOf, DAY_MS, type GameState, type MarketOffer, type Resource } from "../game";
 import type { CityStore, Sql } from "./cities";
 import { memoryTogether, sqlTogether, togetherAction, type TogetherStore } from "./together";
@@ -86,8 +86,10 @@ export interface SocialStore extends TogetherStore {
 
   /** Record an invite; false if this player was already invited by someone. */
   addInvite(i: Invite): Promise<boolean>;
-  /** Mark the inviter's unrewarded invites rewarded; returns how many. */
-  rewardInvites(inviter: string): Promise<number>;
+  /** Mark the inviter's unrewarded invites rewarded, for friends whose hall has reached `hall`; returns the friends. */
+  rewardInvites(inviter: string, hall: number): Promise<string[]>;
+  /** Everybody this player invited, newest first. */
+  invitesOf(inviter: string, limit: number): Promise<Invite[]>;
 
   /** Count goods given to a guild project towards that week's guild war. */
   addWarGift(g: WarGift): Promise<void>;
@@ -317,13 +319,20 @@ export async function socialAction(store: SocialStore, cities: CityStore, owner:
     case "acceptInvite": {
       const inviter = str(body.inviter, 64);
       if (!inviter || inviter === owner) return no("Not a friend's invite");
-      if (!(await store.profile(inviter))) return no("That invite is not valid");
-      if (!(await store.addInvite({ inviter, invitee: owner, at: now, rewarded: false }))) return no("You have already accepted an invite");
-      return { ok: true };
+      const host = await store.profile(inviter);
+      if (!host) return no("That invite is not valid");
+      // A town that was here already is introduced, but it is not a new friend: no gifts on either side.
+      const me = await store.profile(owner), fresh = !me || me.townhall < INVITE_TOWNHALL;
+      if (!(await store.addInvite({ inviter, invitee: owner, at: now, rewarded: !fresh }))) return no("You have already accepted an invite");
+      const g = host.guildId && host.guildId !== me?.guildId ? await store.guild(host.guildId) : null;
+      return { ok: true, name: host.name, gift: fresh, guild: g && { id: g.id, name: g.name, tag: g.tag } };
     }
 
     case "claimInvites":
-      return { ok: true, friends: await store.rewardInvites(owner) };
+      return { ok: true, friends: await Promise.all((await store.rewardInvites(owner, INVITE_TOWNHALL)).map(async (o) => (await store.profile(o))?.name ?? "A new town")) };
+
+    case "invites":
+      return { ok: true, invites: await Promise.all((await store.invitesOf(owner, 30)).map(async (i) => { const p = await store.profile(i.invitee); return { owner: i.invitee, name: p?.name ?? "A new town", townhall: p?.townhall ?? 1, thanked: i.rewarded }; })) };
 
     case "war": {
       const week = weekOf(now);
@@ -419,7 +428,8 @@ export function memorySocialStore(): SocialStore {
   const copy = <T>(v: T) => structuredClone(v);
   const together = memoryTogether({
     parcels: (o, now) => gifts.filter((g) => g.recipient === o && !g.claimed).length + reliefs.filter((r) => r.recipient === o && !r.claimed).length
-      + convoys.filter((c) => c.recipient === o && !c.claimed && c.arriveAt <= now).length + helps.filter((h) => h.target === o && !h.claimed).length,
+      + convoys.filter((c) => c.recipient === o && !c.claimed && c.arriveAt <= now).length + helps.filter((h) => h.target === o && !h.claimed).length
+      + invites.filter((i) => i.inviter === o && !i.rewarded && (profiles.get(i.invitee)?.townhall ?? 0) >= INVITE_TOWNHALL).length,
     sales: (o, now) => offers.filter((x) => x.seller === o && x.taker && !x.settled).length + refunds.filter((r) => r.bidder === o && !r.claimed).length
       + lots.filter((l) => l.endsAt <= now && ((l.highBidder === o && !l.buyerSettled) || (l.seller === o && !l.sellerSettled))).length,
   });
@@ -516,11 +526,12 @@ export function memorySocialStore(): SocialStore {
       invites.push(copy(i));
       return true;
     },
-    async rewardInvites(inviter) {
-      const due = invites.filter((i) => i.inviter === inviter && !i.rewarded);
+    async rewardInvites(inviter, hall) {
+      const due = invites.filter((i) => i.inviter === inviter && !i.rewarded && (profiles.get(i.invitee)?.townhall ?? 0) >= hall);
       for (const i of due) i.rewarded = true;
-      return due.length;
+      return due.map((i) => i.invitee);
     },
+    async invitesOf(inviter, limit) { return copy(invites.filter((i) => i.inviter === inviter).reverse().slice(0, limit)); },
     async addWarGift(g) { warGifts.push(copy(g)); },
     async standings(week, limit) {
       const score = new Map<number, number>();
@@ -676,10 +687,15 @@ export function sqlSocialStore(sql: Sql): SocialStore {
     },
     async settle(seller) { return (await sql`update offers set settled = true where seller = ${seller} and taker is not null and not settled returning *`).map(offer); },
     async addInvite(i) {
-      const r = await sql`insert into invites (invitee, inviter, at) values (${i.invitee}, ${i.inviter}, ${iso(i.at)}) on conflict do nothing returning inviter`;
+      const r = await sql`insert into invites (invitee, inviter, at, rewarded) values (${i.invitee}, ${i.inviter}, ${iso(i.at)}, ${i.rewarded}) on conflict do nothing returning inviter`;
       return r.length > 0;
     },
-    async rewardInvites(inviter) { return (await sql`update invites set rewarded = true where inviter = ${inviter} and not rewarded returning invitee`).length; },
+    async rewardInvites(inviter, hall) {
+      return (await sql`update invites i set rewarded = true from profiles p where i.inviter = ${inviter} and not i.rewarded and p.owner_id = i.invitee and p.townhall >= ${hall} returning i.invitee`).map((r) => r.invitee as string);
+    },
+    async invitesOf(inviter, limit) {
+      return (await sql`select * from invites where inviter = ${inviter} order by at desc, invitee limit ${limit}`).map((r) => ({ inviter: r.inviter as string, invitee: r.invitee as string, at: ts(r.at), rewarded: !!r.rewarded }));
+    },
     async addWarGift(g) { await sql`insert into war_gifts (owner_id, guild_id, week, value) values (${g.owner}, ${g.guildId}, ${g.week}, ${g.value})`; },
     async standings(week, limit) {
       const r = await sql`select w.guild_id, g.name, g.tag, sum(w.value) as score from war_gifts w join guilds g on g.id = w.guild_id

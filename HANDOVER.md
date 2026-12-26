@@ -153,7 +153,7 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 - Order matters: for posting and taking, the client checks the game command first, then calls the server, then applies the command to the latest state (`applyWith` in Game.tsx, which reads a ref, not the render's state).
 - Profiles (name, title, residents, Town Hall) are refreshed on each cloud save in `PUT /api/city`; a failure there is swallowed so it cannot lose the save.
 - `GameState.guild` caches the guild for `guildTaxMult` (+2%/other member, cap 20%), applied with the wonder tax.
-- Invites: `?invite=<owner>` is kept in localStorage `edenbridge.invite.v1` until sign-in, then `InviteCatcher` accepts it and gives the welcome gift.
+- Invites (`game/invites.ts`, `components/invite.tsx`): the link is `/i/<owner>` (`app/i/[town]`), kept in localStorage `edenbridge.invite.v2` until the server has taken it, since signing in may replace the town. The old `?invite=<owner>` still works.
 - UI only appears when `CLOUD && cloud.signedIn`: menu button "🏘️ Neighbours", `NeighboursPanel` (tabs Towns/Guild/Market/Invite), `VisitModal` (a plan of the other town's buildings; `visitView` never sends stores).
 
 ### Pinned parts in baked sprites (windmill sails)
@@ -675,6 +675,8 @@ Sprites named in `snowed` (`scripts/bake/models.json`; a base name covers its `_
 - **Emoji in panels** are drawn as gold line icons by wrapping text in `<Rich>` (`glyph.tsx`); the game's data keeps its emoji. A new emoji needs a line in `DRAWN`, or it shows as it is.
 - **`advance()` looks at the town only when something is due**: resolvers get `whenAsked(s)`, an `Analysis` worked out at the first property read. Give a new resolver that, not `analyze(s)`, and have it return before touching it when nothing is due.
 
+- **Whoever opens `/i/<owner>` sees the town's name, title, residents, crest and guild** and nothing more; no sign-in needed. A page with its own `openGraph` replaces the parent's whole object, so it must name `SHARE_PICTURE` (`app/share.ts`) again or the picture is lost.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1060,6 +1062,11 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 **A new icon (2026-12-25)**
 - The app and browser-tab icons are now an emblem modelled in Blender: a stone arch bridge with a red-roofed gate tower, on the menus' black and gold. The tab icon had still been the Next.js default. `bash scripts/props/icon.sh` renders it twice (whole, and a bolder cut for small sizes) and `scripts/icons.mjs` cuts `icon-192`, `icon-512`, `icon-maskable-512`, `apple-icon` and `src/app/favicon.ico` (16, 32, 48).
 
+**Invites that lead somewhere (2026-12-25 list, item 1)**
+- A link opens a welcome page, then a new town; a card introduces the host, with buttons to visit them and join their guild. Gifts: 300 coins, 150 wood and 100 stone on signing in; 600 coins, planks and bread at Town Hall 2; the host gets 500 coins for each level of their hall and 2 reputation, once, at the same moment. A town already at Town Hall 2 is introduced without gifts.
+- Before this, a host was paid only if they had themselves come by an invite, and as soon as the friend signed in.
+- Shared links show a picture (`public/share.jpg`, a real town in photo mode with the name on it).
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1387,6 +1394,9 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - **A cached roster is keyed on the state object** (`rosterOf`): a test that changes a state in place and asks again gets the old people. Clone first.
 - **Frame rates from the hidden browser pane mean nothing**: it is throttled to one frame a second. Time the loop by calling the saved `requestAnimationFrame` callback by hand.
 - **`<option>` text cannot hold `<Rich>`**: leave emoji out of it.
+
+- **Editing a test save while the game is open does not stick**: the game saves again on leaving. And a signed-in town is loaded from the cloud, not the browser. From `/i/none` (no game running), PUT the edited town to `/api/city` with the current version.
+- **Page props types (`PageProps<"/route">`) are made by the build**: before the first build of a new route `tsc` fails on them. New pages use plain types.
 
 ## 8. How things are verified
 
@@ -1901,6 +1911,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 - Browser, 2026-12-25: fair opened on time in the host's town and on a visit, ribbon paid once; chores, a district (sign, roofs, +3%), the day card and following, at 1024 and 375 wide; 19 panels swept, no colour emoji left. The crest's charges are still emoji, on purpose: 16 distinct pictures.
 - Frame work in the big town: 4 ms of script at normal zoom, 6 ms zoomed right out (about 1,100 images). Not measured on a real phone.
 - Payoffs at Town Hall 8: a fair costs 800 and brings 720 to 900 from the two neighbours alone, plus 240 for walking round; a stall sells for 1.2 to 2.4 times its worth.
+
+- Invites, two players on one computer: page, gift, card, guild joined in one tap, both sides paid once at Town Hall 2.
 
 ## 9. Outstanding
 

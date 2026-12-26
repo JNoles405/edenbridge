@@ -55,7 +55,8 @@ import { CLOUD, CloudMenu, CloudSync, type CloudStatus } from "./cloud";
 import { DEFAULT_PREFS, SettingsPanel, downloadSave, loadPrefs, savePrefs, type Prefs } from "./settings";
 import { SocialWatch } from "./together";
 import { VisitTown } from "./visit";
-import { InviteCatcher, NeighboursPanel, WorldMapOnline, catchInvite } from "./social";
+import { NeighboursPanel, WorldMapOnline } from "./social";
+import { InviteWatch, InvitedCard, catchInvite } from "./invite";
 import { WorldMap } from "./worldmap";
 import { FirstHint } from "./hints";
 import { MenuPanel, PeoplePanel, SeasonPanel, SideMenu, StoresPanel, TopBar, type RailItem } from "./desktop";
@@ -1554,6 +1555,7 @@ function Town() {
                 onSwap={(i) => apply(swapJob(state, i, Date.now()))} />
     ),
     bounty: state && <SmallCard icon="🎒" title="The bounty party is back" foot={<button onClick={did.bounty} className="rounded-lg btn-main px-3 py-1 text-xs font-semibold">Hear how it went</button>}>Muddy boots in the hall, and everybody talking at once.</SmallCard>,
+    invited: state?.invited && <InvitedCard state={state} signedIn={!!cloud?.signedIn} apply={applyWith} flash={flash} onVisit={setVisiting} />,
     wager: state?.wager && (
       <SmallCard icon="🎲" title={`A letter from ${wagerText(state, state.wager).name}`} foot={<><button onClick={() => did.wager(false)} className="rounded-lg btn-plain px-3 py-1 text-xs">No, thank you</button><button onClick={() => did.wager(true)} disabled={state.resources.coins < state.wager.stake} className="rounded-lg btn-main px-3 py-1 text-xs font-semibold disabled:opacity-40">Take the bet</button></>}>
         <p>“{wagerText(state, state.wager).taunt}”</p>
@@ -2010,7 +2012,7 @@ function Town() {
       )}
 
       {visiting && state && <VisitTown owner={visiting} state={state} apply={applyWith} flash={flash} onClose={endVisit} weatherFx={prefs.weatherFx} villagers={prefs.villagers} colourBlind={prefs.colourBlind} />}
-      {CLOUD && cloud?.signedIn && <InviteCatcher apply={applyWith} flash={flash} />}
+      {CLOUD && state && !state.challenge && <InviteWatch state={state} signedIn={!!cloud?.signedIn} apply={applyWith} flash={flash} />}
       {CLOUD && cloud?.signedIn && state && !state.challenge && <SocialWatch apply={applyWith} flash={flash} open={left === "neighbours"} onCount={setFriends} />}
       {CLOUD && <CloudSync state={state?.challenge ? null : state} replace={setState} flash={flash} onStatus={setCloud} />}
       {away && <AwayModal town={state?.name ?? "Edenbridge"} seconds={away.seconds} gains={away.gains} begun={away.begun} news={away.news} onShow={(id) => { setAway(null); goTo(id); }} onClose={() => setAway(null)} />}

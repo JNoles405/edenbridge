@@ -9,43 +9,21 @@ import { CrestBadge } from "./crest";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   CONVOY_MAX, CONVOYS_PER_DAY, convoyHours, guildHalls, type Convoy, GIFT_MAX, GUILD_PROJECT_GOAL, giveGoods, giveProblem, guildTaxMult, projectValue, receiveGifts, type PlayerGift,
-  HELPS_PER_DAY, RESOURCES, RESOURCE_META, collectSales, helpGiven, inviteRewards, postOffer, receiveHelp, refundOffer, setGuild, takeOffer,
-  welcomeGift, AUCTION_HOURS, RELIEF_MAX, WAR_PRIZES, auctionReturns, distress, nextBid, fairReturns, placeBid, putUpLot, receiveRelief, sendRelief, warPrize,
+  HELPS_PER_DAY, RESOURCES, RESOURCE_META, collectSales, helpGiven, postOffer, receiveHelp, refundOffer, setGuild, takeOffer,
+  AUCTION_HOURS, RELIEF_MAX, WAR_PRIZES, auctionReturns, distress, nextBid, fairReturns, placeBid, putUpLot, receiveRelief, sendRelief, warPrize,
   type AuctionReturns, type FairReturns, type Relief, type GameState, type GuildInfo, type MarketOffer, type OtherTown, type Resource, type Result,
 } from "@/game";
 import type { Plea, Profile, Standing, StoredLot, StoredOffer } from "@/server/social";
 import { useAccount } from "./account";
 import { call, callMany, type Reply } from "./call";
 import { Glyph, Rich } from "./glyph";
+import { InviteTab, collectThanks } from "./invite";
 import { FairsTab, GuildTalk, RequestsTab, markSeen } from "./together";
 import { PANEL, fmt, fmtTime } from "./ui";
 import { WorldMap } from "./worldmap";
 
 /** The time, outside render. */
 const clock = () => Date.now();
-
-const INVITE_KEY = "edenbridge.invite.v1";
-/** Remember a friend's invite from the address (?invite=…) until the player signs in. */
-export function catchInvite() {
-  const id = new URLSearchParams(location.search).get("invite");
-  if (id) localStorage.setItem(INVITE_KEY, id.slice(0, 64));
-}
-
-/** Once signed in: accept a remembered invite (the friend is rewarded later) and give the welcome gift. */
-export function InviteCatcher({ apply, flash }: { apply: (f: (s: GameState) => Result) => boolean; flash: (m: string, good?: boolean) => void }) {
-  useEffect(() => {
-    const inviter = localStorage.getItem(INVITE_KEY);
-    if (!inviter) return;
-    localStorage.removeItem(INVITE_KEY);
-    void call({ action: "acceptInvite", inviter }).then((r) => {
-      if (r.ok && apply((s) => welcomeGift(s, Date.now()))) flash("💌 You came on a friend's invite: a welcome gift has arrived", true);
-    });
-    void call({ action: "claimInvites" }).then((r) => {
-      if (r.ok && Number(r.friends) > 0) apply((s) => inviteRewards(s, Number(r.friends), Date.now()));
-    });
-  }, [apply, flash]);
-  return null;
-}
 
 type Tab = "towns" | "ranks" | "guild" | "war" | "market" | "auction" | "requests" | "relief" | "invite" | "fairs";
 /** Five things to do with other towns, each with its own pages. */
@@ -104,7 +82,8 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
     }
     if (o.ok) { setOffers(o.offers as StoredOffer[]); setMine(o.mine as StoredOffer[]); }
     // Collect what came in while away: help from neighbours, and payment for sales.
-    const [h, sold, gifts, arrived, loads, fairs] = await callMany(["claimHelps", "settle", "claimGifts", "claimConvoys", "claimAsks", "settleFairs"]);
+    const [h, sold, gifts, arrived, loads, fairs, thanks] = await callMany(["claimHelps", "settle", "claimGifts", "claimConvoys", "claimAsks", "settleFairs", "claimInvites"]);
+    if (thanks.ok) collectThanks(thanks.friends as string[], apply, flash);
     if (loads.ok && (loads.gifts as PlayerGift[]).length) {
       const list = loads.gifts as PlayerGift[];
       if (apply((s) => receiveGifts(s, list, Date.now()))) flash(`📦 ${list[0].senderName} ${list.length > 1 ? `and ${list.length - 1} more ` : ""}sent what you asked for`, true);
@@ -228,7 +207,6 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
   };
 
   const goods = RESOURCES.filter((r) => r !== "coins");
-  const link = typeof location !== "undefined" ? `${location.origin}/?invite=${encodeURIComponent(owner)}` : "";
   const group = GROUPS.find((g) => g.pages.some(([t]) => t === tab))!;
   const sel = "rounded bg-veil/10 px-1 py-0.5 text-xs text-stone-100";
 
@@ -448,13 +426,7 @@ export function NeighboursPanel({ state, apply, flash, onVisit, onClose }: {
         </div>
       )}
 
-      {tab === "invite" && (
-        <div className="mt-3 space-y-2 text-xs">
-          <p className="text-stone-300">Send this link to a friend. When they found a city with it, they get a welcome gift and a settler brings you 500 coins and 2 reputation.</p>
-          <input readOnly value={link} onFocus={(e) => e.target.select()} className="w-full rounded bg-veil/10 px-2 py-1 text-stone-100" />
-          <button onClick={() => { void navigator.clipboard?.writeText(link); flash("💌 Invite link copied", true); }} className="w-full rounded-xl btn-main py-1.5 font-semibold">Copy the link</button>
-        </div>
-      )}
+      {tab === "invite" && <InviteTab owner={owner} state={state} onVisit={onVisit} />}
     </aside>
   );
 }

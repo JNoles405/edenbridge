@@ -67,6 +67,7 @@ import { resolveDiplomacy, type Rival } from "./diplomacy";
 import { recordHistory, type Sample } from "./history";
 import { lawBreadMult, lawTaxMult, type LawId } from "./laws";
 import { guildTaxMult, type GuildInfo } from "./social";
+import type { Invited } from "./invites";
 import { paceOf, type Pace } from "./pace";
 import { fineShare } from "./fine";
 import type { TownPath } from "./paths";
@@ -376,6 +377,8 @@ export interface GameState {
   farthest?: boolean;
   /** The player's guild, as last told by the server (see social.ts). */
   guild?: GuildInfo;
+  /** Whose link brought the player here (see invites.ts). */
+  invited?: Invited;
   /** A fair this town is holding, as last told by the server, and the ribbons from walking round fairs (see fairs.ts). */
   guestFair?: HomeFair;
   fairWalks?: { count: number; last: number[] };

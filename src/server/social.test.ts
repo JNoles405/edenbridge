@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DAY_MS, GIFT_MAX, GUILD_PROJECT_GOAL, HELP_COINS, HELPS_PER_DAY, analyze, giveGoods, projectValue, receiveGifts, type PlayerGift, collectSales, guildTaxMult, inviteRewards, newGame, postOffer, receiveHelp, refundOffer, takeOffer, welcomeGift, type MarketOffer, type Postcard } from "../game";
+import { DAY_MS, GIFT_MAX, GUILD_PROJECT_GOAL, HELP_COINS, HELPS_PER_DAY, analyze, giveGoods, projectValue, receiveGifts, type PlayerGift, collectSales, guildTaxMult, newGame, postOffer, receiveHelp, refundOffer, takeOffer, type MarketOffer, type Postcard } from "../game";
 import { memoryStore } from "./cities";
 import { memorySocialStore, socialAction, updateProfile } from "./social";
 
@@ -78,14 +78,29 @@ describe("social: server rules", () => {
   });
 
   it("invites: one per new player, rewarded once", async () => {
-    const { act } = await world(3);
+    const { act, store } = await world(3);
     expect((await act("u2", { action: "acceptInvite", inviter: "u1" })).ok).toBe(true);
     expect((await act("u2", { action: "acceptInvite", inviter: "u3" })).ok).toBe(false);
     expect((await act("u3", { action: "acceptInvite", inviter: "u3" })).ok).toBe(false);
     const r = await act("u1", { action: "claimInvites" });
-    expect(r.ok && r.friends).toBe(1);
+    expect(r.ok && r.friends).toEqual([]); // not until the friend's town has taken root
+    const s = newGame(2, T0);
+    s.buildings.find((b) => b.type === "townhall")!.level = 2;
+    await updateProfile(store, "u2", s, "Town 2", T0 + 50);
+    const w = await act("u1", { action: "waiting" });
+    expect(w.ok && w.parcels).toBe(1);
+    const r1 = await act("u1", { action: "claimInvites" });
+    expect(r1.ok && r1.friends).toEqual(["Town 2"]);
     const r2 = await act("u1", { action: "claimInvites" });
-    expect(r2.ok && r2.friends).toBe(0);
+    expect(r2.ok && r2.friends).toEqual([]);
+    const list = await act("u1", { action: "invites" });
+    expect(list.ok && list.invites).toEqual([{ owner: "u2", name: "Town 2", townhall: 2, thanked: true }]);
+    // A town that is not new is introduced, and nobody is paid.
+    await act("u1", { action: "createGuild", name: "River Folk", tag: "RF" });
+    await updateProfile(store, "u3", s, "Town 3", T0 + 60);
+    expect(await act("u3", { action: "acceptInvite", inviter: "u1" })).toEqual({ ok: true, name: "Town 1", gift: false, guild: { id: 1, name: "River Folk", tag: "RF" } });
+    const r3 = await act("u1", { action: "claimInvites" });
+    expect(r3.ok && r3.friends).toEqual([]);
     expect((await act("u1", { action: "nonsense" })).ok).toBe(false);
   });
 });
@@ -107,17 +122,13 @@ describe("social: what it does to a city", () => {
     expect(postOffer(s, { ...offer, giveAmount: 1_000 }, T0).ok).toBe(false);
   });
 
-  it("taking an offer pays and receives; help, invites and gifts pay out", () => {
+  it("taking an offer pays and receives; help pays out", () => {
     const s = newGame(1, T0);
     const t = takeOffer(s, offer, T0);
     expect(t.ok && t.state.resources.stone).toBeCloseTo(s.resources.stone - 80, 0);
     expect(t.ok && t.state.resources.wood).toBeCloseTo(s.resources.wood + 100, 0);
     const h = receiveHelp(s, 3, T0);
     expect(h.ok && h.state.resources.coins).toBeCloseTo(s.resources.coins + 3 * HELP_COINS * analyze(s).townhallLevel, 0);
-    const i = inviteRewards(s, 2, T0);
-    expect(i.ok && i.state.reputation).toBe(4);
-    const w = welcomeGift(s, T0);
-    expect(w.ok && w.state.resources.coins).toBeCloseTo(s.resources.coins + 300, 0);
   });
 
   it("a guild raises taxes a little per member, capped", () => {

@@ -4,7 +4,7 @@
 // server, what must happen once happens in one statement.
 
 import {
-  ASKS_PER_DAY, GOODS_ASK_MS, DAY_MS, FAIR_MAX_STALLS, FAIR_MS, FAIR_STARTS, PHRASES_PER_HOUR, askProblem, isPhrase, isStall, isTheme,
+  INVITE_TOWNHALL, ASKS_PER_DAY, GOODS_ASK_MS, DAY_MS, FAIR_MAX_STALLS, FAIR_MS, FAIR_STARTS, PHRASES_PER_HOUR, askProblem, isPhrase, isStall, isTheme,
   type GoodsAsk, type GuestFair, type FairStall, type FairTheme, type GuildNote, type PhraseId, type Resource, type StallId,
 } from "../game";
 import type { Sql } from "./cities";
@@ -262,7 +262,8 @@ export function sqlTogether(sql: Sql): TogetherStore {
             + (select count(*) from relief where recipient = ${owner} and not claimed)
             + (select count(*) from convoys where recipient = ${owner} and not claimed and arrive_at <= ${t})
             + (select count(*) from helps where target = ${owner} and not claimed)
-            + (select count(*) from ask_loads where owner_id = ${owner} and not claimed) as parcels,
+            + (select count(*) from ask_loads where owner_id = ${owner} and not claimed)
+            + (select count(*) from invites i join profiles p on p.owner_id = i.invitee where i.inviter = ${owner} and not i.rewarded and p.townhall >= ${INVITE_TOWNHALL}) as parcels,
           (select count(*) from offers where seller = ${owner} and taker is not null and not settled)
             + (select count(*) from lots where ends_at <= ${t} and ((high_bidder = ${owner} and not buyer_settled) or (seller = ${owner} and not seller_settled)))
             + (select count(*) from refunds where bidder = ${owner} and not claimed)

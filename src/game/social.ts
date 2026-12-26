@@ -19,9 +19,6 @@ export const HELPS_PER_DAY = 5;
 export const GUILD_TAX_PER_MEMBER = 0.02;
 export const GUILD_TAX_CAP = 0.2;
 export const GUILD_MAX_MEMBERS = 20;
-/** The inviter's reward when an invited friend founds a city, and the friend's welcome gift. */
-export const INVITE_REWARD = { coins: 500, reputation: 2 };
-export const INVITE_GIFT = { coins: 300, wood: 150, stone: 100 };
 /** Largest single market offer. */
 export const MAX_OFFER = 10_000;
 
@@ -168,23 +165,5 @@ export function setGuild(state: GameState, g: GuildInfo | null, now: number): Re
   const next = structuredClone(advance(state, now));
   if (g) next.guild = g;
   else delete next.guild;
-  return { ok: true, state: next };
-}
-
-/** Friends who came through this town's invite link and founded a city. */
-export function inviteRewards(state: GameState, friends: number, now: number): Result {
-  if (!Number.isInteger(friends) || friends < 1) return { ok: false, error: "No invites to reward" };
-  const next = structuredClone(advance(state, now));
-  next.resources.coins += INVITE_REWARD.coins * friends;
-  next.reputation = (next.reputation ?? 0) + INVITE_REWARD.reputation * friends;
-  chronicle(next, now, `${friends === 1 ? "A settler" : `${friends} settlers`} came on your word and founded ${friends === 1 ? "a city" : "cities"} nearby.`);
-  return { ok: true, state: next };
-}
-
-/** A new city founded through a friend's invite gets a welcome gift. */
-export function welcomeGift(state: GameState, now: number): Result {
-  const next = structuredClone(advance(state, now));
-  for (const [r, v] of Object.entries(INVITE_GIFT) as [Resource, number][]) receive(next, r, v);
-  chronicle(next, now, "A friend's letter of welcome arrived, with a gift for the new town.");
   return { ok: true, state: next };
 }
