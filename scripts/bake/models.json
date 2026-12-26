@@ -6226,6 +6226,76 @@
           "z": 0
         }
       ]
+    },
+    "tour_race": {
+      "file": "blender/tour_race.glb",
+      "k": 1,
+      "origin": true
+    },
+    "tour_arrow": {
+      "file": "blender/tour_arrow.glb",
+      "k": 1,
+      "origin": true
+    },
+    "tour_cook": {
+      "file": "blender/tour_cook.glb",
+      "k": 1,
+      "origin": true
+    },
+    "cook_tray": {
+      "file": "blender/cook_tray.glb",
+      "k": 1.4,
+      "origin": true
+    },
+    "cook_pot": {
+      "file": "blender/cook_pot.glb",
+      "k": 1.25,
+      "origin": true
+    },
+    "cook_carrot": {
+      "file": "blender/cook_carrot.glb",
+      "k": 1.6,
+      "origin": true
+    },
+    "cook_onion": {
+      "file": "blender/cook_onion.glb",
+      "k": 1.75,
+      "origin": true
+    },
+    "cook_fish": {
+      "file": "blender/cook_fish.glb",
+      "k": 1.6,
+      "origin": true
+    },
+    "cook_cheese": {
+      "file": "blender/cook_cheese.glb",
+      "k": 1.6,
+      "origin": true
+    },
+    "cook_egg": {
+      "file": "blender/cook_egg.glb",
+      "k": 1.75,
+      "origin": true
+    },
+    "cook_mushroom": {
+      "file": "blender/cook_mushroom.glb",
+      "k": 1.6,
+      "origin": true
+    },
+    "cook_loaf": {
+      "file": "blender/cook_loaf.glb",
+      "k": 1.75,
+      "origin": true
+    },
+    "cook_herbs": {
+      "file": "blender/cook_herbs.glb",
+      "k": 1.6,
+      "origin": true
+    },
+    "cook_pumpkin": {
+      "file": "blender/cook_pumpkin.glb",
+      "k": 1.75,
+      "origin": true
     }
   }
 }

@@ -292,3 +292,25 @@ create table if not exists faults (
   n     integer not null default 1,
   last  timestamptz not null
 );
+
+-- The weekend contest (src/server/tour.ts): who holds which seat, and what each player scored in each round.
+create table if not exists tour_entries (
+  week   integer not null,
+  slot   integer not null,
+  team   text not null,
+  name   text not null,
+  joined integer not null default 0,
+  primary key (week, slot)
+);
+create unique index if not exists tour_entries_team on tour_entries (week, team);
+create table if not exists tour_scores (
+  week     integer not null,
+  round    integer not null,
+  owner_id text not null,
+  team     text not null,
+  best     integer not null default 0,
+  tries    integer not null default 0,
+  claimed  boolean not null default false,
+  primary key (week, round, owner_id)
+);
+create index if not exists tour_scores_owner on tour_scores (owner_id, claimed);

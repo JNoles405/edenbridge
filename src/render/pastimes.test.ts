@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PASTIMES, PLAYS_A_DAY, bestOf, medalOf, newGame, pastimePrize, playPastime, type GameState } from "@/game";
 import { runCommand } from "@/server/commands";
-import { Archery, Barge, Fishing, KID_MID, SNOW_KIDS, Snowballs, startPlay, type Play, type Thumb } from "./pastimes";
+import { Archery, Barge, Cooking, Fishing, TRAYS, KID_MID, SNOW_KIDS, Snowballs, startPlay, type Play, type Thumb } from "./pastimes";
 
 const T0 = Date.UTC(2026, 0, 1, 1), DT = 1 / 60;
 const blank = (): Thumb => ({ x: 180, y: 200, down: false, hit: false, up: false, lean: 0 });
@@ -46,9 +46,18 @@ const thrower = (p: Snowballs, u: Thumb) => {
   return !(p.held > 0.3 && Math.hypot(dx, dy) < 12);
 };
 
+/** Looks at the card for a moment, taps, and is a little off with the marker. */
+const cook = (p: Cooking, u: Thumb, t: number) => {
+  if (Math.floor(t * 60) % +(process.env.PACE ?? 48)) return p.phase === "stir" && p.at > 0.4 && Math.abs(p.needle - p.green) < p.wide * 0.4 && !u.down;
+  if (p.phase !== "fill") return false;
+  const at = TRAYS[p.trays.indexOf(p.wants[p.got])];
+  u.x = at.x; u.y = at.y;
+  return true;
+};
+
 describe("the hands-on games", () => {
   it("end in about a minute, and a steady hand earns a medal in each", () => {
-    for (const [make, mind, id, longest] of [[(n: number) => new Fishing(n), angler, "fish", 75], [(n: number) => new Archery(n), archer, "shoot", 45], [(n: number) => new Barge(n), helm, "steer", 41], [(n: number) => new Snowballs(n), thrower, "snow", 46]] as const) {
+    for (const [make, mind, id, longest] of [[(n: number) => new Fishing(n), angler, "fish", 75], [(n: number) => new Archery(n), archer, "shoot", 45], [(n: number) => new Barge(n), helm, "steer", 41], [(n: number) => new Snowballs(n), thrower, "snow", 46], [(n: number) => new Cooking(n), cook, "cook", 46]] as const) {
       const scores: number[] = [];
       for (let seed = 1; seed <= 30; seed++) {
         const p = make(seed), t = run(p as never, mind as never);
@@ -64,7 +73,7 @@ describe("the hands-on games", () => {
     }
   });
   it("give nothing away to a thumb that does nothing or only holds on", () => {
-    for (const id of ["fish", "shoot", "steer", "snow"] as const) for (const on of [false, true]) {
+    for (const id of ["fish", "shoot", "steer", "cook", "snow"] as const) for (const on of [false, true]) {
       let best = 0;
       for (let seed = 1; seed <= 10; seed++) { const p = startPlay(id, seed); run(p, () => on); best = Math.max(best, p.score); }
       expect(medalOf(id, best), `${id} ${on}`).toBeLessThan(3);

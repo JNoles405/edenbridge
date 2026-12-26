@@ -13,6 +13,7 @@ import { memoryStore, saveCity, sqlStore, type CityStore, type Sql } from "./cit
 import { alertStory } from "./alertstory";
 import { memoryDeskStore, sqlDeskStore } from "./desk";
 import { deskStory } from "./deskstory";
+import { tourStory } from "./tourstory";
 import { selfMaking } from "./tables";
 import { memoryAlertStore, sqlAlertStore } from "./alerts";
 import { memorySocialStore, socialAction, sqlSocialStore, updateProfile, type SocialStore } from "./social";
@@ -198,6 +199,7 @@ describe.skipIf(!DIR)("the social store on real Postgres", () => {
     expect(await alertStory(sqlAlertStore(fresh), sqlStore(fresh), sqlSocialStore(fresh))).toEqual(await alertStory(memoryAlertStore(cities), cities));
     // The maker's desk, and what it counts of the towns.
     expect(await deskStory(sqlDeskStore(selfMaking(tag(new PGlite()))))).toEqual(await deskStory(memoryDeskStore()));
+    expect(await tourStory(sqlSocialStore(selfMaking(tag(new PGlite()))))).toEqual(await tourStory(memorySocialStore()));
     const seen = await sqlDeskStore(selfMaking(tag(pg))).read(T0 + 400 * DAY_MS);
     expect([seen.towns.all, seen.towns.month, seen.halls.reduce((n, h) => n + h[1], 0)]).toEqual([3, 0, 3]);
     for (const [i, w] of want.entries()) expect(loose(got[i]), w[0]).toEqual(loose(w));

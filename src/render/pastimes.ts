@@ -22,7 +22,7 @@ export interface Play {
   step(dt: number, thumb: Thumb): void;
   draw(ctx: Ctx, t: number): void;
 }
-export const startPlay = (id: PastimeId, seed: number): Play => (id === "fish" ? new Fishing(seed) : id === "shoot" ? new Archery(seed) : id === "snow" ? new Snowballs(seed) : new Barge(seed));
+export const startPlay = (id: PastimeId, seed: number): Play => (id === "fish" ? new Fishing(seed) : id === "shoot" ? new Archery(seed) : id === "snow" ? new Snowballs(seed) : id === "cook" ? new Cooking(seed) : new Barge(seed));
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const dice = (seed: number) => { let n = seed >>> 0; return () => { n = (n + 0x6d2b79f5) >>> 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -601,5 +601,114 @@ export class Snowballs implements Play {
     }
     for (const b of this.balls) { const k = b.at / (b.mine ? BALL_S : LOB_S); drawSpriteAt(ctx, "snow_ball", b.x0 + (b.x - b.x0) * k, b.y0 + (b.y - b.y0) * k - Math.sin(k * Math.PI) * (b.mine ? 34 : 56), 1.1); }
     for (const p of this.pops) label(ctx, p.text, p.x, p.y - (this.clock - p.at) * 26, 20, p.good ? "#ffd54a" : "#ffffff");
+  }
+}
+
+// ------------------------------------------------------------- the cook's bench
+
+export const LARDER_KEYS = ["carrot", "onion", "fish", "cheese", "egg", "mushroom", "loaf", "herbs", "pumpkin"] as const;
+const COOK_S = 45, POT = { x: 288, y: 156 }, NEEDLE = { x: 34, y: 118, w: 168 };
+/** Where each of the nine trays stands. */
+export const TRAYS = LARDER_KEYS.map((_, i) => ({ x: 66 + (i % 3) * 114, y: 226 + Math.floor(i / 3) * 62 }));
+
+export class Cooking implements Play {
+  score = 0; over = false; heard: Noise[] = [];
+  clock = 0; dishes = 0; /** What the dish wants, how much of it is in, and which tray holds what. */ wants: number[] = []; got = 0; trays = LARDER_KEYS.map((_, i) => i);
+  phase: "fill" | "stir" | "rest" = "fill"; at = 0; needle = 0; /** The middle of the green on the bar, and how wide. */ green = 0.5; wide = 0.24;
+  private stun = 0; private cursor = -1; private lean = 0; private px = 0; private py = 0; private flying: { key: number; x: number; y: number; at: number }[] = []; private pops: { text: string; x: number; y: number; at: number; good: boolean }[] = []; private rnd: () => number;
+  constructor(seed: number) { this.rnd = dice(seed); this.next(); }
+  private next() {
+    const many = Math.min(5, 3 + Math.floor(this.dishes / 3)), pick = LARDER_KEYS.map((_, i) => i).sort(() => this.rnd() - 0.5);
+    this.wants = pick.slice(0, many);
+    this.got = 0;
+    // After the second dish somebody keeps tidying the bench.
+    if (this.dishes >= 2) for (let n = 0; n < 3; n++) { const a = Math.floor(this.rnd() * 9), b = Math.floor(this.rnd() * 9); [this.trays[a], this.trays[b]] = [this.trays[b], this.trays[a]]; }
+    this.phase = "fill";
+    this.at = 0;
+  }
+  get left() { return `${this.dishes} ${this.dishes === 1 ? "dish" : "dishes"} · ${Math.max(0, Math.ceil(COOK_S - this.clock))} s`; }
+  get hint() { return this.phase === "stir" ? "Tap when the marker is in the green" : this.dishes === 0 && this.phase === "fill" ? "Tap what the card asks for, in order" : ""; }
+  private pop(text: string, x: number, y: number, good: boolean) { this.pops.push({ text, x, y, at: this.clock, good }); }
+  step(dt: number, thumb: Thumb) {
+    if (this.over) return;
+    this.clock += dt;
+    this.at += dt;
+    this.stun = Math.max(0, this.stun - dt);
+    for (const f of this.flying) f.at += dt;
+    this.flying = this.flying.filter((f) => f.at < 0.3);
+    this.pops = this.pops.filter((p) => this.clock - p.at < 0.8);
+    // Keys walk from tray to tray; a thumb goes straight to one.
+    if (thumb.lean && thumb.lean !== this.lean) this.cursor = this.cursor < 0 ? 0 : (this.cursor - thumb.lean + 9) % 9;
+    this.lean = thumb.lean;
+    if (thumb.x !== this.px || thumb.y !== this.py) { this.px = thumb.x; this.py = thumb.y; if (thumb.hit) this.cursor = -1; }
+    if (this.phase === "fill" && thumb.hit && !this.stun) {
+      const i = this.cursor >= 0 ? this.cursor : TRAYS.findIndex((t) => Math.abs(thumb.x - t.x) < 56 && Math.abs(thumb.y - (t.y - 8)) < 31);
+      if (i >= 0) {
+        const { x, y } = TRAYS[i];
+        if (this.trays[i] === this.wants[this.got]) {
+          this.score += 2;
+          this.got++;
+          this.flying.push({ key: this.trays[i], x, y, at: 0 });
+          this.heard.push("splash");
+          if (this.got === this.wants.length) { this.phase = "stir"; this.at = 0; this.wide = Math.max(0.15, 0.26 - this.dishes * 0.01); this.green = 0.4 + this.rnd() * 0.45; }
+        } else { this.score = Math.max(0, this.score - 3); this.stun = 0.5; this.heard.push("bad"); this.pop("-3", x, y - 26, false); }
+      }
+    } else if (this.phase === "stir") {
+      // There and back, a little faster with every dish.
+      const u = (this.at * (0.95 + Math.min(0.5, this.dishes * 0.05))) % 2;
+      this.needle = u < 1 ? u : 2 - u;
+      if (thumb.hit && this.at > 0.12) {
+        const off = Math.abs(this.needle - this.green), won = off < this.wide / 6 ? 12 : off < this.wide / 2 ? 9 : off < this.wide ? 3 : 0;
+        this.score += won;
+        this.pop(won === 12 ? "Perfect! +12" : won === 9 ? "Good! +9" : won ? "Edible +3" : "Burnt", POT.x - 6, POT.y - 100, won >= 9);
+        this.heard.push(won >= 9 ? "good" : "bad");
+        this.dishes++;
+        this.phase = "rest";
+        this.at = 0;
+      }
+    } else if (this.phase === "rest" && this.at > 0.4) this.next();
+    if (this.clock >= COOK_S) this.over = true;
+  }
+  draw(ctx: Ctx, t: number) {
+    const wall = ctx.createLinearGradient(0, 0, 0, 190), floor = ctx.createLinearGradient(0, 172, 0, VIEW_H);
+    wall.addColorStop(0, "#8d6a4a"); wall.addColorStop(1, "#a9825c");
+    floor.addColorStop(0, "#7a5a3e"); floor.addColorStop(1, "#5d432e");
+    ctx.fillStyle = wall; ctx.fillRect(0, 0, VIEW_W, 172);
+    ctx.fillStyle = floor; ctx.fillRect(0, 172, VIEW_W, VIEW_H - 172);
+    const glow = ctx.createRadialGradient(POT.x, POT.y - 10, 10, POT.x, POT.y - 10, 150);
+    glow.addColorStop(0, `rgba(255,176,80,${0.42 + 0.06 * Math.sin(t / 130)})`); glow.addColorStop(1, "rgba(255,176,80,0)");
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, VIEW_W, 330);
+    drawSpriteAt(ctx, "cook_pot", POT.x, POT.y, 1);
+    for (let i = 0; i < 4; i++) {
+      const k = ((t / 1900 + i / 4) % 1);
+      ctx.fillStyle = `rgba(255,250,240,${0.26 * (1 - k)})`;
+      ctx.beginPath(); ctx.arc(POT.x + Math.sin(i * 2 + t / 700) * 10, POT.y - 78 - k * 50, 6 + k * 13, 0, Math.PI * 2); ctx.fill();
+    }
+    // The card: what goes in, in what order.
+    ctx.fillStyle = "rgba(20,13,6,0.72)";
+    ctx.beginPath(); ctx.roundRect(12, 12, 212, 62, 12); ctx.fill();
+    this.wants.forEach((w, i) => {
+      const x = 118 + (i - (this.wants.length - 1) / 2) * 40, here = i === this.got && this.phase === "fill";
+      if (here) { ctx.fillStyle = "rgba(255,213,74,0.28)"; ctx.strokeStyle = "#ffd54a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(x - 19, 19, 38, 48, 9); ctx.fill(); ctx.stroke(); }
+      ctx.globalAlpha = i < this.got ? 0.28 : 1;
+      drawSpriteAt(ctx, `cook_${LARDER_KEYS[w]}`, x, 54, 0.62);
+      ctx.globalAlpha = 1;
+    });
+    if (this.phase === "stir") {
+      const { x, y, w } = NEEDLE;
+      ctx.fillStyle = "rgba(20,13,6,0.72)"; ctx.beginPath(); ctx.roundRect(x - 12, y - 16, w + 24, 32, 12); ctx.fill();
+      ctx.fillStyle = "#b9573c"; ctx.beginPath(); ctx.roundRect(x, y - 7, w, 14, 7); ctx.fill();
+      for (const [k, c] of [[this.wide * 2, "#d8a23e"], [this.wide, "#63c96b"], [this.wide / 3, "#b6f0a4"]] as const) { const a = Math.max(0, this.green - k / 2), b = Math.min(1, this.green + k / 2); ctx.fillStyle = c; ctx.fillRect(x + a * w, y - 7, (b - a) * w, 14); }
+      ctx.fillStyle = "#fff7e0"; ctx.strokeStyle = "rgba(20,13,6,0.85)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(x + this.needle * w - 4, y - 13, 8, 26, 4); ctx.fill(); ctx.stroke();
+    }
+    this.trays.forEach((k, i) => {
+      const { x, y } = TRAYS[i], jolt = this.stun && this.stun > 0.25 ? Math.sin(t / 16) * 3 : 0;
+      drawSpriteAt(ctx, "cook_tray", x + jolt, y + 6, 1);
+      drawSpriteAt(ctx, `cook_${LARDER_KEYS[k]}`, x + jolt, y + 2, 1);
+      if (this.cursor === i) { ctx.strokeStyle = "#ffd54a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(x - 54, y - 38, 108, 60, 12); ctx.stroke(); }
+    });
+    for (const f of this.flying) { const k = f.at / 0.3; drawSpriteAt(ctx, `cook_${LARDER_KEYS[f.key]}`, f.x + (POT.x - f.x) * k, f.y + (POT.y - 58 - f.y) * k - Math.sin(k * Math.PI) * 40, 1 - 0.3 * k); }
+    for (const p of this.pops) label(ctx, p.text, p.x, p.y - (this.clock - p.at) * 24, 19, p.good ? "#ffd54a" : "#ff9c8a");
   }
 }

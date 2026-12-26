@@ -10,8 +10,8 @@ import type { Result } from "./commands";
 import { seasonAt } from "./seasons";
 import { advance, analyze, type Analysis, type GameState } from "./sim";
 
-export type PastimeId = "fish" | "shoot" | "steer" | "snow";
-export const PASTIME_IDS: PastimeId[] = ["fish", "shoot", "steer", "snow"];
+export type PastimeId = "fish" | "shoot" | "steer" | "cook" | "snow";
+export const PASTIME_IDS: PastimeId[] = ["fish", "shoot", "steer", "cook", "snow"];
 
 export interface Pastime {
   name: string;
@@ -38,6 +38,10 @@ export const PASTIMES: Record<PastimeId, Pastime> = {
   steer: {
     name: "Down the river", icon: "🛶", go: "Steer the barge", building: "landing", top: 180, marks: [30, 60, 90], prize: { planks: 14, stone: 14 },
     how: ["Slide your thumb across the river, or use the arrow keys, and the barge follows.", "Pick up the goods adrift.", "Rocks and logs hole the hull. Three hits and she is done."],
+  },
+  cook: {
+    name: "The cook's bench", icon: "🍲", go: "Cook against the clock", building: "tavern", top: 450, marks: [50, 100, 150], prize: { coins: 70 },
+    how: ["The card shows what goes in the pot. Tap those trays, in that order.", "Then tap while the marker is in the green: the nearer the middle, the better the dish.", "The wrong thing in the pot costs you, and somebody keeps moving the trays."],
   },
   snow: {
     name: "Snowballs", icon: "❄️", go: "Have a snowball fight", building: "townhall", top: 400, marks: [50, 100, 150], prize: { coins: 60 },
@@ -88,7 +92,7 @@ export function playPastime(state: GameState, id: PastimeId, score: number, now:
   const plays = was?.day === today ? was.plays : {};
   if (got >= gold && bestOf(s, id) < gold) {
     s.reputation = (s.reputation ?? 0) + 5;
-    chronicle(s, now, { fish: "The mayor came home with a basket nobody could lift.", shoot: "The mayor shot five arrows at the range, and the archers stopped laughing.", steer: "The mayor took the barge down the river and brought it home whole.", snow: "The mayor beat three children at snowballs, and was carried round the square." }[id]);
+    chronicle(s, now, { fish: "The mayor came home with a basket nobody could lift.", shoot: "The mayor shot five arrows at the range, and the archers stopped laughing.", cook: "The mayor cooked for the whole tavern, and nobody asked for the cat.", steer: "The mayor took the barge down the river and brought it home whole.", snow: "The mayor beat three children at snowballs, and was carried round the square." }[id]);
   }
   // The children do not forget it until the snow comes again.
   if (id === "snow") s.snowfight = { at: now, won: got >= PASTIMES.snow.marks[1] };

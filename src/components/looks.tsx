@@ -85,12 +85,12 @@ export function LooksView({ state, analysis, building, onDress }: { state: GameS
 
 export function FormsView({ state, building, onForm }: { state: GameState; building: Building; onForm: (form: string) => void }) {
   const all = FORMS[building.type]!, now = formOf(building)!.id, coins = formCost(building.type), [won] = useState(prizesWon);
-  const has = (id: string) => { const p = all[id].prize, r = all[id].find; if (r) return !!state.upriver?.found.includes(r); return !p || won.includes(p) || !!state.prizes?.includes(p); };
+  const has = (id: string) => { const p = all[id].prize, r = all[id].find, c = all[id].cup; if (c) return !!state.cups?.[c]; if (r) return !!state.upriver?.found.includes(r); return !p || won.includes(p) || !!state.prizes?.includes(p); };
   return (
     <div className="mt-3 rounded-xl tile p-3">
       <div className="flex items-baseline justify-between text-xs"><span className="font-semibold text-stone-100">{all[now].name}</span><span className="text-stone-400"><Rich>{coins ? `A new one: 🪙 ${coins}` : "Change it as often as you like"}</Rich></span></div>
       <div className="mt-2 grid grid-cols-4 gap-1.5">
-        {Object.entries(all).filter(([id, f]) => !f.find || has(id)).map(([id, f]) => {
+        {Object.entries(all).filter(([id, f]) => (!f.find && !f.cup) || has(id)).map(([id, f]) => {
           const ok = has(id), tip = ok ? f.name : `${f.name}: win a star in ${SCENARIOS[f.prize!].name}`;
           return (
             <button key={id} disabled={!ok || id === now || state.resources.coins < coins} onClick={() => onForm(id)} aria-label={tip} title={tip} aria-pressed={id === now} className={`relative grid place-items-center rounded-lg py-1 ${ring(id === now)}`}>
@@ -101,6 +101,7 @@ export function FormsView({ state, building, onForm }: { state: GameState; build
         })}
       </div>
       {Object.keys(all).some((id) => all[id].prize && !has(id)) && <p className="mt-2 text-[11px] leading-snug text-stone-400"><Rich>🔒 Won with a star in </Rich>{Object.entries(all).filter(([id, f]) => f.prize && !has(id)).map(([, f]) => SCENARIOS[f.prize!].name).join(", ")}. Open Scenarios from the menu.</p>}
+      {Object.keys(all).some((id) => all[id].cup && !has(id)) && <p className="mt-1 text-[11px] leading-snug text-stone-400"><Rich>🏆 Cups are won in the weekend contest: Menu, Contest.</Rich></p>}
       {Object.keys(all).some((id) => all[id].find && !has(id)) && <p className="mt-1 text-[11px] leading-snug text-stone-400"><Rich>⛵ More come home with the river boat: Menu, River boat.</Rich></p>}
     </div>
   );

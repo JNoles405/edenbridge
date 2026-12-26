@@ -226,7 +226,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     harmony: 8, harmonyRadius: 2, needsRoad: false, beauty: 1,
   },
   ornament: {
-    type: "ornament", name: "Ornament", blurb: "A bench, a sundial, a rose arch or whatever else you like: +8 harmony within 2 tiles. Tap it once it stands to choose what it is. Some can only be won in the scenarios, or brought home by the river boat.",
+    type: "ornament", name: "Ornament", blurb: "A bench, a sundial, a rose arch or whatever else you like: +8 harmony within 2 tiles. Tap it once it stands to choose what it is. Some can only be won, in the scenarios or the weekend contest, or brought home by the river boat.",
     size: 1, maxLevel: 1, unlockAt: 2, cost: { coins: 60, planks: 10 }, buildSeconds: 10,
     harmony: 8, harmonyRadius: 2, needsRoad: false, beauty: 1,
   },

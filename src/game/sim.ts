@@ -320,6 +320,9 @@ export interface GameState {
   ribbons?: number;
   /** The time capsule in the ground, or the last one dug up (capsule.ts). */
   capsule?: import("./capsule").Capsule;
+  /** This weekend's contest, and the cups won in all of them (tour.ts). */
+  tour?: import("./tour").Tour;
+  cups?: Partial<Record<import("./tour").ContestId, number>>;
   /** Journeys upriver, and what they brought home (journey.ts). */
   upriver?: import("./journey").Upriver;
   /** Rides in the balloon (balloon.ts). */

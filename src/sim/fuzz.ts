@@ -134,6 +134,7 @@ function asked(s: GameState, r: () => number): [string, unknown[]] | null {
   if (burning) return ["fightFire", [burning.id, r() < 0.5 ? 100 : Math.floor(r() * 100)]];
   if (dug >= 0) return ["takeFind", [dug]];
   if (p?.stray) return p.stray.fed ? ["adoptStray", [takers(s)[0]?.id ?? 0, "Moss"]] : ["feedStray", []];
+  if (r() < 0.02) return r() < 0.8 ? ["playTour", [Math.floor(r() * 140)]] : ["claimTour", []];
   if (r() < 0.4 && snowCalls(s, s.time)) return ["playPastime", ["snow", Math.floor(r() * 120)]];
   if (r() < 0.4 && !rideBlocker(s, s.time)) return ["rideBalloon", [SPY_IDS.filter(() => r() < 0.6)]];
   const boat = r() < 0.5 ? journeyAsks(s, s.time) : null;

@@ -696,6 +696,8 @@ State is `GameState.upriver {n, found, fresh, knows, run}`. **Nothing happens in
 
 Three kinds of thing reach `/api/desk` from any player, signed in or not: notes (Menu > Tell us), **bare step counts** (game/tally.ts: each browser reports each milestone once, the server adds one to a number for that day) and faults thrown in the game's own code, with addresses, ids and long numbers taken out. **No name, id or device is ever stored with a count or a fault**, and the route does not even look up who is asking for those two. Settings > Privacy switches it off, and Do Not Track / Global Privacy Control are obeyed. `/desk` shows it all to one account only: the Clerk user id in the Vercel variable `OWNER_ID` (`isMaker` in setup.ts). Steps are counted only for browsers that began with a new town, so percentages are of new players.
 
+- **The weekend contest** (`src/game/tour.ts` rules, `src/server/tour.ts` store and actions, `src/components/tour.tsx` screens). Friday to Sunday UTC, a round a day, eight seats to a group; empty seats are teams of the valleys, whose scores come from the week and seat alone, so nothing is stored for them and every machine works out the same bracket. A guild shares one seat; a player keeps the seat they first played from even if they leave the guild. Actions: `tour`, `tourPlay`, `claimTour` (in one `callMany` on opening the game). Without an account `playTour`/`claimTour` play the same bracket alone. Tables: `tour_entries`, `tour_scores`.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1110,6 +1112,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Ready for real players:** "Tell us" in the menu, anonymous step counts, fault reports and the maker's desk at /desk. Three new tables (tallies, notes, faults), self-made.
 
+- **Weekend contests**: boat race, archery match and cook-off in turn, three tries a round, a bracket, and a cup (Blender model) that can stand in town as an ornament. The cook-off is a new hands-on game (the tavern's), with eleven modelled things on the bench.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1461,6 +1465,9 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - **"Sent" is not "seen".** The owner's second test was accepted by FCM and still not shown: Windows had Chrome's notifications off (`HKCU\\...\\Notifications\\Settings\\Chrome`, Enabled 0). Check that before looking for a fault in the code. The first failure was confirmed in the log as a dead address: FCM 410.
 
 - `STEPS` is taken by looks.ts (doorsteps): the counts are `MILESTONES`. A brand new town already has 17 buildings.
+
+- `Sheet` content on phones: a list that must be read at a glance (the cook's trays) needed sprites 1.6 times the size that looked right on a desktop.
+- To play a hands-on game through in the throttled browser pane, replace `requestAnimationFrame` in the page with a `setTimeout` that adds 33 ms to a made-up clock.
 
 ## 8. How things are verified
 
@@ -1994,6 +2001,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 - The desk: 4 tests in desk.test.ts and the same story on real Postgres (sql.test.ts). In the browser: a note sent at 375 wide and read at /desk; the second player is refused.
 
+- Contest: 6 rule tests, 1 server story (24 steps) that reads the same on memory and real Postgres; a scripted cook with 1.1 to 1.4 s an ingredient scores 125 to 184, so medals are 50/100/150. Seen in the browser at 375 and 1280 wide: sheet, game, a try sent to the server, the win card (with a made-up server reply), the cup in town.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -2094,6 +2103,8 @@ The current notifications come from the open page. For "your building finished" 
 
 - **Owner:** set `OWNER_ID` in Vercel (open /desk while signed in: it shows the id to use), then redeploy. Until then nobody can read the desk.
 - **Clerk is still a development instance** (the live log says so). It needs a domain the owner owns before many players are invited.
+
+- The weekend contest has not been played by two real accounts on the live site, nor won for real over a whole weekend.
 
 ## 10. Code conventions
 
