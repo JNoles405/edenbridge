@@ -18,9 +18,11 @@ const FULL = 450_000;
 const hash = (b) => createHash("sha1").update(b).digest("hex").slice(0, 8);
 
 /** Which pack a picture goes in. Packs load in this order; those after "|" only when something in them is wanted. */
-const ORDER = ["town", "people", "life", "fx", "map", "|", "snow"];
+const ORDER = ["start", "town", "people", "life", "fx", "map", "|", "snow"];
 const groupOf = (key) =>
-  /^(room_|char_in_)/.test(key) ? key // seen one at a time, when a door is opened
+  // What a new town shows before anything is built: the loading screen waits for this, so it stays small.
+  /^(townhall|house_a|house_b|woodcutter|farm|reeds|duck|boat|lamp|streetlamp|brazier|(broad|bush|tree|rock|lanterns|fly|carry)_\w+|pet_(deer|stag|fox)_\w+|char_villager_[a-d])$/.test(key) && !key.endsWith("__snow") ? "start"
+  : /^(room_|char_in_)/.test(key) ? key // seen one at a time, when a door is opened
   : key.endsWith("__snow") ? "snow"
   : key.startsWith("char_") ? "people"
   : key.startsWith("fx_") ? "fx"

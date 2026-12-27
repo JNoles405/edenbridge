@@ -11,6 +11,7 @@
 
 import { BUILDINGS, isWay, MAP_SIZE, type Analysis, type Building, type BuildingType, type GameState, type TerrainMap } from "@/game";
 import { loadJson } from "./assets";
+import { lacks } from "./ready";
 import { loadArt } from "./packs";
 import { P, hash, type Ctx } from "./draw";
 import { drawSpriteAt } from "./sprites";
@@ -66,7 +67,7 @@ export const VILLAGERS = ["villager_a", "villager_b", "villager_c", "villager_d"
 export function drawCharacter(ctx: Ctx, who: string, anim: Anim, dx: number, dy: number, t: number, px: number, py: number) {
   const img = atlases.get(who);
   const m = manifest;
-  if (!img || !m) return false;
+  if (!img || !m) { if (!m || m.characters[who]) lacks(`char_${who}`); return false; }
   const own = m.characters[who], anims = own?.anims ?? m.anims, a = anims[anim];
   if (!a) return false;
   const at = Math.floor((t / 1000) * a.fps), frame = a.once ? Math.min(a.frames - 1, Math.max(0, at)) : at % a.frames;

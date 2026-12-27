@@ -4,6 +4,7 @@
 
 import { loadJson } from "./assets";
 import { loadArt } from "./packs";
+import { lacks, listKnown } from "./ready";
 import { P, type Ctx } from "./draw";
 import { HUES, type Hue } from "../game/looks";
 
@@ -33,6 +34,7 @@ export function loadSprites() {
   loadJson<{ spr: number; sprites: Record<string, Meta> }>("/sprites/manifest.json", (m) => {
     spr = m.spr;
     metas = m.sprites;
+    listKnown();
     for (const key of Object.keys(metas)) if (!key.startsWith("room_")) fetchSprite(key);
   });
 }
@@ -50,7 +52,10 @@ export function wantSprite(key: string) {
   return images.has(key);
 }
 
-export const hasSprite = (key: string) => images.has(key);
+/** Note a picture that this frame cannot draw yet. One that was never made is not waited for. */
+const missed = (key: string) => { if (metas[key]) lacks(key); };
+
+export const hasSprite = (key: string) => { const here = images.has(key); if (!here) missed(key); return here; };
 
 /** A sprite's size in screen pixels, with its footprint centre at (ax, ay) from the top left. */
 export const spriteBox = (key: string) => {
@@ -129,6 +134,7 @@ function snowOf(key: string) {
       for (const id of [...variants.keys()]) if (id.startsWith(key + "|") && id.includes("roofsnow")) variants.delete(id);
     }, v);
   }
+  if (!snows.get(key)) lacks(`${key}__snow`);
   return snows.get(key) ?? null;
 }
 
@@ -167,7 +173,7 @@ function variant(key: string, img: HTMLImageElement, look: string) {
 export function drawSpriteAt(ctx: Ctx, key: string, px: number, py: number, scale = 1, look?: SpriteLook) {
   const img = images.get(key);
   const m = metas[key];
-  if (!img || !m) return false;
+  if (!img || !m) { missed(key); return false; }
   const k = scale / spr;
   ctx.drawImage(look ? variant(key, img, look) : img, px - m.ax * k, py - m.ay * k, m.w * k, m.h * k);
   return true;
@@ -176,7 +182,7 @@ export function drawSpriteAt(ctx: Ctx, key: string, px: number, py: number, scal
 /** As drawSpriteAt, with the sprite's foot fading out, so a mountain rises from the ground instead of standing on it. */
 export function drawRising(ctx: Ctx, key: string, px: number, py: number, scale: number, look?: SpriteLook) {
   const plain = images.get(key), m = metas[key];
-  if (!plain || !m) return;
+  if (!plain || !m) { missed(key); return; }
   const img = look ? variant(key, plain, look) : plain;
   const id = `${key}|rising${look ?? ""}`;
   let c = variants.get(id);

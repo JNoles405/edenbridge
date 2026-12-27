@@ -8,6 +8,7 @@ import { isMidwinter } from "../game/midwinter";
 import { drawFireworks, lifeDraws } from "./life";
 import { inQuarterDress, groundOf, plansOf, isWork, pavedOf, waterworks, festivalOn, isWay, stockOf, watchReach, ballistaSpots, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, siteMarks, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type Season, type TerrainMap, type Who } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
+import { beginFrame, endFrame } from "./ready";
 import { drawBirds, drawFireflies } from "./wings";
 import { drawCharacter, isFelled, loadCharacters, treeFx, updateWorkers, workerDraws } from "./people";
 import { cartAt, cartRoutes, drawCart } from "./carts";
@@ -39,7 +40,7 @@ import { drawWeather, fogAt, wetness } from "./weather";
 import { drawSeasonFall, drawSeasonGround, seasonGrade, setScene } from "./seasonArt";
 import { P, TH, TW, hash, poly, tileDiamond, type Ctx } from "./draw";
 import {
-  completionBurst, drawCloudBodies, drawCloudShadows, drawIntro, drawParticles, drawPopups,
+  completionBurst, drawCloudBodies, drawCloudShadows, drawParticles, drawPopups,
   bush, drawWalker, stump, dustBurst, rock, spawnPopups, dropPopups, tree, treeShadow, updateWalkers, walkerPos, walkers,
 } from "./effects";
 import { ORIGIN_X, PAD_TOP, drawWater, groundCanvas } from "./terrainArt";
@@ -109,7 +110,6 @@ export function centerOn(x: number, y: number) {
 // --------------------------------------------------------- per-frame memory
 
 let lastT = 0;
-let introStart = 0;
 let seenSeed = -1;
 /** Last seen level per building, to detect placements and completions. */
 const prevLevels = new Map<number, number>();
@@ -160,13 +160,13 @@ function popScale(t: number, id: number) {
 // -------------------------------------------------------------------- frame
 
 export function drawFrame(ctx: Ctx, f: FrameInput) {
+  beginFrame();
   loadSprites(); // once; a no-op after the first frame
   loadFx();
   loadCharacters();
   const t = performance.now();
   const dt = f.still ? 0 : lastT ? Math.min(100, t - lastT) : 16;
   if (!f.still) lastT = t;
-  if (!introStart) introStart = t;
   const { width, height } = ctx.canvas;
   const dpr = window.devicePixelRatio || 1;
   const w = width / dpr, h = height / dpr;
@@ -764,5 +764,5 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   ctx.fillRect(0, 0, width, height);
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  drawIntro(ctx, w, h, t - introStart);
+  endFrame();
 }

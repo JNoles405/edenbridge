@@ -57,6 +57,8 @@ import { BoostGain, BoostsPanel, type Hurry } from "./boosts";
 import { AskPanel } from "./ask";
 import { LedgerPanel } from "./ledger";
 import { LetterCard, LetterSheet, LettersPanel } from "./letters";
+import { Loading } from "./loading";
+import { LoadingView } from "./loadingview";
 import { BankCard, BankPanel } from "./bank";
 import { TreasureCard, TreasureFound, TreasurePanel } from "./treasure";
 import { askPlayersFor } from "./together";
@@ -203,7 +205,7 @@ const holdOnServer = (): Hold => "waiting";
 export default function Game() {
   const hold = useSyncExternalStore(watchHold, readHold, holdOnServer);
   if (hold === "mine") return <Town />;
-  return <div className="fixed inset-0 bg-slate-950">{hold === "other" && <OtherTab />}</div>;
+  return <div className="fixed inset-0 bg-slate-950">{hold === "other" ? <OtherTab /> : <LoadingView />}</div>;
 }
 
 function Town() {
@@ -1966,7 +1968,7 @@ function Town() {
         onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}
         onPointerCancel={onPointerCancel} onPointerLeave={() => setHover(null)} onWheel={onWheel} onContextMenu={(e) => e.preventDefault()} />
 
-      {!state && !broken && <div className="absolute inset-0 grid place-items-center font-display text-3xl text-amber-100">Edenbridge</div>}
+      {!broken && <Loading />}
       {broken && <BrokenSave raw={broken} onNew={() => {
         const fresh = newGame(Math.floor(Math.random() * 2 ** 31), Date.now());
         setBroken(null);

@@ -409,33 +409,3 @@ export function drawWalker(ctx: Ctx, w: Walker, t: number) {
   if (w.carry && !w.lantern) drawCarry(ctx, w.carry, sx, sy);
   if (w.lantern) lantern(ctx, sx + 4, sy - 9, t + w.speed * 5000);
 }
-
-// -------------------------------------------------------------- intro reveal
-
-/**
- * Golden dot-matrix reveal on load: the dark screen breaks into a grid of
- * glowing dots that shrink away from the centre outward. Screen space.
- */
-export function drawIntro(ctx: Ctx, w: number, h: number, elapsed: number) {
-  const DUR = 1100;
-  if (elapsed >= DUR) return false;
-  const gap = 18;
-  const cx = w / 2, cy = h / 2, maxD = Math.hypot(cx, cy);
-  for (let y = 0; y < h + gap; y += gap)
-    for (let x = 0; x < w + gap; x += gap) {
-      const d = Math.hypot(x - cx, y - cy) / maxD;
-      const k = Math.min(1, Math.max(0, (elapsed / DUR) * 1.7 - d * 0.7));
-      if (k >= 1) continue;
-      const cover = (1 - k) * gap;
-      ctx.fillStyle = "#0d1d29";
-      ctx.fillRect(x - cover / 2, y - cover / 2, cover, cover);
-      const glow = Math.sin(k * Math.PI);
-      if (glow > 0.05) {
-        ctx.fillStyle = `rgba(242,184,75,${glow})`;
-        ctx.beginPath();
-        ctx.arc(x, y, 2 + glow * 2.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-  return true;
-}
