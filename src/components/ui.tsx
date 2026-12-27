@@ -26,7 +26,7 @@ import {
   BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCE_META, buildTime, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoosts, hasTech, TECHS,
   STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, type FestPlan, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
-  belongs, quarterAt, cardShown, scenarioBan, LANE_SHUT, roadLane, PASTIMES, PASTIME_IDS, CAPSULE_TOWNHALL, nextRide, rideBlocker, delveBlocker, FORMS, canDress, type Part, type Dress, type Scope, type PastimeId, homeLand, loreOf, type LandId, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, isWonder, wonderEffect, KEYSTONE_OFF, nextLevelCost, upgradeBlocker, upgradeCost, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, interiorOf, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
+  queueBlocker, raisesOf, belongs, quarterAt, cardShown, scenarioBan, LANE_SHUT, roadLane, PASTIMES, PASTIME_IDS, CAPSULE_TOWNHALL, nextRide, rideBlocker, delveBlocker, FORMS, canDress, type Part, type Dress, type Scope, type PastimeId, homeLand, loreOf, type LandId, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, isWonder, wonderEffect, KEYSTONE_OFF, nextLevelCost, upgradeBlocker, upgradeCost, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, interiorOf, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
   SMOKE, SMOKE_RADIUS, smokeMult, WORLD_EVENTS, worldEventAt,
   stockOf, type Stock, type PlayId, type Engine, GRADES, gradeOf, strengthenPlan, strengthenBlocker, shelterOf, MILL_RADIUS, LANDING_RADIUS, MILLED, HAULED, gap, type HuntPlan, type AnimalId, WORKS, isWork,
@@ -231,7 +231,7 @@ function LayRoad({ state, id, onLay }: { state: GameState; id: number; onLay: ()
   );
 }
 
-export function Inspector({ state, analysis, building, now, onAsk, onHurry, onBoosts, onFight, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock, onPlay, onEngine, onStrengthen, onPave, onHunt, onInside, onGame, onRide, onCapsule, onMine, onDress, onForm, onLane, onShow, onPen, onGive }: {
+export function Inspector({ state, analysis, building, now, onAsk, onHurry, onBoosts, onFight, onQueue, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock, onPlay, onEngine, onStrengthen, onPave, onHunt, onInside, onGame, onRide, onCapsule, onMine, onDress, onForm, onLane, onShow, onPen, onGive }: {
   onPen?: (a: AnimalId) => void;
   onGive?: (goods: Resource[]) => void;
   onInside?: () => void;
@@ -263,6 +263,8 @@ export function Inspector({ state, analysis, building, now, onAsk, onHurry, onBo
   /** Calls out a bucket chain. */ onFight?: () => void;
   /** Ask a neighbour for goods the next level needs. */
   onAsk: (need: ResourceBag) => void;
+  /** Put the next level on the upgrade list (raise.ts). */
+  onQueue: () => void;
   onUpgrade: (keystone: boolean) => void; onAssign: (count: number) => void; onMove: () => void; onDemolish: () => void; onSettle: () => void; onClose: () => void;
 }) {
   const def = BUILDINGS[building.type];
@@ -618,6 +620,10 @@ export function Inspector({ state, analysis, building, now, onAsk, onHurry, onBo
             className="mt-3 w-full rounded-xl btn-main py-2 font-semibold transition disabled:cursor-not-allowed">
             {blocker ?? (repairing(building) ? "Repair" : "Upgrade")}
           </button>
+          {blocker && !raisesOf(state).includes(building.id) && !queueBlocker(state, building.id) && (
+            <button onClick={onQueue} className="mt-2 w-full rounded-xl btn-plain py-2 text-sm">Add to the upgrade list</button>
+          )}
+          {raisesOf(state).includes(building.id) && <p className="mt-2 text-xs text-sky-200">On the upgrade list: it starts by itself, even while you are away.</p>}
         </div>
       )}
 

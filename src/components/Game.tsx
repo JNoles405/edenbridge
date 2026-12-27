@@ -6,7 +6,7 @@ import {
   ANIMALS, SITES, searchRuin, ruinPay, siteAt, type SiteKind, showFor, BASKETS, FINDS, WORKS, STAGE_HOURS, buildPen, doFavour, findsOpen, giveToWork, pickFind, refuseFavour, isWork, buyFromShip, loadCrate, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   LOST, dropWalk, finishWalk, walkAskOf, walkBlocker, walkPay, foundTown, giveUpTown, goToTown, seeLands, judge, freshPaper, openPaper, type Paper, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, JOURNEY_TOWNHALL, type MarvelId, buryCapsule, openCapsule, PLOT, plotXY, rideBalloon, rideBlocker, ridePay, balloonField, enterShow, tendShow, seeShow, takeApprentice, takeLesson, showMasterpiece, GIFTS, type Trade, cook, serveDish, DISHES, feedStray, adoptStray, takeFind, fightFire, chainBlocker, awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
-  dayOf, ISLE_TOWNHALL, TOUR_TOWNHALL, PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, delveBlocker, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
+  dropRaise, fillJobs, queueRaises, raiseFirst, raisesOf, RAISES_TOWNHALL, dayOf, ISLE_TOWNHALL, TOUR_TOWNHALL, PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, delveBlocker, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
   inbox, asking, todayShare,
   questLog, questsWaiting, type QuestAct, type FolkId, type Metric, answerWager, wagerText, wagerEnds, hearBounty, takeBounty, bountyBack, BOUNTY_GRADES, type BountyTale, pickPerk, perkRank, perksToPick, STEWARD_PERKS, TROPHIES, trophyHall,
   type Made, COPY_SIDE, DESIGN_PARTS, copyStreet, designsOf, dropDesign, fitDesign, keepDesign, stampCorner, stampDesign, turned, type Design,
@@ -55,6 +55,7 @@ import { PersonCard } from "./person";
 import { WalkBar, WalkCard, type Said, type WalkDo } from "./walk";
 import { BoostGain, BoostsPanel, type Hurry } from "./boosts";
 import { AskPanel } from "./ask";
+import { LedgerPanel } from "./ledger";
 import { askPlayersFor } from "./together";
 import { askTown, cartFrom } from "@/game";
 import { BOOSTS, blowHorn, boostsGained, hurryBuilding, hurryStudy, ringBell, type BoostId } from "@/game";
@@ -294,7 +295,7 @@ function Town() {
   const [toast, setToast] = useState<{ msg: string; good: boolean } | null>(null);
   // One left-hand panel at a time: the orders board or the contentment panel.
   // On a phone it is the one open sheet, so the tabs' own sheets (build, notices, town, more) count too.
-  type LeftPanel = "orders" | "mood" | "research" | "chronicle" | "bridges" | "honours" | "neighbours" | "laws" | "council" | "stores" | "people" | "season" | "boosts" | "ask" | PlacePanel;
+  type LeftPanel = "orders" | "mood" | "research" | "chronicle" | "bridges" | "honours" | "neighbours" | "laws" | "council" | "stores" | "people" | "season" | "boosts" | "ask" | "ledger" | PlacePanel;
   const phone = usePhone();
   /** The port picked on the world map, for the shipyard's panel to start with. */
   const [seaPort, setSeaPort] = useState(1);
@@ -1412,6 +1413,22 @@ function Town() {
     if (!apply(o.do === "found" ? foundColony(state, o.name, o.trade, at) : o.do === "supply" ? supplyColony(state, at) : o.do === "grow" ? growColony(state, at) : o.do === "tax" ? taxVale(state, o.tax, at) : o.do === "guard" ? guardVale(state, o.send, o.tactic, at) : o.do === "recall" ? recallVale(state, at) : retrainColony(state, o.trade, at))) return;
     sound.play(o.do === "guard" || o.do === "recall" ? "horn" : o.do === "found" || o.do === "grow" ? "fanfare" : "coin");
   };
+  const fill = () => {
+    if (!state || !analysis) return;
+    const r = fillJobs(state, Date.now());
+    if (!apply(r) || !r.ok) return;
+    const n = analysis.idle - analyze(r.state).idle;
+    sound.play("place");
+    flash(`👷 ${n} ${n === 1 ? "person has" : "people have"} gone to work`, true);
+  };
+  const queue = (ids: number[]) => {
+    if (!state) return;
+    const r = queueRaises(state, ids, Date.now());
+    if (!apply(r) || !r.ok) return;
+    const waiting = raisesOf(r.state).length;
+    sound.play("place");
+    flash(waiting ? `🔨 On the list: ${waiting} ${waiting === 1 ? "upgrade waits" : "upgrades wait"} for goods or a builder` : "🔨 The builders have started", true);
+  };
   const hasArmy = !!state && (soldiersOf(state) > 0 || bedsOf(state) > 0);
   const tips = show("advice") ? advice : [];
   const openFriends = () => { setFriends(0); toggleLeft("neighbours"); };
@@ -1422,6 +1439,7 @@ function Town() {
     ...(!state?.challenge && analysis && analysis.townhallLevel >= LEGACY_TOWNHALL ? [{ group: "game", tone: "emerald", glyph: "sprout", icon: "🌱", label: "Found a daughter town", hint: "Start again, with lasting gifts from this town", short: "Daughter town", run: () => setDaughter(true) } as MenuItem] : []),
     { group: "town", tone: "amber", glyph: "shield", icon: "🛡️", label: "Town crest", hint: "Design the town's banner", short: "Crest", run: () => setCrestOpen(true) },
     { needs: "town", group: "town", tone: "amber", glyph: "quests", icon: "📖", label: "Quests", hint: "Everything you are asked to do", rail: true, run: () => toggleLeft("quests") },
+    ...(analysis && analysis.townhallLevel >= RAISES_TOWNHALL ? [{ group: "town", tone: "amber", glyph: "list", icon: "📋", label: "Town ledger", hint: "Every building in one list: fill jobs, line up upgrades", short: "Ledger", run: () => toggleLeft("ledger") } as MenuItem] : []),
     { needs: "town", group: "town", tone: "amber", glyph: "book", icon: "📖", label: "Town chronicle", hint: "The town's story so far, and its yearly figures", short: "Chronicle", run: () => toggleLeft("chronicle") },
     ...(!state?.challenge ? [{ needs: "town", group: "town", tone: "rose", glyph: "flower", icon: "💐", label: "Calendar", hint: "The feasts of the year: when they are, and what they leave", run: () => { setLeft(null); setYearOpen(true); } } as MenuItem] : []),
     ...(state && !state.challenge ? [{ needs: "research", group: "town", tone: "amber", glyph: "hourglass", icon: "⏳", label: "Power-ups", hint: "Hourglasses to speed up building and research, a horn and a bell", short: "Power-ups", run: () => toggleLeft("boosts") } as MenuItem] : []),
@@ -1704,7 +1722,11 @@ function Town() {
                   else showFix({ build: t });
                 }} />
             )}
-            {left === "people" && <PeoplePanel state={state} analysis={analysis} now={now} onSelect={goTo} onClose={() => setLeft(null)} />}
+            {left === "people" && <PeoplePanel state={state} analysis={analysis} now={now} onFill={fill} onLedger={() => setLeft("ledger")} onSelect={goTo} onClose={() => setLeft(null)} />}
+            {left === "ledger" && (
+              <LedgerPanel state={state} analysis={analysis} onFill={fill} onRaise={queue} onSelect={goTo} onClose={() => setLeft(null)}
+                onFirst={(at) => { apply(raiseFirst(state, at, Date.now())); }} onDrop={(at) => { if (apply(dropRaise(state, at, Date.now()))) sound.play("click"); }} />
+            )}
             {left === "season" && <SeasonPanel state={state} now={now} onClose={() => setLeft(null)} />}
             {left === "bridges" && (
               <BridgesPanel state={state} analysis={analysis} now={now} onAsk={() => openAsk({})} onClose={() => setLeft(null)}
@@ -1824,6 +1846,7 @@ function Town() {
                 onPlace={(p) => { toggleLeft(p); if (narrow()) setSelectedId(null); }}
                 onTrade={() => { toggleLeft("bridges"); if (narrow()) setSelectedId(null); }}
                 onFight={() => setFighting(selected.id)}
+                onQueue={() => queue([selected.id])}
                 onUpgrade={(stone) => apply(upgrade(state, selected.id, Date.now(), stone))}
                 onAssign={(n) => apply(assignWorkers(state, selected.id, n, Date.now()))}
                 onCourse={(t) => { if (apply(startCourse(state, t, Date.now()))) flash(`🎓 A course in ${TRADES[t].name.toLowerCase()} has begun`, true); }}

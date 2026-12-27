@@ -5,6 +5,7 @@
 // it reports are what a new player could expect. Pure: no clock, no DOM.
 
 import {
+  AID_GOODS, GLASS_MS, GLASS_ORDER, aidBlocker, aidOffer, askTown, blowHorn, boostCount, claimDaily, hurryBuilding, hurryStudy, neighbourTowns, ringBell, waitsOf,
   BUILDINGS, CENTER, MAP_SIZE, PLOTS, buyLand, buyablePlots, RESOURCES, advance, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, journeyAsks, journeyBlocker, journeyChoices, journeyCost, stillThere, RIVER_IDS, analyze, assignWorkers, checkPlacement, claimGoal, playPastime, startDelve, delveGo, delveDo, delveHome, delveChoices, delveBlocker, tripsLeft, climb, TRIPS_A_DAY, claimJob, currentGoal,
   pave, MERCHANT_GOODS, buyMaterials, merchantBlocker, merchantLot, TECHS, fulfilOrder, openStudies, scholarsFree, startResearch, jobsAt, netRates, upgradeCost, place, settleStrike, upgrade, upgradeBlocker,
   COLONY_TOP, chooseSite, holdingNext, holdingSpot, holdingCost, joinHolding, raiseHolding, buildHolding, TROOP_META, answerAsk, answerVale, armyPower, askOptions, bedsOf, colonyBlocker, COLONY_TIERS, foundColony, gameShare, growColony, guardVale, planOf, readyForce, recallVale, setHunt, sizeOf, soldiersOf, supplyColony, supplyOf, trainBlocker, trainTroops, valeMilitia, valeOptions, valeThreat,
@@ -175,7 +176,7 @@ export function hallWait(s: GameState): string {
 }
 
 /** Which of the later features to leave alone, to measure what they do, and a book of what they cost and brought. */
-export interface BotOptions { skip?: ("boat" | "lodge" | "chapel" | "colony" | "holding" | "guard" | "packet" | "quests" | "jobs" | "finds" | "favours" | "park")[]; plan?: HuntPlan; book?: Record<string, number> }
+export interface BotOptions { skip?: ("boat" | "lodge" | "chapel" | "colony" | "holding" | "guard" | "packet" | "quests" | "jobs" | "finds" | "favours" | "park" | "boosts" | "aid")[]; plan?: HuntPlan; book?: Record<string, number> }
 
 /** The woods, the families and the settlement: once an hour, like everything else. */
 function abroad(s: GameState, now: number, o: BotOptions): GameState {
@@ -334,6 +335,36 @@ function city(s: GameState, now: number, note: (k: string) => void): GameState {
 /** Built once each, when coins pile up. */
 const EXTRAS: BuildingType[] = ["chapel", "fountain", "museum", "herbalist", "watchtower", "watchhouse", "gardens", "colossus", "observatory", "theatre", "university", "statue", "balloon"];
 
+/**
+ * The day's gift, a cart from a neighbour for whatever the next Town Hall waits
+ * for, and the speed-ups. This player looks in once an hour, so it uses a glass
+ * only where that brings the end into an earlier hour, and its numbers are the
+ * least a glass is worth.
+ */
+function hurryAlong(s: GameState, now: number, o: BotOptions): GameState {
+  const note = (k: string, n = 1) => { if (o.book) o.book[k] = (o.book[k] ?? 0) + n; };
+  s = ok(claimDaily(s, now), s);
+  if (!o.skip?.includes("aid")) {
+    const good = hallWait(s) as Resource;
+    if (AID_GOODS[good] !== undefined) for (const t of neighbourTowns(s.seed)) {
+      const a = analyze(s);
+      if (aidBlocker(s, a, t.id, good, now)) continue;
+      note("carts"); note("cart worth", Math.round(aidOffer(s, a.townhallLevel, t, good).amount));
+      s = ok(askTown(s, t.id, good, now), s);
+    }
+  }
+  if (o.skip?.includes("boosts")) return s;
+  if (boostCount(s, "horn") && (waitsOf(s, now)[0]?.left ?? 0) > 2 * HOUR) { s = ok(blowHorn(s, now), s); note("horns"); }
+  if (boostCount(s, "bell")) { const r = ringBell(s, now); if (r.ok) { s = r.state; note("bells"); } }
+  for (const w of waitsOf(s, now)) {
+    const over = w.left % HOUR, g = GLASS_ORDER.find((x) => boostCount(s, x) > 0 && w.left > HOUR && GLASS_MS[x] >= over);
+    if (!g) continue;
+    s = ok(w.tech ? hurryStudy(s, w.tech, g, now) : hurryBuilding(s, w.building!, g, now), s);
+    note("glasses");
+  }
+  return s;
+}
+
 /** One hour of play. */
 export function botHour(s0: GameState, now: number, o: BotOptions = {}): GameState {
   const extras = EXTRAS.filter((t) => !(t === "chapel" && o.skip?.includes("chapel")));
@@ -405,7 +436,7 @@ export function botHour(s0: GameState, now: number, o: BotOptions = {}): GameSta
     if (cand) s = ok(upgrade(s, cand.id, now), s);
     else break;
   }
-  return s;
+  return hurryAlong(s, now, o);
 }
 
 /** One careful trip a day down the old mine: safe choices, home with two lamps to spare. */

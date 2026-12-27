@@ -13,6 +13,7 @@ import {
 } from "@/game";
 import { CrestBadge } from "./crest";
 import { Glyph, Rich } from "./glyph";
+import { canFill } from "./ledger";
 import { ResIcon } from "./goods";
 import type { MenuItem } from "./phone";
 import { PANEL, fmt, fmtTime, moodFace, moodTone } from "./ui";
@@ -268,7 +269,7 @@ export function StoresPanel({ state, analysis, rates, pins, onPins, onBuilding, 
   );
 }
 
-export function PeoplePanel({ state, analysis, now, onSelect, onClose }: { state: GameState; analysis: Analysis; now: number; onSelect: (id: number) => void; onClose: () => void }) {
+export function PeoplePanel({ state, analysis, now, onFill, onLedger, onSelect, onClose }: { state: GameState; analysis: Analysis; now: number; onFill: () => void; onLedger: () => void; onSelect: (id: number) => void; onClose: () => void }) {
   const short = state.buildings.flatMap((b) => { const r = analysis.reports.get(b.id); return r && b.level > 0 && r.jobs > r.staffed ? [{ b, r }] : []; }).sort((a, z) => z.r.jobs - z.r.staffed - (a.r.jobs - a.r.staffed));
   const sites = state.buildings.filter((b) => b.construction);
   const row = "flex w-full items-center justify-between gap-2 rounded-xl tile px-3 py-2 text-left text-sm hover:bg-veil/10";
@@ -286,12 +287,16 @@ export function PeoplePanel({ state, analysis, now, onSelect, onClose }: { state
           <button key={b.id} onClick={() => onSelect(b.id)} className={row}><span>{BUILDINGS[b.type].name}</span><span className="tabular-nums text-amber-200">{r.staffed} of {r.jobs} ›</span></button>
         )) : <p className="text-sm text-stone-400">Every workplace is fully staffed.</p>}
       </div>
-      {short.length > 0 && <p className="mt-1 text-xs text-stone-500">{analysis.idle > 0 ? `${analysis.idle} people are free: pick a workplace and press Fill.` : "Nobody is free. Build more homes to bring in workers."}</p>}
+      {short.length > 0 && <p className="mt-1 text-xs text-stone-500">{analysis.idle > 0 ? `${analysis.idle} people are free.` : "Nobody is free. Build more homes to bring in workers."}</p>}
+      <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+        <button onClick={onFill} disabled={!canFill(state, analysis)} className="min-h-10 rounded-xl btn-main px-2 disabled:cursor-not-allowed">Fill empty jobs</button>
+        <button onClick={onLedger} className="min-h-10 rounded-xl btn-plain px-2">Open the ledger</button>
+      </div>
       <h3 className="mb-1 mt-4 text-xs sect">Builders: {analysis.buildersBusy} of {buildersOf(state)} busy</h3>
       <div className="space-y-1">
         {sites.length ? sites.map((b) => (
           <button key={b.id} onClick={() => onSelect(b.id)} className={row}><span>{BUILDINGS[b.type].name}{b.level > 0 && ` to level ${b.construction!.toLevel}`}</span><span className="tabular-nums text-stone-400">{fmtTime((b.construction!.endsAt - now) / 1000)} ›</span></button>
-        )) : <p className="text-sm text-stone-400">Both are free to build or upgrade.</p>}
+        )) : <p className="text-sm text-stone-400">All are free to build or upgrade.</p>}
       </div>
     </aside>
   );

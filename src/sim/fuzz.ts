@@ -178,6 +178,7 @@ export function fuzz(seed: number, steps: number, stopAt = 5): FuzzReport {
 
   const arg = (name: string, kind: string, i: number): unknown => {
     switch (kind) {
+      case "ids": return Array.from({ length: 1 + int(4) }, () => pick(s.buildings).id);
       case "glass": return GLASS_ORDER[Math.floor(r() * 3)];
       case "building": return pick(keys(BUILDINGS));
       case "kind": return r() < 0.3 ? null : pick(keys(BUILDINGS));

@@ -712,6 +712,8 @@ Three kinds of thing reach `/api/desk` from any player, signed in or not: notes 
 
 **Asking a neighbour town for goods** (`src/game/aid.ts`, `src/components/ask.tsx`). `s.aid[townId]` is the last cart asked of that town; `got` unset means it is still on the road, and the rest between requests is counted from `at`, so nothing else is stored. `resolveAid` unloads it as an event in `advance`. A cart is worth `AID_VALUE` (60) coins of goods per Town Hall level, +10% per friendship, x1.5 for what the town makes; an hour on the road, 4 minutes less per friendship; one per town per 12 hours; costs 1 friendship (never below 0). Not to be confused with `asks.ts`, which is asking other players, or the towns' own requests to us in `quests.ts`. `AskShort` is the line to put under any price: it shows itself only when goods (not coins) are missing.
 
+**The town ledger and the upgrade list** (`src/game/ledger.ts`, `src/game/raise.ts`, `src/components/ledger.tsx`). `s.raises` is a plain list of building ids, one level per entry, so an id may stand there several times. `workRaises` runs right after `workPlans` in `advance` and never starts while a planned building waits for goods; an upgrade that cannot be paid for holds up those behind it, one that is merely held (on fire, being built, Town Hall too low) is passed over. `fillJobs` puts idle people into empty jobs: food, raw goods, crafts, then the rest, with places that have run out of what they use last.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1142,6 +1144,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 **Speed-ups for building and research.** Asked for by the owner: nothing shortened a wait already running, and late studies take 7 hours. Buttons sit under the timer itself (building card, Research) and all of it is on Menu, Power-ups. Earned only by playing: small from Things to do, street favours and gold scores in the games; silver from every fifth order and neighbours' requests; gold and a horn from each Town Hall level; one of the five with each daily gift. Not sold for coins, on purpose. Not usable on the school's courses, the settlement or the shared island. `docs/SERVER_SETUP.md` now has the steps for opening sign-ups to everybody.
 
 **Ask a neighbour town for goods.** The owner asked whether goods could be requested from other cities. Players' requests existed (Friends, Help) but need somebody to answer, and were hard to find. Now the three game-run towns send a cart, from Town Hall 2, no Trading Post needed. "Short of stone and planks: Ask for some" appears on the building card, the next level and ready studies, and leads to a page with the good picked; signed-in players can pass the same request on to other players. Also on the Trade page. Off in scenarios.
+
+**Town ledger** (Menu, or the People chip): every building by kind with level, workers and what is wrong, a button that fills all empty jobs, and Raise buttons for one building or a whole kind. **Upgrade list:** what cannot start now waits its turn and starts by itself, also while the player is away; a building's card offers it when the Upgrade button is blocked.
 
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
@@ -2066,6 +2070,8 @@ Speed-ups: 10 tests; test player seeds 9401-9405 without a fault (the hourglass 
 
 Requests to neighbours: 9 tests; test player seeds 9501, 9502, 9504, 9505 without a fault (requests accepted in three of them). On screen at 1280 and 375 wide: asked from a Townhouse's card, the cart on its way, 550 stone unloaded with its message, the warning when asking would end an alliance, and the players' form filled in.
 
+Speed-ups and neighbour carts in the balance runs (6 towns, 10 days, sums on the last day): with both, Town Hall levels 54, people 1608, net coins 12533/h; without carts 53, 1545, 14122; without either 56, 1541, 13990. The towns differ from run to run by more than that, so neither changes ten-day growth measurably and nothing was retuned. The bot looks in once an hour, so this is the least they are worth. Leave them out with `BALANCE_SKIP=boosts,aid`. Ledger and upgrade list: 11 tests, test player seeds 9506 to 9508 without a fault, on screen at 1280 and 375 wide (51 jobs filled, 28 townhouses queued).
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -2176,9 +2182,8 @@ The current notifications come from the open page. For "your building finished" 
 
 - Older uses of `hash` that end in one constant may choose from too few entries.
 
-Speed-ups are not measured in the balance runs: teach `src/sim/bot.ts` to spend them before changing how many are given. **Owner:** opening sign-ups (docs/SERVER_SETUP.md, last section): buy an address, make Clerk's production instance, live keys, then `OWNER_ID`.
+**Owner:** opening sign-ups (docs/SERVER_SETUP.md, last section): buy an address, make Clerk's production instance, live keys, then `OWNER_ID`.
 
-The balance player never asks a neighbour for goods, so its effect on growth is not measured.
 
 ## 10. Code conventions
 

@@ -58,6 +58,7 @@ import { nextMenu } from "./kitchen";
 import { nextBloom, resolveBloom } from "./bloom";
 import { nextCapsule } from "./capsule";
 import { nextPlan, workPlans } from "./plans";
+import { nextRaise, workRaises } from "./raise";
 import { mayorTaxMult, resolveElection, type Faction } from "./factions";
 import type { Daily } from "./daily";
 import { earnBoost } from "./boosts";
@@ -362,6 +363,8 @@ export interface GameState {
   /** Drawn on the ground and not yet begun, in order; whether the builders are told to wait; how many they have begun (plans.ts). */
   plans?: import("./plans").Plan[];
   plansPaused?: boolean;
+  /** Buildings waiting to be raised a level, in order; one id may stand here more than once (raise.ts). */
+  raises?: number[];
   planned?: number;
   /** Scenarios won, whose prizes may stand in this town (looks.ts). */
   prizes?: import("./scenarios").ScenarioId[];
@@ -861,7 +864,7 @@ export function advance(state: GameState, now: number): GameState {
     for (const m of s.modifiers ?? []) if (m.until > t) nextEvent = Math.min(nextEvent, m.until);
     // Bandits may be sighted on a raid tick, and fight when they arrive.
     nextEvent = Math.min(nextEvent, nextRaidTick(s, t), nextTheftTick(s, t), nextCurtain(s, t), nextEngine(s, t), nextColony(s, t), nextHolding(s, t), nextWeds(s, t), nextWoods(s, t), nextVale(s, t));
-    nextEvent = Math.min(nextEvent, nextScenario(s, t), nextPlan(s, t), nextGround(s, t), nextMystery(s, t), nextPets(s, t), nextMenu(s, t), nextBloom(s, t), nextCapsule(s, t), nextChores(s, t), nextHomes(s, t));
+    nextEvent = Math.min(nextEvent, nextScenario(s, t), nextPlan(s, t), nextRaise(s, t), nextGround(s, t), nextMystery(s, t), nextPets(s, t), nextMenu(s, t), nextBloom(s, t), nextCapsule(s, t), nextChores(s, t), nextHomes(s, t));
     if (s.raid && s.raid.at > t) nextEvent = Math.min(nextEvent, s.raid.at);
     // The weather changes output, and a storm may strike as it begins.
     nextEvent = Math.min(nextEvent, nextWeatherChange(s, t));
@@ -911,6 +914,7 @@ export function advance(state: GameState, now: number): GameState {
       }
     }
     workPlans(s, t);
+    workRaises(s, t);
     resolveHomes(s, t);
     for (const id of resolveResearch(s, t)) chronicle(s, t, `The scholars completed ${TECHS[id].name}.`);
     if (s.army) resolveMarches(s, whenAsked(s), t);
@@ -1007,6 +1011,7 @@ export function advance(state: GameState, now: number): GameState {
   resolveJobs(s);
   resolveWager(s, now);
   workPlans(s, now);
+  workRaises(s, now);
   return s;
 }
 
