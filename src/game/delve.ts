@@ -4,6 +4,7 @@
 // floor. What is down there is settled by the seed and the trip's number, so
 // opening an old save changes nothing. Pure.
 
+import { findPiece } from "./treasure";
 import { chronicle } from "./chronicle";
 import type { Resource, ResourceBag } from "./config";
 import type { Result } from "./commands";
@@ -273,5 +274,6 @@ export function delveHome(state: GameState, now: number): Result {
   r.luck = lit ? 1 : -1;
   r.lamps = Math.max(0, r.lamps - climb(r));
   leave(s, r, lit ? "home" : "dark", a, now);
+  if (lit && r.floor >= 2) findPiece(s, "mine", dayOf(now) * 10 + s.delve!.trips);
   return { ok: true, state: s };
 }

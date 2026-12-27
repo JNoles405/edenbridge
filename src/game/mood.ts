@@ -4,6 +4,7 @@ import { stewardMood } from "./steward";
 import { storyMood, storyOutputMult } from "./story";
 import { trophyMood } from "./trophies";
 import { marshMult } from "./marsh";
+import { treasureMood } from "./treasure";
 import { findsMood, findsMult } from "./finds";
 import { friendsMood } from "./favours";
 import { parkMood } from "./animals";
@@ -115,6 +116,7 @@ export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, w
   if (pleased) out.push({ label: "The animal park", value: pleased });
   if (friendsMood(s)) out.push({ label: "Friends among the neighbours", value: friendsMood(s) });
   if (findsMood(s)) out.push({ label: "Full baskets", value: findsMood(s) });
+  if (treasureMood(s)) out.push({ label: "The lost treasures", value: treasureMood(s) });
   if (heirloomMood(s)) out.push({ label: "Family heirlooms", value: heirloomMood(s) });
   if (worldMood(t)) out.push({ label: WORLD_EVENTS[worldEventAt(t)!.id].name, value: worldMood(t) });
   let homes = 0, harmonySum = 0, unshaded = 0, smoky = 0, breadNeeded = false;

@@ -1,10 +1,11 @@
 // Expeditions: send a party off the map for hours. They come back with goods,
-// rare finds, a fragment of an old map (three lead to a lost ruin), or a tale.
+// rare finds, a carved stone (three lead to a lost ruin), or a tale.
 // The outcome is a deterministic roll on the seed and the expedition's number,
 // and it is settled when the player hears them out (returnExpedition), so
 // nothing changes in advance().
 
 import { type Resource, type ResourceBag } from "./config";
+import { findPiece } from "./treasure";
 import { chronicle } from "./chronicle";
 import { roll } from "./fire";
 import { RELICS, addRelic, wildRelic, type RelicId } from "./relics";
@@ -16,12 +17,12 @@ export type ExpeditionKind = "scouts" | "trek";
 
 export const EXPEDITIONS: Record<ExpeditionKind, { name: string; icon: string; hours: number; cost: ResourceBag; blurb: string }> = {
   scouts: { name: "Scouting party", icon: "🥾", hours: 2, cost: { coins: 150, bread: 20 }, blurb: "Two hours in the hills. Mostly timber and stone, sometimes more." },
-  trek: { name: "Long trek", icon: "🏔️", hours: 6, cost: { coins: 400, bread: 60, planks: 20 }, blurb: "Six hours past the far ridge. Rare finds and old maps." },
+  trek: { name: "Long trek", icon: "🏔️", hours: 6, cost: { coins: 400, bread: 60, planks: 20 }, blurb: "Six hours past the far ridge. Rare finds, and always a piece of a treasure map." },
 };
 
 /** Town Hall level needed to send expeditions. */
 export const EXPEDITION_TOWNHALL = 2;
-/** Map fragments that lead to a ruin. */
+/** Carved stones that lead to a ruin. */
 export const FRAGMENTS_FOR_RUIN = 3;
 export const RUIN_REWARD = { coins: 3000, fine: 20 } satisfies ResourceBag;
 
@@ -79,7 +80,7 @@ export function startExpedition(state: GameState, kind: ExpeditionKind, now: num
 }
 
 /** Hear the party out once they are back: settle what they found. */
-export function returnExpedition(state: GameState, now: number): Result & { find?: Find; relic?: RelicId | null; animal?: AnimalId | null } {
+export function returnExpedition(state: GameState, now: number): Result & { find?: Find; relic?: RelicId | null; animal?: AnimalId | null; piece?: boolean } {
   const s = advance(state, now);
   const e = s.expedition;
   if (!e) return { ok: false, error: "No party is out" };
@@ -99,16 +100,17 @@ export function returnExpedition(state: GameState, now: number): Result & { find
       next.ruins = (next.ruins ?? 0) + 1;
       add(RUIN_REWARD);
       next.reputation = (next.reputation ?? 0) + 3;
-      chronicle(next, now, `The last piece of the old map led the ${party} to a lost ruin. They brought back its treasure: ${RUIN_REWARD.coins} coins and ${RUIN_REWARD.fine} fine goods.`);
+      chronicle(next, now, `The last of the carved stones led the ${party} to a lost ruin. They brought back its treasure: ${RUIN_REWARD.coins} coins and ${RUIN_REWARD.fine} fine goods.`);
     } else {
       next.fragments = (next.fragments ?? 0) + 1;
-      chronicle(next, now, `The ${party} found a scrap of an old map (${next.fragments} of ${FRAGMENTS_FOR_RUIN}).`);
+      chronicle(next, now, `The ${party} found a carved stone from a lost ruin (${next.fragments} of ${FRAGMENTS_FOR_RUIN}).`);
     }
   } else {
     next.resources.coins += find.coins;
     next.reputation = (next.reputation ?? 0) + find.reputation;
     chronicle(next, now, `The ${party} told of ${find.text}. The tale spread, and the town's name with it.`);
   }
+  const piece = findPiece(next, e.kind, e.n);
   const relic = wildRelic(next, e.n, e.kind === "trek");
   if (relic && addRelic(next, relic, now)) chronicle(next, now, `The ${party} also brought ${RELICS[relic].name.replace(/^The /, "the ").replace(/^A /, "a ")} for the museum.`);
   const animal = metAnimal(next, e.n, e.kind === "trek", analyze(next).townhallLevel);
@@ -117,5 +119,5 @@ export function returnExpedition(state: GameState, now: number): Result & { find
     takeIn(next, animal);
     chronicle(next, now, `The ${party} came upon ${second ? x.again : x.found}, and would not leave it there.`);
   }
-  return { ok: true, state: next, find, relic, animal };
+  return { ok: true, state: next, find, relic, animal, piece };
 }

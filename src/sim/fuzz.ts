@@ -7,7 +7,7 @@ import {
   ANIMALS, LANDS, DIFFICULTY, siteMarks, BUILDINGS, CENTER, COLONY_TRADES, DELVE_LEADS, RIVERS, MARVELS, journeyAsks, ENGINES, EXPEDITIONS, FEST, FOLK, HEROES, HOLDING_SITES, HUNT_PLANS, LAWS, MAP_SIZE, MERCHANT_GOODS, OUTPOSTS, PARTS, PASTIMES, PLAYS, PREPS,
   RESOURCES, SCOPES, SEATS, SIEGE_PREPS, SKILLS, STOCK, TACTICS, TECHS, TOOLS, TRADES, TROOPS, VALE_TAXES,
   HOLDINGS, bountyBack, perksToPick, perkOffers, STEWARD_PERK_IDS, KITS, buyLand, CHALLENGES, HUES, FLAGS, STEPS, answerAsk, answerDilemma, answerVale, checkPlacement, layLane, settleStrike, MARKETS, PORTS, SPECS, FORMS, DESIGN_SIDE, neighbourTowns, campsAt, LOST_PLACES, buyablePlots, wetPlots, holdingSpot, WORK_TYPES, isHome,
-  GLASS_ORDER, waitsOf, walkAskOf, walkAsksLeft, advance, advise, analyze, assignWorkers, footprint, inbox, insideOf, isWay, jobsAt, jobsReady, migrate, awaitsJudging, mysteryStep, needsChain, takers, ALL_POTS, DISHES, LARDER, kitchenNews, apprenticeNews, showNews, capsuleNews, KEEPSAKE_IDS, rideBlocker, SPY_IDS, feastBlocker, snowCalls, CROP_IDS, hopefuls, openTrades, BENTS, netRates, newGame, newScenarioTown, onlyOne,
+  GLASS_ORDER, treasureOf, waitsOf, walkAskOf, walkAsksLeft, advance, advise, analyze, assignWorkers, footprint, inbox, insideOf, isWay, jobsAt, jobsReady, migrate, awaitsJudging, mysteryStep, needsChain, takers, ALL_POTS, DISHES, LARDER, kitchenNews, apprenticeNews, showNews, capsuleNews, KEEPSAKE_IDS, rideBlocker, SPY_IDS, feastBlocker, snowCalls, CROP_IDS, hopefuls, openTrades, BENTS, netRates, newGame, newScenarioTown, onlyOne,
   type BuildingType, type GameState, type Result,
 } from "@/game";
 import { COMMANDS } from "@/server/commands";
@@ -194,6 +194,7 @@ export function fuzz(seed: number, steps: number, stopAt = 5): FuzzReport {
           settleStrike: () => s.buildings.filter((x) => x.strike).map((x) => x.id), dressUp: () => s.buildings.filter((x) => isHome(x.type)).map((x) => x.id),
         };
         if (i === 0 && from[name] && roll < 0.95) { const l = from[name](); if (l.length) return pick(l); }
+        if (name === "dig") { const m = treasureOf(s).map; if (m && roll < 0.8) return (i ? m.y : m.x) + (roll < 0.4 ? 0 : int(4)); return CENTER - 14 + int(32); }
         if (name === "sendBoat" && i === 1) return pick(PORTS).id;
         if (i > 0 && (name.startsWith("march") || name === "guardVale")) return int(8);
         if (/Hold|Site|holding/i.test(name) && s.colony) { const h = (s.colony as unknown as { buildings?: { id: number }[] }).buildings; if (i === 0 && h?.length) return pick(h).id; return int(24); }

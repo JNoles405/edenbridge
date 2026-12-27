@@ -4,6 +4,7 @@
 // a score is worth. Pure.
 
 import { earnBoost } from "./boosts";
+import { findPiece } from "./treasure";
 import { chronicle } from "./chronicle";
 import { BUILDINGS, SEASON_MS, type BuildingType, type Resource, type ResourceBag } from "./config";
 import { dayOf } from "./daily";
@@ -96,6 +97,7 @@ export function playPastime(state: GameState, id: PastimeId, score: number, now:
     s.reputation = (s.reputation ?? 0) + 5;
     chronicle(s, now, { fish: "The mayor came home with a basket nobody could lift.", shoot: "The mayor shot five arrows at the range, and the archers stopped laughing.", cook: "The mayor cooked for the whole tavern, and nobody asked for the cat.", steer: "The mayor took the barge down the river and brought it home whole.", snow: "The mayor beat three children at snowballs, and was carried round the square." }[id]);
   }
+  if (id === "fish" && got >= PASTIMES.fish.marks[1]) findPiece(s, "fish", today * 10 + (plays[id] ?? 0));
   // The children do not forget it until the snow comes again.
   if (id === "snow") s.snowfight = { at: now, won: got >= PASTIMES.snow.marks[1] };
   s.pastimes = { day: today, plays: { ...plays, [id]: (plays[id] ?? 0) + 1 }, best: { ...was?.best, [id]: Math.max(bestOf(s, id), got) } };

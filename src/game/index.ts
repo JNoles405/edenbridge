@@ -125,6 +125,7 @@ export * from "./wager";
 export * from "./questlog";
 export * from "./aid";
 export * from "./raise";
+export * from "./treasure";
 export * from "./ledger";
 export * from "./animals";
 export * from "./works";

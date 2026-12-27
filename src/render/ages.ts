@@ -2,7 +2,7 @@
 // and the animals of the park in their pens (game/animals.ts). Blender models
 // (scripts/props/edenbridge_ages.py); only the glint over a find is drawn here.
 
-import { ANIMAL_IDS, FIND_IDS, type AnimalId, type Building, type GameState, MAP_SIZE, BUILDINGS, walkAskOf } from "@/game";
+import { ANIMAL_IDS, FIND_IDS, type AnimalId, type Building, type GameState, MAP_SIZE, BUILDINGS, TREASURE_IDS, walkAskOf } from "@/game";
 import { P, hash, type Ctx } from "./draw";
 import { drawSprite } from "./sprites";
 
@@ -11,6 +11,7 @@ type Spot = [number, number];
 
 export const AGE_SPRITES = [
   ...FIND_IDS.map((f) => `find_${f}`),
+  ...TREASURE_IDS.map((id) => `treasure_${id}`), "map_piece", "dug_hole",
   ...ANIMAL_IDS.flatMap((a) => [`pen_${a}`, ...["a", "s"].flatMap((p) => ["xp", "yp"].map((d) => `zoo_${a}_${p}_${d}`))]),
 ];
 
@@ -42,6 +43,11 @@ export function lostDraws(ctx: Ctx, s: GameState, t: number): Obj[] {
     const u = (t / 3400) % 1, [px, py] = P(k.x + 0.5, k.y + 0.5);
     if (u < 0.24) glint(ctx, px + 6, py - 18, Math.sin((u / 0.24) * Math.PI));
   } }];
+}
+
+/** The holes dug in the wrong places while a map is being followed (treasure.ts). */
+export function holeDraws(ctx: Ctx, s: GameState): Obj[] {
+  return (s.treasure?.map?.holes ?? []).map(([x, y]) => ({ depth: x + y + 0.9, draw: () => drawSprite(ctx, "dug_hole", x + 0.5, y + 0.5) }));
 }
 
 /** The door a message is for: its plot outlined in gold and a pointer over it, on top of everything, since a town has many houses alike. */

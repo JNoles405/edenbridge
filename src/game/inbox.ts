@@ -38,6 +38,7 @@ import { weekOf } from "./weekly";
 import { isleAsks } from "./isle";
 import { landsAsk } from "./towns";
 import { walkAskOf, walkBlocker } from "./walk";
+import { MAP_KINDS, canJoin, treasureOf } from "./treasure";
 import { FEASTS_OF_YEAR, feastBlocker, feastOn } from "./calendar";
 import { snowCalls } from "./pastimes";
 import { showNews } from "./bloom";
@@ -46,7 +47,7 @@ import { LORD, LORD_CHAPTERS } from "./warlord";
 import { askText } from "./weddings";
 
 export type InboxId =
-  | "walk" | "scenario" | "raid" | "lord" | "vale" | "advice" | "goal" | "visitor" | "dilemma" | "family" | "path" | "expeditions" | "daily"
+  | "treasure" | "walk" | "scenario" | "raid" | "lord" | "vale" | "advice" | "goal" | "visitor" | "dilemma" | "family" | "path" | "expeditions" | "daily"
   | "midwinter" | "story" | "folk" | "jobs" | "challenge" | "camps" | "plans" | "night" | "mystery" | "fire" | "pets" | "kitchen" | "apprentice" | "bloom" | "snow" | "balloon" | "capsule" | "journey" | "paper" | "bounty" | "wager" | "invited" | "tour" | "feast" | "isle" | "lands";
 
 export interface InboxItem {
@@ -114,6 +115,8 @@ export function inbox(s: GameState, a: Analysis = analyze(s), advice: Advice[] =
   }
   const host = s.invited;
   if (host && !plight && (!host.read || rootedDue(s, th))) add("invited", "💌", !host.met ? `${host.name} invited you` : rootedDue(s, th) ? `A cart from ${host.name}` : `You are welcome, says ${host.name}`, 8, true);
+  const hunt = plight ? null : treasureOf(s);
+  if (hunt && (hunt.map || canJoin(s))) add("treasure", "🧩", hunt.map ? `Treasure: ${MAP_KINDS[hunt.map.kind].name.replace(/^The /, "the ")}` : "Three pieces of a map", hunt.map ? 3 : 6, !hunt.map);
   const paper = freshPaper(s);
   if (paper) add("paper", "📰", `The paper: ${paper.lead.head}`, 5, true);
   const pet = petNews(s);

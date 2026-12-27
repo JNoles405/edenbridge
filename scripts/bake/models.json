@@ -6671,6 +6671,56 @@
       "file": "blender/boost_bell.glb",
       "k": 1,
       "origin": true
+    },
+    "treasure_crown": {
+      "file": "blender/treasure_crown.glb",
+      "k": 1,
+      "origin": true
+    },
+    "treasure_goblet": {
+      "file": "blender/treasure_goblet.glb",
+      "k": 1,
+      "origin": true
+    },
+    "treasure_sword": {
+      "file": "blender/treasure_sword.glb",
+      "k": 1,
+      "origin": true
+    },
+    "treasure_locket": {
+      "file": "blender/treasure_locket.glb",
+      "k": 1,
+      "origin": true
+    },
+    "treasure_globe": {
+      "file": "blender/treasure_globe.glb",
+      "k": 1,
+      "origin": true
+    },
+    "treasure_lute": {
+      "file": "blender/treasure_lute.glb",
+      "k": 1,
+      "origin": true
+    },
+    "treasure_lion": {
+      "file": "blender/treasure_lion.glb",
+      "k": 1,
+      "origin": true
+    },
+    "treasure_chest": {
+      "file": "blender/treasure_chest.glb",
+      "k": 1,
+      "origin": true
+    },
+    "map_piece": {
+      "file": "blender/map_piece.glb",
+      "k": 1,
+      "origin": true
+    },
+    "dug_hole": {
+      "file": "blender/dug_hole.glb",
+      "k": 1,
+      "origin": true
     }
   }
 }

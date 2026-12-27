@@ -906,7 +906,7 @@ export function ExpeditionCard({ state, analysis, now, always, onSend, onReturn 
     <div className="pointer-events-auto w-full rounded-xl border border-amber-300/40 card px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
       <button hidden={always && !e} disabled={always} onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between text-left">
         <span className="text-xs font-semibold text-stone-100"><Mark e="🗺️" /> {always ? "The party" : "Expeditions"}</span>
-        <span className="text-[11px] text-stone-400">{e ? `back in ${fmtTime((e.back - now) / 1000)}` : frag ? `map ${frag}/${FRAGMENTS_FOR_RUIN} ${open ? "▾" : "▸"}` : open ? "▾" : "▸"}</span>
+        <span className="text-[11px] text-stone-400">{e ? `back in ${fmtTime((e.back - now) / 1000)}` : frag ? `ruin ${frag}/${FRAGMENTS_FOR_RUIN} ${open ? "▾" : "▸"}` : open ? "▾" : "▸"}</span>
       </button>
       {open && !e && (
         <div className="mt-1.5 space-y-1.5">
@@ -923,7 +923,7 @@ export function ExpeditionCard({ state, analysis, now, always, onSend, onReturn 
               </div>
             );
           })}
-          <p className="text-[10px] text-stone-500">Old map pieces: {frag}/{FRAGMENTS_FOR_RUIN}. The last one leads to a lost ruin.{state.ruins ? ` Ruins found: ${state.ruins}.` : ""}</p>
+          <p className="text-[10px] text-stone-500">Carved stones: {frag}/{FRAGMENTS_FOR_RUIN}. The last one leads to a lost ruin.{state.ruins ? ` Ruins found: ${state.ruins}.` : ""}</p>
         </div>
       )}
     </div>

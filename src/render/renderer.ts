@@ -22,7 +22,7 @@ import { yearDraws } from "./year";
 import { drawLand } from "./lands";
 import { balloonDraws, type Ride } from "./balloon";
 import { herdDraws, penCount } from "./herd";
-import { drawErrand, findDraws, lostDraws, parkDraws } from "./ages";
+import { drawErrand, findDraws, holeDraws, lostDraws, parkDraws } from "./ages";
 import { badgeOn, badgeSpot, siteRadius, siteSpot } from "./badges";
 import { patrolDraws } from "./patrol";
 import { stageDraws } from "./stage";
@@ -91,7 +91,7 @@ export interface FrameInput {
   /** A ride in the balloon: no marks, and what is hidden in the town (balloon.ts). */
   ride?: Ride | null;
   /** The steward's suggested spot for "Show me" (guide.ts), drawn as a pulsing outline. */
-  suggest?: { x: number; y: number; size: number } | null;
+  suggest?: { x: number; y: number; size: number; /** Lines this many tiles out, to count by: the start of a treasure map. */ grid?: number } | null;
 }
 
 export function screenToTile(cam: Camera, w: number, h: number, sx: number, sy: number) {
@@ -357,7 +357,18 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
       ctx.moveTo(...d[1]); ctx.lineTo(...d[3]);
       ctx.stroke();
     }
-  } else if (f.hover) {
+  } else if (f.suggest?.grid) {
+    const { x, y, grid: n } = f.suggest;
+    ctx.lineWidth = 1;
+    for (let k = -n; k <= n + 1; k++) {
+      ctx.strokeStyle = `rgba(255,255,255,${k === 0 || k === 1 ? 0.6 : 0.3 * (1 - Math.abs(k) / (n + 4))})`;
+      ctx.beginPath();
+      if (x + k >= 0 && x + k <= MAP_SIZE) { ctx.moveTo(...P(x + k, Math.max(0, y - n))); ctx.lineTo(...P(x + k, Math.min(MAP_SIZE, y + n + 1))); }
+      if (y + k >= 0 && y + k <= MAP_SIZE) { ctx.moveTo(...P(Math.max(0, x - n), y + k)); ctx.lineTo(...P(Math.min(MAP_SIZE, x + n + 1), y + k)); }
+      ctx.stroke();
+    }
+  }
+  if (f.hover && !f.ghost) {
     poly(ctx, tileDiamond(f.hover.x, f.hover.y), "rgba(255,255,255,0.14)", "rgba(255,255,255,0.6)", 1.5);
   }
 
@@ -515,7 +526,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   }
   const park = f.state.park?.homes.length ? f.state.buildings.find((b) => b.type === "park" && b.level >= 1 && b.id !== f.movingId) : undefined;
   if (park && visible(...P(park.x + 2, park.y + 2))) objs.push(...parkDraws(ctx, park, f.state, t, season.season === "winter"));
-  objs.push(...findDraws(ctx, f.state, t, visible), ...lostDraws(ctx, f.state, t));
+  objs.push(...findDraws(ctx, f.state, t, visible), ...lostDraws(ctx, f.state, t), ...holeDraws(ctx, f.state));
   if (f.villagers !== false) objs.push(...workerDraws(ctx, t, night, visible));
   // Grazing animals (herd.ts), kept in while a fair or a camp is on their grass; boats and ducks (life.ts).
   if (season.season !== "winter") {

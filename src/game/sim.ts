@@ -58,6 +58,7 @@ import { nextMenu } from "./kitchen";
 import { nextBloom, resolveBloom } from "./bloom";
 import { nextCapsule } from "./capsule";
 import { nextPlan, workPlans } from "./plans";
+import { resolveTreasure } from "./treasure";
 import { nextRaise, workRaises } from "./raise";
 import { mayorTaxMult, resolveElection, type Faction } from "./factions";
 import type { Daily } from "./daily";
@@ -365,6 +366,8 @@ export interface GameState {
   plansPaused?: boolean;
   /** Buildings waiting to be raised a level, in order; one id may stand here more than once (raise.ts). */
   raises?: number[];
+  /** Torn pieces of maps, the map being followed and what was dug up (treasure.ts). */
+  treasure?: import("./treasure").Treasure;
   planned?: number;
   /** Scenarios won, whose prizes may stand in this town (looks.ts). */
   prizes?: import("./scenarios").ScenarioId[];
@@ -1007,6 +1010,7 @@ export function advance(state: GameState, now: number): GameState {
   resolveChallenge(s, now);
   resolveElection(s, state.time, now);
   resolveFinds(s, now);
+  resolveTreasure(s);
   resolveFavours(s, now);
   resolveJobs(s);
   resolveWager(s, now);
