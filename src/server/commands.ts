@@ -4,7 +4,7 @@
 // rules, because it arrives from the network.
 
 import {
-  dig, joinMap, MOST_RAISES, dropRaise, fillJobs, queueRaises, raiseFirst, BUILDINGS, TECHS, acceptVisitor, assignWorkers, buildBridge, cancelResearch, claimGoal, declineOrder, deliverFair,
+  LOANS, NESTS, clearLoan, putAway, takeLoan, takeOut, type LoanId, type NestId, dig, joinMap, MOST_RAISES, dropRaise, fillJobs, queueRaises, raiseFirst, BUILDINGS, TECHS, acceptVisitor, assignWorkers, buildBridge, cancelResearch, claimGoal, declineOrder, deliverFair,
   FACTIONS, searchRuin, backFaction, buySmuggled, drainMarsh, openMidwinterGift, sendFeast, setCrest, type Crest, type Faction,
   answerFeast, playTour, claimTour, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, RIVERS, MARVELS, type RiverId, type MarvelId, buryCapsule, openCapsule, KEEPSAKES, CAPSULE_NOTE, type Keepsake, rideBalloon, SPIES, type SpyId, judge, openPaper, cook, serveDish, DISHES, LARDER, type DishId, enterShow, tendShow, seeShow, CROPS, type Crop, takeApprentice, takeLesson, showMasterpiece, BENTS, type Bent, feedStray, adoptStray, takeFind, fightFire, searchRoom, askPerson, nameThief, checkDesign, keepDesign, dropDesign, stampDesign, type Design, shapeLand, stopGround, TOOLS, type Tool, planAt, rubOut, planFirst, pausePlans, PARTS, SCOPES, dressUp, setForm, type Dress, type Part, type Scope, DELVE_LEADS, startDelve, delveGo, delveDo, delveHome, type DelveLead,
   VALE_TAXES, answerVale, taxVale, guardVale, recallVale, type ValeTax, HUNT_PLANS, setHunt, type HuntPlan, answerAsk, pave, MERCHANT_GOODS, buyMaterials, type MerchantGood, COLONY_TRADES, layLane, PASTIMES, playPastime, type PastimeId, HOLDING_SITES, isHolding, chooseSite, buildHolding, joinHolding, raiseHolding, moveHolding, clearHolding, type HoldingSite, type HoldingType, foundColony, growColony, supplyColony, retrainColony, type ColonyTrade, ENGINES, makeEngine, strengthenWalls, toggleGate, STOCK, tradeStock, PLAYS, putOn, type Engine, type Stock, type PlayId,
@@ -179,6 +179,10 @@ export const COMMANDS: Record<string, Spec> = {
   queueRaises: spec<[number[]]>(["ids"], (s, [ids], n) => queueRaises(s, ids, n)),
   dropRaise: spec<[number]>(["int"], (s, [i], n) => dropRaise(s, i, n)),
   raiseFirst: spec<[number]>(["int"], (s, [i], n) => raiseFirst(s, i, n)),
+  takeLoan: spec<[string]>(["name"], (s, [id], n) => (Object.hasOwn(LOANS, id) ? takeLoan(s, id as LoanId, n) : { ok: false, error: "No such loan" })),
+  clearLoan: spec<[]>([], (s, _a, n) => clearLoan(s, n)),
+  putAway: spec<[string, number]>(["name", "int"], (s, [id, c], n) => (Object.hasOwn(NESTS, id) ? putAway(s, id as NestId, c, n) : { ok: false, error: "No such savings" })),
+  takeOut: spec<[]>([], (s, _a, n) => takeOut(s, n)),
   joinMap: spec<[]>([], (s, _a, n) => joinMap(s, n)),
   dig: spec<[number, number]>(["int", "int"], (s, [x, y], n) => dig(s, x, y, n)),
   fillJobs: spec<[]>([], (s, _a, n) => fillJobs(s, n)),

@@ -59,6 +59,8 @@ import { nextBloom, resolveBloom } from "./bloom";
 import { nextCapsule } from "./capsule";
 import { nextPlan, workPlans } from "./plans";
 import { resolveTreasure } from "./treasure";
+import { nextBank, resolveBank } from "./bank";
+import { POT_REACH, potTax, potteries } from "./crafts";
 import { nextRaise, workRaises } from "./raise";
 import { mayorTaxMult, resolveElection, type Faction } from "./factions";
 import type { Daily } from "./daily";
@@ -368,6 +370,8 @@ export interface GameState {
   raises?: number[];
   /** Torn pieces of maps, the map being followed and what was dug up (treasure.ts). */
   treasure?: import("./treasure").Treasure;
+  /** What the town owes the bank, and what the bank keeps for it (bank.ts). */
+  bank?: import("./bank").Bank;
   planned?: number;
   /** Scenarios won, whose prizes may stand in this town (looks.ts). */
   prizes?: import("./scenarios").ScenarioId[];
@@ -481,6 +485,8 @@ export interface BuildingReport {
   terrainMult: number;
   /** Harmony at the building's footprint (houses use it). */
   harmony: number;
+  /** What crockery from a pottery near by adds to a home's taxes. */
+  plates: number;
   /** Smoke from nearby workshops at a home's footprint (0 elsewhere): taxes drop by this many percent, up to SMOKE_TAX_CAP. */
   smoke: number;
   /** Jobs at this building's level (0 if it is not a workplace). */
@@ -661,7 +667,7 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
     .filter(({ b, active }) => active && (b.type === "watermill" || b.type === "landing") && !b.strike && !b.fire && !b.flood)
     .map(({ b }) => ({ b, crew: (staffedById.get(b.id) ?? 0) / jobsAt(b.type, b.level) }));
   const pavedAt = (i: number) => pavedOf(byId.get(occupancy[i]) ?? {});
-  const { fed } = waterworks(state);
+  const { fed } = waterworks(state), pots = potteries(state);
   const reports = new Map<number, BuildingReport>(), quarters = quarterBonuses(state);
   for (const { b, connected, active } of pre) {
     const def = BUILDINGS[b.type];
@@ -684,6 +690,7 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
     const haul = HAULED.includes(b.type) ? haulMult(horses, haulBonus(state)) : 1;
     const mill = millMult(river, b), barge = bargeMult(river, b);
     let district = 1, bloom = 1;
+    const plates = isHome(b.type) ? pots.reduce((m, o) => (gap(o, b) <= POT_REACH ? Math.max(m, potTax(o.level)) : m), 0) : 0;
     const quarter = quarters.get(b.id) ?? 1;
     const treats: BuildingReport["treats"] = {};
     const produces: BuildingReport["produces"] = {};
@@ -700,7 +707,7 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
     if (b.type === "apiary") bloom = 1 + BLOOM_BONUS * Math.min(BLOOM_CAP, pre.filter((o) => o.active && BLOOM_TYPES.includes(o.b.type) && gap(o.b, b) <= BLOOM_RADIUS).length);
     if (b.type === "orchard" && pre.some((o) => o.active && o.b.type === "apiary" && gap(o.b, b) <= BLOOM_RADIUS)) bloom = 1 + POLLINATION;
     for (const [g, v] of Object.entries(TREATS[b.type] ?? {}) as [Treat, number][]) treats[g] = v * ls;
-    const out = ls * work * terrainMult * district * quarter * bloom * haul * paving * mill * barge * (isHome(b.type) ? harmonyMult(harmony) * smokeMult(smoke) * fineMult(b) : 1);
+    const out = ls * work * terrainMult * district * quarter * bloom * haul * paving * mill * barge * (isHome(b.type) ? harmonyMult(harmony) * smokeMult(smoke) * fineMult(b) * (1 + plates) : 1);
       const pace = paceOf(b);
       const spec = specOf(b);
       for (const [r, v] of Object.entries(def.produces ?? {}) as [Resource, number][]) produces[r] = v * out * (pace?.out ?? 1) * (spec?.out ?? 1);
@@ -711,7 +718,7 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
       if (fine) produces.fine = Object.entries(produces).reduce((n, [r, v]) => n + (r === "coins" ? 0 : v ?? 0), 0) * fine;
       for (const [r, v] of Object.entries(spec?.extra ?? {}) as [Resource, number][]) produces[r] = (produces[r] ?? 0) + v * out;
     }
-    reports.set(b.id, { id: b.id, active, connected, district, quarter, terrainMult, harmony, smoke, jobs, staffed, produces, consumes, bloom, haul, paving, mill, barge, treats });
+    reports.set(b.id, { id: b.id, active, connected, district, quarter, terrainMult, harmony, smoke, jobs, staffed, produces, consumes, bloom, haul, paving, mill, barge, treats, plates });
   }
 
   storage = Math.round(storage * storageMult(state));
@@ -867,7 +874,7 @@ export function advance(state: GameState, now: number): GameState {
     for (const m of s.modifiers ?? []) if (m.until > t) nextEvent = Math.min(nextEvent, m.until);
     // Bandits may be sighted on a raid tick, and fight when they arrive.
     nextEvent = Math.min(nextEvent, nextRaidTick(s, t), nextTheftTick(s, t), nextCurtain(s, t), nextEngine(s, t), nextColony(s, t), nextHolding(s, t), nextWeds(s, t), nextWoods(s, t), nextVale(s, t));
-    nextEvent = Math.min(nextEvent, nextScenario(s, t), nextPlan(s, t), nextRaise(s, t), nextGround(s, t), nextMystery(s, t), nextPets(s, t), nextMenu(s, t), nextBloom(s, t), nextCapsule(s, t), nextChores(s, t), nextHomes(s, t));
+    nextEvent = Math.min(nextEvent, nextScenario(s, t), nextPlan(s, t), nextRaise(s, t), nextBank(s, t), nextGround(s, t), nextMystery(s, t), nextPets(s, t), nextMenu(s, t), nextBloom(s, t), nextCapsule(s, t), nextChores(s, t), nextHomes(s, t));
     if (s.raid && s.raid.at > t) nextEvent = Math.min(nextEvent, s.raid.at);
     // The weather changes output, and a storm may strike as it begins.
     nextEvent = Math.min(nextEvent, nextWeatherChange(s, t));
@@ -918,6 +925,7 @@ export function advance(state: GameState, now: number): GameState {
     }
     workPlans(s, t);
     workRaises(s, t);
+    resolveBank(s, t);
     resolveHomes(s, t);
     for (const id of resolveResearch(s, t)) chronicle(s, t, `The scholars completed ${TECHS[id].name}.`);
     if (s.army) resolveMarches(s, whenAsked(s), t);

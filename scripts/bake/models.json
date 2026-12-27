@@ -48,6 +48,9 @@
     "orchard_winter",
     "apiary_bare",
     "shipyard",
+    "bank",
+    "pottery",
+    "vineyard",
     "museum",
     "trophyhall",
     "map_home_1",
@@ -6719,6 +6722,51 @@
     },
     "dug_hole": {
       "file": "blender/dug_hole.glb",
+      "k": 1,
+      "origin": true
+    },
+    "bank": {
+      "file": "blender/bank.glb",
+      "k": 1,
+      "origin": true
+    },
+    "bank_2": {
+      "file": "blender/bank_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "bank_3": {
+      "file": "blender/bank_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "pottery": {
+      "file": "blender/pottery.glb",
+      "k": 1,
+      "origin": true
+    },
+    "pottery_2": {
+      "file": "blender/pottery_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "pottery_3": {
+      "file": "blender/pottery_3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "vineyard": {
+      "file": "blender/vineyard.glb",
+      "k": 1,
+      "origin": true
+    },
+    "vineyard_2": {
+      "file": "blender/vineyard_2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "vineyard_3": {
+      "file": "blender/vineyard_3.glb",
       "k": 1,
       "origin": true
     }

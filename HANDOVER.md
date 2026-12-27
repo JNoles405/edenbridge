@@ -716,6 +716,9 @@ Three kinds of thing reach `/api/desk` from any player, signed in or not: notes 
 
 - **Treasure maps** (`src/game/treasure.ts`, `src/components/treasure.tsx`). `state.treasure` holds pieces (at most 6), the open map, its wrong holes and the treasures found. Pieces come from `findPiece(s, where, n)`, called when an expedition returns, a mine trip comes home lit from floor 2 or deeper, and a fishing score reaches the second mark. Three join into a map; the four kinds go round in order (painted, pacing, burnt, rhymer's). `resolveTreasure` runs in `advance` and draws the map again when its spot is built over or the start building moves or goes. The picture is the live town drawn by `drawFrame` with a sepia filter, so it always matches. A dig within 1.5 tiles counts, for thumbs.
 
+- **The bank** (`src/game/bank.ts`, `src/components/bank.tsx`, building type `bank`). `state.bank` is a loan or savings, never both, or borrowed coins could be saved at a better rate than they cost. Loans are sized by hours of the town's net coins, paid in 4 daily parts by `resolveBank` inside `advance` (event time from `nextBank`). A missed part: -3 reputation, 10% charge, asked again in 8 hours.
+- **Pottery and vineyard** (`src/game/crafts.ts`). Neither stores a good. `plates` in a home's `BuildingReport` is the tax gain from the best working pottery within 7 tiles; `festivalLength(s)` is what a planned festival lasts, longer with a working vineyard. Both need their goods in store to count.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1151,6 +1154,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Treasure maps.** Torn pieces from expeditions, the old mine and fishing join into a map of a real spot on the town's own land; dig there for one of eight treasures (all eight: +3 mood for good), coins and a speed-up. The older 'scraps of an old map' that lead to a lost ruin are now called carved stones, so the two are not mixed up. Models: `scripts/props/edenbridge_treasure.py`.
 
+- **The town bank**, **a pottery** and **a vineyard**: three new buildings, each with three Blender models (`scripts/props/edenbridge_guilds.py`). Borrow and pay back over four days, or save for up to a week; plates raise taxes near the pottery; wine makes festivals longer.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1526,6 +1531,9 @@ A new argument type in `src/server/commands.ts` also needs a case in `arg` (insi
 `export *` in `src/game/index.ts` means a new exported name must be new across the whole of `src/game` (`shortOf` in story.ts and `lacks` in homes.ts were both taken).
 
 - `clueOf` belongs to mystery.ts; the treasure one is `mapClue`. The `.sh` wrappers in `scripts/props/` exit 1 when the build is clean, because their last command is a grep that finds nothing: look for the `.glb` files instead.
+
+- `edenbridge_trades.py` and `edenbridge_holding.py` each load their own copy of the model helpers (`eb`): a helper from one draws into nothing when the other is building.
+- After new sprites the first load of the test site draws bare tiles for several seconds: wait before judging a screenshot.
 
 ## 8. How things are verified
 
@@ -2079,6 +2087,8 @@ Requests to neighbours: 9 tests; test player seeds 9501, 9502, 9504, 9505 withou
 Speed-ups and neighbour carts in the balance runs (6 towns, 10 days, sums on the last day): with both, Town Hall levels 54, people 1608, net coins 12533/h; without carts 53, 1545, 14122; without either 56, 1541, 13990. The towns differ from run to run by more than that, so neither changes ten-day growth measurably and nothing was retuned. The bot looks in once an hour, so this is the least they are worth. Leave them out with `BALANCE_SKIP=boosts,aid`. Ledger and upgrade list: 11 tests, test player seeds 9506 to 9508 without a fault, on screen at 1280 and 375 wide (51 jobs filled, 28 townhouses queued).
 
 - Treasure maps: 6 tests (40 seeds of map placement), test player seeds 9509 to 9511 with no faults, painted map seen at 1280x800, pacing map followed and dug up at 375x812. The burnt and rhymer's maps were tested in code but not looked at on screen.
+
+- Bank, pottery, vineyard: 7 tests, test player seeds 9512 to 9514 with no faults, loan taken and cleared and savings put away on screen at 1280x800 and 375x812. The balance robot does not build them yet.
 
 ## 9. Outstanding
 

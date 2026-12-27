@@ -17,16 +17,16 @@ export type Box = Pick<Quarter, "x0" | "y0" | "x1" | "y1">;
 
 export const QUARTERS: Record<QuarterKind, { icon: string; name: string; sign: string; roof: Hue; rgb: string; types: BuildingType[]; help: string; names: string[] }> = {
   market: {
-    icon: "scales", name: "Market", sign: "dist_market", roof: "honey", rgb: "244,190,80", types: ["tavern", "bakery", "tradepost", "warehouse", "museum", "theatre", "stables", "harbour", "landing", "shipyard"],
-    help: "Tavern, bakery, trading post, warehouse, museum, theatre, stables and the harbour", names: ["Penny Row", "Cheapside", "Scales Corner", "Basket Street"],
+    icon: "scales", name: "Market", sign: "dist_market", roof: "honey", rgb: "244,190,80", types: ["tavern", "bakery", "tradepost", "warehouse", "museum", "theatre", "stables", "harbour", "landing", "shipyard", "bank"],
+    help: "Tavern, bakery, trading post, warehouse, museum, theatre, stables, bank and the harbour", names: ["Penny Row", "Cheapside", "Scales Corner", "Basket Street"],
   },
   craft: {
-    icon: "hammer", name: "Craft", sign: "dist_craft", roof: "slate", rgb: "130,170,225", types: ["sawmill", "weaver", "brewery", "smithy", "glassworks", "jeweller", "printer", "woodcutter", "quarry", "mine"],
-    help: "Sawmill, weaver, brewery, smithy, glassworks, jeweller, printer, woodcutters, quarries and mines", names: ["Anvil Yard", "Thimble Lane", "Sawdust Row", "Lantern Works"],
+    icon: "hammer", name: "Craft", sign: "dist_craft", roof: "slate", rgb: "130,170,225", types: ["sawmill", "weaver", "brewery", "smithy", "glassworks", "jeweller", "printer", "pottery", "woodcutter", "quarry", "mine"],
+    help: "Sawmill, weaver, brewery, smithy, glassworks, jeweller, printer, pottery, woodcutters, quarries and mines", names: ["Anvil Yard", "Thimble Lane", "Sawdust Row", "Lantern Works"],
   },
   farm: {
-    icon: "wheat", name: "Farm", sign: "dist_farm", roof: "green", rgb: "130,205,95", types: ["farm", "sheepfarm", "dairy", "hopfarm", "orchard", "apiary", "fishery", "watermill", "lodge"],
-    help: "Farm, sheep farm, dairy, hop garden, orchard, bee garden, fishery, watermill and hunting lodge", names: ["Barley End", "Clover Hill", "Long Meadow", "Applegarth"],
+    icon: "wheat", name: "Farm", sign: "dist_farm", roof: "green", rgb: "130,205,95", types: ["farm", "sheepfarm", "dairy", "hopfarm", "orchard", "apiary", "fishery", "watermill", "lodge", "vineyard"],
+    help: "Farm, sheep farm, dairy, hop garden, orchard, bee garden, fishery, vineyard, watermill and hunting lodge", names: ["Barley End", "Clover Hill", "Long Meadow", "Applegarth"],
   },
   noble: {
     icon: "steward", name: "Noble", sign: "dist_noble", roof: "violet", rgb: "200,140,235", types: ["house", "townhouse", "manor", "garden", "fountain", "statue", "ornament", "banner", "park", "chapel", "bathhouse"],

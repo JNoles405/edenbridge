@@ -5,7 +5,8 @@
 // A festival nobody planned (a bard, wine from a ship, the harvest fair) has no
 // plan and is worth the plain FESTIVAL_BONUS. Pure: time comes in as `now`.
 
-import { FESTIVAL_BONUS, FESTIVAL_COINS, FESTIVAL_MS, RESOURCES, type Resource, type ResourceBag, type Season } from "./config";
+import { festivalLength } from "./crafts";
+import { FESTIVAL_BONUS, FESTIVAL_COINS, RESOURCES, type Resource, type ResourceBag, type Season } from "./config";
 import { chronicle } from "./chronicle";
 import { seasonAt } from "./seasons";
 import type { Analysis, GameState } from "./sim";
@@ -112,7 +113,7 @@ export function festivalCrowd(s: GameState, t: number): number {
 export function openFestival(s: GameState, a: Analysis, plan: FestPlan, now: number) {
   const bonus = festivalBonus(s, plan, now);
   s.festival = { plan: { ...plan }, at: now, bonus, guests: festivalGuests(s, a, bonus) };
-  s.festivalUntil = now + FESTIVAL_MS;
+  s.festivalUntil = now + festivalLength(s);
   chronicle(s, now, `The town held a festival: ${FEST_PARTS.map((k) => festChoice(k, plan[k])!.name.toLowerCase()).join(", ")}.`);
 }
 

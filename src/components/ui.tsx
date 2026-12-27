@@ -201,7 +201,7 @@ export function BuildMenu({ state, analysis, active, onPick, onPeek, onHide }: {
 const GROUP_GLYPH: Record<string, string> = { homes: "home", production: "axe", food: "wheat", crafts: "spool", iron: "anvil", safety: "care", decor: "flower", wonders: "council" };
 
 /** Buildings with a panel of their own (places.tsx). */
-export type PlacePanel = "research" | "stables" | "tavern" | "harbour" | "shipyard" | "museum" | "army" | "packet" | "favours" | "finds" | "expeditions" | "quests" | "bounties" | "steward";
+export type PlacePanel = "research" | "stables" | "tavern" | "harbour" | "shipyard" | "museum" | "bank" | "army" | "packet" | "favours" | "finds" | "expeditions" | "quests" | "bounties" | "steward";
 const PLACES: Partial<Record<BuildingType, { panel: PlacePanel; label: string }>> = {
   stables: { panel: "stables", label: "🏇 Horses and the race" },
   landing: { panel: "packet", label: "🛶 The river barge" },
@@ -209,6 +209,7 @@ const PLACES: Partial<Record<BuildingType, { panel: PlacePanel; label: string }>
   shipyard: { panel: "shipyard", label: "⛵ Boats and voyages" },
   barracks: { panel: "army", label: "⚔️ The army" },
   range: { panel: "army", label: "⚔️ The army" },
+  bank: { panel: "bank", label: "🏦 Borrow and save" },
   museum: { panel: "museum", label: "🏺 The collection" },
   university: { panel: "research", label: "📚 Studies" },
   tavern: { panel: "tavern", label: "🍲 Kitchen and heroes" },
@@ -458,6 +459,9 @@ export function Inspector({ state, analysis, building, now, onAsk, onHurry, onBo
             <div className="flex justify-between text-stone-400">
               <span>Harmony {Math.round(rep.harmony)}</span><span className="tabular-nums">×{harmonyMult(rep.harmony).toFixed(2)} taxes</span>
             </div>
+          )}
+          {rep.plates > 0 && (
+            <div className="flex justify-between text-stone-400"><span><Rich>🏺 Plates from the pottery</Rich></span><span className="tabular-nums text-emerald-300">+{Math.round(rep.plates * 100)}% taxes</span></div>
           )}
           {rep.smoke > 0 && (
             <div className="flex justify-between text-stone-400">

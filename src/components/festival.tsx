@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import {
-  FEST, FEST_PARTS, FEST_PART_NAMES, FEST_SPEND, PLAIN_FESTIVAL, SEASON_META, canAfford, festMood, festivalBonus, festivalCost, festivalCrowd, festivalGuests, festivalOn, festivalReputation, seasonAt,
+  festivalLength, wineLevel, FEST, FEST_PARTS, FEST_PART_NAMES, FEST_SPEND, PLAIN_FESTIVAL, SEASON_META, canAfford, festMood, festivalBonus, festivalCost, festivalCrowd, festivalGuests, festivalOn, festivalReputation, seasonAt,
   suggestFestival, type Analysis, type FestChoice, type FestPlan, type GameState,
 } from "@/game";
 import { Rich } from "./glyph";
@@ -54,7 +54,7 @@ export function FestivalCard({ state, analysis, now, onFestival }: { state: Game
           </div>
         </div>
       ))}
-      <p className="mt-3 text-xs text-stone-300">+{Math.round(bonus)} mood for 2 hours{guests ? ` · about ${fmt(guests)} guests leave ${fmt(guests * FEST_SPEND)} coins` : ""}<Rich>{rep ? ` · +${rep} ⭐` : ""}</Rich></p>
+      <p className="mt-3 text-xs text-stone-300">+{Math.round(bonus)} mood for {fmtTime(festivalLength(state) / 1000)}{wineLevel(state) ? " (with wine)" : ""}{guests ? ` · about ${fmt(guests)} guests leave ${fmt(guests * FEST_SPEND)} coins` : ""}<Rich>{rep ? ` · +${rep} ⭐` : ""}</Rich></p>
       <div className="mt-2"><Cost cost={cost} have={state.resources} /></div>
       <button onClick={() => onFestival(plan)} disabled={!canAfford(state.resources, cost)}
         className="mt-3 w-full rounded-xl btn-main py-2 font-semibold transition disabled:cursor-not-allowed">

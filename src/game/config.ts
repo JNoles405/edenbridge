@@ -69,6 +69,9 @@ export type BuildingType =
   | "dairy"
   | "weaver"
   | "hopfarm"
+  | "bank"
+  | "pottery"
+  | "vineyard"
   | "brewery"
   | "mine"
   | "smithy"
@@ -287,6 +290,21 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     size: 2, maxLevel: 10, unlockAt: 4, cost: { coins: 280, wood: 80, stone: 80, planks: 40 }, buildSeconds: 75,
     produces: { ale: 20 }, consumes: { hops: 30, grain: 20 }, workers: 3, needsRoad: true,
   },
+  pottery: {
+    type: "pottery", name: "Pottery", blurb: "Throws clay into plates, jugs and jars, fired with wood and stone. Homes within 7 tiles that eat off its plates pay 7% more tax, and 1% more for each level. It sells a few pots as well.",
+    size: 2, maxLevel: 10, unlockAt: 4, cost: { coins: 420, wood: 120, stone: 120, planks: 40 }, buildSeconds: 90,
+    produces: { coins: 30 }, consumes: { wood: 10, stone: 10 }, workers: 2, needsRoad: true,
+  },
+  vineyard: {
+    type: "vineyard", name: "Vineyard", blurb: "Vines on the slope and a cellar under them. Fruit and glass go in, wine comes out: festivals last a quarter longer, and longer still as it grows. Travellers pay to visit the cellar. +15% coins per rock tile within 2 tiles. Only the best vineyard counts for festivals.",
+    size: 3, maxLevel: 10, unlockAt: 5, cost: { coins: 900, wood: 150, stone: 120, planks: 80 }, buildSeconds: 150,
+    produces: { coins: 55 }, consumes: { fruit: 8, glass: 2 }, workers: 3, likes: "rock", needsRoad: true, beauty: 1,
+  },
+  bank: {
+    type: "bank", name: "Bank", blurb: "Borrow coins for something big and pay them back over four days, or put spare coins away and take more out later. A missed payment costs reputation. Bigger banks lend more; the grand loan needs level 4.",
+    size: 2, maxLevel: 10, unlockAt: 4, cost: { coins: 800, stone: 250, planks: 80 }, buildSeconds: 150,
+    produces: { coins: 25 }, workers: 2, needsRoad: true, limit: 1,
+  },
   mine: {
     type: "mine", name: "Iron Mine", blurb: "Digs iron ore. +15% per rock tile within 2 tiles.",
     size: 2, maxLevel: 10, unlockAt: 5, cost: { coins: 350, wood: 150, planks: 60 }, buildSeconds: 90,
@@ -497,7 +515,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
 
 export const BUILD_ORDER: BuildingType[] = [
   "road", "bridge", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery", "flowerbed", "banner", "ornament", "statue", "tradepost",
-  "townhouse", "lodge", "sheepfarm", "weaver", "hopfarm", "brewery", "mine", "smithy", "school", "watchtower", "watchhouse", "chapel", "theatre", "barracks", "range", "siege", "wall", "drain", "aqueduct", "bathhouse", "gardens", "colossus", "observatory",
+  "townhouse", "lodge", "sheepfarm", "weaver", "hopfarm", "brewery", "pottery", "vineyard", "bank", "mine", "smithy", "school", "watchtower", "watchhouse", "chapel", "theatre", "barracks", "range", "siege", "wall", "drain", "aqueduct", "bathhouse", "gardens", "colossus", "observatory",
   "glassworks", "jeweller", "printer", "midwinter", "manor", "orchard", "apiary", "stables", "tavern", "harbour", "shipyard", "museum", "trophyhall", "university", "watermill", "landing", "dairy", "balloon",
   "park", "cathedral", "palace", "lighthouse",
 ];
@@ -508,9 +526,9 @@ export const isWay = (type: BuildingType) => type === "road" || type === "bridge
 /** The build bar's tabs. Every type in BUILD_ORDER belongs to exactly one (a test checks). */
 export const BUILD_GROUPS: { id: string; icon: string; name: string; types: BuildingType[] }[] = [
   { id: "homes", icon: "🏠", name: "Homes & roads", types: ["road", "bridge", "house", "townhouse", "manor"] },
-  { id: "production", icon: "🪓", name: "Production", types: ["woodcutter", "quarry", "sawmill", "warehouse", "tradepost", "stables", "watermill", "landing", "harbour", "shipyard"] },
+  { id: "production", icon: "🪓", name: "Production", types: ["woodcutter", "quarry", "sawmill", "warehouse", "tradepost", "bank", "stables", "watermill", "landing", "harbour", "shipyard"] },
   { id: "food", icon: "🌾", name: "Food", types: ["farm", "bakery", "fishery", "lodge", "dairy", "orchard", "apiary", "tavern"] },
-  { id: "crafts", icon: "🧶", name: "Crafts", types: ["sheepfarm", "weaver", "hopfarm", "brewery"] },
+  { id: "crafts", icon: "🧶", name: "Crafts", types: ["sheepfarm", "weaver", "hopfarm", "brewery", "pottery", "vineyard"] },
   { id: "iron", icon: "⚒️", name: "Iron & fine crafts", types: ["mine", "smithy", "glassworks", "jeweller", "printer"] },
   { id: "safety", icon: "🏥", name: "Care & school", types: ["well", "drain", "aqueduct", "bathhouse", "herbalist", "levee", "chapel", "school", "university", "museum", "trophyhall", "theatre"] },
   { id: "army", icon: "🛡️", name: "Defence", types: ["watchtower", "watchhouse", "wall", "barracks", "range", "siege"] },
@@ -766,7 +784,7 @@ export const FIRE_CHANCE = 0.006;
 /** Relative fire risk by building type; types not listed never burn. */
 export const FIRE_RISK: Partial<Record<BuildingType, number>> = {
   house: 1, woodcutter: 1, farm: 1, warehouse: 1, herbalist: 1, fishery: 1, sawmill: 1.5, bakery: 2,
-  townhouse: 1, manor: 1, school: 1, sheepfarm: 1, dairy: 1, hopfarm: 1, weaver: 1, brewery: 1.5, smithy: 2, glassworks: 2, printer: 1.5,
+  townhouse: 1, manor: 1, school: 1, sheepfarm: 1, dairy: 1, hopfarm: 1, weaver: 1, brewery: 1.5, pottery: 1.5, vineyard: 1, smithy: 2, glassworks: 2, printer: 1.5,
 };
 /** Each neighbouring building within one tile adds this much risk, up to FIRE_CROWD_CAP extra. */
 export const FIRE_CROWD = 0.2;

@@ -7,7 +7,7 @@ import {
   ANIMALS, LANDS, DIFFICULTY, siteMarks, BUILDINGS, CENTER, COLONY_TRADES, DELVE_LEADS, RIVERS, MARVELS, journeyAsks, ENGINES, EXPEDITIONS, FEST, FOLK, HEROES, HOLDING_SITES, HUNT_PLANS, LAWS, MAP_SIZE, MERCHANT_GOODS, OUTPOSTS, PARTS, PASTIMES, PLAYS, PREPS,
   RESOURCES, SCOPES, SEATS, SIEGE_PREPS, SKILLS, STOCK, TACTICS, TECHS, TOOLS, TRADES, TROOPS, VALE_TAXES,
   HOLDINGS, bountyBack, perksToPick, perkOffers, STEWARD_PERK_IDS, KITS, buyLand, CHALLENGES, HUES, FLAGS, STEPS, answerAsk, answerDilemma, answerVale, checkPlacement, layLane, settleStrike, MARKETS, PORTS, SPECS, FORMS, DESIGN_SIDE, neighbourTowns, campsAt, LOST_PLACES, buyablePlots, wetPlots, holdingSpot, WORK_TYPES, isHome,
-  GLASS_ORDER, treasureOf, waitsOf, walkAskOf, walkAsksLeft, advance, advise, analyze, assignWorkers, footprint, inbox, insideOf, isWay, jobsAt, jobsReady, migrate, awaitsJudging, mysteryStep, needsChain, takers, ALL_POTS, DISHES, LARDER, kitchenNews, apprenticeNews, showNews, capsuleNews, KEEPSAKE_IDS, rideBlocker, SPY_IDS, feastBlocker, snowCalls, CROP_IDS, hopefuls, openTrades, BENTS, netRates, newGame, newScenarioTown, onlyOne,
+  GLASS_ORDER, treasureOf, LOANS, NESTS, waitsOf, walkAskOf, walkAsksLeft, advance, advise, analyze, assignWorkers, footprint, inbox, insideOf, isWay, jobsAt, jobsReady, migrate, awaitsJudging, mysteryStep, needsChain, takers, ALL_POTS, DISHES, LARDER, kitchenNews, apprenticeNews, showNews, capsuleNews, KEEPSAKE_IDS, rideBlocker, SPY_IDS, feastBlocker, snowCalls, CROP_IDS, hopefuls, openTrades, BENTS, netRates, newGame, newScenarioTown, onlyOne,
   type BuildingType, type GameState, type Result,
 } from "@/game";
 import { COMMANDS } from "@/server/commands";
@@ -206,7 +206,7 @@ export function fuzz(seed: number, steps: number, stopAt = 5): FuzzReport {
         return roll < 0.75 ? int(6) : roll < 0.9 ? int(60) : roll < 0.96 ? -int(4) : int(100_000);
       }
       case "bool": return r() < 0.5;
-      case "name": return name === "setForm" ? pick(["rider", "lily", "ram", "lion", "bench", "arch", "dolphins", "plain"]) : pick(["Ashford", "", "  ", "<b>x</b>"]);
+      case "name": return name === "takeLoan" ? pick(keys(LOANS)) : name === "putAway" ? pick(keys(NESTS)) : name === "setForm" ? pick(["rider", "lily", "ram", "lion", "bench", "arch", "dolphins", "plain"]) : pick(["Ashford", "", "  ", "<b>x</b>"]);
       case "dress": return { roof: pick(keys(HUES)), flag: pick(keys(FLAGS)), hue: pick(keys(HUES)), step: pick(keys(STEPS)) };
       case "design": return { name: "Row", w: Math.min(3, DESIGN_SIDE), h: 3, parts: [["road", 0, 0], ["road", 1, 0], ["flowerbed", 0, 1]] };
       case "fest": return pick(keys(FEST[(["food", "music", "games"] as const)[i]]));

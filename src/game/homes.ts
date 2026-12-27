@@ -17,7 +17,7 @@ export interface WantDef { step: 1 | 2 | 3; label: string; /** Said when it is m
 export const WANTS: Record<Want, WantDef> = {
   water: { step: 1, label: "Water close by", fix: "Build a well within reach.", build: "well" },
   green: { step: 1, label: "Something green", fix: "Plant a garden, flower bed, orchard or park within 2 tiles.", types: ["garden", "flowerbed", "orchard", "park", "gardens"], within: 2, build: "garden" },
-  shop: { step: 2, label: "A shop or an inn", fix: "Build a bakery, tavern or trading post within 6 tiles.", types: ["bakery", "tavern", "tradepost"], within: 6, build: "bakery" },
+  shop: { step: 2, label: "A shop or an inn", fix: "Build a bakery, tavern, pottery or trading post within 6 tiles.", types: ["bakery", "tavern", "tradepost", "pottery"], within: 6, build: "bakery" },
   door: { step: 2, label: "A paved street at the door", fix: "Tap a road beside it and pave the street with cobbles." },
   air: { step: 2, label: "Clean air", fix: "Workshops with smoking chimneys must stand 2 tiles away or more. Move the home or the workshop." },
   sight: { step: 3, label: "Something fine to look at", fix: "Raise a statue, fountain or ornament within 4 tiles.", types: ["statue", "fountain", "ornament", "midwinter", "colossus"], within: 4, build: "statue" },

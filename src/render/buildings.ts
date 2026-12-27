@@ -308,7 +308,7 @@ export const tierOf = (level: number) => (level >= 8 ? 3 : level >= 4 ? 2 : 1);
 
 /** Buildings with a model for each tier. */
 const TIERED = new Set<Building["type"]>(["townhall", "house", "townhouse", "manor", "woodcutter", "quarry", "farm", "sheepfarm", "dairy", "bakery", "sawmill", "warehouse", "herbalist",
-  "fishery", "weaver", "brewery", "mine", "smithy", "school", "watchtower", "glassworks", "jeweller", "printer", "stables", "tavern", "harbour", "shipyard", "museum", "university", "watermill", "barracks", "range", "watchhouse", "theatre", "siege", "bathhouse", "chapel", "lodge", "park"]);
+  "fishery", "weaver", "brewery", "mine", "smithy", "school", "watchtower", "glassworks", "jeweller", "printer", "stables", "tavern", "harbour", "shipyard", "museum", "university", "watermill", "barracks", "range", "watchhouse", "theatre", "siege", "bathhouse", "chapel", "lodge", "park", "bank", "pottery", "vineyard"]);
 const tiered = (key: string, level: number) => (tierOf(level) > 1 ? `${key}_${tierOf(level)}` : key);
 
 /** Which baked sprite stands for a building. Null for those built up from several (drawBuildingBody). */
@@ -329,7 +329,7 @@ function baseKey(b: Pick<Building, "id" | "type" | "level" | "form">): string | 
     case "weaver": case "brewery": case "mine": case "smithy": case "school": case "watchtower": case "gardens": case "colossus": case "observatory": return b.type;
     case "balloon": return "balloon_field";
     // Made in Blender (scripts/blender/edenbridge_models.py).
-    case "manor": case "glassworks": case "jeweller": case "printer": case "stables": case "tavern": case "harbour": case "shipyard": case "museum": case "university": case "watermill": case "landing": case "barracks": case "range": case "dairy": case "watchhouse": case "theatre": case "siege": case "bathhouse": case "chapel": case "lodge": case "park": case "trophyhall": return b.type;
+    case "bank": case "pottery": case "vineyard": case "manor": case "glassworks": case "jeweller": case "printer": case "stables": case "tavern": case "harbour": case "shipyard": case "museum": case "university": case "watermill": case "landing": case "barracks": case "range": case "dairy": case "watchhouse": case "theatre": case "siege": case "bathhouse": case "chapel": case "lodge": case "park": case "trophyhall": return b.type;
     case "bridge": return "bridge_x";
     case "fountain": return formOf(b)!.form.key;
     case "townhall": case "woodcutter": case "quarry": case "bakery":
@@ -487,7 +487,8 @@ function drawSpriteBuilding(ctx: Ctx, b: Building, key: string, L: Look): Light[
   const look = levelLook(b);
   // A park or a building site casts none worth drawing; the lighthouse is a slim one.
   const slim = b.type === "lighthouse" ? 0.95 : inset;
-  if (b.type !== "park" && !(isWork(b.type) && b.level < 3)) castShadow(ctx, x0 + slim, y0 + slim, x1 - slim, y1 - slim, spriteHeight(key) * (isWork(b.type) ? 0.45 : 0.75) * look.scale, L.sun);
+  if (b.type === "vineyard") castShadow(ctx, x0 + 0.35, y0 + 1.95, x0 + 1.4, y0 + 2.7, spriteHeight(key) * 0.7 * look.scale, L.sun);
+  else if (b.type !== "park" && !(isWork(b.type) && b.level < 3)) castShadow(ctx, x0 + slim, y0 + slim, x1 - slim, y1 - slim, spriteHeight(key) * (isWork(b.type) ? 0.45 : 0.75) * look.scale, L.sun);
   const turning = L.active && L.season !== "winter";
   if (b.type === "watermill" && L.wheel === -1) waterwheel(ctx, b, -1, L.t, turning);
   // Snow lies on the roofs all winter, as it does on the ground.
@@ -507,6 +508,7 @@ function drawSpriteBuilding(ctx: Ctx, b: Building, key: string, L: Look): Light[
   if (look.flags) pennants(ctx, b, spriteHeight(key) * look.scale, look, L.t);
   if (BUILDINGS[b.type].maxLevel > 1 && b.level >= 5 && !isWork(b.type)) frontage(ctx, x0, y1, s, b.level, L, lights, !!(b.dress?.step || b.dress?.flag || b.fine));
   if (b.type === "townhall") braziers(ctx, x0, y1, L.t, lights);
+  if (b.type === "pottery" && L.active) smoke(ctx, P(x0 + s / 2 + 0.52, y0 + s / 2 + 0.42, [1.2, 1.5, 1.75][tierOf(b.level) - 1] * Z * look.scale), L.t + b.id * 700);
   if (b.type === "lodge" && L.active) {
     const k = tierOf(b.level);
     smoke(ctx, P(x0 + s / 2 - 0.03 + 0.09 * k + 0.01, y0 + s / 2 - 0.6, (1.2 + 0.135 * k) * Z), L.t + b.id * 700);
