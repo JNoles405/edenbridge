@@ -4,7 +4,7 @@ import { CrestDesigner } from "./crest";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   ANIMALS, SITES, searchRuin, ruinPay, siteAt, type SiteKind, showFor, BASKETS, FINDS, WORKS, STAGE_HOURS, buildPen, doFavour, findsOpen, giveToWork, pickFind, refuseFavour, isWork, buyFromShip, loadCrate, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
-  LOST, dropWalk, finishWalk, walkAskOf, walkBlocker, walkPay, foundTown, giveUpTown, goToTown, seeLands, judge, freshPaper, openPaper, type Paper, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, JOURNEY_TOWNHALL, type MarvelId, buryCapsule, openCapsule, PLOT, plotXY, rideBalloon, rideBlocker, ridePay, balloonField, enterShow, tendShow, seeShow, takeApprentice, takeLesson, showMasterpiece, GIFTS, type Trade, cook, serveDish, DISHES, feedStray, adoptStray, takeFind, fightFire, chainBlocker, awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
+  THANKS, dropWish, keepWish, promiseWish, wishPlace, wishesOf, LOST, dropWalk, finishWalk, walkAskOf, walkBlocker, walkPay, foundTown, giveUpTown, goToTown, seeLands, judge, freshPaper, openPaper, type Paper, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, JOURNEY_TOWNHALL, type MarvelId, buryCapsule, openCapsule, PLOT, plotXY, rideBalloon, rideBlocker, ridePay, balloonField, enterShow, tendShow, seeShow, takeApprentice, takeLesson, showMasterpiece, GIFTS, type Trade, cook, serveDish, DISHES, feedStray, adoptStray, takeFind, fightFire, chainBlocker, awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
   LETTERS_TOWNHALL, answerLetter, type ArcId, clearLoan, putAway, takeLoan, takeOut, dig, frontOf, joinMap, mapClue, treasureOf, treasureOpen, type Dug, dropRaise, fillJobs, queueRaises, raiseFirst, raisesOf, RAISES_TOWNHALL, dayOf, ISLE_TOWNHALL, TOUR_TOWNHALL, PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, delveBlocker, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
   inbox, asking, todayShare,
@@ -18,6 +18,7 @@ import { Mark, Rich } from "./glyph";
 import { centerOn, drawFrame, screenToTile, type Camera, type Ghost } from "@/render/renderer";
 import { buildingAt } from "@/render/pick";
 import { personAt, placeOf, somebodyOut } from "@/render/folk";
+import { thoughtAt } from "@/render/wishers";
 import { petAt, strokePet } from "@/render/critters";
 import { findAt, lostAt } from "@/render/ages";
 import { badgeAt } from "@/render/badges";
@@ -244,8 +245,8 @@ function Town() {
       return;
     }
     setSelectedId(null); setInfoHidden(narrow()); setMode({ kind: "build", type: f.build });
-    const near = "near" in f ? f.near : undefined, spot = suggestSpot(state, f.build, near);
-    setSuggest(spot && { x: spot.x, y: spot.y, size: BUILDINGS[f.build].size, type: f.build, near, more });
+    const near = f.near, spot = f.wish === undefined ? suggestSpot(state, f.build, near) : wishPlace(state, f.wish, f.build);
+    setSuggest(spot && { x: spot.x, y: spot.y, size: BUILDINGS[f.build].size, type: f.build, near: near ?? f.wish, more });
     if (spot) {
       const c = centerOn(spot.x + BUILDINGS[f.build].size / 2, spot.y + BUILDINGS[f.build].size / 2);
       panTo.current = c;
@@ -1323,7 +1324,8 @@ function Town() {
         flash(`${pet.cat ? "🐈" : "🐕"} ${pet.name}, the ${pet.coat}${home ? ` of the ${householdOf(state, home, Date.now()).surname} home` : ""}: ${pet.cat ? "purrs at you" : "wags at you"}`, true);
         return;
       }
-      const hit = personAt((e.clientX - box.left - box.width / 2) / cam.zoom + cam.x, (e.clientY - box.top - box.height / 2) / cam.zoom + cam.y, e.pointerType === "touch" ? 5 / cam.zoom : 0, hidden);
+      const wx = (e.clientX - box.left - box.width / 2) / cam.zoom + cam.x, wy = (e.clientY - box.top - box.height / 2) / cam.zoom + cam.y, slack = e.pointerType === "touch" ? 5 / cam.zoom : 0;
+      const hit = thoughtAt(wx, wy, slack) ?? personAt(wx, wy, slack, hidden);
       if (hit) {
         selectId(null);
         setPerson(hit);
@@ -1559,6 +1561,13 @@ function Town() {
       sound.play(r.friends ? "fanfare" : "coin");
       flash(r.friends ? `🤝 The ${who.surname}s are friends of the town now: +1 mood, for good` : `🤝 ${who.name} ${who.surname} will remember that`, true);
     },
+    wish: (key: number) => {
+      if (!state) return;
+      const w = wishesOf(state).held.find((x) => x.key === key), r = keepWish(state, key, Date.now());
+      if (!apply(r) || !w) return;
+      sound.play("fanfare");
+      flash(`💛 ${w.name}: “${THANKS[w.kind]}”`, true);
+    },
     job: (i: number) => {
       if (!state) return;
       const r = claimJob(state, i, Date.now());
@@ -1586,7 +1595,8 @@ function Town() {
     if (!state) return;
     if (a.do === "goal") did.goal(); else if (a.do === "stage") did.stage(); else if (a.do === "ending") did.ending(a.pick); else if (a.do === "folk") did.folk(a.id);
     else if (a.do === "favour") did.favour(a.slot); else if (a.do === "refuse") apply(refuseFavour(state, a.slot, Date.now())); else if (a.do === "town") did.town(a.id);
-    else if (a.do === "job") did.job(a.slot); else if (a.do === "swap") apply(swapJob(state, a.slot, Date.now())); else if (a.do === "week") did.week(a.id); else did.wager(a.take);
+    else if (a.do === "job") did.job(a.slot); else if (a.do === "swap") apply(swapJob(state, a.slot, Date.now())); else if (a.do === "week") did.week(a.id);
+    else if (a.do === "wish") did.wish(a.key); else if (a.do === "unwish") apply(dropWish(state, a.key, Date.now())); else did.wager(a.take);
   };
   const talkTo = (i: number) => {
     const m = state?.mystery;
@@ -1878,7 +1888,8 @@ function Town() {
   const inspector = ready && (
     <>
             {person && !selected && mode.kind === "none" && (
-              <PersonCard state={state} analysis={analysis} who={person} now={now} onWalk={() => goWalking(person)}
+              <PersonCard state={state} analysis={analysis} who={person} now={now} onWalk={() => goWalking(person)} onGo={(f) => { setPerson(null); showFix(f); }} onKeep={did.wish}
+                onPromise={() => { if (apply("at" in person ? promiseWish(state, person.at, person.i, Date.now()) : promiseWish(state, -1, person.road, Date.now()))) { sound.play("place"); flash("💛 Promised. It is in your Quests until you keep it", true); } }}
                 onAccuse={(road) => {
                   const r = accuse(state, road, Date.now());
                   if (!apply(r) || !r.ok) return;

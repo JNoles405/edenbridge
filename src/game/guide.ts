@@ -17,8 +17,8 @@ export const NEAR = 4;
 
 export interface Suggestion { x: number; y: number; /** False when the spot has no road yet: the player must lay one. */ road: boolean }
 
-/** The best free spot for a building; with `near`, one close to that home (favours.ts); with `plot`, one that counts as standing on that plot (explore.ts). */
-export function suggestSpot(s: GameState, type: BuildingType, near?: number, plot?: number): Suggestion | null {
+/** The best free spot for a building; with `near`, one close to that home (favours.ts); with `plot`, one that counts as standing on that plot (explore.ts); with `fits`, one that suits (wishes.ts). */
+export function suggestSpot(s: GameState, type: BuildingType, near?: number, plot?: number, fits?: (x: number, y: number) => boolean): Suggestion | null {
   const def = BUILDINGS[type];
   const terrain = terrainOf(s), a = analyze(s, terrain), n = def.size;
   if (a.townhallLevel < def.unlockAt || isWay(type)) return null;
@@ -65,7 +65,7 @@ export function suggestSpot(s: GameState, type: BuildingType, near?: number, plo
     const dist = Math.abs(x + n / 2 - (hall.x + 1.5)) + Math.abs(y + n / 2 - (hall.y + 1.5));
     // A road matters most for anything that needs one; then liked terrain; then nearness.
     const score = (def.needsRoad && touches ? 100 : touches ? 10 : 0) + Math.min(12, liked) * 3 - dist - (def.needsRoad && !touches ? (away === 255 ? 60 : 0) : 0);
-    if (!best || score > best.score) best = { x, y, road: touches || !def.needsRoad, score };
+    if ((!best || score > best.score) && (!fits || fits(x, y))) best = { x, y, road: touches || !def.needsRoad, score };
   }
   return best && { x: best.x, y: best.y, road: best.road };
 }

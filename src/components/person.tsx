@@ -1,18 +1,20 @@
 "use client";
 
 import { onTheWay } from "@/render/errands";
-import { clockOf, dayIndex, dayPhase, dayPlan, dayfolkOf, stopAt, BUILDINGS, contentmentOf, personOf, thoughtOf, type Analysis, type GameState, type Who } from "@/game";
-import { Rich } from "./glyph";
+import { clockOf, dayIndex, dayPhase, dayPlan, dayfolkOf, stopAt, BUILDINGS, contentmentOf, personOf, thoughtOf, THANKS, WISH_MOOD, thankful, wishCoins, wishMet, wishOf, wishText, wishesLeft, wishesOf, type GoalShow, type Analysis, type GameState, type Who } from "@/game";
+import { Mark, Rich } from "./glyph";
 import { PANEL } from "./ui";
 
 /** Someone you tapped on the map: who they are, where they live and work, and what is on their mind. */
-export function PersonCard({ state, analysis, who, now, onWalk, onAccuse, onShow, onClose }: {
+export function PersonCard({ state, analysis, who, now, onPromise, onKeep, onGo, onWalk, onAccuse, onShow, onClose }: {
   state: GameState; analysis: Analysis; who: Who; now: number;
-  onWalk: () => void; onAccuse: (road: number) => void; onShow: (building: number) => void; onClose: () => void;
+  onPromise: () => void; onKeep: (key: number) => void; onGo: (f: GoalShow) => void; onWalk: () => void; onAccuse: (road: number) => void; onShow: (building: number) => void; onClose: () => void;
 }) {
   const p = personOf(state, analysis, who, now);
   if (!p) return null;
   const folk = dayfolkOf(state, analysis, who, now), plan = folk && !p.spy ? dayPlan(state, folk, dayIndex(now)) : [], on = stopAt(plan, dayPhase(now));
+  const wish = p.spy ? null : wishOf(state, analysis, who, now), glad = folk && !p.spy ? thankful(state, folk.key) : null;
+  const held = !!wish && wishesOf(state).held.some((x) => x.key === wish.key), met = held && wishMet(state, analysis, wish) !== null, words = wish && wishText(state, wish);
   const awayNow = "at" in who && onTheWay(who.at, who.i);
   const mood = contentmentOf(state), face = p.work?.strike ? "😠" : mood >= 75 ? "😊" : mood >= 45 ? "🙂" : "😟";
   const link = "text-right text-amber-200 underline decoration-amber-200/40 underline-offset-2 hover:decoration-amber-200";
@@ -26,6 +28,20 @@ export function PersonCard({ state, analysis, who, now, onWalk, onAccuse, onShow
         <button onClick={onClose} aria-label="Close" className="rounded-lg px-2 text-stone-400 hover:bg-veil/10 hover:text-white">✕</button>
       </div>
       <p className="mt-2 rounded-xl tile px-3 py-2 text-sm italic text-stone-100">“{thoughtOf(state, analysis, p, now)}”</p>
+      {glad && <p className="mt-2 flex gap-2 rounded-xl border border-amber-300/40 bg-amber-300/10 px-3 py-2 text-sm text-stone-100"><Mark e="💛" /> <span>“{THANKS[glad.kind]}”</span></p>}
+      {wish && words && (
+        <section className="mt-2 rounded-xl border border-amber-300/40 bg-amber-300/10 px-3 py-2">
+          <h3 className="flex items-center gap-1.5 text-xs sect"><Mark e="💛" /> {held ? "You promised" : "A small wish"}</h3>
+          <p className="mt-1 text-sm text-stone-100">“{words.says}”</p>
+          <p className="mt-1 text-xs text-stone-300">{met ? "It has come true!" : `${words.task}.`}</p>
+          <div className="mt-2 flex items-center gap-2">
+            <span className="min-w-0 flex-1 text-xs text-stone-400">{wishCoins(analysis)} coins, +{WISH_MOOD} mood</span>
+            {!held ? <button onClick={onPromise} className="shrink-0 rounded-lg btn-main px-3 py-1.5 text-xs font-semibold">Promise it</button>
+              : met ? <button onClick={() => onKeep(wish.key)} disabled={wishesLeft(state, now) <= 0} className="shrink-0 rounded-lg btn-main px-3 py-1.5 text-xs font-semibold disabled:opacity-50">{wishesLeft(state, now) > 0 ? "Tell them" : "Tomorrow"}</button>
+                : words.show && <button onClick={() => onGo(words.show!)} className="shrink-0 rounded-lg btn-main px-3 py-1.5 text-xs font-semibold">{words.label}</button>}
+          </div>
+        </section>
+      )}
       <div className="mt-2 space-y-1 text-sm">
         <div className="flex justify-between gap-2"><span className="text-stone-400">Home</span>
           {p.home ? <button className={link} onClick={() => onShow(p.home!.id)}>{p.lodger ? `Lodges with the ${p.surname}s` : `The ${p.surname}s’ ${BUILDINGS[p.home.type].name.toLowerCase()}`}</button> : <span>None yet</span>}</div>

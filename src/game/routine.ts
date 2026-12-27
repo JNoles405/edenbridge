@@ -62,9 +62,12 @@ export function dayPlan(s: GameState, w: Dayfolk, day: number): Stop[] {
     add(0.26, "market", pick(of(MARKETS), 3));
     add(0.44, "visit", pick(friends, 5));
   }
+  // Somebody whose wish came true spends most evenings where it did (wishes.ts).
+  const kept = s.wishes?.kept.find((k) => k.key === w.key && k.at), glad = kept && today(8) < 0.7 ? up.find((b) => b.id === kept.at) : undefined;
   const eve = today(6);
   const [kind, to]: [StopKind, Building | null] = eve < 0.45 ? ["tavern", pick(of(["tavern"]), 7)] : eve < 0.6 ? ["chapel", pick(of(["chapel", "cathedral"]), 7)] : eve < 0.75 ? ["show", pick(of(SHOWS), 7)] : ["visit", pick(friends, 7)];
-  add(0.63, kind, to);
+  if (glad) add(0.63, glad.type === "tavern" ? "tavern" : glad.type === "chapel" || glad.type === "cathedral" ? "chapel" : "green", glad);
+  else add(0.63, kind, to);
   add(0.735, w.home ? "home" : "work", base);
   return out;
 }

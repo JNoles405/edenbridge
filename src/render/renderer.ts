@@ -14,6 +14,7 @@ import { drawCharacter, isFelled, loadCharacters, treeFx, updateWorkers, workerD
 import { cartAt, cartRoutes, drawCart } from "./carts";
 import { drawShip, shipAt } from "./ships";
 import { drawSaying, drawFollowed } from "./folk";
+import { drawThoughts, noThoughts } from "./wishers";
 import { drawBarges, drawBridges, drawPacket, packetAt } from "./river";
 import { drawHorse, heroDraws, riderDraws } from "./horses";
 import { drawBuilding, drawCamp, drawGate, drawReeds, drawLamp, drawRoads, drawPaving, drawStreetLamp, emojiBubble, fireFx, hasLamp, progressBar, scaffolding, strikeSign, warnBadge, type Light } from "./buildings";
@@ -615,6 +616,8 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   }
   objs.sort((a, b) => a.depth - b.depth);
   for (const o of objs) o.draw();
+  if (f.villagers !== false && !f.photo && !f.ride && !f.ghost && !night) drawThoughts(ctx, f.state, f.analysis, f.now, t, f.person ?? null, f.camera.zoom, visible);
+  else noThoughts();
   if (f.person && f.villagers !== false) drawFollowed(ctx, f.person, t);
   if (!f.photo && !f.ride) drawErrand(ctx, f.state, t);
   if (f.saying && f.villagers !== false) drawSaying(ctx, f.saying.who, f.saying.text, f.camera.zoom);

@@ -373,6 +373,8 @@ export interface GameState {
   treasure?: import("./treasure").Treasure;
   /** What the town owes the bank, and what the bank keeps for it (bank.ts). */
   bank?: import("./bank").Bank;
+  /** What villagers were promised, and who is thankful (wishes.ts). */
+  wishes?: import("./wishes").Wishes;
   /** Those who left and write home (letters.ts). */
   post?: import("./letters").Post;
   planned?: number;

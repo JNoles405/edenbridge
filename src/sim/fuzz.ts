@@ -138,7 +138,9 @@ function asked(s: GameState, r: () => number): [string, unknown[]] | null {
   if (r() < 0.02) return r() < 0.8 ? ["playTour", [Math.floor(r() * 140)]] : ["claimTour", []];
   if (r() < 0.4 && snowCalls(s, s.time)) return ["playPastime", ["snow", Math.floor(r() * 120)]];
   if (r() < 0.4 && !rideBlocker(s, s.time)) return ["rideBalloon", [SPY_IDS.filter(() => r() < 0.6)]];
-  const errand = walkAskOf(s);
+  const errand = walkAskOf(s), wish = s.wishes?.held[0];
+  if (wish && r() < 0.05) return [r() < 0.8 ? "keepWish" : "dropWish", [wish.key]];
+  if (!wish && r() < 0.05) return ["promiseWish", [r() < 0.5 ? -1 : s.buildings[Math.floor(r() * s.buildings.length)].id, Math.floor(r() * 3)]];
   if (errand && r() < 0.3) return r() < 0.15 ? ["dropWalk", []] : ["finishWalk", [errand.kind === "lost" ? errand.y * MAP_SIZE + errand.x : errand.kind === "word" ? errand.to : 0]];
   if (r() < 0.03) {
     const g = GLASS_ORDER[Math.floor(r() * 3)], all = waitsOf(s, s.time), w = all[Math.floor(r() * all.length)], k = r();

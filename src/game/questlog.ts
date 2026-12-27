@@ -17,6 +17,7 @@ import { WAGER_REPUTATION, wagerEnds, wagerProgress, wagerText } from "./wager";
 import { LORD, LORD_CHAPTERS } from "./warlord";
 import { weekEndsAt, weeklyChallenges, weeklyReward, type Metric } from "./weekly";
 import { perksToPick } from "./steward";
+import { WISH_MOOD, wishCoins, wishGone, wishMet, wishText, wishesOf } from "./wishes";
 
 export type Grade = "Simple" | "Steady" | "Perilous" | "Dire";
 export type QuestGroup = "story" | "asked" | "rival" | "work" | "week";
@@ -25,7 +26,7 @@ export const QUEST_GROUPS: { id: QuestGroup; name: string }[] = [
 ];
 /** What finishing the quest does. */
 export type QuestAct =
-  | { do: "goal" } | { do: "stage" } | { do: "ending"; pick: number } | { do: "folk"; id: FolkId } | { do: "favour"; slot: number } | { do: "refuse"; slot: number }
+  | { do: "goal" } | { do: "stage" } | { do: "ending"; pick: number } | { do: "folk"; id: FolkId } | { do: "favour"; slot: number } | { do: "refuse"; slot: number } | { do: "wish"; key: number } | { do: "unwish"; key: number }
   | { do: "town"; id: number } | { do: "job"; slot: number } | { do: "swap"; slot: number } | { do: "week"; id: Metric } | { do: "wager"; take: boolean };
 export interface QuestStep { text: string; done: boolean; /** How far along, for the ones that count. */ at?: [number, number]; show?: GoalShow; label?: string; /** How many more to build. */ left?: number; say?: string }
 export interface LogEntry {
@@ -115,6 +116,12 @@ export function questLog(s: GameState, a: Analysis = analyze(s), now = s.time): 
     out.push({ id: `favour${f.n}`, group: "asked", title: `${f.name} ${f.surname}`, from: x.past ?? "A neighbour", line: `“${x.says}”`, grade: "Simple", pays: { coins: favourCoins(s, f, th) }, also: "They will remember it",
       steps: f.kind === "goods" ? goodsSteps(s, a, { [f.good!]: f.amount }, "Give") : [{ text: x.task, done: met, show: x.show, label: x.label }],
       ready: met, acts: [{ label: f.kind === "near" ? "Show them" : "Give it", act: { do: "favour", slot: i } }], aside: { label: "Not today", act: { do: "refuse", slot: i } } });
+  }
+  for (const w of wishesOf(s).held) {
+    const x = wishText(s, w), met = wishMet(s, a, w) !== null, gone = wishGone(s, w);
+    out.push({ id: `wish${w.key}`, group: "asked", title: `${w.name}'s wish`, from: "You promised", line: `“${x.says}”`, grade: "Simple", pays: { coins: wishCoins(a) }, also: `+${WISH_MOOD} mood`,
+      steps: [{ text: gone ? "The place it was about is gone. Let this one go" : x.task, done: met, ...(met || gone ? {} : { show: x.show, label: x.label }) }],
+      ready: met, acts: [{ label: "Tell them", act: { do: "wish", key: w.key } }], aside: { label: "Let it go", act: { do: "unwish", key: w.key } } });
   }
   // The three neighbours want something at all times; it is a quest once the trade panel is open to the town.
   if (th >= BUILDINGS.tradepost.unlockAt) for (const q of questsOf(s, th)) {

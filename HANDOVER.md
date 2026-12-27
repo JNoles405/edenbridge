@@ -724,6 +724,9 @@ Three kinds of thing reach `/api/desk` from any player, signed in or not: notes 
 - **The loading screen** (`src/components/loading.tsx`, its look in `loadingview.tsx`, the rule in `src/render/ready.ts`). Frames are drawn behind it, and each picture a frame lacks is noted by `lacks()`. The first frame that lacks nothing opens the town. `LoadingView` is also what the server sends before the program arrives. A new way of drawing pictures must call `lacks(key)` when one is missing, or the town opens with a hole.
 - **Packs** (`src/render/packs.ts`): those the town lacks something from load first, and the others wait for them. The first pack, `start` (`groupOf` in `scripts/pack.mjs`), holds what a new town shows: if a new town starts to show something else, add it there, or the first visit waits for whole packs of buildings.
 
+- **Villagers' wishes** (`src/game/wishes.ts`, `src/render/wishers.ts`, the card in `person.tsx`): one wish a named person, about the shape of the town only (goods belong to `favours.ts`). `wishOf` works it out from the town and stores nothing until it is promised; `wishMet` is the one place that says what makes it true, and `wishPlace` asks it about every free spot, so the gold mark can never point at a place that will not do. Three promises at once, six thanked a day. A kept wish that has a place sends that person there most evenings (`dayPlan`).
+- `suggestSpot` takes a last argument `fits(x, y)` for rules of your own.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1164,6 +1167,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 - **Letters from residents**: six people who left write home, and the answers decide whether they come back with a skill (+4% to three kinds of workplace), send coins and a silver hourglass, or stay a friend (+1 mood). The balance robot now answers letters, uses the bank and builds the three new buildings.
 
 - **A loading screen** with progress and a tip, up from the first moment until the town can be drawn whole. It replaces the golden dot reveal, which ran over half-loaded towns. After 8 seconds it offers `Go in now`; if nothing arrives for 20 seconds it opens by itself.
+
+- **Villagers' wishes:** a small thought cloud over somebody's head opens their card with a wish: a seat by the water, a shorter walk to work, no mud at the door, a bell or music within hearing, something pretty halfway, another room, no smoke. Promises sit in the Quests until kept.
 
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
@@ -2107,6 +2112,8 @@ Speed-ups and neighbour carts in the balance runs (6 towns, 10 days, sums on the
 - Letters: 6 tests, test player seeds 9515 to 9517 with no faults, read, answered and ended on screen at 1280x800 and 375x812. Balance over six 10-day runs with and without letters, bank, pottery and vineyard: Town Hall 7 on day 7.1 against 7.0, net coins an hour 2204 against 2089, no hours without food. That is within the noise between runs. The robot hardly ever used the bank, so loans are tested in code and by hand but not measured.
 
 - Loading, through a stand-in for a 1.6 Mbit/s line: a new town opens after 7.3 s (15.3 s before the `start` pack), a town of 823 buildings after 20 s, a return visit in Chrome after 1.2 s. At 8 Mbit/s the big town opens after 5 s. The screen itself is up after 0.2 s (4.2 s before). With the pictures withheld the town still opens. Not tried on a real phone.
+
+- Wishes: 7 tests; promised in the browser through the cloud, the card and the button to the home. The robot player does not grant wishes, so their coins (45 x (Town Hall + 1), six a day at most) are not in the balance runs.
 
 ## 9. Outstanding
 
