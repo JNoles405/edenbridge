@@ -4,7 +4,7 @@ import { CrestDesigner } from "./crest";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   ANIMALS, SITES, searchRuin, ruinPay, siteAt, type SiteKind, showFor, BASKETS, FINDS, WORKS, STAGE_HOURS, buildPen, doFavour, findsOpen, giveToWork, pickFind, refuseFavour, isWork, buyFromShip, loadCrate, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
-  LANTERN_TOWNHALL, holdLanterns, THANKS, dropWish, keepWish, promiseWish, wishPlace, wishesOf, LOST, dropWalk, finishWalk, walkAskOf, walkBlocker, walkPay, foundTown, giveUpTown, goToTown, seeLands, judge, freshPaper, openPaper, type Paper, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, JOURNEY_TOWNHALL, type MarvelId, buryCapsule, openCapsule, PLOT, plotXY, rideBalloon, rideBlocker, ridePay, balloonField, enterShow, tendShow, seeShow, takeApprentice, takeLesson, showMasterpiece, GIFTS, type Trade, cook, serveDish, DISHES, feedStray, adoptStray, takeFind, fightFire, chainBlocker, awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
+  bringIn, guardField, plantField, FIELD_CROPS, LANTERN_TOWNHALL, holdLanterns, THANKS, dropWish, keepWish, promiseWish, wishPlace, wishesOf, LOST, dropWalk, finishWalk, walkAskOf, walkBlocker, walkPay, foundTown, giveUpTown, goToTown, seeLands, judge, freshPaper, openPaper, type Paper, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, JOURNEY_TOWNHALL, type MarvelId, buryCapsule, openCapsule, PLOT, plotXY, rideBalloon, rideBlocker, ridePay, balloonField, enterShow, tendShow, seeShow, takeApprentice, takeLesson, showMasterpiece, GIFTS, type Trade, cook, serveDish, DISHES, feedStray, adoptStray, takeFind, fightFire, chainBlocker, awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
   LETTERS_TOWNHALL, answerLetter, type ArcId, clearLoan, putAway, takeLoan, takeOut, dig, frontOf, joinMap, mapClue, treasureOf, treasureOpen, type Dug, dropRaise, fillJobs, queueRaises, raiseFirst, raisesOf, RAISES_TOWNHALL, dayOf, ISLE_TOWNHALL, TOUR_TOWNHALL, PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, delveBlocker, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
   inbox, asking, todayShare,
@@ -44,6 +44,7 @@ import { bloomSpot, standing } from "@/render/year";
 import { PaperCard, PaperSheet } from "./paper";
 import { PastimeView } from "./pastimes";
 import { LanternCard, LanternView } from "./lantern";
+import { FieldsCard } from "./fields";
 import { FeastCard, YearSheet } from "./calendar";
 import { TourCard, TourResult, TourSheet, useTour, type TourNews } from "./tour";
 import { DelveView } from "./delve";
@@ -1148,6 +1149,12 @@ function Town() {
   };
   const endWalk = () => { if (walk !== null) camera.current.zoom = walk; setWalk(null); setSaid(null); setPerson(null); setFollow(false); };
   /** A favour asked in the street is done. `at`: what was tapped. */
+  /** Bring in a ripe field, or all of them with 0. */
+  const cutField = (id: number) => {
+    if (!state) return;
+    const r = bringIn(state, id, Date.now());
+    if (apply(r) && r.ok) { sound.play("coin"); flash(r.grain ? `🌾 The harvest is in: +${fmt(r.grain)} grain` : r.lost ? "🌾 The harvest is in, but the stores had no room for more grain" : "🌾 The field is cut, but an idle farm brings in nothing: it needs a road and workers", !!r.grain); }
+  };
   const favour = (at: number) => {
     const k = state && walkAskOf(state);
     if (!state || !analysis || !k) return;
@@ -1301,6 +1308,7 @@ function Town() {
         setMenuOpen(false);
         if ("plot" in hit) setMarker({ plot: hit.plot, kind: hit.site, owned: hit.owned });
         else if (hit.kind === "visitor" || hit.kind === "wolves") setMarker("visitor");
+        else if (hit.kind === "ripe") cutField(hit.building.id);
         else {
           if (hit.kind === "theft") flash(`💰 A thief got into the ${BUILDINGS[hit.building.type].name.toLowerCase()} and away. A watch house nearby makes that less likely`);
           setSelectedId(hit.building.id);
@@ -1651,6 +1659,7 @@ function Town() {
       </div>
     ),
     letter: state && <LetterCard state={state} now={now} onOpen={setLetter} />,
+    fields: state && analysis && <FieldsCard state={state} analysis={analysis} now={now} onCut={() => cutField(0)} onChoose={goTo} />,
     lantern: state && <LanternCard state={state} now={now} onOpen={() => setLantern(true)} />,
     bank: state && <BankCard state={state} now={now} onOpen={() => { selectId(null); setLeft("bank"); }} />,
     treasure: state && <TreasureCard state={state} onJoin={join} onOpen={() => { if (left !== "treasure") toggleLeft("treasure"); }} />,
@@ -1912,6 +1921,9 @@ function Town() {
                   sound.play(started ? "fanfare" : "place");
                   if (started && isWork(selected.type)) flash(`${WORKS[selected.type].icon} The masons begin: ${WORKS[selected.type].stages[selected.level - 1].name.toLowerCase()}, ready in ${STAGE_HOURS[selected.level - 1]} hours`, true);
                 }}
+                onPlant={(plan, all) => { if (apply(plantField(state, selected.id, plan, all, Date.now()))) { sound.play("place"); flash(`${FIELD_CROPS[plan[0]].icon} ${plan.map((c) => FIELD_CROPS[c].name).join(", then ")}`, true); } }}
+                onGuard={(g) => { if (apply(guardField(state, selected.id, g, Date.now()))) { sound.play("place"); flash(g === "dog" ? "🐕 The dog has already seen a crow" : "🧥 The scarecrow is up", true); } }}
+                onCut={() => cutField(selected.id)}
                 onHunt={(p) => { if (apply(setHunt(state, p, Date.now()))) flash(`${HUNT_PLANS[p].icon} ${HUNT_PLANS[p].text}`, true); }}
                 onPlace={(p) => { toggleLeft(p); if (narrow()) setSelectedId(null); }}
                 onTrade={() => { toggleLeft("bridges"); if (narrow()) setSelectedId(null); }}

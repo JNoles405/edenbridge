@@ -730,6 +730,8 @@ Three kinds of thing reach `/api/desk` from any player, signed in or not: notes 
 
 - **The lantern market** (`src/game/lantern.ts`, `src/render/lantern.ts`, `src/components/lantern.tsx`; not to be confused with the smuggler's *night market* in `smugglers.ts`): every other evening of the 24-minute day, Town Hall 3 and up. `eveningOf(state, night, goods, prices)` works out all 24 guests from the seed and the night; prices are kept per bell and a bell never depends on a later one, so the view can show the evening as it goes and send one command (`holdLanterns`) at the end. The view keeps the town as it was at the first bell. Stalls stand on `fairSpots`, past the places a guest fair is using.
 
+- **Living fields** (`src/game/fields.ts`, `src/render/fields.ts`, `src/components/fields.tsx`): `Building.field` exists only on farms the mayor has taken in hand (Town Hall 3 and up); a farm without one grows exactly what it always did, and its wheat only cycles for the eye. A field's crop, soil and crows all come together in `fieldMult`, used by `outputMult`; nothing grows in winter (`ripeAt`, `grownAt`). A ripe crop waits 45 minutes, then the farm hands cut it (`resolveFields`), so a town left alone never stalls. All crops pay in grain on purpose: no new goods for the top panel.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1176,6 +1178,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **The lantern market:** set out three goods, name a price for each, and watch people buy or say it is too dear, over four bells. People talk of three goods each evening and pay more for them. Fifteen happy customers lift the town's mood. Three evenings a day.
 
+- **Living farmland:** crops grow from sprouts to harvest on every farm. From Town Hall 3 a farm's panel says what is sown and what follows it, up to three crops in turn: wheat tires the soil, beans and clover mend it, the same crop again wears it out. Crows come as a crop ripens, and a scarecrow or a farm dog keeps them off. Ripe fields can be brought in by hand, from the wheat sign over the farm or all at once from the notice.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1559,6 +1563,10 @@ A new argument type in `src/server/commands.ts` also needs a case in `arg` (insi
 
 - The bare grid with dots seen in test screenshots was the old opening effect, stuck because the hidden test pane hardly draws, and not the way tiles look without pictures.
 - The app's browser pane keeps no cache and runs no service worker, so every visit there is a first visit. Measure return visits in Chrome.
+
+
+- **A handler that reads the clock, placed high up in `Game.tsx`, made the React lint call 59 other functions impure.** Moving it down beside the other handlers, after `apply` and `flash`, cleared all of them.
+- **A new argument type for a server command must also be added to the fuzz player's `arg`** (`src/sim/fuzz.ts`), or `fuzz.test.ts` throws `Cannot convert undefined or null to object`.
 
 ## 8. How things are verified
 
@@ -2123,6 +2131,8 @@ Speed-ups and neighbour carts in the balance runs (6 towns, 10 days, sums on the
 
 
 - Lantern market: 6 tests; a whole evening played in the browser at phone size (20 of 24 served, 1,968 coins at Town Hall 8).
+
+- Fields: 7 tests. Of every one to three crop plan, the best is clover, turnips, wheat (+19%), wheat alone settles at −7%. Fuzz seeds 9520 and 9521: 0 faults. Balance, 6 towns over 10 days with and without the fields and the lantern market: Town Halls add up to 53 and 51, so neither feature hurries a town.
 
 ## 9. Outstanding
 

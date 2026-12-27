@@ -60,6 +60,7 @@ import { nextCapsule } from "./capsule";
 import { nextPlan, workPlans } from "./plans";
 import { resolveTreasure } from "./treasure";
 import { nextBank, resolveBank } from "./bank";
+import { nextField, resolveFields } from "./fields";
 import { nextPost, resolvePost } from "./letters";
 import { POT_REACH, potTax, potteries } from "./crafts";
 import { nextRaise, workRaises } from "./raise";
@@ -133,6 +134,8 @@ export interface Building {
   flood?: Flood;
   /** A flooded farm's fertile silt lasts until this time (output × SILT_MULT). */
   silt?: number;
+  /** Farms the mayor has taken in hand: what is sown, and the state of the ground (fields.ts). */
+  field?: import("./fields").Field;
   /** The crew works through the night: more output, less mood (see mood.ts). */
   nightShift?: boolean;
   /** Rushed or careful work (see pace.ts); missing: steady. */
@@ -881,7 +884,7 @@ export function advance(state: GameState, now: number): GameState {
     for (const m of s.modifiers ?? []) if (m.until > t) nextEvent = Math.min(nextEvent, m.until);
     // Bandits may be sighted on a raid tick, and fight when they arrive.
     nextEvent = Math.min(nextEvent, nextRaidTick(s, t), nextTheftTick(s, t), nextCurtain(s, t), nextEngine(s, t), nextColony(s, t), nextHolding(s, t), nextWeds(s, t), nextWoods(s, t), nextVale(s, t));
-    nextEvent = Math.min(nextEvent, nextScenario(s, t), nextPlan(s, t), nextRaise(s, t), nextBank(s, t), nextPost(s, t), nextGround(s, t), nextMystery(s, t), nextPets(s, t), nextMenu(s, t), nextBloom(s, t), nextCapsule(s, t), nextChores(s, t), nextHomes(s, t));
+    nextEvent = Math.min(nextEvent, nextScenario(s, t), nextPlan(s, t), nextRaise(s, t), nextBank(s, t), nextField(s, t), nextPost(s, t), nextGround(s, t), nextMystery(s, t), nextPets(s, t), nextMenu(s, t), nextBloom(s, t), nextCapsule(s, t), nextChores(s, t), nextHomes(s, t));
     if (s.raid && s.raid.at > t) nextEvent = Math.min(nextEvent, s.raid.at);
     // The weather changes output, and a storm may strike as it begins.
     nextEvent = Math.min(nextEvent, nextWeatherChange(s, t));
@@ -933,6 +936,7 @@ export function advance(state: GameState, now: number): GameState {
     workPlans(s, t);
     workRaises(s, t);
     resolveBank(s, t);
+    resolveFields(s, t);
     resolvePost(s, t);
     resolveHomes(s, t);
     for (const id of resolveResearch(s, t)) chronicle(s, t, `The scholars completed ${TECHS[id].name}.`);

@@ -25,6 +25,7 @@ import { drawLand } from "./lands";
 import { balloonDraws, type Ride } from "./balloon";
 import { herdDraws, penCount } from "./herd";
 import { drawErrand, findDraws, holeDraws, lostDraws, parkDraws } from "./ages";
+import { cropLook } from "./fields";
 import { badgeOn, badgeSpot, siteRadius, siteSpot } from "./badges";
 import { patrolDraws } from "./patrol";
 import { stageDraws } from "./stage";
@@ -487,7 +488,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
             ctx.globalAlpha = 1;
           }
         } else {
-          lights.push(...drawBuilding(ctx, b, { t, glow, sun: day.sun, active: !!rep?.active, season: season.season, festival: (f.state.festivalUntil ?? 0) > f.now, midwinter, wallAt, ductAt, head: works.heads.has(b.y * MAP_SIZE + b.x), fed: works.fed.has(b.id), mount: b.type === "wall" ? mountOf(b) : undefined, stock: stockOf(b.type) ? penCount(f.state, b) : undefined, wheel: b.type === "watermill" ? wheelSide(f.terrain, b.x, b.y) : undefined }));
+          lights.push(...drawBuilding(ctx, b, { t, glow, sun: day.sun, active: !!rep?.active, season: season.season, festival: (f.state.festivalUntil ?? 0) > f.now, midwinter, wallAt, ductAt, head: works.heads.has(b.y * MAP_SIZE + b.x), fed: works.fed.has(b.id), mount: b.type === "wall" ? mountOf(b) : undefined, crop: b.type === "farm" ? cropLook(f.state, b, f.now, season.season === "winter") : undefined, stock: stockOf(b.type) ? penCount(f.state, b) : undefined, wheel: b.type === "watermill" ? wheelSide(f.terrain, b.x, b.y) : undefined }));
           // A night shift keeps the lamps lit.
           if (b.nightShift && glow > 0 && rep?.active) lights.push([b.x + s / 2, b.y + s / 2, 18, 40 + s * 8]);
         }
@@ -513,6 +514,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
             // It has nothing to say.
           } else if (badge === "cut") warnBadge(ctx, at, t);
           else if (badge === "strike") strikeSign(ctx, at, t);
+          else if (badge === "ripe") emojiBubble(ctx, at, "🌾", t, "#fbbf24");
           else if (badge === "visitor") emojiBubble(ctx, at, VISITOR_META[f.state.visitor!.kind].icon, t, f.state.visitor!.kind === "wolves" ? "#f43f5e" : "#a78bfa");
           else emojiBubble(ctx, at, badge === "wolves" ? "🐺" : "💰", t, "#f43f5e");
         }

@@ -6,7 +6,7 @@ import { BUILDINGS, PLOT, isWay, plotXY, siteMarks, type Analysis, type Building
 import { P } from "./draw";
 import { HELD_MS } from "./patrol";
 
-export type Badge = "cut" | "strike" | "visitor" | "wolves" | "theft";
+export type Badge = "cut" | "strike" | "visitor" | "wolves" | "theft" | "ripe";
 
 /** The one badge over a building, if it wears any. */
 export function badgeOn(s: GameState, a: Analysis, b: Building, now: number): Badge | null {
@@ -15,6 +15,7 @@ export function badgeOn(s: GameState, a: Analysis, b: Building, now: number): Ba
   if (b.strike) return "strike";
   if (v && b.type === "townhall") return "visitor";
   if (v?.kind === "wolves" && b.type === "woodcutter" && b.level >= 1) return "wolves";
+  if (b.field && b.level >= 1 && now >= b.field.ripe) return "ripe";
   if (s.lastTheft?.id === b.id && !s.lastTheft.caught && now - s.lastTheft.at < HELD_MS) return "theft";
   return null;
 }

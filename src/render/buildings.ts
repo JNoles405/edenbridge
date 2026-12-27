@@ -10,6 +10,7 @@ import { drawSprite, drawSpriteAt, hasSprite, spriteHeight, type SpriteLook } fr
 import { bees, gulls } from "./wings";
 import { drawFx, hasFx } from "./fx";
 import { scene } from "./seasonArt";
+import { fieldLife, rowKey, type Crop } from "./fields";
 
 export interface Look {
   t: number; // animation clock, ms
@@ -18,6 +19,8 @@ export interface Look {
   active: boolean; // producing right now
   /** The season, for art that changes with it (hop bines are bare in winter). */
   season?: string;
+  /** Farms: what grows in the field, and how far along it is (fields.ts). */
+  crop?: Crop;
   /** A festival is on: bunting over the Town Hall square. */
   festival?: boolean;
   /** The Midwinter festival: strings of lanterns on homes and the Town Hall. */
@@ -602,21 +605,25 @@ function drawBuildingBody(ctx: Ctx, b: Building, L: Look): Light[] {
   switch (b.type) {
     case "farm": {
       poly(ctx, tileDiamond(x0, y0, s, 0.04), "#8a6a3a");
-      // Rows of wheat, the back ones cut short by the barn, swaying while worked.
+      const crop: Crop = L.crop ?? { crop: "wheat", grown: 1, crows: false };
+      // Rows of the crop, the back ones cut short by the barn, swaying while worked.
       const row = (r: number) => {
         const y = y0 + 0.22 + r * 0.26, short = y < y0 + 1.3;
+        const key = rowKey(crop, short);
+        if (!key) return;
         const [px, py] = P(short ? x0 + 1.03 : cx, y);
         ctx.save();
         ctx.translate(px, py);
         // Pivot the lean on the row itself, which runs down-right across the screen.
         if (active) ctx.transform(1, 0, 0, 1 + 0.05 * Math.sin(t / 650 + r * 0.7), 0, 0);
-        drawSpriteAt(ctx, short ? "wheat_short" : "wheat_long", 0, 0, 1, winter ? "snowy" : undefined);
+        drawSpriteAt(ctx, key, 0, 0, 1, winter ? "snowy" : undefined);
         ctx.restore();
       };
       for (let r = 0; r < 5; r++) row(r);
       castShadow(ctx, x1 - 1, y0 + 0.15, x1 - 0.1, y0 + 1.15, 28, sun);
       drawSprite(ctx, tiered("barn", b.level), x1 - 0.55, y0 + 0.65, 1, winter ? "roofsnow" : undefined);
       for (let r = 5; r < 11; r++) row(r);
+      fieldLife(ctx, crop, b.id, x0, y0, t, winter);
       break;
     }
     case "sheepfarm": {

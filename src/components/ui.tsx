@@ -15,6 +15,7 @@ import { HomeView } from "./homes";
 import { WaterView } from "./water";
 import { HerdView } from "./herds";
 import { TheatreView } from "./theatre";
+import { FieldView } from "./fields";
 import { WatchView } from "./watch";
 import { ChapelView } from "./weddings";
 import { HuntView } from "./hunting";
@@ -29,7 +30,7 @@ import {
   queueBlocker, raisesOf, belongs, quarterAt, cardShown, scenarioBan, LANE_SHUT, roadLane, PASTIMES, PASTIME_IDS, CAPSULE_TOWNHALL, nextRide, rideBlocker, delveBlocker, FORMS, canDress, type Part, type Dress, type Scope, type PastimeId, homeLand, loreOf, type LandId, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, isWonder, wonderEffect, KEYSTONE_OFF, nextLevelCost, upgradeBlocker, upgradeCost, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, interiorOf, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
   SMOKE, SMOKE_RADIUS, smokeMult, WORLD_EVENTS, worldEventAt,
-  stockOf, type Stock, type PlayId, type Engine, GRADES, gradeOf, strengthenPlan, strengthenBlocker, shelterOf, MILL_RADIUS, LANDING_RADIUS, MILLED, HAULED, gap, type HuntPlan, type AnimalId, WORKS, isWork,
+  stockOf, type Stock, type PlayId, type Engine, GRADES, gradeOf, strengthenPlan, strengthenBlocker, shelterOf, MILL_RADIUS, LANDING_RADIUS, MILLED, HAULED, gap, type FieldCrop, type FieldGuard, type HuntPlan, type AnimalId, WORKS, isWork,
   waitingFor, type AdviceFix,
 } from "@/game";
 
@@ -232,7 +233,7 @@ function LayRoad({ state, id, onLay }: { state: GameState; id: number; onLay: ()
   );
 }
 
-export function Inspector({ state, analysis, building, now, onAsk, onHurry, onBoosts, onFight, onQueue, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock, onPlay, onEngine, onStrengthen, onPave, onHunt, onInside, onGame, onRide, onCapsule, onMine, onDress, onForm, onLane, onShow, onPen, onGive }: {
+export function Inspector({ state, analysis, building, now, onAsk, onHurry, onBoosts, onFight, onQueue, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock, onPlay, onEngine, onStrengthen, onPave, onHunt, onPlant, onGuard, onCut, onInside, onGame, onRide, onCapsule, onMine, onDress, onForm, onLane, onShow, onPen, onGive }: {
   onPen?: (a: AnimalId) => void;
   onGive?: (goods: Resource[]) => void;
   onInside?: () => void;
@@ -251,6 +252,10 @@ export function Inspector({ state, analysis, building, now, onAsk, onHurry, onBo
   onDress?: (part: Part, want: Dress, scope: Scope) => void;
   onForm?: (form: string) => void;
   onHunt?: (p: HuntPlan) => void;
+  /** Farms: what is sown, who guards it, and the harvest (fields.ts). */
+  onPlant?: (plan: FieldCrop[], all: boolean) => void;
+  onGuard?: (g: FieldGuard) => void;
+  onCut?: () => void;
   onPave: (id: number) => void;
   onEngine: (k: Engine) => void;
   onStrengthen: () => void;
@@ -503,6 +508,7 @@ export function Inspector({ state, analysis, building, now, onAsk, onHurry, onBo
       {(building.type === "aqueduct" || building.type === "fountain" || building.type === "bathhouse") && building.level >= 1 && <WaterView state={state} building={building} />}
       {building.type === "siege" && building.level >= 1 && <EnginesView state={state} now={now} onMake={onEngine} />}
       {building.type === "theatre" && building.level >= 1 && <TheatreView state={state} analysis={analysis} now={now} onPlay={onPlay} />}
+      {building.type === "farm" && building.level >= 1 && onPlant && onGuard && onCut && <FieldView key={building.id} state={state} analysis={analysis} building={building} now={now} onPlant={onPlant} onGuard={onGuard} onCut={onCut} />}
       {building.type === "lodge" && building.level >= 1 && <HuntView state={state} now={now} onHunt={onHunt} />}
       {building.type === "park" && building.level >= 1 && onPen && <ParkView state={state} building={building} open={!!analysis.reports.get(building.id)?.connected} onPen={onPen} onExpedition={() => onPlace?.("expeditions")} />}
       {isWork(building.type) && building.level >= 1 && onGive && <WorkView state={state} building={building} onGive={onGive} />}
