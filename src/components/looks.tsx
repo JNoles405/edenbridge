@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 import {
-  BUILDINGS, FLAGS, FORMS, HUES, HUE_IDS, PARTS, SCENARIOS, STEPS, dressPlan, formCost, formOf, wears,
+  BUILDINGS, FLAGS, FORMS, HUES, HUE_IDS, PARTS, SCENARIOS, STEPS, dressPlan, formCost, formOf, raritiesUp, wears,
   type Analysis, type Building, type Dress, type Flag, type GameState, type Hue, type Part, type Scope, type Step,
 } from "../game";
 import { spriteKey } from "../render/buildings";
@@ -85,12 +85,12 @@ export function LooksView({ state, analysis, building, onDress }: { state: GameS
 
 export function FormsView({ state, building, onForm }: { state: GameState; building: Building; onForm: (form: string) => void }) {
   const all = FORMS[building.type]!, now = formOf(building)!.id, coins = formCost(building.type), [won] = useState(prizesWon);
-  const has = (id: string) => { const p = all[id].prize, r = all[id].find, c = all[id].cup, k = all[id].kept; if (c) return !!state.cups?.[c]; if (k) return !!state.keepsakes?.[k]; if (r) return !!state.upriver?.found.includes(r); return !p || won.includes(p) || !!state.prizes?.includes(p); };
+  const has = (id: string) => { const q = all[id].rare; if (q) return !!state.sale?.own.includes(q) && (id === now || !raritiesUp(state).includes(q)); const p = all[id].prize, r = all[id].find, c = all[id].cup, k = all[id].kept; if (c) return !!state.cups?.[c]; if (k) return !!state.keepsakes?.[k]; if (r) return !!state.upriver?.found.includes(r); return !p || won.includes(p) || !!state.prizes?.includes(p); };
   return (
     <div className="mt-3 rounded-xl tile p-3">
       <div className="flex items-baseline justify-between text-xs"><span className="font-semibold text-stone-100">{all[now].name}</span><span className="text-stone-400"><Rich>{coins ? `A new one: 🪙 ${coins}` : "Change it as often as you like"}</Rich></span></div>
       <div className="mt-2 grid grid-cols-4 gap-1.5">
-        {Object.entries(all).filter(([id, f]) => (!f.find && !f.cup && !f.kept) || has(id)).map(([id, f]) => {
+        {Object.entries(all).filter(([id, f]) => (!f.find && !f.cup && !f.kept && !f.rare) || has(id)).map(([id, f]) => {
           const ok = has(id), tip = ok ? f.name : `${f.name}: win a star in ${SCENARIOS[f.prize!].name}`;
           return (
             <button key={id} disabled={!ok || id === now || state.resources.coins < coins} onClick={() => onForm(id)} aria-label={tip} title={tip} aria-pressed={id === now} className={`relative grid place-items-center rounded-lg py-1 ${ring(id === now)}`}>

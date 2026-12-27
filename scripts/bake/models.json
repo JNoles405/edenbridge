@@ -234,7 +234,19 @@
     "crop_bean_2_short",
     "crop_clover_0_short",
     "crop_clover_1_short",
-    "crop_clover_2_short"
+    "crop_clover_2_short",
+    "rare_peacock",
+    "rare_sphere",
+    "rare_elephant",
+    "rare_clock",
+    "rare_tree",
+    "rare_whale",
+    "rare_swan",
+    "rare_egg",
+    "rare_harp",
+    "rare_chess",
+    "rare_pearl",
+    "rare_ship"
   ],
   "sprites": {
     "townhall": {
@@ -7391,6 +7403,66 @@
     "under_street": {
       "file": "blender/under_street.glb",
       "k": 2.85,
+      "origin": true
+    },
+    "rare_peacock": {
+      "file": "blender/rare_peacock.glb",
+      "k": 1,
+      "origin": true
+    },
+    "rare_sphere": {
+      "file": "blender/rare_sphere.glb",
+      "k": 1,
+      "origin": true
+    },
+    "rare_elephant": {
+      "file": "blender/rare_elephant.glb",
+      "k": 1,
+      "origin": true
+    },
+    "rare_clock": {
+      "file": "blender/rare_clock.glb",
+      "k": 1,
+      "origin": true
+    },
+    "rare_tree": {
+      "file": "blender/rare_tree.glb",
+      "k": 1,
+      "origin": true
+    },
+    "rare_whale": {
+      "file": "blender/rare_whale.glb",
+      "k": 1,
+      "origin": true
+    },
+    "rare_swan": {
+      "file": "blender/rare_swan.glb",
+      "k": 1,
+      "origin": true
+    },
+    "rare_egg": {
+      "file": "blender/rare_egg.glb",
+      "k": 1,
+      "origin": true
+    },
+    "rare_harp": {
+      "file": "blender/rare_harp.glb",
+      "k": 1,
+      "origin": true
+    },
+    "rare_chess": {
+      "file": "blender/rare_chess.glb",
+      "k": 1,
+      "origin": true
+    },
+    "rare_pearl": {
+      "file": "blender/rare_pearl.glb",
+      "k": 1,
+      "origin": true
+    },
+    "rare_ship": {
+      "file": "blender/rare_ship.glb",
+      "k": 1,
       "origin": true
     }
   }

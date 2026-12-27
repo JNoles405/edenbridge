@@ -5,7 +5,7 @@
 // it reports are what a new player could expect. Pure: no clock, no DOM.
 
 import {
-  UNDER_KIND_IDS, breakThrough, cellBlocker, digPlan, digUnder, fitUnder, hollow, larderFood, larders, LARDER_ROOM, oldRooms, pickBeds, stairTargets, stockLarder, underOf, EVENT_IDS, bestTeam, gamesNow, holdGames, practise, FURNITURE_IDS, FURNITURE, buyPiece, hallGuest, hallOf, showRound, BELLS, plantField, guardField, bringIn, ripeFields, ORDER_VALUE, holdLanterns, lanternBlocker, lanternStock, lanternTime, talkOf, answerLetter, bankOf, lettersHere, loanBlocker, loanOffer, nestBlocker, putAway, takeLoan, takeOut,
+  bidSale, leaveSale, mindAt, saleOf, saleOpen, saleView, UNDER_KIND_IDS, breakThrough, cellBlocker, digPlan, digUnder, fitUnder, hollow, larderFood, larders, LARDER_ROOM, oldRooms, pickBeds, stairTargets, stockLarder, underOf, EVENT_IDS, bestTeam, gamesNow, holdGames, practise, FURNITURE_IDS, FURNITURE, buyPiece, hallGuest, hallOf, showRound, BELLS, plantField, guardField, bringIn, ripeFields, ORDER_VALUE, holdLanterns, lanternBlocker, lanternStock, lanternTime, talkOf, answerLetter, bankOf, lettersHere, loanBlocker, loanOffer, nestBlocker, putAway, takeLoan, takeOut,
   AID_GOODS, GLASS_MS, GLASS_ORDER, aidBlocker, aidOffer, askTown, blowHorn, boostCount, claimDaily, hurryBuilding, hurryStudy, neighbourTowns, ringBell, waitsOf,
   BUILDINGS, CENTER, MAP_SIZE, PLOTS, buyLand, buyablePlots, RESOURCES, advance, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, journeyAsks, journeyBlocker, journeyChoices, journeyCost, stillThere, RIVER_IDS, analyze, assignWorkers, checkPlacement, claimGoal, playPastime, startDelve, delveGo, delveDo, delveHome, delveChoices, delveBlocker, tripsLeft, climb, TRIPS_A_DAY, claimJob, currentGoal,
   pave, MERCHANT_GOODS, buyMaterials, merchantBlocker, merchantLot, TECHS, fulfilOrder, openStudies, scholarsFree, startResearch, jobsAt, netRates, upgradeCost, place, settleStrike, upgrade, upgradeBlocker,
@@ -177,7 +177,7 @@ export function hallWait(s: GameState): string {
 }
 
 /** Which of the later features to leave alone, to measure what they do, and a book of what they cost and brought. */
-export interface BotOptions { skip?: ("boat" | "lodge" | "chapel" | "colony" | "holding" | "guard" | "packet" | "quests" | "jobs" | "finds" | "favours" | "park" | "boosts" | "aid" | "under" | "games" | "hall" | "fields" | "lanterns" | "letters" | "bank" | "crafts")[]; plan?: HuntPlan; book?: Record<string, number> }
+export interface BotOptions { skip?: ("boat" | "lodge" | "chapel" | "colony" | "holding" | "guard" | "packet" | "quests" | "jobs" | "finds" | "favours" | "park" | "boosts" | "aid" | "sale" | "under" | "games" | "hall" | "fields" | "lanterns" | "letters" | "bank" | "crafts")[]; plan?: HuntPlan; book?: Record<string, number> }
 
 /** The woods, the families and the settlement: once an hour, like everything else. */
 function abroad(s: GameState, now: number, o: BotOptions): GameState {
@@ -187,6 +187,20 @@ function abroad(s: GameState, now: number, o: BotOptions): GameState {
   if (s.woods && have(s, "lodge")) {
     const plan = planOf(s), full = gameShare(s), want: HuntPlan = s.woods.pack >= 2 || (plan === "wolves" && s.woods.pack > 0) ? "wolves" : o.plan ?? (full < 0.35 || (plan === "spare" && full < 0.6) ? "spare" : "steady");
     if (want !== plan) s = ok(setHunt(s, want, now), s);
+  }
+  // The saleroom: the rarity first, a bold bid while anybody looks keen, and home before it gets silly.
+  if (!o.skip?.includes("sale")) for (const lot of [0, 1, 2]) for (let k = 0; k < 60; k++) {
+    const th = analyze(s).townhallLevel;
+    if (!saleOpen(s, th) || saleOf(s, now).gone[lot]) break;
+    const v = saleView(s, lot, th, now), keen = v.bidders.some((b) => mindAt(b, v.price, v.step) === "keen"), offer = keen ? v.bold : v.plain;
+    // The next Town Hall comes first.
+    const hall = s.buildings.find((b) => b.type === "townhall")!, keep = hall.level < BUILDINGS.townhall.maxLevel ? upgradeCost("townhall", hall.level + 1).coins ?? 0 : 0;
+    if (!saleOf(s, now).live && s.resources.coins < keep + v.worth * 1.6) break;
+    const r = offer > v.worth * 1.3 || s.resources.coins < offer ? leaveSale(s, now) : bidSale(s, lot, keen, now);
+    if (!r.ok) break;
+    const was = saleOf(s, now).spent;
+    s = r.state;
+    if (saleOf(s, now).gone[lot] === "won") { note(lot ? "lots won" : "rarities"); note("saleroom coins", saleOf(s, now).spent - was); }
   }
   // Under the town: towards a hollow sound first, and something made of every place dug.
   if (!o.skip?.includes("under") && analyze(s).townhallLevel >= 4) {

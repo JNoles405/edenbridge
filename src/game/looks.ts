@@ -89,7 +89,7 @@ export function dressUp(state: GameState, id: number, part: Part, want: Dress, s
   return { ok: true, state: next };
 }
 
-export interface Form { name: string; /** Its sprite; "season" follows the year. */ key: string; /** The scenario that must be won for it. */ prize?: ScenarioId; /** The feast of the year that leaves it (calendar.ts). */ kept?: FeastId; /** The river journey that brings it home (journey.ts). */ find?: MarvelId; /** The weekend contest it is the cup of (tour.ts). */ cup?: ContestId }
+export interface Form { name: string; /** Its sprite; "season" follows the year. */ key: string; /** The scenario that must be won for it. */ prize?: ScenarioId; /** The saleroom's rarity it is. */ rare?: import("./saleroom").RarityId; /** The feast of the year that leaves it (calendar.ts). */ kept?: FeastId; /** The river journey that brings it home (journey.ts). */ find?: MarvelId; /** The weekend contest it is the cup of (tour.ts). */ cup?: ContestId }
 /** What can stand on a plinth, in a basin, or on a tile of its own. The first of each is what a new one gets. */
 export const FORMS: Partial<Record<BuildingType, Record<string, Form>>> = {
   statue: { founder: { name: "The founder", key: "statue" }, rider: { name: "The rider", key: "statue_rider" }, lion: { name: "The lion", key: "statue_lion" }, miller: { name: "The miller", key: "statue_miller" } },
@@ -104,11 +104,20 @@ export const FORMS: Partial<Record<BuildingType, Record<string, Form>>> = {
     lily: { name: "Blue river lily", key: "cur_lily", find: "lily" }, heron: { name: "Tame herons", key: "cur_heron", find: "heron" }, pipes: { name: "Singing pipes", key: "cur_pipes", find: "pipes" }, otters: { name: "Three otters", key: "cur_otters", find: "otters" },
     pine: { name: "Cloud pine", key: "cur_pine", find: "pine" }, ram: { name: "Stone ram", key: "cur_ram", find: "ram" }, crystal: { name: "Falls crystal", key: "cur_crystal", find: "crystal" }, cascade: { name: "Little cascade", key: "cur_cascade", find: "cascade" },
     moonflower: { name: "Moonflowers", key: "cur_moonflower", find: "moonflower" }, tortoise: { name: "Garden tortoise", key: "cur_tortoise", find: "tortoise" }, moongate: { name: "Moon gate", key: "cur_moongate", find: "moongate" }, dragon: { name: "Dragon prow", key: "cur_dragon", find: "dragon" },
+    // Won in the saleroom (saleroom.ts): there is one of each.
+    rare_peacock: { name: "The enamel peacock", key: "rare_peacock", rare: "peacock" }, rare_sphere: { name: "The brass heavens", key: "rare_sphere", rare: "sphere" }, rare_elephant: { name: "The jade elephant", key: "rare_elephant", rare: "elephant" }, rare_clock: { name: "The moon clock", key: "rare_clock", rare: "clock" }, rare_tree: { name: "The silver tree", key: "rare_tree", rare: "tree" }, rare_whale: { name: "The bronze whale", key: "rare_whale", rare: "whale" },
+    rare_swan: { name: "The silver swan", key: "rare_swan", rare: "swan" }, rare_egg: { name: "The jewelled egg", key: "rare_egg", rare: "egg" }, rare_harp: { name: "The golden harp", key: "rare_harp", rare: "harp" }, rare_chess: { name: "The giants' chess set", key: "rare_chess", rare: "chess" }, rare_pearl: { name: "The great pearl", key: "rare_pearl", rare: "pearl" }, rare_ship: { name: "The silver ship", key: "rare_ship", rare: "ship" },
   },
 };
 const CARVE = 60;
 /** Ornaments are swapped for nothing; a new figure or basin has to be carved. */
 export const formCost = (type: BuildingType) => (type === "ornament" ? 0 : CARVE);
+/** What the next ornament built will be: the last thing won in the saleroom or brought by the river boat, while it waits for a place. */
+export function nextOrnament(s: GameState): { id: string; form: Form } | null {
+  const id = s.sale?.fresh ? `rare_${s.sale.fresh}` : s.upriver?.fresh;
+  return id && FORMS.ornament?.[id] ? { id, form: FORMS.ornament[id] } : null;
+}
+
 export function formOf(b: Pick<Building, "type" | "form">): { id: string; form: Form } | null {
   const all = FORMS[b.type];
   if (!all) return null;
@@ -128,6 +137,8 @@ export function setForm(state: GameState, id: number, form: string, now: number)
   if (f.prize && !s.prizes?.includes(f.prize)) return { ok: false, error: "Win a star in its scenario first" };
   if (f.find && !s.upriver?.found.includes(f.find)) return { ok: false, error: "The river boat has to bring it home first" };
   if (f.kept && !s.keepsakes?.[f.kept]) return { ok: false, error: "Hear the story of its feast first" };
+  if (f.rare && !s.sale?.own.includes(f.rare)) return { ok: false, error: "It has to be won in the saleroom first" };
+  if (f.rare && s.buildings.some((o) => o.type === b.type && o.form === form)) return { ok: false, error: "There is only one of it, and it stands somewhere else" };
   if (f.cup && !s.cups?.[f.cup]) return { ok: false, error: "Win its weekend contest first" };
   if (s.resources.coins < coins) return { ok: false, error: "Not enough coins" };
   const next = structuredClone(s);

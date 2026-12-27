@@ -4,7 +4,7 @@ import { CrestDesigner } from "./crest";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   ANIMALS, SITES, searchRuin, ruinPay, siteAt, type SiteKind, showFor, BASKETS, FINDS, WORKS, STAGE_HOURS, buildPen, doFavour, findsOpen, giveToWork, pickFind, refuseFavour, isWork, buyFromShip, loadCrate, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
-  UNDER_TOWNHALL, breakThrough, digUnder, fitUnder, pickBeds, stockLarder, GAMES_TOWNHALL, gamesNow, holdGames, practise, arrangeHall, buyPiece, hallGuest, showRound, bringIn, guardField, plantField, FIELD_CROPS, LANTERN_TOWNHALL, holdLanterns, THANKS, dropWish, keepWish, promiseWish, wishPlace, wishesOf, LOST, dropWalk, finishWalk, walkAskOf, walkBlocker, walkPay, foundTown, giveUpTown, goToTown, seeLands, judge, freshPaper, openPaper, type Paper, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, JOURNEY_TOWNHALL, type MarvelId, buryCapsule, openCapsule, PLOT, plotXY, rideBalloon, rideBlocker, ridePay, balloonField, enterShow, tendShow, seeShow, takeApprentice, takeLesson, showMasterpiece, GIFTS, type Trade, cook, serveDish, DISHES, feedStray, adoptStray, takeFind, fightFire, chainBlocker, awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
+  bidSale, leaveSale, nextOrnament, saleOpen, standRarity, UNDER_TOWNHALL, breakThrough, digUnder, fitUnder, pickBeds, stockLarder, GAMES_TOWNHALL, gamesNow, holdGames, practise, arrangeHall, buyPiece, hallGuest, showRound, bringIn, guardField, plantField, FIELD_CROPS, LANTERN_TOWNHALL, holdLanterns, THANKS, dropWish, keepWish, promiseWish, wishPlace, wishesOf, LOST, dropWalk, finishWalk, walkAskOf, walkBlocker, walkPay, foundTown, giveUpTown, goToTown, seeLands, judge, freshPaper, openPaper, type Paper, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, JOURNEY_TOWNHALL, type MarvelId, buryCapsule, openCapsule, PLOT, plotXY, rideBalloon, rideBlocker, ridePay, balloonField, enterShow, tendShow, seeShow, takeApprentice, takeLesson, showMasterpiece, GIFTS, type Trade, cook, serveDish, DISHES, feedStray, adoptStray, takeFind, fightFire, chainBlocker, awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
   LETTERS_TOWNHALL, answerLetter, type ArcId, clearLoan, putAway, takeLoan, takeOut, dig, frontOf, joinMap, mapClue, treasureOf, treasureOpen, type Dug, dropRaise, fillJobs, queueRaises, raiseFirst, raisesOf, RAISES_TOWNHALL, dayOf, ISLE_TOWNHALL, TOUR_TOWNHALL, PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, delveBlocker, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
   inbox, asking, todayShare,
@@ -48,6 +48,7 @@ import { FieldsCard } from "./fields";
 import { HallCard, HallView } from "./hall";
 import { GamesCard, GamesView } from "./gamesday";
 import { UnderCard, UnderView } from "./under";
+import { SaleCard, SaleView } from "./saleroom";
 import { FeastCard, YearSheet } from "./calendar";
 import { TourCard, TourResult, TourSheet, useTour, type TourNews } from "./tour";
 import { DelveView } from "./delve";
@@ -327,6 +328,7 @@ function Town() {
   /** The building whose room is open. */
   const [insideId, setInsideId] = useState<number | null>(null);
   const [hallOpen, setHallOpen] = useState(false);
+  const [saleShown, setSaleShown] = useState(false);
   const [underOpen, setUnderOpen] = useState(false);
   const [gamesOpen, setGamesOpen] = useState(false);
   /** The mystery's notebook: open, and whose answer is on the page. */
@@ -1243,6 +1245,8 @@ function Town() {
       const r = lane?.ok ? lane : put;
       if (apply(r)) {
         setUndo({ before: state, label: BUILDINGS[mode.type].name, at: Date.now() });
+        // There is only one of a thing that was won: once it stands, the placing is over.
+        if (mode.type === "ornament" && nextOrnament(state)) { setMode({ kind: "none" }); return; }
         // The gold mark moves on to the next good spot, if the steward was showing one.
         if (shownSuggest && r.ok) {
           // Something a neighbour asked for is wanted once: no second mark.
@@ -1511,6 +1515,7 @@ function Town() {
     ...(state && analysis && !state.challenge && !delveBlocker(state, analysis) ? [{ group: "town", tone: "amber", glyph: "pick", icon: "⛏️", label: "The old mine", hint: "A party, twelve lamps, and what is down there", short: "Old mine", run: () => { setMenuOpen(false); setLeft(null); setMine(true); } } as MenuItem] : []),
     ...(state && analysis && !state.challenge && analysis.townhallLevel >= JOURNEY_TOWNHALL ? [{ group: "world", tone: "sky", glyph: "ship", icon: "⛵", label: "River boat", hint: "Send it upriver, choose what it does, and see what it brings home", short: "River boat", run: () => { setLeft(null); setJourney(true); } } as MenuItem] : []),
     ...(state && analysis && !state.challenge && analysis.townhallLevel >= TOUR_TOWNHALL ? [{ group: "world", tone: "emerald", glyph: "trophy", icon: "🏆", label: "Weekend contest", hint: "Eight teams, three rounds and a cup, every Friday to Sunday", short: "Contest", run: () => { setLeft(null); setContest(true); } } as MenuItem] : []),
+    ...(state && analysis && saleOpen(state, analysis.townhallLevel) ? [{ group: "town", tone: "amber", glyph: "medal", icon: "🏷️", label: "Saleroom", hint: "Bid for rare things against the lords of the valley", short: "Sale", run: () => { setLeft(null); setSaleShown(true); } } as MenuItem] : []),
     ...(state && analysis && !state.challenge && analysis.townhallLevel >= UNDER_TOWNHALL ? [{ group: "town", tone: "amber", glyph: "pick", icon: "⛏️", label: "Under the town", hint: "Dig cellars, find old rooms, and lay food by", short: "Under", run: () => { setLeft(null); setUnderOpen(true); } } as MenuItem] : []),
     ...(state && analysis && !state.challenge && analysis.townhallLevel >= GAMES_TOWNHALL ? [{ group: "town", tone: "emerald", glyph: "trophy", icon: "🏆", label: "Games day", hint: `Practise, pick a team, and meet ${gamesNow(state, now).town} in spring`, short: "Games", run: () => { setLeft(null); setGamesOpen(true); } } as MenuItem] : []),
     ...(state && analysis && !state.challenge && analysis.townhallLevel >= LANTERN_TOWNHALL ? [{ group: "town", tone: "amber", glyph: "lantern", icon: "🏮", label: "Lantern market", hint: "Every other evening: sell your goods at your own prices", short: "Lanterns", run: () => { setLeft(null); setLantern(true); } } as MenuItem] : []),
@@ -1667,6 +1672,7 @@ function Town() {
       </div>
     ),
     letter: state && <LetterCard state={state} now={now} onOpen={setLetter} />,
+    sale: state && analysis && <SaleCard state={state} analysis={analysis} now={now} onOpen={() => { selectId(null); setSaleShown(true); }} />,
     under: state && analysis && <UnderCard state={state} analysis={analysis} now={now} onOpen={() => { selectId(null); setUnderOpen(true); }} />,
     games: state && <GamesCard state={state} now={now} onOpen={() => { selectId(null); setGamesOpen(true); }} />,
     hall: state && analysis && <HallCard state={state} analysis={analysis} now={now} onOpen={() => { selectId(null); setHallOpen(true); }} />,
@@ -1991,7 +1997,7 @@ function Town() {
     <>
                     {mode.kind === "build" && planning ? (PAINTED.has(mode.type) ? `Drag to plan ${mode.type === "road" ? "roads" : BUILDINGS[mode.type].name.toLowerCase()}` : `Planning: tap to draw a ${BUILDINGS[mode.type].name.toLowerCase()}, tap it again to rub it out`)
                       : mode.kind === "build"
-                      ? mode.type === "road" ? "Drag to paint roads" : mode.type === "bridge" ? "Drag from the bank across the water" : mode.type === "aqueduct" ? "Drag from the water across the town" : mode.type === "wall" ? "Drag to build a run of wall · gates go on roads (tap a road)" : `Placing ${BUILDINGS[mode.type].name} — tap to build`
+                      ? mode.type === "road" ? "Drag to paint roads" : mode.type === "bridge" ? "Drag from the bank across the water" : mode.type === "aqueduct" ? "Drag from the water across the town" : mode.type === "wall" ? "Drag to build a run of wall · gates go on roads (tap a road)" : `Placing ${(mode.type === "ornament" && state && nextOrnament(state)?.form.name.replace(/^The/, "the")) || BUILDINGS[mode.type].name} — tap to build`
                       : mode.kind === "copy" ? "Drag a box round the street to copy"
                       : mode.kind === "land" ? "Tap a glowing plot to buy it, or your own marsh to drain it"
                       : mode.kind === "dig" ? (state.treasure?.map?.kind === "steps" ? mapClue(state, state.treasure.map).lines.slice(1, -1).join(" ") : "Tap where the map says to dig")
@@ -2081,6 +2087,10 @@ function Town() {
         </div>
       )}
 
+      {saleShown && state && analysis && <SaleView state={state} analysis={analysis} now={now} onClose={() => setSaleShown(false)}
+        onBid={(lot, bold) => { const r = bidSale(state, lot, bold, Date.now()); if (!apply(r) || !r.ok) return null; sound.play(r.won ? "fanfare" : "click"); return { won: r.won, paid: r.paid }; }}
+        onLeave={() => { if (apply(leaveSale(state, Date.now()))) sound.play("click"); }}
+        onStand={(id) => { if (!apply(standRarity(state, id, Date.now()))) return; setSaleShown(false); setLeft(null); selectId(null); setMode({ kind: "build", type: "ornament" }); flash("Tap a free tile to stand it there", true); }} />}
       {underOpen && state && analysis && <UnderView state={state} analysis={analysis} now={now} onClose={() => setUnderOpen(false)}
         onDig={(c) => { if (apply(digUnder(state, c, Date.now()))) sound.play("chop"); }}
         onThrough={() => { const r = breakThrough(state, Date.now()); if (!apply(r) || !r.ok) return null; sound.play(r.found ? "fanfare" : "place"); return { found: r.found, coins: r.coins ?? 0 }; }}

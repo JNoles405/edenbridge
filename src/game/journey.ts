@@ -267,6 +267,7 @@ export function welcomeBoat(state: GameState, now: number): Result {
   if (r.got && !up.found.includes(r.got)) {
     up.found.push(r.got);
     up.fresh = r.got;
+    if (next.sale) delete next.sale.fresh;
     chronicle(next, now, `The boat came home down ${name} with something nobody here had seen before: ${MARVELS[r.got].name.toLowerCase()}.`);
     if (!stillThere(next, r.river).length) {
       next.resources.coins += WHOLE_RIVER.coins * townhall(s);

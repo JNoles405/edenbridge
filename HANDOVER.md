@@ -740,6 +740,9 @@ Three kinds of thing reach `/api/desk` from any player, signed in or not: notes 
 - **Under the town** (`src/game/under.ts`, view `src/render/under.ts`, panel `src/components/under.tsx`): 6 by 4 places, numbered row by row; `state.under` is absent until the first command, and `underOf` gives the starting cellar (place 2). Old rooms and rock come from the seed, not the save. Only `sim.ts` hooks: a stair (+10%) in `analyze`'s output, a store (+4% each) in `storage`, and `eatFromLarder` in `step` after the shelves upstairs are bare.
 - The cutaway is one sprite per place, drawn deepest row first and left to right, so each place hides the side and roof of its neighbour. The `under_` pictures are a pack of their own, fetched when the panel opens.
 
+- **The saleroom** (`src/game/saleroom.ts`, view in `src/render/saleroom.ts` and `src/components/saleroom.tsx`): from Town Hall 7, three lots a season, fixed by the town's seed. Each has three bidders with hidden limits; `mindAt` turns a limit into the word on screen, so what a face says is always true. Nothing is paid until a lot is won, so an unfinished lot can simply be forgotten when the season turns (`saleOf`). The room is the Great Hall's (`drawHall`) with a different cast.
+- **What the next ornament will be** is one question with one answer: `nextOrnament` in `looks.ts`. It covers saleroom rarities and river finds, and the build, the ghost, the info panel and the placing bar all read it. Setting one clears the other, so the last thing chosen goes up first.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1194,6 +1197,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Underground**: from Town Hall 4 the town digs cellars in a cutaway view (deeper at 5, 6 and 8). Dug places become larders, cool stores, mushroom beds, or stairs to a workplace. Five old rooms are hidden by the seed; the wall beside one sounds hollow. 21 Blender models (`scripts/props/edenbridge_under.py`, `bash scripts/props/under.sh`). Last of the six ideas.
 
+- **The saleroom: things for a rich town to buy.** Twelve rarities (new Blender models, `scripts/props/edenbridge_rarities.py`), one of each, dearer with every one owned (about 111,000 coins for the set at Town Hall 10); then a painter, whose portraits give reputation. Two smaller lots each season: goods or power-ups. A plain bid goes up one step; a jump goes up four and lowers the other limits by 8%. Each rarity standing in the town is +0.5 mood. Placing a won or found piece now shows its own name and picture, and stops after one.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1591,6 +1596,9 @@ A new argument type in `src/server/commands.ts` also needs a case in `arg` (insi
 - **A room modelled as a box hides its own back right corner** in this view: its right wall and roof cover about a third of it. The models are 0.36 deep, and `fit()` in `edenbridge_under.py` draws the furniture in towards the front left.
 - A stair is offered only to buildings with `produces`: +10% of a school is nothing.
 - `digBlocker` and `LARDER` were taken by other modules; here they are `cellBlocker` and `LARDER_ROOM`.
+
+- `lotName` was taken by `ships.ts` (all of `src/game` shares one namespace): the saleroom's is `saleName`.
+- Opening the baker at its root address starts baking every model. Go straight to `?only=<prefix>`.
 
 ## 8. How things are verified
 
@@ -2166,6 +2174,8 @@ Speed-ups and neighbour carts in the balance runs (6 towns, 10 days, sums on the
 
 - Balance with the hall, the games and the underground, against the same six runs without them: Town Hall levels 56 against 53, people 1,567 against 1,429, net coins an hour 15,959 against 11,005, no hungry hours and no strikes in either. Coins left at the end came to about 306,000 against 84,000, so late towns have more than they can spend (the hall's guests pay each run 34,000 to 68,000).
 
+- Saleroom, 150 seeds: plain bids pay 0.88 of a lot's worth on average, jumping while somebody looks keen 0.82. Balance over the same six runs, with the saleroom against without: coins left at the end 86,000 against 306,000, Town Hall levels 56 against 56, people 1,583 against 1,567, net coins an hour 15,031 against 15,959. Random play on seeds 9528 and 9529: no faults. Seen in the browser at 1280x800, 390x800 and 390x660: bidding, winning, placing, letting a lot go.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -2282,7 +2292,7 @@ The current notifications come from the open page. For "your building finished" 
 
 - Under the town: not tried on a real phone; costs and the 10% and 4% gains are guesses until people play it.
 
-- Late towns pile up coins now (see the balance figures): smaller gifts from the Great Hall's guests, or something new to spend on, is the next balance job.
+- The saleroom: not tried on a real phone, and the prices are guesses until people play it.
 
 ## 10. Code conventions
 

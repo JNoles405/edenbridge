@@ -173,6 +173,8 @@ export interface GameState {
   games?: import("./gamesday").GamesDay;
   /** What has been dug out under the town (under.ts). */
   under?: Under;
+  /** The season's lots, and what has been won (saleroom.ts). */
+  sale?: import("./saleroom").Sale;
   /** The Great Hall, once anything in it has been bought or moved (hall.ts). */
   hall?: import("./hall").GreatHall;
   /** The smuggler's night market (smugglers.ts): lots bought tonight, and how the last deal went. */

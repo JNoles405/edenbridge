@@ -1,4 +1,5 @@
 import { REPAIR_TIME, repairCost, repairing } from "./buckets";
+import { nextOrnament } from "./looks";
 import { marshBlocker } from "./marsh";
 import { midwinterTreeAllowed } from "./midwinter";
 import { PATHS, PATH_TOWNHALL, pathCost, type TownPath } from "./paths";
@@ -98,8 +99,9 @@ export function breakGround(s: GameState, type: BuildingType, x: number, y: numb
   const secs = buildTime(s, type, 1), staff = BUILDINGS[type].workers ? { workers: 0 } : {}, id = s.nextId++;
   pay(s, placeCost(s, type, x, y));
   s.buildings.push(secs > 0 ? { id, type, level: 0, x, y, ...staff, construction: { toLevel: 1, startedAt: now, endsAt: now + secs * 1000 } } : { id, type, level: 1, x, y, ...staff });
-  // Fresh off the river boat: the next ornament is the thing it brought (journey.ts).
-  if (type === "ornament" && s.upriver?.fresh) { s.buildings.at(-1)!.form = s.upriver.fresh; delete s.upriver.fresh; }
+  // Won in the saleroom or fresh off the river boat: the next ornament is that (looks.ts).
+  const own = type === "ornament" ? nextOrnament(s) : null;
+  if (own) { s.buildings.at(-1)!.form = own.id; if (s.sale?.fresh) delete s.sale.fresh; else delete s.upriver!.fresh; }
 }
 
 export function place(state: GameState, type: BuildingType, x: number, y: number, now: number): Result {

@@ -6,7 +6,7 @@
 
 import { isMidwinter } from "../game/midwinter";
 import { drawFireworks, lifeDraws } from "./life";
-import { inQuarterDress, groundOf, plansOf, isWork, pavedOf, waterworks, festivalOn, isWay, stockOf, watchReach, ballistaSpots, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, siteMarks, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type Season, type TerrainMap, type Who } from "@/game";
+import { nextOrnament, inQuarterDress, groundOf, plansOf, isWork, pavedOf, waterworks, festivalOn, isWay, stockOf, watchReach, ballistaSpots, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, siteMarks, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type Season, type TerrainMap, type Who } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
 import { beginFrame, endFrame } from "./ready";
 import { drawBirds, drawFireflies } from "./wings";
@@ -616,7 +616,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
       depth: gh.x + gh.y + s * 2 - 0.5,
       draw: () => {
         ctx.globalAlpha = 0.72;
-        const fake: Building = { id: -1, type: gh.type, level: 1, x: gh.x, y: gh.y };
+        const fake: Building = { id: -1, type: gh.type, level: 1, x: gh.x, y: gh.y, form: gh.type === "ornament" ? nextOrnament(f.state)?.id : undefined };
         if (gh.type === "road") drawRoads(ctx, [fake], () => false);
         else if (gh.type === "bridge") drawBridges(ctx, [fake], ways, f.terrain, null, false, () => true);
         else drawBuilding(ctx, fake, { t, glow: 0, sun: 0, active: false, wheel: gh.type === "watermill" ? wheelSide(f.terrain, gh.x, gh.y) : undefined });

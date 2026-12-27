@@ -22,6 +22,7 @@ import { lanternBlocker, lanternTime } from "./lantern";
 import { fieldsWait, ripeFields } from "./fields";
 import { hallGuest } from "./hall";
 import { underCall } from "./under";
+import { saleName, lotsOf, saleCall } from "./saleroom";
 import { EVENT_IDS, GAMES_TOWNHALL, athletes, gamesNow, outPractising } from "./gamesday";
 import { openChapter, stageBlocker, storyOf } from "./story";
 import { bountyBack } from "./bounties";
@@ -54,7 +55,7 @@ import { LORD, LORD_CHAPTERS } from "./warlord";
 import { askText } from "./weddings";
 
 export type InboxId =
-  | "under" | "games" | "hall" | "fields" | "lantern" | "letter" | "treasure" | "bank" | "walk" | "scenario" | "raid" | "lord" | "vale" | "advice" | "goal" | "visitor" | "dilemma" | "family" | "path" | "expeditions" | "daily"
+  | "under" | "sale" | "games" | "hall" | "fields" | "lantern" | "letter" | "treasure" | "bank" | "walk" | "scenario" | "raid" | "lord" | "vale" | "advice" | "goal" | "visitor" | "dilemma" | "family" | "path" | "expeditions" | "daily"
   | "midwinter" | "story" | "folk" | "jobs" | "challenge" | "camps" | "plans" | "night" | "mystery" | "fire" | "pets" | "kitchen" | "apprentice" | "bloom" | "snow" | "balloon" | "capsule" | "journey" | "paper" | "bounty" | "wager" | "invited" | "tour" | "feast" | "isle" | "lands";
 
 export interface InboxItem {
@@ -168,6 +169,7 @@ export function inbox(s: GameState, a: Analysis = analyze(s), advice: Advice[] =
   // Under the town.
   const below = plight ? null : underCall(s, a, now);
   if (below) add("under", "⛏️", { start: "What is under the Town Hall?", through: "The diggers are through", ripe: "Mushrooms to pick", stock: "Lay food by for the winter", idle: "Something hollow under the town" }[below], below === "through" ? 5 : below === "ripe" ? 3 : 2);
+  if (!plight && saleCall(s, a.townhallLevel, now)) add("sale", "🏷️", `For sale: ${saleName(lotsOf(s, now)[0]).replace(/^The/, "the")}`, 2);
   // The games: a day to hold in spring, and the winter before it to get ready in.
   if (th >= GAMES_TOWNHALL && !plight && !s.challenge && athletes(s, now).length >= 6) {
     const g = gamesNow(s, now);

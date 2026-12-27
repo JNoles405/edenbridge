@@ -24,7 +24,7 @@ import { BuildingThumb } from "./thumb";
 import {
   BREEDS, petsAt, type AwayNews, nextLevelTime, repairing, nameProblem, NAME_MAX, LEGACY_CAP, LEGACY_COINS, LEGACY_OUTPUT, HEIRLOOMS, heirloomChoices, heirloomsOf, type HeirloomId,
   PATHS,
-  BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCE_META, buildTime, canAfford,
+  nextOrnament, BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCE_META, buildTime, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoosts, hasTech, TECHS,
   STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, type FestPlan, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
   HALL_TOWNHALL, queueBlocker, raisesOf, belongs, quarterAt, cardShown, scenarioBan, LANE_SHUT, roadLane, PASTIMES, PASTIME_IDS, CAPSULE_TOWNHALL, nextRide, rideBlocker, delveBlocker, FORMS, canDress, type Part, type Dress, type Scope, type PastimeId, homeLand, loreOf, type LandId, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, isWonder, wonderEffect, KEYSTONE_OFF, nextLevelCost, upgradeBlocker, upgradeCost, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, interiorOf, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
@@ -84,7 +84,7 @@ export function BuildInfo({ state, analysis, type, peek, onAsk, onClose }: {
   peek?: boolean;
   state: GameState; analysis: Analysis; type: BuildingType; onClose: () => void;
 }) {
-  const def = BUILDINGS[type];
+  const def = BUILDINGS[type], own = type === "ornament" && !peek ? nextOrnament(state)?.form : undefined;
   const cost = upgradeCost(type, 1);
   const locked = analysis.townhallLevel < def.unlockAt;
   const built = state.buildings.filter((b) => b.type === type).length;
@@ -102,12 +102,12 @@ export function BuildInfo({ state, analysis, type, peek, onAsk, onClose }: {
     <aside className={`${PANEL} ml-auto`}>
       <div className="flex items-start justify-between">
         <div>
-          <h2 className="font-display text-2xl text-amber-100">{def.name}</h2>
+          <h2 className="font-display text-2xl text-amber-100">{own?.name ?? def.name}</h2>
           <p className="text-xs text-stone-400">{def.size}×{def.size} tiles · builds in {fmtTime(buildTime(state, type, 1))}{def.maxLevel > 1 ? ` · upgrades to level ${def.maxLevel}` : ""}</p>
         </div>
         {!peek && <button onClick={onClose} aria-label="Hide" className="rounded-lg px-2 text-stone-400 hover:bg-veil/10 hover:text-white">✕</button>}
       </div>
-      <p className="mt-2 text-sm text-stone-200">{def.blurb}</p>
+      <p className="mt-2 text-sm text-stone-200">{own ? `Yours, waiting for a place. It goes on one tile, with +${def.harmony} harmony within ${def.harmonyRadius} tiles, and there is only one.` : def.blurb}</p>
       <div className="mt-3 space-y-1.5 text-sm">
         <div className="flex items-center justify-between gap-2"><span className="text-stone-400">Costs</span><Cost cost={cost} have={state.resources} /></div>
         {!peek && !locked && <AskShort state={state} townhall={analysis.townhallLevel} cost={cost} onAsk={onAsk} />}

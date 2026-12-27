@@ -7,7 +7,7 @@ import {
   ANIMALS, LANDS, DIFFICULTY, siteMarks, BUILDINGS, CENTER, COLONY_TRADES, DELVE_LEADS, RIVERS, MARVELS, journeyAsks, ENGINES, EXPEDITIONS, FEST, FOLK, HEROES, HOLDING_SITES, HUNT_PLANS, LAWS, MAP_SIZE, MERCHANT_GOODS, OUTPOSTS, PARTS, PASTIMES, PLAYS, PREPS,
   RESOURCES, SCOPES, SEATS, SIEGE_PREPS, SKILLS, STOCK, TACTICS, TECHS, TOOLS, TRADES, TROOPS, VALE_TAXES,
   HOLDINGS, bountyBack, perksToPick, perkOffers, STEWARD_PERK_IDS, KITS, buyLand, CHALLENGES, HUES, FLAGS, STEPS, answerAsk, answerDilemma, answerVale, checkPlacement, layLane, settleStrike, MARKETS, PORTS, SPECS, FORMS, DESIGN_SIDE, neighbourTowns, campsAt, LOST_PLACES, buyablePlots, wetPlots, holdingSpot, WORK_TYPES, isHome,
-  UNDER_KIND_IDS, cellBlocker, stairTargets, underOf, athletes, bestTeam, gamesNow, EVENT_IDS, FURNITURE_IDS, hallOf, hallGuest, firstPlace, spare, CROP_LIST, ripeFields, LANTERN_GOODS, lanternTime, lanternStock, GLASS_ORDER, treasureOf, LOANS, NESTS, waitsOf, walkAskOf, walkAsksLeft, advance, advise, analyze, assignWorkers, footprint, inbox, insideOf, isWay, jobsAt, jobsReady, migrate, awaitsJudging, mysteryStep, needsChain, takers, ALL_POTS, DISHES, LARDER, kitchenNews, apprenticeNews, showNews, capsuleNews, KEEPSAKE_IDS, rideBlocker, SPY_IDS, feastBlocker, snowCalls, CROP_IDS, hopefuls, openTrades, BENTS, netRates, newGame, newScenarioTown, onlyOne,
+  RARITY_IDS, saleOf, UNDER_KIND_IDS, cellBlocker, stairTargets, underOf, athletes, bestTeam, gamesNow, EVENT_IDS, FURNITURE_IDS, hallOf, hallGuest, firstPlace, spare, CROP_LIST, ripeFields, LANTERN_GOODS, lanternTime, lanternStock, GLASS_ORDER, treasureOf, LOANS, NESTS, waitsOf, walkAskOf, walkAsksLeft, advance, advise, analyze, assignWorkers, footprint, inbox, insideOf, isWay, jobsAt, jobsReady, migrate, awaitsJudging, mysteryStep, needsChain, takers, ALL_POTS, DISHES, LARDER, kitchenNews, apprenticeNews, showNews, capsuleNews, KEEPSAKE_IDS, rideBlocker, SPY_IDS, feastBlocker, snowCalls, CROP_IDS, hopefuls, openTrades, BENTS, netRates, newGame, newScenarioTown, onlyOne,
   type BuildingType, type GameState, type Result,
 } from "@/game";
 import { COMMANDS } from "@/server/commands";
@@ -140,6 +140,11 @@ function asked(s: GameState, r: () => number): [string, unknown[]] | null {
   if (r() < 0.4 && !rideBlocker(s, s.time)) return ["rideBalloon", [SPY_IDS.filter(() => r() < 0.6)]];
   if (r() < 0.3 && ripeFields(s, s.time).length) return ["bringIn", [r() < 0.5 ? 0 : ripeFields(s, s.time)[0].id]];
   if (r() < 0.05) {
+    const u = saleOf(s, s.time);
+    if (u.own.length && r() < 0.3) return ["standRarity", [u.own[Math.floor(r() * u.own.length)]]];
+    return u.live && r() < 0.15 ? ["leaveSale", []] : ["bidSale", [u.live?.lot ?? Math.floor(r() * 3), r() < 0.3]];
+  }
+  if (r() < 0.05) {
     const c = Math.floor(r() * 24), up = stairTargets(s)[0], u = underOf(s);
     if (u.dig && u.dig.until <= s.time) return ["breakThrough", []];
     if (r() < 0.5 && !cellBlocker(s, c, 8)) return ["digUnder", [c]];
@@ -227,6 +232,7 @@ export function fuzz(seed: number, steps: number, stopAt = 5): FuzzReport {
         return roll < 0.75 ? int(6) : roll < 0.9 ? int(60) : roll < 0.96 ? -int(4) : int(100_000);
       }
       case "bool": return r() < 0.5;
+      case "rarity": return pick(RARITY_IDS);
       case "cellar": return r() < 0.2 ? null : pick(UNDER_KIND_IDS);
       case "food": return r() < 0.5 ? "bread" : "fish";
       case "athlete": { const l = athletes(s, s.time); return l.length ? pick(l).key : "1.0.0"; }
