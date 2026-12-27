@@ -74,6 +74,7 @@ import { paceOf, type Pace } from "./pace";
 import { fineShare } from "./fine";
 import type { TownPath } from "./paths";
 import { resolveQuests, type QuestSlot } from "./quests";
+import { nextAid, resolveAid, type Aid } from "./aid";
 import { resolveJobs, type Jobs } from "./jobs";
 import { resolveFavours, type Favours } from "./favours";
 import { stewardTax, type StewardPerk } from "./steward";
@@ -331,6 +332,8 @@ export interface GameState {
   walks?: import("./walk").Walks;
   /** Hourglasses and power-ups the player has put by (boosts.ts). Unset: the starter set. */
   boosts?: import("./boosts").Boosts;
+  /** The last cart asked of each neighbour town, by its id (see aid.ts). */
+  aid?: Record<number, Aid>;
   /** This player's other towns, put by whole (towns.ts), what all of them have learned (lands.ts), and whether the notice about it was seen. */
   others?: import("./towns").PutBy[];
   lore?: import("./lands").LandId[];
@@ -864,6 +867,8 @@ export function advance(state: GameState, now: number): GameState {
     nextEvent = Math.min(nextEvent, nextWeatherChange(s, t));
     // Caravans pay out when they come home.
     for (const c of s.caravans ?? []) if (c.returns > t) nextEvent = Math.min(nextEvent, c.returns);
+    // A neighbour's cart arrives.
+    if (s.aid) nextEvent = Math.min(nextEvent, nextAid(s, t));
     // Explorers, outpost wagons and boats come home.
     nextEvent = Math.min(nextEvent, nextWilds(s, t), nextFleet(s, t));
     // A planned festival ends: its guests pay up.
@@ -915,6 +920,7 @@ export function advance(state: GameState, now: number): GameState {
         ? `Robbers waylaid the caravan back from ${m?.name}: it brought home only ${c.coins.toLocaleString("en")} coins.`
         : `The caravan came home from ${m?.name} with ${c.coins.toLocaleString("en")} coins.`);
     }
+    if (s.aid) resolveAid(s, whenAsked(s), t);
     if (s.buildings.some((b) => b.type === "stables")) {
       const at = whenAsked(s);
       resolveRace(s, at.horses, at.townhallLevel, t);

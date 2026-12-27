@@ -18,7 +18,7 @@ export interface TogetherStore {
   addNote(n: Omit<GuildNote, "id"> & { guildId: number }, perHour: number): Promise<boolean>;
   notes(guildId: number, limit: number): Promise<GuildNote[]>;
 
-  /** GoodsAsk for goods; null when one is still open or `perDay` were made today. */
+  /** Ask for goods; null when one is still open or `perDay` were made today. */
   addAsk(a: Omit<GoodsAsk, "id" | "filled">, day: number, perDay: number): Promise<GoodsAsk | null>;
   openAsks(now: number, limit: number): Promise<GoodsAsk[]>;
   closeAsk(owner: string, now: number): Promise<void>;

@@ -123,6 +123,7 @@ export * from "./bounties";
 export * from "./trophies";
 export * from "./wager";
 export * from "./questlog";
+export * from "./aid";
 export * from "./animals";
 export * from "./works";
 export * from "./inbox";

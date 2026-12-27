@@ -185,7 +185,7 @@ export function fuzz(seed: number, steps: number, stopAt = 5): FuzzReport {
         const b = pick(s.buildings), roll = r();
         const from: Record<string, () => number[]> = {
           buildBridge: () => neighbourTowns(s.seed).map((n) => n.id), signAlliance: () => neighbourTowns(s.seed).map((n) => n.id), declareRivalry: () => neighbourTowns(s.seed).map((n) => n.id), holdContest: () => neighbourTowns(s.seed).map((n) => n.id),
-          makePeace: () => neighbourTowns(s.seed).map((n) => n.id), setRoute: () => neighbourTowns(s.seed).map((n) => n.id), fulfilQuest: () => neighbourTowns(s.seed).map((n) => n.id),
+          makePeace: () => neighbourTowns(s.seed).map((n) => n.id), setRoute: () => neighbourTowns(s.seed).map((n) => n.id), fulfilQuest: () => neighbourTowns(s.seed).map((n) => n.id), askTown: () => neighbourTowns(s.seed).map((n) => n.id),
           attackCamp: () => campsAt(s, s.time).map((c) => c.id), marchOnCamp: () => campsAt(s, s.time).map((c) => c.id), marchOnPlace: () => LOST_PLACES.map((p) => p.id), explorePlace: () => LOST_PLACES.map((p) => p.id),
           sendCaravan: () => MARKETS.map((m) => m.id), escortCaravan: () => MARKETS.map((m) => m.id), sendBoat: () => (s.fleet ?? []).map((f) => f.id), buyLand: () => buyablePlots(s), drainMarsh: () => wetPlots(s),
           giveToWork: () => s.buildings.filter((x) => (WORK_TYPES as readonly string[]).includes(x.type)).map((x) => x.id), specialise: () => s.buildings.filter((x) => SPECS[x.type]).map((x) => x.id), setForm: () => s.buildings.filter((x) => FORMS[x.type]).map((x) => x.id),

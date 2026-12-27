@@ -54,6 +54,9 @@ import { MysteryBook, MysteryCard, RoomClue } from "./mystery";
 import { PersonCard } from "./person";
 import { WalkBar, WalkCard, type Said, type WalkDo } from "./walk";
 import { BoostGain, BoostsPanel, type Hurry } from "./boosts";
+import { AskPanel } from "./ask";
+import { askPlayersFor } from "./together";
+import { askTown, cartFrom } from "@/game";
 import { BOOSTS, blowHorn, boostsGained, hurryBuilding, hurryStudy, ringBell, type BoostId } from "@/game";
 import { MuseumPanel, ShipyardPanel } from "./ventures";
 import { PacketPanel } from "./packet";
@@ -291,7 +294,7 @@ function Town() {
   const [toast, setToast] = useState<{ msg: string; good: boolean } | null>(null);
   // One left-hand panel at a time: the orders board or the contentment panel.
   // On a phone it is the one open sheet, so the tabs' own sheets (build, notices, town, more) count too.
-  type LeftPanel = "orders" | "mood" | "research" | "chronicle" | "bridges" | "honours" | "neighbours" | "laws" | "council" | "stores" | "people" | "season" | "boosts" | PlacePanel;
+  type LeftPanel = "orders" | "mood" | "research" | "chronicle" | "bridges" | "honours" | "neighbours" | "laws" | "council" | "stores" | "people" | "season" | "boosts" | "ask" | PlacePanel;
   const phone = usePhone();
   /** The port picked on the world map, for the shipyard's panel to start with. */
   const [seaPort, setSeaPort] = useState(1);
@@ -304,6 +307,9 @@ function Town() {
     setLeft((v) => (v === p ? null : p));
   };
   const [now, setNow] = useState(0); // set on mount: Date.now() during prerender is an error in Next 16
+  /** The goods and amounts the player needs when they go to ask. */
+  const [askFor, setAskFor] = useState<ResourceBag>({});
+  const openAsk = (want: ResourceBag) => { setAskFor(want); if (left !== "ask") toggleLeft("ask"); };
   const [menuOpen, setMenuOpen] = useState(false);
   /** The building whose room is open. */
   const [insideId, setInsideId] = useState<number | null>(null);
@@ -387,6 +393,7 @@ function Town() {
   const seenTheft = useRef<number | null>(null);
   const seenRaid = useRef<{ at?: number; fought?: number } | null>(null);
   const seenCaravan = useRef<number | null | undefined>(undefined);
+  const seenAid = useRef<GameState | null>(null);
   const seenFight = useRef<number | null | undefined>(undefined);
   const seenRace = useRef<number | null | undefined>(undefined);
   const seenFestival = useRef<number | null | undefined>(undefined);
@@ -411,6 +418,7 @@ function Town() {
       seenHonours.current = null;
       seenRaid.current = null;
       seenCaravan.current = undefined;
+      seenAid.current = null;
       seenFight.current = undefined;
       seenRace.current = undefined;
       seenShip.current = undefined;
@@ -699,6 +707,19 @@ function Town() {
     const c = state.lastCaravan, m = MARKETS.find((x) => x.id === c.market);
     sound.play(c.robbed ? "thunder" : "fanfare");
     flash(c.robbed ? `🗡️ Robbers waylaid the caravan from ${m?.name}: only ${c.coins.toLocaleString("en")} coins came home` : `🐪 The caravan is home from ${m?.name} with ${c.coins.toLocaleString("en")} coins`, !c.robbed);
+  }, [state, flash]);
+
+  // A cart asked of a neighbour arrives.
+  useEffect(() => {
+    const before = seenAid.current;
+    seenAid.current = state;
+    if (!state?.aid || !before || state.seed !== before.seed || state.aid === before.aid) return;
+    for (const t of neighbourTowns(state.seed)) {
+      const was = cartFrom(before, t.id), is = state.aid[t.id];
+      if (!was || is?.at !== was.at || is.got === undefined) continue;
+      sound.play("coin");
+      flash(`🛒 ${is.got.toLocaleString("en")} ${RESOURCE_META[is.good].label.toLowerCase()} came from ${t.name}${is.got < is.amount ? ". There was no room for the rest" : ""}`, true);
+    }
   }, [state, flash]);
 
   // A festival you planned ends and its guests go home.
@@ -1686,7 +1707,7 @@ function Town() {
             {left === "people" && <PeoplePanel state={state} analysis={analysis} now={now} onSelect={goTo} onClose={() => setLeft(null)} />}
             {left === "season" && <SeasonPanel state={state} now={now} onClose={() => setLeft(null)} />}
             {left === "bridges" && (
-              <BridgesPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
+              <BridgesPanel state={state} analysis={analysis} now={now} onAsk={() => openAsk({})} onClose={() => setLeft(null)}
                 onSellFine={() => { const n = Math.floor(state.resources.fine); if (apply(sellFine(state, Date.now()))) flash(`✦ Sold ${n} fine goods for ${(n * FINE_VALUE).toLocaleString("en")} coins`, true); }}
                 onQuest={(id) => { const t = neighbourTowns(state.seed).find((x) => x.id === id); if (apply(fulfilQuest(state, id, Date.now()))) { sound.play("fanfare"); flash(`📜 Delivered to ${t?.name}. They won't forget it.`, true); } }}
                 onDiplo={(kind, id) => {
@@ -1722,6 +1743,9 @@ function Town() {
               <NeighboursPanel state={state} townhall={analysis.townhallLevel} isle={isle} onIsle={goIsle} apply={applyWith} flash={flash} onVisit={setVisiting} onClose={() => setLeft(null)} />
             )}
             {left === "chronicle" && <ChroniclePanel state={state} onClose={() => setLeft(null)} />}
+            {left === "ask" && <AskPanel key={JSON.stringify(askFor)} state={state} analysis={analysis} now={now} want={askFor} onClose={() => setLeft(null)}
+              onAsk={(id, good) => { const r = askTown(state, id, good, Date.now()); if (apply(r)) { sound.play("place"); flash(`🛒 A cart sets out from ${neighbourTowns(state.seed).find((t) => t.id === id)?.name}`, true); } }}
+              onPlayers={CLOUD && cloud?.signedIn ? (good, amount) => { askPlayersFor(good, amount); friendsPage("requests"); setLeft("neighbours"); } : undefined} />}
             {left === "boosts" && <BoostsPanel state={state} now={now} onHurry={hurry} onShow={showFix} onClose={() => setLeft(null)}
               onHorn={() => { if (apply(blowHorn(state, Date.now()))) { sound.play("horn"); flash("📣 The horn sounds: every wait is half as long", true); } }}
               onBell={() => { if (apply(ringBell(state, Date.now()))) { sound.play("fanfare"); flash("🔔 The bell rings: every workplace hurries for 20 minutes", true); } }} />}
@@ -1755,7 +1779,7 @@ function Town() {
             {left === "laws" && <LawsPanel state={state} now={now} onClose={() => setLeft(null)}
               onPass={(id) => { if (apply(passLaw(state, id, Date.now()))) { sound.play("fanfare"); flash(`${LAWS[id].icon} ${LAWS[id].name} is now the law`, true); } }} />}
             {left === "research" && (
-              <ResearchPanel state={state} analysis={analysis} now={now} onClose={() => setLeft(null)}
+              <ResearchPanel state={state} analysis={analysis} now={now} onAsk={openAsk} onClose={() => setLeft(null)}
                 onStudy={(id) => { if (apply(startResearch(state, id, Date.now()))) flash(`📚 The scholars begin ${TECHS[id].name}`, true); }}
                 onHurry={hurry} onBoosts={openBoosts}
                 onCancel={(id) => apply(cancelResearch(state, Date.now(), id))} />
@@ -1788,7 +1812,7 @@ function Town() {
                 }} onShow={goTo} onClose={() => setPerson(null)} />
             )}
             {selected && mode.kind === "none" && (
-              <Inspector state={state} analysis={analysis} building={selected} now={now} onHurry={hurry} onBoosts={openBoosts} onShow={showFix} onInside={() => setInsideId(selected.id)} onLane={() => { if (apply(layLane(state, selected.id, Date.now()))) { sound.play("place"); flash("🛤️ The road reaches the town", true); } }} onMine={state.challenge ? undefined : () => setMine(true)} onCapsule={state.challenge ? undefined : () => setCapsule(true)} onRide={goUp} onGame={state.challenge ? undefined : (id) => setGame({ id })}
+              <Inspector state={state} analysis={analysis} building={selected} now={now} onAsk={openAsk} onHurry={hurry} onBoosts={openBoosts} onShow={showFix} onInside={() => setInsideId(selected.id)} onLane={() => { if (apply(layLane(state, selected.id, Date.now()))) { sound.play("place"); flash("🛤️ The road reaches the town", true); } }} onMine={state.challenge ? undefined : () => setMine(true)} onCapsule={state.challenge ? undefined : () => setCapsule(true)} onRide={goUp} onGame={state.challenge ? undefined : (id) => setGame({ id })}
                 onPen={(a) => { if (apply(buildPen(state, a, Date.now()))) { sound.play("fanfare"); flash(`${ANIMALS[a].icon} ${ANIMALS[a].names[0]} has moved in`, true); } }}
                 onGive={(goods) => {
                   let s = state, started = false;
@@ -1921,7 +1945,7 @@ function Town() {
               {left === "town" && <TownSheet state={state} analysis={analysis} rates={rates} now={now} onMood={() => toggleLeft("mood")} onResearch={() => toggleLeft("research")} onClose={() => setLeft(null)} />}
               {left === "more" && <MoreSheet show={show} items={menuItems} onPick={pickMenu} account={account} onZoom={(f) => zoomAt(0, 0, f)} onClose={() => setLeft(null)} />}
               {panels}
-              {mode.kind === "build" && !infoHidden && <BuildInfo state={state} analysis={analysis} type={mode.type} onClose={() => setInfoHidden(true)} />}
+              {mode.kind === "build" && !infoHidden && <BuildInfo onAsk={openAsk} state={state} analysis={analysis} type={mode.type} onClose={() => setInfoHidden(true)} />}
               {inspector}
             </div>
           </div>
@@ -1983,8 +2007,8 @@ function Town() {
                 {noticeList}
               </div>
             )}
-            {peek && !(mode.kind === "build" && mode.type === peek) ? <BuildInfo peek state={state} analysis={analysis} type={peek} onClose={() => setPeek(null)} />
-              : mode.kind === "build" && !infoHidden ? <BuildInfo state={state} analysis={analysis} type={mode.type} onClose={() => setInfoHidden(true)} />
+            {peek && !(mode.kind === "build" && mode.type === peek) ? <BuildInfo peek onAsk={openAsk} state={state} analysis={analysis} type={peek} onClose={() => setPeek(null)} />
+              : mode.kind === "build" && !infoHidden ? <BuildInfo onAsk={openAsk} state={state} analysis={analysis} type={mode.type} onClose={() => setInfoHidden(true)} />
               : inspector}
           </div>
 

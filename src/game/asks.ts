@@ -18,7 +18,7 @@ export const ASK_THANKS = 0.25;
 export interface GoodsAsk { id: number; owner: string; good: Resource; amount: number; filled: number; at: number; until: number }
 
 export function askProblem(good: unknown, amount: unknown): string | null {
-  if (!(RESOURCES as readonly string[]).includes(good as string) || good === "coins") return "GoodsAsk for goods, not coins";
+  if (!(RESOURCES as readonly string[]).includes(good as string) || good === "coins") return "Ask for goods, not coins";
   if (!(Number.isInteger(amount) && (amount as number) >= 1 && (amount as number) <= ASK_MAX)) return `Between 1 and ${ASK_MAX.toLocaleString("en")}`;
   return null;
 }

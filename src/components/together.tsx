@@ -63,12 +63,16 @@ export function GuildTalk({ now, names, flash }: { now: number; names: Map<strin
 
 // ------------------------------------------------------------------ requests
 
+let wanted: { good: Resource; amount: number } | null = null;
+/** Fill in the request form with this the next time it is shown. */
+export const askPlayersFor = (good: Resource, amount: number) => { wanted = { good, amount: Math.min(ASK_MAX, Math.max(1, amount || 50)) }; };
+
 type OtherAsk = GoodsAsk & { name: string; friend: boolean };
 
 export function RequestsTab({ state, apply, flash }: Props) {
   const [mine, setMine] = useState<GoodsAsk | null>(null);
   const [asks, setAsks] = useState<OtherAsk[] | null>(null);
-  const [form, setForm] = useState({ good: "planks" as Resource, amount: 50 });
+  const [form, setForm] = useState(() => wanted ?? { good: "planks" as Resource, amount: 50 });
   const [give, setGive] = useState<Record<number, number>>({});
   const load = useCallback(() => void call({ action: "asks" }).then((r) => { if (r.ok) { setMine(r.mine as GoodsAsk | null); setAsks(r.asks as OtherAsk[]); } }), []);
   useEffect(() => { load(); }, [load]);

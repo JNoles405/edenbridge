@@ -710,6 +710,8 @@ Three kinds of thing reach `/api/desk` from any player, signed in or not: notes 
 
 **Hourglasses and power-ups** (`src/game/boosts.ts` what they are and how they are earned, `src/game/hurry.ts` spending them, `src/components/boosts.tsx`). Small 5 min, silver 15 min, gold 1 h off one building or study; the horn halves everything under way; the bell is a `modifiers` entry (x1.5 for 20 min on every workplace). `state.boosts` unset means the starter set, so old towns get one too without a migration: read it only through `boostsOf` / `boostCount`. They belong to the player (`PLAYERS` in towns.ts) and are off in every scenario (`s.challenge`). A hurried wait ends one second from now at the soonest, so that `advance` finishes it like any other.
 
+**Asking a neighbour town for goods** (`src/game/aid.ts`, `src/components/ask.tsx`). `s.aid[townId]` is the last cart asked of that town; `got` unset means it is still on the road, and the rest between requests is counted from `at`, so nothing else is stored. `resolveAid` unloads it as an event in `advance`. A cart is worth `AID_VALUE` (60) coins of goods per Town Hall level, +10% per friendship, x1.5 for what the town makes; an hour on the road, 4 minutes less per friendship; one per town per 12 hours; costs 1 friendship (never below 0). Not to be confused with `asks.ts`, which is asking other players, or the towns' own requests to us in `quests.ts`. `AskShort` is the line to put under any price: it shows itself only when goods (not coins) are missing.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1139,6 +1141,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 **Speed-ups for building and research.** Asked for by the owner: nothing shortened a wait already running, and late studies take 7 hours. Buttons sit under the timer itself (building card, Research) and all of it is on Menu, Power-ups. Earned only by playing: small from Things to do, street favours and gold scores in the games; silver from every fifth order and neighbours' requests; gold and a horn from each Town Hall level; one of the five with each daily gift. Not sold for coins, on purpose. Not usable on the school's courses, the settlement or the shared island. `docs/SERVER_SETUP.md` now has the steps for opening sign-ups to everybody.
 
+**Ask a neighbour town for goods.** The owner asked whether goods could be requested from other cities. Players' requests existed (Friends, Help) but need somebody to answer, and were hard to find. Now the three game-run towns send a cart, from Town Hall 2, no Trading Post needed. "Short of stone and planks: Ask for some" appears on the building card, the next level and ready studies, and leads to a page with the good picked; signed-in players can pass the same request on to other players. Also on the Trade page. Off in scenarios.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1510,6 +1514,8 @@ Whitening the top of each sprite looked right on small houses only: beside a tow
 - 'Near their home' is measured one way only: `gap(a, b) < NEAR` (guide.ts), edge to edge. The walk first measured corner to corner, and for 9 homes in 22 the spot that the game itself suggested did not count.
 
 A new argument type in `src/server/commands.ts` also needs a case in `arg` (inside `fuzz`) of `src/sim/fuzz.ts`, or the test player crashes on its first step with `Object.keys` of undefined.
+
+`export *` in `src/game/index.ts` means a new exported name must be new across the whole of `src/game` (`shortOf` in story.ts and `lacks` in homes.ts were both taken).
 
 ## 8. How things are verified
 
@@ -2058,6 +2064,8 @@ Browser, new city in memory with storage writes blocked: the steward's welcome s
 
 Speed-ups: 10 tests; test player seeds 9401-9405 without a fault (the hourglass commands accepted in them); balance runs unchanged, since the balance player spends none. On screen at 1024 and 375 wide: an hourglass on a study and on the Town Hall, the horn (1h 39m to 49m), the bell, the daily gift's hourglass.
 
+Requests to neighbours: 9 tests; test player seeds 9501, 9502, 9504, 9505 without a fault (requests accepted in three of them). On screen at 1280 and 375 wide: asked from a Townhouse's card, the cart on its way, 550 stone unloaded with its message, the warning when asking would end an alliance, and the players' form filled in.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -2169,6 +2177,8 @@ The current notifications come from the open page. For "your building finished" 
 - Older uses of `hash` that end in one constant may choose from too few entries.
 
 Speed-ups are not measured in the balance runs: teach `src/sim/bot.ts` to spend them before changing how many are given. **Owner:** opening sign-ups (docs/SERVER_SETUP.md, last section): buy an address, make Clerk's production instance, live keys, then `OWNER_ID`.
+
+The balance player never asks a neighbour for goods, so its effect on growth is not measured.
 
 ## 10. Code conventions
 

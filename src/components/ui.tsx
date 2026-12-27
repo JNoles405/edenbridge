@@ -7,6 +7,7 @@ import { ChainButton } from "./buckets";
 import { Glyph, Rich } from "./glyph";
 import { LandPicker } from "./towns";
 import { ResIcon } from "./goods";
+import { AskShort } from "./ask";
 import { EnginesView } from "./engines";
 import { StreetView } from "./streets";
 import { LooksView, FormsView } from "./looks";
@@ -75,7 +76,9 @@ const BAR_CARDS = Math.max(...BUILD_GROUPS.map((g) => g.types.length));
 const BAR_WIDTH = BAR_CARDS * 128 + (BAR_CARDS - 1) * 8;
 
 /** What a building does, shown while picking a spot for it. */
-export function BuildInfo({ state, analysis, type, peek, onClose }: {
+export function BuildInfo({ state, analysis, type, peek, onAsk, onClose }: {
+  /** Ask a neighbour for what it costs and the stores lack. */
+  onAsk: (need: ResourceBag) => void;
   /** Shown because the mouse rests on its card, not because it is being placed. */
   peek?: boolean;
   state: GameState; analysis: Analysis; type: BuildingType; onClose: () => void;
@@ -106,6 +109,7 @@ export function BuildInfo({ state, analysis, type, peek, onClose }: {
       <p className="mt-2 text-sm text-stone-200">{def.blurb}</p>
       <div className="mt-3 space-y-1.5 text-sm">
         <div className="flex items-center justify-between gap-2"><span className="text-stone-400">Costs</span><Cost cost={cost} have={state.resources} /></div>
+        {!peek && !locked && <AskShort state={state} townhall={analysis.townhallLevel} cost={cost} onAsk={onAsk} />}
         {def.produces && <div className="flex justify-between gap-2"><span className="text-stone-400">Makes</span><span className="flex flex-wrap justify-end gap-2 text-emerald-300">{line(def.produces, "+")}</span></div>}
         {def.consumes && <div className="flex justify-between gap-2"><span className="text-stone-400">Uses</span><span className="flex flex-wrap justify-end gap-2 text-rose-300">{line(def.consumes, "−")}</span></div>}
         {def.residents && <div className="flex justify-between"><span className="text-stone-400">Homes</span><span>{def.residents} residents</span></div>}
@@ -227,7 +231,7 @@ function LayRoad({ state, id, onLay }: { state: GameState; id: number; onLay: ()
   );
 }
 
-export function Inspector({ state, analysis, building, now, onHurry, onBoosts, onFight, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock, onPlay, onEngine, onStrengthen, onPave, onHunt, onInside, onGame, onRide, onCapsule, onMine, onDress, onForm, onLane, onShow, onPen, onGive }: {
+export function Inspector({ state, analysis, building, now, onAsk, onHurry, onBoosts, onFight, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock, onPlay, onEngine, onStrengthen, onPave, onHunt, onInside, onGame, onRide, onCapsule, onMine, onDress, onForm, onLane, onShow, onPen, onGive }: {
   onPen?: (a: AnimalId) => void;
   onGive?: (goods: Resource[]) => void;
   onInside?: () => void;
@@ -257,6 +261,8 @@ export function Inspector({ state, analysis, building, now, onHurry, onBoosts, o
   onSpec?: (spec: string) => void; onHurry?: Hurry; onBoosts?: () => void;
   onCourse?: (t: Trade) => void; onCancelCourse?: () => void;
   /** Calls out a bucket chain. */ onFight?: () => void;
+  /** Ask a neighbour for goods the next level needs. */
+  onAsk: (need: ResourceBag) => void;
   onUpgrade: (keystone: boolean) => void; onAssign: (count: number) => void; onMove: () => void; onDemolish: () => void; onSettle: () => void; onClose: () => void;
 }) {
   const def = BUILDINGS[building.type];
@@ -602,6 +608,7 @@ export function Inspector({ state, analysis, building, now, onHurry, onBoosts, o
             <span className="text-stone-400"><Rich>⏱ </Rich>{fmtTime(nextLevelTime(state, building))}</span>
           </div>
           <Cost cost={nextCost} have={state.resources} />
+          <AskShort state={state} townhall={analysis.townhallLevel} cost={nextCost} onAsk={onAsk} />
           {!!state.keystones && !repairing(building) && (
             <button aria-pressed={stone} onClick={() => setStone(!stone)} className={`mt-2 w-full rounded-lg px-2 py-1.5 text-xs ${stone ? "bg-amber-300/25 text-amber-100" : "tile text-stone-300 hover:bg-veil/10"}`}>
               {stone ? "✓ Using a keystone" : "Use a keystone"}: {Math.round(KEYSTONE_OFF * 100)}% less material ({state.keystones} left)

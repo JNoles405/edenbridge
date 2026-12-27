@@ -3,8 +3,9 @@
 import { SpriteThumb } from "./thumb";
 import { HurryRow, boostPic, type Hurry } from "./boosts";
 import { useContext, useState } from "react";
+import { AskShort } from "./ask";
 import {
-  BUILDINGS, BRANCH_ORDER, TECH_BRANCHES, TECH_MOST, openStudies, studiesOf, studySlots, studyTime, type TechBranch,
+  cartFrom, type ResourceBag, BUILDINGS, BRANCH_ORDER, TECH_BRANCHES, TECH_MOST, openStudies, studiesOf, studySlots, studyTime, type TechBranch,
   netRates, nextLevelCost, ACHIEVEMENTS, MARKETS, maxCaravans, caravanBlocker, caravanLoad, tripTime, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, BOOSTS, DAILY_BOOSTS, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, STEWARD, type GoalShow, type Advice, type AdviceFix, FOLK, folkBlocker, folkStep, folkWaiting, type FolkId, EXPEDITIONS, EXPEDITION_TOWNHALL, FRAGMENTS_FOR_RUIN, expeditionBlocker, type ExpeditionKind, goalMet, hasTech, researchBlocker, seasonAdvice,
   RESOURCES, DILEMMA_META, FINE_VALUE, PATHS, PATH_TOWNHALL, type TownPath, questsOf, friendshipOf, MAX_FRIENDSHIP, FRIEND_ROUTE_BONUS, canChoose, type Option, type Resource, type Analysis, type GameState, type TechId,
   weeklyChallenges, weeklyReward, weekEndsAt, type Metric, LAWS, LAW_IDS, lawBlocker, lawsOf, nextLawAt, type LawId,
@@ -25,7 +26,8 @@ import { Cost, PANEL, Unfolded, fmt, fmtTime } from "./ui";
 const PLENTY = Object.fromEntries(RESOURCES.map((r) => [r, Infinity])) as Record<Resource, number>;
 
 /** The tech tree, one branch at a time: a ladder of Town Hall levels with the studies on each rung. */
-export function ResearchPanel({ state, analysis, now, onStudy, onCancel, onHurry, onBoosts, onClose }: {
+export function ResearchPanel({ state, analysis, now, onAsk, onStudy, onCancel, onHurry, onBoosts, onClose }: {
+  onAsk: (need: ResourceBag) => void;
   state: GameState; analysis: Analysis; now: number;
   onStudy: (id: TechId) => void; onCancel: (id: TechId) => void; onHurry: Hurry; onBoosts: () => void; onClose: () => void;
 }) {
@@ -84,7 +86,7 @@ export function ResearchPanel({ state, analysis, now, onStudy, onCancel, onHurry
               <span className={`mt-1 w-px flex-1 ${th >= tier ? "bg-amber-300/40" : "bg-veil/10"}`} />
             </div>
             <div className="grid min-w-0 flex-1 gap-2 pb-1 sm:grid-cols-2">
-              {mine.filter((id) => TECHS[id].tier === tier).map((id) => <StudyCard key={id} id={id} state={state} th={th} studying={under.some((x) => x.id === id)} busy={under.length >= slots} ready={open.includes(id)} onStudy={onStudy} />)}
+              {mine.filter((id) => TECHS[id].tier === tier).map((id) => <StudyCard key={id} id={id} state={state} th={th} studying={under.some((x) => x.id === id)} busy={under.length >= slots} ready={open.includes(id)} onStudy={onStudy} onAsk={onAsk} />)}
             </div>
           </li>
         ))}
@@ -94,7 +96,7 @@ export function ResearchPanel({ state, analysis, now, onStudy, onCancel, onHurry
   );
 }
 
-function StudyCard({ id, state, th, studying, busy, ready, onStudy }: { id: TechId; state: GameState; th: number; studying: boolean; busy: boolean; ready: boolean; onStudy: (id: TechId) => void }) {
+function StudyCard({ id, state, th, studying, busy, ready, onStudy, onAsk }: { onAsk: (need: ResourceBag) => void; id: TechId; state: GameState; th: number; studying: boolean; busy: boolean; ready: boolean; onStudy: (id: TechId) => void }) {
   const t = TECHS[id], studied = hasTech(state, id), afford = canAfford(state.resources, t.cost);
   const why = studied || studying || ready ? null : researchBlocker({ ...state, research: { done: state.research?.done ?? [] } }, id, th) ?? `The town chose ${t.or ? TECHS[t.or].name : "another"} instead`;
   const gone = !!t.or && hasTech(state, t.or);
@@ -120,6 +122,7 @@ function StudyCard({ id, state, th, studying, busy, ready, onStudy }: { id: Tech
           )}
         </div>
       )}
+      {ready && !studying && <AskShort state={state} townhall={th} cost={t.cost} onAsk={onAsk} />}
       {why && <p className="mt-1 text-[11px] text-amber-300/80">{why}</p>}
     </div>
   );
@@ -520,10 +523,10 @@ export function ChroniclePanel({ state, onClose }: { state: GameState; onClose: 
 }
 
 /** Bridges: the three neighbouring towns, their bridges and trade routes. */
-export function BridgesPanel({ state, analysis, now, onBuild, onRoute, onSend, onClose, onQuest, onSellFine, onDiplo, onMaterials }: {
+export function BridgesPanel({ state, analysis, now, onAsk, onBuild, onRoute, onSend, onClose, onQuest, onSellFine, onDiplo, onMaterials }: {
   state: GameState; analysis: Analysis; now: number; onMaterials: (good: MerchantGood) => void; onQuest: (townId: number) => void; onSellFine: () => void;
   onDiplo: (kind: "ally" | "rival" | "contest" | "peace", townId: number) => void;
-  onBuild: (id: number) => void; onRoute: (id: number, volume: number) => void;
+  onAsk: () => void; onBuild: (id: number) => void; onRoute: (id: number, volume: number) => void;
   onSend: (market: number, good: Resource, amount: number, guarded: boolean, escort?: { force: Force; tactic: Tactic }) => void; onClose: () => void;
 }) {
   const hasPost = state.buildings.some((b) => b.type === "tradepost" && b.level >= 1);
@@ -547,13 +550,14 @@ export function BridgesPanel({ state, analysis, now, onBuild, onRoute, onSend, o
           className="rounded-lg bg-amber-400/25 px-3 py-1.5 text-xs font-semibold text-amber-50 hover:bg-amber-400/35 disabled:opacity-40">Sell to the city</button>
       </div>
       {hasPost && <Merchant state={state} analysis={analysis} now={now} onBuy={onMaterials} />}
+      {!state.challenge && <button onClick={onAsk} className="mt-3 min-h-10 w-full rounded-xl btn-plain px-2 py-1.5 text-sm"><Rich>🛒 Ask a town for goods</Rich></button>}
       <ul className="mt-3 space-y-3">
         {neighbourTowns(state.seed).map((nb) => {
           const open = state.bridges?.open.includes(nb.id) ?? false;
           const v = state.bridges?.volume[nb.id] ?? 0;
           const { out, back } = routeRates(nb);
           const quest = questsOf(state, analysis.townhallLevel).find((q) => q.town.id === nb.id);
-          const friends = friendshipOf(state, nb.id);
+          const friends = friendshipOf(state, nb.id), cart = cartFrom(state, nb.id);
           return (
             <li key={nb.id} className="rounded-xl tile p-3 ring-1 ring-veil/10">
               <div className="flex items-baseline justify-between">
@@ -564,6 +568,7 @@ export function BridgesPanel({ state, analysis, now, onBuild, onRoute, onSend, o
               <p className="mt-1 flex flex-wrap items-center gap-1 text-sm text-stone-200">
                 Wants <ResIcon r={nb.wants} /> {RESOURCE_META[nb.wants].label}, pays in <ResIcon r={nb.sells} /> {RESOURCE_META[nb.sells].label}
               </p>
+              {cart && <p className="mt-1 flex items-center gap-1 text-xs text-emerald-300"><ResIcon r={cart.good} size={16} />{fmt(cart.amount)} {RESOURCE_META[cart.good].label.toLowerCase()} on its way to you, here in {fmtTime((cart.due - now) / 1000)}</p>}
               {quest && (
                 <div className="mt-2 rounded-lg bg-amber-300/10 px-2.5 py-2 text-xs ring-1 ring-amber-200/20">
                   <div className="flex items-center justify-between gap-2">
@@ -598,7 +603,7 @@ export function BridgesPanel({ state, analysis, now, onBuild, onRoute, onSend, o
         })}
       </ul>
       <CaravanMarkets state={state} analysis={analysis} now={now} onSend={onSend} />
-      <p className="mt-3 text-xs text-stone-500">These towns are run by the game for now. Trading with other players&apos; towns will come with a server.</p>
+      <p className="mt-3 text-xs text-stone-500">These three towns are run by the game. Other players&apos; towns are under Friends.</p>
     </aside>
   );
 }

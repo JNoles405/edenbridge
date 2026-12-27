@@ -12,7 +12,7 @@ import {
   answerWalker, finishWalk, dropWalk, foundTown, goToTown, giveUpTown, seeLands, LANDS, type LandId, DIFFICULTY, type Difficulty, answerEnvoy, accuse, searchTown, prepareSiege, meetLord, endLord, SIEGE_PREPS, type SiegePrep, FEST, FEST_PARTS, type FestFood, type FestGame, type FestMusic, demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, prepareRace, explorePlace, growOutpost, OUTPOSTS, type OutpostKind, buildBoat, sendBoat, buyFromShip, loadShip, welcomeSettlers, hireHero, HEROES, type HeroId, PREPS, type Prep, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, foundDaughterTown, helpFolk, FOLK, type FolkId, startExpedition, returnExpedition, EXPEDITIONS, type ExpeditionKind, CHALLENGES, claimWeekly, type Metric, LAWS, passLaw, type LawId, specialise, SEATS, SKILLS, appoint, type Seat, type Councillor, scout, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, type TownPath, settleStrike, startResearch, upgrade,
   loadCrate, upgradeWithKeystone, claimJob, swapJob, doFavour, refuseFavour, pickPerk, STEWARD_PERKS, type StewardPerk, takeBounty, hearBounty, KITS, type Kit, answerWager, pickFind, buildPen, giveToWork, ANIMALS, type AnimalId, completeStage, chooseEnding,
   type BuildingType, type GameState, type Result, type TechId,
-  GLASS_ORDER, blowHorn, hurryBuilding, hurryStudy, ringBell, type Glass,
+  askTown, GLASS_ORDER, blowHorn, hurryBuilding, hurryStudy, ringBell, type Glass,
 } from "../game";
 
 type Arg = "glass" | "land" | "hardness" | "river" | "curio" | "perk" | "kits" | "faction" | "crest" | "note" | "keep" | "spies" | "crop" | "bent" | "pot" | "dish" | "kind" | "part" | "dress" | "scope" | "tool" | "design" | "lead" | "pastime" | "site" | "holding" | "animal" | "good" | "levy" | "hunt" | "material" | "craft" | "engine" | "stock" | "play" | "troop" | "tactic" | "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path" | "name" | "folk" | "expedition" | "weekly" | "law" | "spec" | "seat" | "councillor" | "prep" | "hero" | "outpost" | "fest" | "siege";
@@ -106,6 +106,7 @@ export const COMMANDS: Record<string, Spec> = {
   endLord: spec<[number]>(["int"], (s, [pick], n) => endLord(s, pick, n)),
   startResearch: spec<[TechId]>(["tech"], (s, [id], n) => startResearch(s, id, n)),
   cancelResearch: spec<[TechId]>(["tech"], (s, [id], n) => cancelResearch(s, n, id)),
+  askTown: spec<[number, Resource]>(["int", "resource"], (s, [id, g], n) => askTown(s, id, g, n)),
   hurryBuilding: spec<[number, Glass]>(["int", "glass"], (s, [id, g], n) => hurryBuilding(s, id, g, n)),
   hurryStudy: spec<[TechId, Glass]>(["tech", "glass"], (s, [id, g], n) => hurryStudy(s, id, g, n)),
   blowHorn: spec<[]>([], (s, _, n) => blowHorn(s, n)),
