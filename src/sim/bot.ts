@@ -5,7 +5,7 @@
 // it reports are what a new player could expect. Pure: no clock, no DOM.
 
 import {
-  BELLS, plantField, guardField, bringIn, ripeFields, ORDER_VALUE, holdLanterns, lanternBlocker, lanternStock, lanternTime, talkOf, answerLetter, bankOf, lettersHere, loanBlocker, loanOffer, nestBlocker, putAway, takeLoan, takeOut,
+  FURNITURE_IDS, FURNITURE, buyPiece, hallGuest, hallOf, showRound, BELLS, plantField, guardField, bringIn, ripeFields, ORDER_VALUE, holdLanterns, lanternBlocker, lanternStock, lanternTime, talkOf, answerLetter, bankOf, lettersHere, loanBlocker, loanOffer, nestBlocker, putAway, takeLoan, takeOut,
   AID_GOODS, GLASS_MS, GLASS_ORDER, aidBlocker, aidOffer, askTown, blowHorn, boostCount, claimDaily, hurryBuilding, hurryStudy, neighbourTowns, ringBell, waitsOf,
   BUILDINGS, CENTER, MAP_SIZE, PLOTS, buyLand, buyablePlots, RESOURCES, advance, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, journeyAsks, journeyBlocker, journeyChoices, journeyCost, stillThere, RIVER_IDS, analyze, assignWorkers, checkPlacement, claimGoal, playPastime, startDelve, delveGo, delveDo, delveHome, delveChoices, delveBlocker, tripsLeft, climb, TRIPS_A_DAY, claimJob, currentGoal,
   pave, MERCHANT_GOODS, buyMaterials, merchantBlocker, merchantLot, TECHS, fulfilOrder, openStudies, scholarsFree, startResearch, jobsAt, netRates, upgradeCost, place, settleStrike, upgrade, upgradeBlocker,
@@ -177,7 +177,7 @@ export function hallWait(s: GameState): string {
 }
 
 /** Which of the later features to leave alone, to measure what they do, and a book of what they cost and brought. */
-export interface BotOptions { skip?: ("boat" | "lodge" | "chapel" | "colony" | "holding" | "guard" | "packet" | "quests" | "jobs" | "finds" | "favours" | "park" | "boosts" | "aid" | "fields" | "lanterns" | "letters" | "bank" | "crafts")[]; plan?: HuntPlan; book?: Record<string, number> }
+export interface BotOptions { skip?: ("boat" | "lodge" | "chapel" | "colony" | "holding" | "guard" | "packet" | "quests" | "jobs" | "finds" | "favours" | "park" | "boosts" | "aid" | "hall" | "fields" | "lanterns" | "letters" | "bank" | "crafts")[]; plan?: HuntPlan; book?: Record<string, number> }
 
 /** The woods, the families and the settlement: once an hour, like everything else. */
 function abroad(s: GameState, now: number, o: BotOptions): GameState {
@@ -187,6 +187,12 @@ function abroad(s: GameState, now: number, o: BotOptions): GameState {
   if (s.woods && have(s, "lodge")) {
     const plan = planOf(s), full = gameShare(s), want: HuntPlan = s.woods.pack >= 2 || (plan === "wolves" && s.woods.pack > 0) ? "wolves" : o.plan ?? (full < 0.35 || (plan === "spare" && full < 0.6) ? "spare" : "steady");
     if (want !== plan) s = ok(setHunt(s, want, now), s);
+  }
+  // The Great Hall: one of everything, as it can be afforded, and every guest shown round.
+  if (!o.skip?.includes("hall")) {
+    const id = FURNITURE_IDS.find((x) => !hallOf(s).own[x] && easy(FURNITURE[x].cost));
+    if (id) { const r = buyPiece(s, id, now); if (r.ok) { s = r.state; note("hall pieces"); } }
+    if (hallGuest(s, analyze(s).townhallLevel, now)) { const r = showRound(s, now); if (r.ok) { s = r.state; note("hall guests"); note("hall coins", r.coins ?? 0); } }
   }
   // The fields: wheat, beans and clover round and round, a scarecrow, and every harvest brought in.
   if (!o.skip?.includes("fields")) {

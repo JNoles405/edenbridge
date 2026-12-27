@@ -133,6 +133,7 @@ export * from "./crafts";
 export * from "./wishes";
 export * from "./lantern";
 export * from "./fields";
+export * from "./hall";
 export * from "./ledger";
 export * from "./animals";
 export * from "./works";

@@ -7,7 +7,7 @@ import {
   ANIMALS, LANDS, DIFFICULTY, siteMarks, BUILDINGS, CENTER, COLONY_TRADES, DELVE_LEADS, RIVERS, MARVELS, journeyAsks, ENGINES, EXPEDITIONS, FEST, FOLK, HEROES, HOLDING_SITES, HUNT_PLANS, LAWS, MAP_SIZE, MERCHANT_GOODS, OUTPOSTS, PARTS, PASTIMES, PLAYS, PREPS,
   RESOURCES, SCOPES, SEATS, SIEGE_PREPS, SKILLS, STOCK, TACTICS, TECHS, TOOLS, TRADES, TROOPS, VALE_TAXES,
   HOLDINGS, bountyBack, perksToPick, perkOffers, STEWARD_PERK_IDS, KITS, buyLand, CHALLENGES, HUES, FLAGS, STEPS, answerAsk, answerDilemma, answerVale, checkPlacement, layLane, settleStrike, MARKETS, PORTS, SPECS, FORMS, DESIGN_SIDE, neighbourTowns, campsAt, LOST_PLACES, buyablePlots, wetPlots, holdingSpot, WORK_TYPES, isHome,
-  CROP_LIST, ripeFields, LANTERN_GOODS, lanternTime, lanternStock, GLASS_ORDER, treasureOf, LOANS, NESTS, waitsOf, walkAskOf, walkAsksLeft, advance, advise, analyze, assignWorkers, footprint, inbox, insideOf, isWay, jobsAt, jobsReady, migrate, awaitsJudging, mysteryStep, needsChain, takers, ALL_POTS, DISHES, LARDER, kitchenNews, apprenticeNews, showNews, capsuleNews, KEEPSAKE_IDS, rideBlocker, SPY_IDS, feastBlocker, snowCalls, CROP_IDS, hopefuls, openTrades, BENTS, netRates, newGame, newScenarioTown, onlyOne,
+  FURNITURE_IDS, hallOf, hallGuest, firstPlace, spare, CROP_LIST, ripeFields, LANTERN_GOODS, lanternTime, lanternStock, GLASS_ORDER, treasureOf, LOANS, NESTS, waitsOf, walkAskOf, walkAsksLeft, advance, advise, analyze, assignWorkers, footprint, inbox, insideOf, isWay, jobsAt, jobsReady, migrate, awaitsJudging, mysteryStep, needsChain, takers, ALL_POTS, DISHES, LARDER, kitchenNews, apprenticeNews, showNews, capsuleNews, KEEPSAKE_IDS, rideBlocker, SPY_IDS, feastBlocker, snowCalls, CROP_IDS, hopefuls, openTrades, BENTS, netRates, newGame, newScenarioTown, onlyOne,
   type BuildingType, type GameState, type Result,
 } from "@/game";
 import { COMMANDS } from "@/server/commands";
@@ -139,6 +139,11 @@ function asked(s: GameState, r: () => number): [string, unknown[]] | null {
   if (r() < 0.4 && snowCalls(s, s.time)) return ["playPastime", ["snow", Math.floor(r() * 120)]];
   if (r() < 0.4 && !rideBlocker(s, s.time)) return ["rideBalloon", [SPY_IDS.filter(() => r() < 0.6)]];
   if (r() < 0.3 && ripeFields(s, s.time).length) return ["bringIn", [r() < 0.5 ? 0 : ripeFields(s, s.time)[0].id]];
+  if (r() < 0.05) {
+    const h = hallOf(s), id = FURNITURE_IDS.find((x) => spare(h, x) > 0), at = id && firstPlace(h, id);
+    if (hallGuest(s, analyze(s).townhallLevel, s.time) && r() < 0.3) return ["showRound", []];
+    return at && r() < 0.5 ? ["arrangeHall", [[...h.out, at]]] : r() < 0.3 ? ["arrangeHall", [h.out.slice(1)]] : ["buyPiece", [FURNITURE_IDS[Math.floor(r() * FURNITURE_IDS.length)]]];
+  }
   if (r() < 0.05) { const f = s.buildings.find((b) => b.type === "farm" && b.level >= 1); if (f) return f.field && r() < 0.5 ? ["guardField", [f.id, r() < 0.5 ? "dog" : "scarecrow"]] : ["plantField", [f.id, Array.from({ length: 1 + Math.floor(r() * 3) }, () => CROP_LIST[Math.floor(r() * 4)]), r() < 0.4]]; }
   const errand = walkAskOf(s), wish = s.wishes?.held[0];
   if (r() < 0.04) { const e = lanternTime(s, s.time), g = lanternStock(s).sort(() => r() - 0.5).slice(0, 3); if (e.open && g.length === 3) return ["holdLanterns", [e.night, g, Array.from({ length: 12 }, () => Math.floor(r() * 6))]]; }
@@ -211,6 +216,8 @@ export function fuzz(seed: number, steps: number, stopAt = 5): FuzzReport {
         return roll < 0.75 ? int(6) : roll < 0.9 ? int(60) : roll < 0.96 ? -int(4) : int(100_000);
       }
       case "bool": return r() < 0.5;
+      case "piece": return pick(FURNITURE_IDS);
+      case "layout": return hallOf(s).out.map((p) => (r() < 0.3 ? { id: p.id, at: [int(6), int(6)], ...(r() < 0.5 ? { turn: true } : {}) } : p));
       case "sowing": return Array.from({ length: 1 + int(3) }, () => pick(CROP_LIST));
       case "watcher": return pick(["scarecrow", "dog"]);
       case "wares": return Array.from({ length: 3 }, () => pick(LANTERN_GOODS));

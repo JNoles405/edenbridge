@@ -8,7 +8,7 @@ import {
   BASKETS, FAVOURS_TOWNHALL, FINDS, FINDS_OUT, FINDS_TOWNHALL, FRIEND_AT, FRIEND_MOOD, FRIEND_MOOD_CAP, GOLD_EACH, SEASONS, SEASON_META, favourCoins, favourMet, favourText, favoursOpen, findsOf, findsOpen, foundEver, friendsMood, friendsOf, heartsOf, seasonAt,
   type Analysis, type FindId, type GameState, type GoalShow,
 } from "@/game";
-import { drawSpriteAt, spriteBox } from "@/render/sprites";
+import { drawSpriteAt, spriteBox, wantSprite } from "@/render/sprites";
 import { Glyph, Rich } from "./glyph";
 import { ResIcon } from "./goods";
 import { GO, PanelHead } from "./places";
@@ -20,6 +20,8 @@ export function SpritePic({ name, size, dim }: { name: string; size: number; dim
   useEffect(() => {
     let tries = 0, timer: ReturnType<typeof setTimeout> | undefined;
     const paint = () => {
+      // Some pictures are only sent for when they are wanted.
+      wantSprite(name);
       const ctx = ref.current?.getContext("2d"), box = spriteBox(name);
       if (ctx && box) {
         const k = Math.min(size / box.w, size / box.h);

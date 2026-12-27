@@ -35,7 +35,7 @@ export function loadSprites() {
     spr = m.spr;
     metas = m.sprites;
     listKnown();
-    for (const key of Object.keys(metas)) if (!key.startsWith("room_")) fetchSprite(key);
+    for (const key of Object.keys(metas)) if (!/^(room|hall)_/.test(key)) fetchSprite(key);
   });
 }
 
@@ -46,7 +46,7 @@ function fetchSprite(key: string) {
   const { v } = metas[key];
   void loadArt(key, (img) => images.set(key, img), v);
 }
-/** Rooms are fetched only when a door is opened. True once the picture is here. */
+/** Rooms, and what the Great Hall is furnished with, are fetched only when a door is opened. True once the picture is here. */
 export function wantSprite(key: string) {
   fetchSprite(key);
   return images.has(key);

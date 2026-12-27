@@ -5,6 +5,7 @@
 import { neighbourStalls, type FairStall, type GuestFair, type HomeFair } from "./fairs";
 import { BUILDINGS, type BuildingType } from "./config";
 import { titleOf } from "./achievements";
+import type { HallPiece } from "./hall";
 import { analyze, newGame, type Building, type GameState } from "./sim";
 
 const KEEP = ["workers", "construction", "form", "dress", "look", "paved", "gate", "gateLevel", "spec", "fine"] as const;
@@ -13,6 +14,8 @@ type Shown = Pick<Building, "id" | "type" | "level" | "x" | "y"> & Partial<Pick<
 export interface Postcard {
   seed: number; island?: GameState["island"]; shaped?: GameState["shaped"]; land?: number[]; seasonEpoch?: number; crest?: GameState["crest"]; park?: GameState["park"]; quarters?: GameState["quarters"];
   buildings: Shown[];
+  /** What stands in the Great Hall. */
+  hall?: HallPiece[];
   title: string; residents: number; achievements: number; townhall: number;
 }
 
@@ -21,6 +24,7 @@ export function postcardOf(s: GameState): Postcard {
   return {
     seed: s.seed, island: s.island, shaped: s.shaped, land: s.land, seasonEpoch: s.seasonEpoch, crest: s.crest, park: s.park, quarters: s.quarters,
     buildings: s.buildings.map((b) => ({ id: b.id, type: b.type, level: b.level, x: b.x, y: b.y, ...Object.fromEntries(KEEP.filter((k) => b[k] !== undefined).map((k) => [k, b[k]])) })),
+    ...(s.hall ? { hall: s.hall.out } : {}),
     title: titleOf(s).name, residents: a.residents, achievements: s.achievements?.length ?? 0, townhall: a.townhallLevel,
   };
 }

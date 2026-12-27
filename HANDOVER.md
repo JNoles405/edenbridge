@@ -732,6 +732,9 @@ Three kinds of thing reach `/api/desk` from any player, signed in or not: notes 
 
 - **Living fields** (`src/game/fields.ts`, `src/render/fields.ts`, `src/components/fields.tsx`): `Building.field` exists only on farms the mayor has taken in hand (Town Hall 3 and up); a farm without one grows exactly what it always did, and its wheat only cycles for the eye. A field's crop, soil and crows all come together in `fieldMult`, used by `outputMult`; nothing grows in winter (`ripeAt`, `grownAt`). A ripe crop waits 45 minutes, then the farm hands cut it (`resolveFields`), so a town left alone never stalls. All crops pay in grain on purpose: no new goods for the top panel.
 
+- **The Great Hall** (`src/game/hall.ts`, `src/render/hall.ts`, `src/components/hall.tsx`): one room of the Town Hall that the mayor furnishes, from Town Hall 3. `GameState.hall` is unset until something is bought or moved; `hallOf` gives the few things every hall starts with. The floor is 6 by 6 cells (`at` is [i, j] from the far corner), each wall has 4 bays (`at` is [wall, bay]); rugs lie under furniture. The whole layout is sent in one command (`arrangeHall`), and `misfit` is the only judge of what may stand where. Trophies are pieces called `t_<id>`: owned when `hasTrophy` says so, never bought. `Postcard.hall` carries the layout to visitors.
+- Its pictures (`hall_*`) are a pack of their own, loaded when wanted: anything that shows one must call `wantSprite`, as `SpritePic` now does.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1180,6 +1183,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Living farmland:** crops grow from sprouts to harvest on every farm. From Town Hall 3 a farm's panel says what is sown and what follows it, up to three crops in turn: wheat tires the soil, beans and clover mend it, the same crop again wears it out. Crows come as a crop ripens, and a scarecrow or a farm dog keeps them off. Ripe fields can be brought in by hand, from the wheat sign over the farm or all at once from the notice.
 
+- **Furnish the Great Hall:** 25 pieces of furniture (Blender models, `scripts/props/edenbridge_hall.py`), bought once for coins and goods, then dragged, turned and put away as often as you like, with the town's trophies among them. Different things on show lift the mood (up to +4). Once a season somebody comes to see the hall, hoping for something in particular: three pieces to their taste pay more and add reputation. Other players who visit the town can look in.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1567,6 +1572,9 @@ A new argument type in `src/server/commands.ts` also needs a case in `arg` (insi
 
 - **A handler that reads the clock, placed high up in `Game.tsx`, made the React lint call 59 other functions impure.** Moving it down beside the other handlers, after `apply` and `flash`, cleared all of them.
 - **A new argument type for a server command must also be added to the fuzz player's `arg`** (`src/sim/fuzz.ts`), or `fuzz.test.ts` throws `Cannot convert undefined or null to object`.
+
+- **`spriteBox` never asks for a picture; `wantSprite` does, and does nothing before the manifest is here.** Asking once when a panel opens can be too early, which left empty cards in the furniture shop. Ask in the loop that paints.
+- **A new module in `src/game` shares one export list with all the others.** `PIECES` and `onShow` were taken; `tsc` names the clash in `index.ts`, but the first sign may be a test that reads `undefined`.
 
 ## 8. How things are verified
 
@@ -2133,6 +2141,8 @@ Speed-ups and neighbour carts in the balance runs (6 towns, 10 days, sums on the
 - Lantern market: 6 tests; a whole evening played in the browser at phone size (20 of 24 served, 1,968 coins at Town Hall 8).
 
 - Fields: 7 tests. Of every one to three crop plan, the best is clover, turnips, wheat (+19%), wheat alone settles at −7%. Fuzz seeds 9520 and 9521: 0 faults. Balance, 6 towns over 10 days with and without the fields and the lantern market: Town Halls add up to 53 and 51, so neither feature hurries a town.
+
+- Great Hall: 8 tests, fuzz seeds 9522 and 9523 with 0 faults; bought, dragged, turned, hung trophies and showed a guest round in the browser at 1280 and 390 wide. The visitor's view was not opened against a second town.
 
 ## 9. Outstanding
 

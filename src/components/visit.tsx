@@ -4,10 +4,11 @@
 // its owner sees it, to look round and to lend a hand in.
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FAIRS, HELPS_PER_DAY, analyze, helpGiven, homeFair, terrainOf, townSeen, walkFair, type FairStall, type GameState, type GuestFair, type Postcard, type Result } from "@/game";
+import { FAIRS, FIRST_HALL, HALL_TOWNHALL, HELPS_PER_DAY, analyze, helpGiven, homeFair, terrainOf, townSeen, walkFair, type FairStall, type GameState, type GuestFair, type Postcard, type Result } from "@/game";
 import { centerOn, drawFrame, type Camera } from "@/render/renderer";
 import { call, callMany } from "./call";
 import { CrestBadge } from "./crest";
+import { HallVisit } from "./hall";
 import { Glyph } from "./glyph";
 import { fmt } from "./ui";
 
@@ -19,7 +20,7 @@ const BAR = "pointer-events-auto frame shadow-2xl";
 export function VisitTown({ owner, state, apply, flash, onClose, weatherFx, villagers, colourBlind }: {
   owner: string; state: GameState; apply: (run: (s: GameState) => Result) => boolean; flash: (text: string, good?: boolean) => void; onClose: () => void; weatherFx?: boolean; villagers?: boolean; colourBlind?: boolean;
 }) {
-  const [town, setTown] = useState<Town | null>(null), [error, setError] = useState<string | null>(null), [fair, setFair] = useState<Listed | null>(null), [helped, setHelped] = useState(false);
+  const [town, setTown] = useState<Town | null>(null), [error, setError] = useState<string | null>(null), [fair, setFair] = useState<Listed | null>(null), [helped, setHelped] = useState(false), [hall, setHall] = useState(false);
   useEffect(() => {
     let gone = false;
     void callMany([{ action: "visit", owner }, "fairs"]).then(([v, f]) => {
@@ -67,10 +68,10 @@ export function VisitTown({ owner, state, apply, flash, onClose, weatherFx, vill
   }, [view]);
   useEffect(() => {
     // Ahead of the town's own shortcuts, which must not act on a town that cannot be seen.
-    const key = (e: KeyboardEvent) => { e.stopImmediatePropagation(); if (e.key === "Escape") onClose(); };
+    const key = (e: KeyboardEvent) => { e.stopImmediatePropagation(); if (e.key === "Escape") { if (hall) setHall(false); else onClose(); } };
     window.addEventListener("keydown", key, true);
     return () => window.removeEventListener("keydown", key, true);
-  }, [onClose]);
+  }, [onClose, hall]);
 
   const fingers = useRef(new Map<number, { x: number; y: number }>()), spread = useRef(0);
   const zoomAt = (px: number, py: number, k: number) => {
@@ -122,9 +123,11 @@ export function VisitTown({ owner, state, apply, flash, onClose, weatherFx, vill
       {town && !error && (
         <div className="pointer-events-none absolute inset-x-2 bottom-2 flex flex-wrap items-end justify-center gap-2 pb-[env(safe-area-inset-bottom)] sm:bottom-4">
           <button disabled={helped} onClick={() => void help()} title={`Up to ${HELPS_PER_DAY} towns a day. You both earn a little`} className="pointer-events-auto flex h-11 items-center gap-2 rounded-xl btn-main px-4 text-sm font-semibold shadow-2xl disabled:opacity-60"><Glyph id="hands" fallback="" size={18} />{helped ? "You helped today" : "Lend a hand"}</button>
+          {town.townhall >= HALL_TOWNHALL && <button onClick={() => setHall(true)} className="pointer-events-auto flex h-11 items-center gap-2 rounded-xl btn-main px-4 text-sm font-semibold shadow-2xl"><Glyph id="candle" fallback="" size={18} /> See the Great Hall</button>}
           {open && <button disabled={walked} onClick={() => { if (apply((s) => walkFair(s, fair.fair, clock()))) flash("🎀 A ribbon from the fair, and a full purse", true); }} className="pointer-events-auto flex h-11 items-center gap-2 rounded-xl btn-main px-4 text-sm font-semibold shadow-2xl disabled:opacity-60"><Glyph id="tent" fallback="" size={18} />{walked ? "Ribbon won" : `Walk round the ${FAIRS[fair.fair.theme].name.toLowerCase()}`}</button>}
         </div>
       )}
+      {hall && town && <HallVisit name={town.name} out={town.hall ?? FIRST_HALL.out} onClose={() => setHall(false)} />}
     </div>
   );
 }

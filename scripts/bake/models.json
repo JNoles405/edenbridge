@@ -6957,6 +6957,271 @@
       "file": "blender/crop_clover_2_short.glb",
       "k": 1,
       "origin": true
+    },
+    "room_great": {
+      "file": "blender/room_great.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_table_a": {
+      "file": "blender/hall_table_a.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_table_b": {
+      "file": "blender/hall_table_b.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_bench_a": {
+      "file": "blender/hall_bench_a.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_bench_b": {
+      "file": "blender/hall_bench_b.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_armchair_a": {
+      "file": "blender/hall_armchair_a.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_armchair_b": {
+      "file": "blender/hall_armchair_b.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_throne_a": {
+      "file": "blender/hall_throne_a.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_throne_b": {
+      "file": "blender/hall_throne_b.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_bookcase_a": {
+      "file": "blender/hall_bookcase_a.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_bookcase_b": {
+      "file": "blender/hall_bookcase_b.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_dresser_a": {
+      "file": "blender/hall_dresser_a.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_dresser_b": {
+      "file": "blender/hall_dresser_b.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_chest_a": {
+      "file": "blender/hall_chest_a.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_chest_b": {
+      "file": "blender/hall_chest_b.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_candles_a": {
+      "file": "blender/hall_candles_a.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_candles_b": {
+      "file": "blender/hall_candles_b.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_plant_a": {
+      "file": "blender/hall_plant_a.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_plant_b": {
+      "file": "blender/hall_plant_b.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_armour_a": {
+      "file": "blender/hall_armour_a.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_armour_b": {
+      "file": "blender/hall_armour_b.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_harp_a": {
+      "file": "blender/hall_harp_a.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_harp_b": {
+      "file": "blender/hall_harp_b.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_globe_a": {
+      "file": "blender/hall_globe_a.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_globe_b": {
+      "file": "blender/hall_globe_b.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_spinet_a": {
+      "file": "blender/hall_spinet_a.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_spinet_b": {
+      "file": "blender/hall_spinet_b.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_basket_a": {
+      "file": "blender/hall_basket_a.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_basket_b": {
+      "file": "blender/hall_basket_b.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_desk_a": {
+      "file": "blender/hall_desk_a.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_desk_b": {
+      "file": "blender/hall_desk_b.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_rug_round_a": {
+      "file": "blender/hall_rug_round_a.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_rug_round_b": {
+      "file": "blender/hall_rug_round_b.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_rug_long_a": {
+      "file": "blender/hall_rug_long_a.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_rug_long_b": {
+      "file": "blender/hall_rug_long_b.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_plinth_a": {
+      "file": "blender/hall_plinth_a.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_plinth_b": {
+      "file": "blender/hall_plinth_b.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_window_a": {
+      "file": "blender/hall_window_a.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_window_b": {
+      "file": "blender/hall_window_b.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_hearth_a": {
+      "file": "blender/hall_hearth_a.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_hearth_b": {
+      "file": "blender/hall_hearth_b.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_valley_a": {
+      "file": "blender/hall_valley_a.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_valley_b": {
+      "file": "blender/hall_valley_b.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_portrait_a": {
+      "file": "blender/hall_portrait_a.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_portrait_b": {
+      "file": "blender/hall_portrait_b.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_banner_a": {
+      "file": "blender/hall_banner_a.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_banner_b": {
+      "file": "blender/hall_banner_b.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_tapestry_a": {
+      "file": "blender/hall_tapestry_a.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_tapestry_b": {
+      "file": "blender/hall_tapestry_b.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_clock_a": {
+      "file": "blender/hall_clock_a.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_clock_b": {
+      "file": "blender/hall_clock_b.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_mirror_a": {
+      "file": "blender/hall_mirror_a.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "hall_mirror_b": {
+      "file": "blender/hall_mirror_b.glb",
+      "k": 2.85,
+      "origin": true
     }
   }
 }
