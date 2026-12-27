@@ -168,6 +168,8 @@ export interface GameState {
   finest?: number;
   /** Earned by delivering orders; raises what orders pay. */
   reputation?: number;
+  /** The games day: who has practised what, and how it went (gamesday.ts). */
+  games?: import("./gamesday").GamesDay;
   /** The Great Hall, once anything in it has been bought or moved (hall.ts). */
   hall?: import("./hall").GreatHall;
   /** The smuggler's night market (smugglers.ts): lots bought tonight, and how the last deal went. */

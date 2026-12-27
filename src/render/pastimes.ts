@@ -24,9 +24,9 @@ export interface Play {
 }
 export const startPlay = (id: PastimeId, seed: number): Play => (id === "fish" ? new Fishing(seed) : id === "shoot" ? new Archery(seed) : id === "snow" ? new Snowballs(seed) : id === "cook" ? new Cooking(seed) : new Barge(seed));
 
-const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-const dice = (seed: number) => { let n = seed >>> 0; return () => { n = (n + 0x6d2b79f5) >>> 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
-function label(ctx: Ctx, text: string, x: number, y: number, size: number, color = "#fff7e0") {
+export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+export const dice = (seed: number) => { let n = seed >>> 0; return () => { n = (n + 0x6d2b79f5) >>> 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+export function label(ctx: Ctx, text: string, x: number, y: number, size: number, color = "#fff7e0") {
   ctx.font = `700 ${size}px system-ui, sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";

@@ -7222,6 +7222,71 @@
       "file": "blender/hall_mirror_b.glb",
       "k": 2.85,
       "origin": true
+    },
+    "game_t_rope": {
+      "file": "blender/game_t_rope.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "game_t_pit": {
+      "file": "blender/game_t_pit.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "game_t_bale": {
+      "file": "blender/game_t_bale.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "game_t_pole_red": {
+      "file": "blender/game_t_pole_red.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "game_t_pole_blue": {
+      "file": "blender/game_t_pole_blue.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "game_t_bunting": {
+      "file": "blender/game_t_bunting.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "game_t_buoy": {
+      "file": "blender/game_t_buoy.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "game_t_finish": {
+      "file": "blender/game_t_finish.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "game_t_cup": {
+      "file": "blender/game_t_cup.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "game_t_red_0": {
+      "file": "blender/game_t_red_0.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "game_t_red_1": {
+      "file": "blender/game_t_red_1.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "game_t_blue_0": {
+      "file": "blender/game_t_blue_0.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "game_t_blue_1": {
+      "file": "blender/game_t_blue_1.glb",
+      "k": 2.85,
+      "origin": true
     }
   }
 }

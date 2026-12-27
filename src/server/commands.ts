@@ -9,19 +9,20 @@ import {
   answerFeast, playTour, claimTour, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, RIVERS, MARVELS, type RiverId, type MarvelId, buryCapsule, openCapsule, KEEPSAKES, CAPSULE_NOTE, type Keepsake, rideBalloon, SPIES, type SpyId, judge, openPaper, cook, serveDish, DISHES, LARDER, type DishId, enterShow, tendShow, seeShow, CROPS, type Crop, takeApprentice, takeLesson, showMasterpiece, BENTS, type Bent, feedStray, adoptStray, takeFind, fightFire, searchRoom, askPerson, nameThief, checkDesign, keepDesign, dropDesign, stampDesign, type Design, shapeLand, stopGround, TOOLS, type Tool, planAt, rubOut, planFirst, pausePlans, PARTS, SCOPES, dressUp, setForm, type Dress, type Part, type Scope, DELVE_LEADS, startDelve, delveGo, delveDo, delveHome, type DelveLead,
   VALE_TAXES, answerVale, taxVale, guardVale, recallVale, type ValeTax, HUNT_PLANS, setHunt, type HuntPlan, answerAsk, pave, MERCHANT_GOODS, buyMaterials, type MerchantGood, COLONY_TRADES, layLane, PASTIMES, playPastime, type PastimeId, HOLDING_SITES, isHolding, chooseSite, buildHolding, joinHolding, raiseHolding, moveHolding, clearHolding, type HoldingSite, type HoldingType, foundColony, growColony, supplyColony, retrainColony, type ColonyTrade, ENGINES, makeEngine, strengthenWalls, toggleGate, STOCK, tradeStock, PLAYS, putOn, type Engine, type Stock, type PlayId,
   TACTICS, TROOPS, dismissTroops, escortCaravan, marchOnCamp, marchOnPlace, setTactic, trainTroops, type Tactic, type Troop,
-  answerWalker, finishWalk, dropWalk, promiseWish, keepWish, dropWish, holdLanterns, plantField, guardField, bringIn, FURNITURE, HALL_MOST, buyPiece, arrangeHall, showRound, TROPHIES, type HallPiece, type PieceId, FIELD_CROPS, GUARDS, type FieldCrop, type FieldGuard, LANTERN_GOODS, BELLS, PRICES, foundTown, goToTown, giveUpTown, seeLands, LANDS, type LandId, DIFFICULTY, type Difficulty, answerEnvoy, accuse, searchTown, prepareSiege, meetLord, endLord, SIEGE_PREPS, type SiegePrep, FEST, FEST_PARTS, type FestFood, type FestGame, type FestMusic, demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, prepareRace, explorePlace, growOutpost, OUTPOSTS, type OutpostKind, buildBoat, sendBoat, buyFromShip, loadShip, welcomeSettlers, hireHero, HEROES, type HeroId, PREPS, type Prep, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, foundDaughterTown, helpFolk, FOLK, type FolkId, startExpedition, returnExpedition, EXPEDITIONS, type ExpeditionKind, CHALLENGES, claimWeekly, type Metric, LAWS, passLaw, type LawId, specialise, SEATS, SKILLS, appoint, type Seat, type Councillor, scout, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, type TownPath, settleStrike, startResearch, upgrade,
+  answerWalker, finishWalk, dropWalk, promiseWish, keepWish, dropWish, holdLanterns, plantField, guardField, bringIn, EVENTS, EVENT_IDS, practise, holdGames, type EventId, type Team, FURNITURE, HALL_MOST, buyPiece, arrangeHall, showRound, TROPHIES, type HallPiece, type PieceId, FIELD_CROPS, GUARDS, type FieldCrop, type FieldGuard, LANTERN_GOODS, BELLS, PRICES, foundTown, goToTown, giveUpTown, seeLands, LANDS, type LandId, DIFFICULTY, type Difficulty, answerEnvoy, accuse, searchTown, prepareSiege, meetLord, endLord, SIEGE_PREPS, type SiegePrep, FEST, FEST_PARTS, type FestFood, type FestGame, type FestMusic, demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, prepareRace, explorePlace, growOutpost, OUTPOSTS, type OutpostKind, buildBoat, sendBoat, buyFromShip, loadShip, welcomeSettlers, hireHero, HEROES, type HeroId, PREPS, type Prep, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, foundDaughterTown, helpFolk, FOLK, type FolkId, startExpedition, returnExpedition, EXPEDITIONS, type ExpeditionKind, CHALLENGES, claimWeekly, type Metric, LAWS, passLaw, type LawId, specialise, SEATS, SKILLS, appoint, type Seat, type Councillor, scout, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, type TownPath, settleStrike, startResearch, upgrade,
   loadCrate, upgradeWithKeystone, claimJob, swapJob, doFavour, refuseFavour, pickPerk, STEWARD_PERKS, type StewardPerk, takeBounty, hearBounty, KITS, type Kit, answerWager, pickFind, buildPen, giveToWork, ANIMALS, type AnimalId, completeStage, chooseEnding,
   type BuildingType, type GameState, type Result, type TechId,
   askTown, GLASS_ORDER, blowHorn, hurryBuilding, hurryStudy, ringBell, type Glass,
 } from "../game";
 
-type Arg = "piece" | "layout" | "ids" | "glass" | "land" | "hardness" | "river" | "curio" | "perk" | "kits" | "faction" | "crest" | "note" | "keep" | "spies" | "crop" | "bent" | "pot" | "dish" | "kind" | "part" | "dress" | "scope" | "tool" | "design" | "lead" | "pastime" | "site" | "holding" | "animal" | "good" | "levy" | "hunt" | "material" | "craft" | "engine" | "stock" | "play" | "troop" | "tactic" | "wares" | "prices" | "sowing" | "watcher" | "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path" | "name" | "folk" | "expedition" | "weekly" | "law" | "spec" | "seat" | "councillor" | "prep" | "hero" | "outpost" | "fest" | "siege";
+type Arg = "athlete" | "event" | "team" | "marks" | "piece" | "layout" | "ids" | "glass" | "land" | "hardness" | "river" | "curio" | "perk" | "kits" | "faction" | "crest" | "note" | "keep" | "spies" | "crop" | "bent" | "pot" | "dish" | "kind" | "part" | "dress" | "scope" | "tool" | "design" | "lead" | "pastime" | "site" | "holding" | "animal" | "good" | "levy" | "hunt" | "material" | "craft" | "engine" | "stock" | "play" | "troop" | "tactic" | "wares" | "prices" | "sowing" | "watcher" | "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path" | "name" | "folk" | "expedition" | "weekly" | "law" | "spec" | "seat" | "councillor" | "prep" | "hero" | "outpost" | "fest" | "siege";
 interface Spec {
   args: Arg[];
   run: (s: GameState, a: never[], now: number) => Result;
 }
 
 const isInt = (v: unknown) => Number.isInteger(v) && Math.abs(v as number) < 1e6;
+const isAthlete = (v: unknown) => typeof v === "string" && /^\d{1,9}\.\d\.\d{1,4}$/.test(v);
 const check: Record<Arg, (v: unknown) => boolean> = {
   levy: (v) => typeof v === "string" && Object.hasOwn(VALE_TAXES, v),
   hunt: (v) => typeof v === "string" && Object.hasOwn(HUNT_PLANS, v),
@@ -53,6 +54,10 @@ const check: Record<Arg, (v: unknown) => boolean> = {
   tech: (v) => typeof v === "string" && Object.hasOwn(TECHS, v),
   bool: (v) => typeof v === "boolean",
   sowing: (v) => Array.isArray(v) && v.length >= 1 && v.length <= 3 && v.every((x) => typeof x === "string" && Object.hasOwn(FIELD_CROPS, x)),
+  athlete: (v) => isAthlete(v),
+  event: (v) => typeof v === "string" && Object.hasOwn(EVENTS, v),
+  team: (v) => !!v && typeof v === "object" && EVENT_IDS.every((e) => { const w = (v as Record<string, unknown>)[e]; return Array.isArray(w) && w.length === EVENTS[e].need && w.every(isAthlete); }),
+  marks: (v) => Array.isArray(v) && v.length === 3 && v.every((x) => x === null || (isInt(x) && (x as number) >= 0 && (x as number) <= 100)),
   piece: (v) => typeof v === "string" && Object.hasOwn(FURNITURE, v),
   layout: (v) => Array.isArray(v) && v.length <= HALL_MOST && v.every((p) => {
     const q = p as HallPiece | null;
@@ -134,6 +139,8 @@ export const COMMANDS: Record<string, Spec> = {
   dropWalk: spec<[]>([], (s) => dropWalk(s)),
   promiseWish: spec<[number, number]>(["int", "int"], (s, [at, i], n) => promiseWish(s, at, i, n)),
   keepWish: spec<[number]>(["int"], (s, [k], n) => keepWish(s, k, n)),
+  practise: spec<[string, EventId]>(["athlete", "event"], (s, [who, e], n) => practise(s, who, e, n)),
+  holdGames: spec<[Team, (number | null)[]]>(["team", "marks"], (s, [team, marks], n) => holdGames(s, team, marks, n)),
   buyPiece: spec<[PieceId]>(["piece"], (s, [id], n) => buyPiece(s, id, n)),
   arrangeHall: spec<[HallPiece[]]>(["layout"], (s, [out], n) => arrangeHall(s, out, n)),
   showRound: spec<[]>([], (s, _a, n) => showRound(s, n)),

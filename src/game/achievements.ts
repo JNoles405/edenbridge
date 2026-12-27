@@ -75,6 +75,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "known_about", name: "Known by Name", icon: "🚶", text: "Do 10 favours for people you met while walking your streets.", met: (s) => (s.walks?.done ?? 0) >= 10 },
   { id: "fields", name: "Good Ground", icon: "🌾", text: "Have a field whose soil is rich, after eight harvests.", met: (s) => s.buildings.some((b) => !!b.field && b.field.cuts >= 8 && b.field.soil >= 80) },
   { id: "hall", name: "Come In, Come In", icon: "🕯️", text: "Have 16 different things on show in the Great Hall.", met: (s) => !!s.hall && hallShow(s.hall) >= 16 },
+  { id: "games", name: "Three Cheers", icon: "🏆", text: "Win the games day three times.", met: (s) => (s.games?.wins ?? 0) >= 3 },
   { id: "lanterns", name: "Light in the Square", icon: "🏮", text: "Hold ten evenings at the lantern market.", met: (s) => (s.lanterns?.held ?? 0) >= 10 },
   { id: "wishes", name: "Dreams Come True", icon: "💛", text: "Keep 12 promises to people with a wish.", met: (s) => wishesOf(s).done >= 12 },
   { id: "two_lands", name: "Second Hearth", icon: "🧭", text: "Learn the ways of two lands, by raising a town in each to Town Hall 5.", met: (s) => loreOf(s).length >= 2 },

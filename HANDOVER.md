@@ -735,6 +735,8 @@ Three kinds of thing reach `/api/desk` from any player, signed in or not: notes 
 - **The Great Hall** (`src/game/hall.ts`, `src/render/hall.ts`, `src/components/hall.tsx`): one room of the Town Hall that the mayor furnishes, from Town Hall 3. `GameState.hall` is unset until something is bought or moved; `hallOf` gives the few things every hall starts with. The floor is 6 by 6 cells (`at` is [i, j] from the far corner), each wall has 4 bays (`at` is [wall, bay]); rugs lie under furniture. The whole layout is sent in one command (`arrangeHall`), and `misfit` is the only judge of what may stand where. Trophies are pieces called `t_<id>`: owned when `hasTrophy` says so, never bought. `Postcard.hall` carries the layout to visitors.
 - Its pictures (`hall_*`) are a pack of their own, loaded when wanted: anything that shows one must call `wantSprite`, as `SpritePic` now does.
 
+- **The games day** (`src/game/gamesday.ts`, `src/render/gamesday.ts`, `src/components/gamesday.tsx`): once a year, any time in spring, from Town Hall 3, against a different one of the three neighbour towns each year. Three events (tug-of-war 3 people, boat race 2, archery 1), best of three. People are the named adults of `householdOf`; a person's key is `home.slot.generation`, so a skill does not pass to the child who takes the place. A gift (1 to 5) is derived from the seed; practice (0 to 5) is stored in `s.games.skill`. Practice is lazy: `gameSkill` counts a finished one, and it is written down by the next command (`settle`). Each event ends in a mark of 0 to 100, over 50 won; `null` means it was left to the team (`leftToThem`). Archery reuses the range's `Archery` game with the archer's eye added on; the rope (`Tug`) and the river (`Rowing`) are new `Play`s.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1185,6 +1187,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Furnish the Great Hall:** 25 pieces of furniture (Blender models, `scripts/props/edenbridge_hall.py`), bought once for coins and goods, then dragged, turned and put away as often as you like, with the town's trophies among them. Different things on show lift the mood (up to +4). Once a season somebody comes to see the hall, hoping for something in particular: three pieces to their taste pay more and add reputation. Other players who visit the town can look in.
 
+- Games day: a notice in spring and winter, a menu entry, a panel to pick and practise, three events played by hand or left to the team, a purse, a small power-up and +4 mood for a season. Rivals get better while the town keeps winning. 13 Blender models (`scripts/props/edenbridge_gamesday.py`).
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1575,6 +1579,9 @@ A new argument type in `src/server/commands.ts` also needs a case in `arg` (insi
 
 - **`spriteBox` never asks for a picture; `wantSprite` does, and does nothing before the manifest is here.** Asking once when a panel opens can be too early, which left empty cards in the furniture shop. Ask in the loop that paints.
 - **A new module in `src/game` shares one export list with all the others.** `PIECES` and `onShow` were taken; `tsc` names the clash in `index.ts`, but the first sign may be a test that reads `undefined`.
+
+- `skillOf` was already exported by `council.ts`: with two `export *` of one name the bundle silently takes one of them. tsc says so (TS2308); vitest does not. The games' own is `gameSkill`.
+- `console.log` in a passing test is hidden: run vitest with `--silent=false` to read a measurement.
 
 ## 8. How things are verified
 
@@ -2143,6 +2150,8 @@ Speed-ups and neighbour carts in the balance runs (6 towns, 10 days, sums on the
 - Fields: 7 tests. Of every one to three crop plan, the best is clover, turnips, wheat (+19%), wheat alone settles at −7%. Fuzz seeds 9520 and 9521: 0 faults. Balance, 6 towns over 10 days with and without the fields and the lantern market: Town Halls add up to 53 and 51, so neither feature hurries a town.
 
 - Great Hall: 8 tests, fuzz seeds 9522 and 9523 with 0 faults; bought, dragged, turned, hung trophies and showed a guest round in the browser at 1280 and 390 wide. The visitor's view was not opened against a second town.
+
+- Games day: played by a scripted hand 40 times each, a sure hand wins 40 of 40 at both the rope and the river; a middling one with an untrained team wins 2 and 6 of 40, and with a trained team 40. Left to themselves, untrained teams win 23 of 60 and trained ones 60 of 60. Seen in the browser at 1280 and 390 wide; archery inside the games was left to the archer, not played by hand.
 
 ## 9. Outstanding
 

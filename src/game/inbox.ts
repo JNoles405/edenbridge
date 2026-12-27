@@ -16,11 +16,12 @@ import { opened } from "./opening";
 import { PATH_TOWNHALL } from "./paths";
 import { plansOf } from "./plans";
 import { rulesOf, scenarioOf } from "./scenarios";
-import { firewoodNeed } from "./seasons";
+import { firewoodNeed, seasonAt } from "./seasons";
 import { SMUGGLER_TOWNHALL, isNight } from "./smugglers";
 import { lanternBlocker, lanternTime } from "./lantern";
 import { fieldsWait, ripeFields } from "./fields";
 import { hallGuest } from "./hall";
+import { EVENT_IDS, GAMES_TOWNHALL, athletes, gamesNow, outPractising } from "./gamesday";
 import { openChapter, stageBlocker, storyOf } from "./story";
 import { bountyBack } from "./bounties";
 import { wagerText } from "./wager";
@@ -52,7 +53,7 @@ import { LORD, LORD_CHAPTERS } from "./warlord";
 import { askText } from "./weddings";
 
 export type InboxId =
-  | "hall" | "fields" | "lantern" | "letter" | "treasure" | "bank" | "walk" | "scenario" | "raid" | "lord" | "vale" | "advice" | "goal" | "visitor" | "dilemma" | "family" | "path" | "expeditions" | "daily"
+  | "games" | "hall" | "fields" | "lantern" | "letter" | "treasure" | "bank" | "walk" | "scenario" | "raid" | "lord" | "vale" | "advice" | "goal" | "visitor" | "dilemma" | "family" | "path" | "expeditions" | "daily"
   | "midwinter" | "story" | "folk" | "jobs" | "challenge" | "camps" | "plans" | "night" | "mystery" | "fire" | "pets" | "kitchen" | "apprentice" | "bloom" | "snow" | "balloon" | "capsule" | "journey" | "paper" | "bounty" | "wager" | "invited" | "tour" | "feast" | "isle" | "lands";
 
 export interface InboxItem {
@@ -163,6 +164,12 @@ export function inbox(s: GameState, a: Analysis = analyze(s), advice: Advice[] =
   const ripe = plight ? 0 : ripeFields(s, now).length;
   if (ripe) add("fields", "🌾", ripe === 1 ? "A field is ripe" : `${ripe} fields are ripe`, 5, true);
   else if (!plight && !s.challenge && fieldsWait(s, th)) add("fields", "🌾", "Choose what your farms sow", 2);
+  // The games: a day to hold in spring, and the winter before it to get ready in.
+  if (th >= GAMES_TOWNHALL && !plight && !s.challenge && athletes(s, now).length >= 6) {
+    const g = gamesNow(s, now);
+    if (g.open) add("games", "🏆", `Games day against ${g.town}`, 4, true);
+    else if (seasonAt(s, now).season === "winter" && !EVENT_IDS.some((e) => outPractising(s, e, now))) add("games", "🏆", "Get ready for the games", 1);
+  }
   const guest = plight || s.challenge ? null : hallGuest(s, th, now);
   if (guest) add("hall", "🕯️", `${guest.name} would like to see your hall`, 2);
   if (th >= SMUGGLER_TOWNHALL && isNight(now)) add("night", "🌙", "The smuggler's night market", 1);
