@@ -18,6 +18,7 @@ import { plansOf } from "./plans";
 import { rulesOf, scenarioOf } from "./scenarios";
 import { firewoodNeed } from "./seasons";
 import { SMUGGLER_TOWNHALL, isNight } from "./smugglers";
+import { lanternBlocker, lanternTime } from "./lantern";
 import { openChapter, stageBlocker, storyOf } from "./story";
 import { bountyBack } from "./bounties";
 import { wagerText } from "./wager";
@@ -49,7 +50,7 @@ import { LORD, LORD_CHAPTERS } from "./warlord";
 import { askText } from "./weddings";
 
 export type InboxId =
-  | "letter" | "treasure" | "bank" | "walk" | "scenario" | "raid" | "lord" | "vale" | "advice" | "goal" | "visitor" | "dilemma" | "family" | "path" | "expeditions" | "daily"
+  | "lantern" | "letter" | "treasure" | "bank" | "walk" | "scenario" | "raid" | "lord" | "vale" | "advice" | "goal" | "visitor" | "dilemma" | "family" | "path" | "expeditions" | "daily"
   | "midwinter" | "story" | "folk" | "jobs" | "challenge" | "camps" | "plans" | "night" | "mystery" | "fire" | "pets" | "kitchen" | "apprentice" | "bloom" | "snow" | "balloon" | "capsule" | "journey" | "paper" | "bounty" | "wager" | "invited" | "tour" | "feast" | "isle" | "lands";
 
 export interface InboxItem {
@@ -155,6 +156,8 @@ export function inbox(s: GameState, a: Analysis = analyze(s), advice: Advice[] =
   if (camps) add("camps", "⛺", camps === 1 ? "A bandit camp" : `${camps} bandit camps`, 3);
   const plans = plansOf(s).length;
   if (plans) add("plans", "📐", `Town plans: ${plans} to build`, 2);
+  const eve = plight || s.challenge ? null : lanternTime(s, now);
+  if (eve?.open && !lanternBlocker(s, eve.night, now)) add("lantern", "🏮", "The lantern market is open", 5, true);
   if (th >= SMUGGLER_TOWNHALL && isNight(now)) add("night", "🌙", "The smuggler's night market", 1);
   // A stable sort, so notices of the same weight keep the order above and do not jump about.
   return out.sort((x, y) => y.weight - x.weight);

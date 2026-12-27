@@ -72,6 +72,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "midwinter_feast", name: "Midwinter Feast", icon: "🎄", text: "Send 3 feasts in one Midwinter festival.", met: (s) => (s.midwinter?.feasts ?? 0) >= 3 },
   { id: "two_flags", name: "Two Flags", icon: "🏝️", text: "Bring 10 boats home from a shared island.", met: (s) => (s.isleBoats ?? 0) >= 10 },
   { id: "known_about", name: "Known by Name", icon: "🚶", text: "Do 10 favours for people you met while walking your streets.", met: (s) => (s.walks?.done ?? 0) >= 10 },
+  { id: "lanterns", name: "Light in the Square", icon: "🏮", text: "Hold ten evenings at the lantern market.", met: (s) => (s.lanterns?.held ?? 0) >= 10 },
   { id: "wishes", name: "Dreams Come True", icon: "💛", text: "Keep 12 promises to people with a wish.", met: (s) => wishesOf(s).done >= 12 },
   { id: "two_lands", name: "Second Hearth", icon: "🧭", text: "Learn the ways of two lands, by raising a town in each to Town Hall 5.", met: (s) => loreOf(s).length >= 2 },
   { id: "year_round", name: "All the Year Round", icon: "💐", text: "Hear the story of all four feasts of the year to its end.", met: (s) => Object.keys(s.keepsakes ?? {}).length >= 4 },

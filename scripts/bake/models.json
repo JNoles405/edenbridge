@@ -6769,6 +6769,46 @@
       "file": "blender/vineyard_3.glb",
       "k": 1,
       "origin": true
+    },
+    "lantern_cloth": {
+      "file": "blender/lantern_cloth.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lantern_food": {
+      "file": "blender/lantern_food.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lantern_craft": {
+      "file": "blender/lantern_craft.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lantern_pole": {
+      "file": "blender/lantern_pole.glb",
+      "k": 1,
+      "origin": true
+    },
+    "lanternbig_cloth": {
+      "file": "blender/lantern_cloth.glb",
+      "k": 2.2,
+      "origin": true
+    },
+    "lanternbig_food": {
+      "file": "blender/lantern_food.glb",
+      "k": 2.2,
+      "origin": true
+    },
+    "lanternbig_craft": {
+      "file": "blender/lantern_craft.glb",
+      "k": 2.2,
+      "origin": true
+    },
+    "lanternbig_pole": {
+      "file": "blender/lantern_pole.glb",
+      "k": 2.2,
+      "origin": true
     }
   }
 }

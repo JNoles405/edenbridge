@@ -5,7 +5,7 @@
 // it reports are what a new player could expect. Pure: no clock, no DOM.
 
 import {
-  answerLetter, bankOf, lettersHere, loanBlocker, loanOffer, nestBlocker, putAway, takeLoan, takeOut,
+  BELLS, ORDER_VALUE, holdLanterns, lanternBlocker, lanternStock, lanternTime, talkOf, answerLetter, bankOf, lettersHere, loanBlocker, loanOffer, nestBlocker, putAway, takeLoan, takeOut,
   AID_GOODS, GLASS_MS, GLASS_ORDER, aidBlocker, aidOffer, askTown, blowHorn, boostCount, claimDaily, hurryBuilding, hurryStudy, neighbourTowns, ringBell, waitsOf,
   BUILDINGS, CENTER, MAP_SIZE, PLOTS, buyLand, buyablePlots, RESOURCES, advance, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, journeyAsks, journeyBlocker, journeyChoices, journeyCost, stillThere, RIVER_IDS, analyze, assignWorkers, checkPlacement, claimGoal, playPastime, startDelve, delveGo, delveDo, delveHome, delveChoices, delveBlocker, tripsLeft, climb, TRIPS_A_DAY, claimJob, currentGoal,
   pave, MERCHANT_GOODS, buyMaterials, merchantBlocker, merchantLot, TECHS, fulfilOrder, openStudies, scholarsFree, startResearch, jobsAt, netRates, upgradeCost, place, settleStrike, upgrade, upgradeBlocker,
@@ -177,7 +177,7 @@ export function hallWait(s: GameState): string {
 }
 
 /** Which of the later features to leave alone, to measure what they do, and a book of what they cost and brought. */
-export interface BotOptions { skip?: ("boat" | "lodge" | "chapel" | "colony" | "holding" | "guard" | "packet" | "quests" | "jobs" | "finds" | "favours" | "park" | "boosts" | "aid" | "letters" | "bank" | "crafts")[]; plan?: HuntPlan; book?: Record<string, number> }
+export interface BotOptions { skip?: ("boat" | "lodge" | "chapel" | "colony" | "holding" | "guard" | "packet" | "quests" | "jobs" | "finds" | "favours" | "park" | "boosts" | "aid" | "lanterns" | "letters" | "bank" | "crafts")[]; plan?: HuntPlan; book?: Record<string, number> }
 
 /** The woods, the families and the settlement: once an hour, like everything else. */
 function abroad(s: GameState, now: number, o: BotOptions): GameState {
@@ -187,6 +187,18 @@ function abroad(s: GameState, now: number, o: BotOptions): GameState {
   if (s.woods && have(s, "lodge")) {
     const plan = planOf(s), full = gameShare(s), want: HuntPlan = s.woods.pack >= 2 || (plan === "wolves" && s.woods.pack > 0) ? "wolves" : o.plan ?? (full < 0.35 || (plan === "spare" && full < 0.6) ? "spare" : "steady");
     if (want !== plan) s = ok(setHunt(s, want, now), s);
+  }
+  // The lantern market: what it has most of, what people talk of a step dearer.
+  if (!o.skip?.includes("lanterns")) {
+    const eve = lanternTime(s, now);
+    if (eve.open && !lanternBlocker(s, eve.night, now)) {
+      const hot = talkOf(s, eve.night), spare = (r: Resource) => (s.resources[r] - (keep[r] ?? 0)) * (ORDER_VALUE[r] ?? 0) * (hot.includes(r) ? 2 : 1);
+      const goods = lanternStock(s).sort((a, b) => spare(b) - spare(a)).slice(0, 3);
+      if (spare(goods[2]) > 0) {
+        const was = s.resources.coins, r = holdLanterns(s, eve.night, goods, Array.from({ length: BELLS * 3 }, (_, i) => (hot.includes(goods[i % 3]) ? 3 : 1)), now);
+        if (r.ok) { s = r.state; note("lantern evenings"); note("lantern coins", s.resources.coins - was); }
+      }
+    }
   }
   // The packet barge: every crate the stores hold one and a half times over.
   const barge = packetIn(s, now);

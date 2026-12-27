@@ -167,6 +167,8 @@ export interface GameState {
   reputation?: number;
   /** The smuggler's night market (smugglers.ts): lots bought tonight, and how the last deal went. */
   smuggler?: { night: number; bought: number[] };
+  /** Evenings held at the lantern market (lantern.ts). */
+  lanterns?: import("./lantern").Lanterns;
   lastSmuggle?: { at: number; caught: boolean; res: Resource; amount: number };
   /** Town mood, 0..100. Missing in old saves: CONTENTMENT_START. */
   contentment?: number;

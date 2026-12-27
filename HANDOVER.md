@@ -727,6 +727,9 @@ Three kinds of thing reach `/api/desk` from any player, signed in or not: notes 
 - **Villagers' wishes** (`src/game/wishes.ts`, `src/render/wishers.ts`, the card in `person.tsx`): one wish a named person, about the shape of the town only (goods belong to `favours.ts`). `wishOf` works it out from the town and stores nothing until it is promised; `wishMet` is the one place that says what makes it true, and `wishPlace` asks it about every free spot, so the gold mark can never point at a place that will not do. Three promises at once, six thanked a day. A kept wish that has a place sends that person there most evenings (`dayPlan`).
 - `suggestSpot` takes a last argument `fits(x, y)` for rules of your own.
 
+
+- **The lantern market** (`src/game/lantern.ts`, `src/render/lantern.ts`, `src/components/lantern.tsx`; not to be confused with the smuggler's *night market* in `smugglers.ts`): every other evening of the 24-minute day, Town Hall 3 and up. `eveningOf(state, night, goods, prices)` works out all 24 guests from the seed and the night; prices are kept per bell and a bell never depends on a later one, so the view can show the evening as it goes and send one command (`holdLanterns`) at the end. The view keeps the town as it was at the first bell. Stalls stand on `fairSpots`, past the places a guest fair is using.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1169,6 +1172,9 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 - **A loading screen** with progress and a tip, up from the first moment until the town can be drawn whole. It replaces the golden dot reveal, which ran over half-loaded towns. After 8 seconds it offers `Go in now`; if nothing arrives for 20 seconds it opens by itself.
 
 - **Villagers' wishes:** a small thought cloud over somebody's head opens their card with a wish: a seat by the water, a shorter walk to work, no mud at the door, a bell or music within hearing, something pretty halfway, another room, no smoke. Promises sit in the Quests until kept.
+
+
+- **The lantern market:** set out three goods, name a price for each, and watch people buy or say it is too dear, over four bells. People talk of three goods each evening and pay more for them. Fifteen happy customers lift the town's mood. Three evenings a day.
 
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
@@ -2114,6 +2120,9 @@ Speed-ups and neighbour carts in the balance runs (6 towns, 10 days, sums on the
 - Loading, through a stand-in for a 1.6 Mbit/s line: a new town opens after 7.3 s (15.3 s before the `start` pack), a town of 823 buildings after 20 s, a return visit in Chrome after 1.2 s. At 8 Mbit/s the big town opens after 5 s. The screen itself is up after 0.2 s (4.2 s before). With the pictures withheld the town still opens. Not tried on a real phone.
 
 - Wishes: 7 tests; promised in the browser through the cloud, the card and the button to the home. The robot player does not grant wishes, so their coins (45 x (Town Hall + 1), six a day at most) are not in the balance runs.
+
+
+- Lantern market: 6 tests; a whole evening played in the browser at phone size (20 of 24 served, 1,968 coins at Town Hall 8).
 
 ## 9. Outstanding
 

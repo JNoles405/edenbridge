@@ -42,6 +42,21 @@ export function fairSpots(s: GameState, a: Analysis, terrain: TerrainMap): [numb
   return spots;
 }
 
+/** People before a stall at (cx, cy): they stand there for a while, then others do. `i` tells one stall's crowd from another's. */
+export function browsers(ctx: Ctx, s: GameState, a: Analysis, terrain: TerrainMap, cx: number, cy: number, i: number, busy: number, t: number): Obj[] {
+  const objs: Obj[] = [];
+  for (let k = 0; k < busy; k++) {
+    const turn = Math.floor(t / 14_000 + hash(i * 7 + k, 3)), h = hash(i * 31 + k, turn);
+    if (h < 0.2) continue;
+    const ang = 0.1 + ((k + 0.5) / busy) * (Math.PI / 2 - 0.2), r = 0.78 + h * 0.22, px = cx + Math.cos(ang) * r, py = cy + Math.sin(ang) * r;
+    const tx = Math.floor(px), ty = Math.floor(py), id = a.occupancy[ty * MAP_SIZE + tx];
+    if (terrain[ty * MAP_SIZE + tx] !== "grass" || (id && s.buildings.find((b) => b.id === id)?.type !== "road")) continue;
+    const who = VILLAGERS[Math.floor(hash(i * 13 + k, turn + 5) * VILLAGERS.length)], [sx, sy] = P(px, py);
+    objs.push({ depth: px + py + 0.02, draw: () => drawCharacter(ctx, who, h < 0.5 ? "tend" : "idle", cx - px, cy - py, t + h * 5000, sx, sy) });
+  }
+  return objs;
+}
+
 export function guestFairDraws(ctx: Ctx, s: GameState, a: Analysis, terrain: TerrainMap, now: number, t: number, villagers: boolean, visible: (x: number, y: number) => boolean) {
   const f = s.guestFair, objs: Obj[] = [], lights: [number, number, number, number][] = [];
   if (!f || now >= f.endsAt) return { objs, lights };
@@ -54,17 +69,7 @@ export function guestFairDraws(ctx: Ctx, s: GameState, a: Analysis, terrain: Ter
     if (!visible(...P(cx, cy))) return;
     objs.push({ depth: cx + cy, draw: () => drawSprite(ctx, ART[x.kind], cx, cy) });
     lights.push([cx, cy, 14, 48]);
-    if (!villagers) return;
-    for (let k = 0; k < busy; k++) {
-      // They stand before a stall for a while, then others do.
-      const turn = Math.floor(t / 14_000 + hash(i * 7 + k, 3)), h = hash(i * 31 + k, turn);
-      if (h < 0.2) continue;
-      const ang = 0.1 + ((k + 0.5) / busy) * (Math.PI / 2 - 0.2), r = 0.78 + h * 0.22, px = cx + Math.cos(ang) * r, py = cy + Math.sin(ang) * r;
-      const tx = Math.floor(px), ty = Math.floor(py), id = a.occupancy[ty * MAP_SIZE + tx];
-      if (terrain[ty * MAP_SIZE + tx] !== "grass" || (id && s.buildings.find((b) => b.id === id)?.type !== "road")) continue;
-      const who = VILLAGERS[Math.floor(hash(i * 13 + k, turn + 5) * VILLAGERS.length)], [sx, sy] = P(px, py);
-      objs.push({ depth: px + py + 0.02, draw: () => drawCharacter(ctx, who, h < 0.5 ? "tend" : "idle", cx - px, cy - py, t + h * 5000, sx, sy) });
-    }
+    if (villagers) objs.push(...browsers(ctx, s, a, terrain, cx, cy, i, busy, t));
   });
   return { objs, lights };
 }

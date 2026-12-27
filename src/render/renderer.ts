@@ -34,6 +34,7 @@ import { drillDraws } from "./drill";
 import { festivalDraws, festivalSpots } from "./festival";
 import { errandDraws, updateErrands } from "./errands";
 import { fairSpots, guestFairDraws } from "./guestfair";
+import { lanternDraws, lanternSpots } from "./lantern";
 import { markQuarters, quarterDraws } from "./quarters";
 import { daylight, multiplyColor } from "./daylight";
 import { loadFx } from "./fx";
@@ -533,6 +534,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   if (season.season !== "winter") {
     const stalls = festivalOn(f.state, f.now) ? [...festivalSpots(f.state, f.analysis, f.terrain)] : [];
     if (f.state.guestFair && f.now < f.state.guestFair.endsAt) stalls.push(...fairSpots(f.state, f.analysis, f.terrain).map(([x, y]) => ({ part: "food" as const, x, y })));
+    if (!f.ghost) stalls.push(...lanternSpots(f.state, f.analysis, f.terrain, f.now).map(([x, y]) => ({ part: "food" as const, x, y })));
     const camp = f.state.lord?.stage === "march" ? campSpot(f.state, f.analysis, f.terrain) : null;
     objs.push(...herdDraws(ctx, f.state, f.analysis, f.terrain, t, visible, (x, y) => stalls.some((o) => Math.abs(o.x - x) < 3 && Math.abs(o.y - y) < 3) || (!!camp && x >= camp.x && y >= camp.y && x < camp.x + 5 && y < camp.y + 5)));
   }
@@ -562,6 +564,12 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   const guests = guestFairDraws(ctx, f.state, f.analysis, f.terrain, f.now, t, f.villagers !== false, visible);
   objs.push(...guests.objs);
   lights.push(...guests.lights);
+  // The lantern market (lantern.ts).
+  if (!f.ghost) {
+    const eve = lanternDraws(ctx, f.state, f.analysis, f.terrain, f.now, t, f.villagers !== false, visible);
+    objs.push(...eve.objs);
+    lights.push(...eve.lights);
+  }
   // The rival lord's camp (siege.ts).
   const siege = siegeDraws(ctx, f.state, f.analysis, f.terrain, t, visible);
   objs.push(...siege.objs);

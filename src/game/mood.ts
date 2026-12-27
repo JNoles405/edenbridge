@@ -9,6 +9,7 @@ import { treasureMood } from "./treasure";
 import { findsMood, findsMult } from "./finds";
 import { friendsMood } from "./favours";
 import { wishesMood } from "./wishes";
+import { lanternMood } from "./lantern";
 import { parkMood } from "./animals";
 import { worksMood } from "./works";
 import { wonderMood } from "./wonders";
@@ -117,6 +118,7 @@ export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, w
   const park = s.buildings.find((b) => b.type === "park"), pleased = park && a.reports.get(park.id)?.connected ? parkMood(s) : 0;
   if (pleased) out.push({ label: "The animal park", value: pleased });
   if (friendsMood(s)) out.push({ label: "Friends among the neighbours", value: friendsMood(s) });
+  if (lanternMood(s)) out.push({ label: "A good lantern market", value: lanternMood(s) });
   if (wishesMood(s)) out.push({ label: "Wishes come true", value: wishesMood(s) });
   if (findsMood(s)) out.push({ label: "Full baskets", value: findsMood(s) });
   if (letterMood(s)) out.push({ label: "Friends far away", value: letterMood(s) });
