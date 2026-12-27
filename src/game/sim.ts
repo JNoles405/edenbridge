@@ -31,6 +31,7 @@ import { fineMult, nextHomes, resolveHomes, watchHomes } from "./homes";
 import { waterworks } from "./waterworks";
 import { huntMult, nextWoods, resolveWoods, type Woods } from "./hunting";
 import { nextWeds, resolveWeds, type Weds } from "./weddings";
+import { STAIR_GAIN, eatFromLarder, stairsTo, underStorage, type Under } from "./under";
 import { TECHS, type Research, hasTech, haulBonus, materialMult, relicPayMult, resolveResearch, smokeTechMult, storageMult, streetHarmony, studiesOf, techIncome, techTaxMult } from "./research";
 import { nextLord, resolveLord } from "./warlord";
 import { feedHerds, hayNeed, keepHerds, resolveStock } from "./livestock";
@@ -170,6 +171,8 @@ export interface GameState {
   reputation?: number;
   /** The games day: who has practised what, and how it went (gamesday.ts). */
   games?: import("./gamesday").GamesDay;
+  /** What has been dug out under the town (under.ts). */
+  under?: Under;
   /** The Great Hall, once anything in it has been bought or moved (hall.ts). */
   hall?: import("./hall").GreatHall;
   /** The smuggler's night market (smugglers.ts): lots bought tonight, and how the last deal went. */
@@ -682,7 +685,7 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
     .map(({ b }) => ({ b, crew: (staffedById.get(b.id) ?? 0) / jobsAt(b.type, b.level) }));
   const pavedAt = (i: number) => pavedOf(byId.get(occupancy[i]) ?? {});
   const { fed } = waterworks(state), pots = potteries(state);
-  const reports = new Map<number, BuildingReport>(), quarters = quarterBonuses(state);
+  const reports = new Map<number, BuildingReport>(), quarters = quarterBonuses(state), below = stairsTo(state);
   for (const { b, connected, active } of pre) {
     const def = BUILDINGS[b.type];
     let terrainMult = 1;
@@ -721,7 +724,7 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
     if (b.type === "apiary") bloom = 1 + BLOOM_BONUS * Math.min(BLOOM_CAP, pre.filter((o) => o.active && BLOOM_TYPES.includes(o.b.type) && gap(o.b, b) <= BLOOM_RADIUS).length);
     if (b.type === "orchard" && pre.some((o) => o.active && o.b.type === "apiary" && gap(o.b, b) <= BLOOM_RADIUS)) bloom = 1 + POLLINATION;
     for (const [g, v] of Object.entries(TREATS[b.type] ?? {}) as [Treat, number][]) treats[g] = v * ls;
-    const out = ls * work * terrainMult * district * quarter * bloom * haul * paving * mill * barge * (isHome(b.type) ? harmonyMult(harmony) * smokeMult(smoke) * fineMult(b) * (1 + plates) : 1);
+    const out = ls * work * terrainMult * district * quarter * bloom * haul * paving * mill * barge * (below.has(b.id) ? 1 + STAIR_GAIN : 1) * (isHome(b.type) ? harmonyMult(harmony) * smokeMult(smoke) * fineMult(b) * (1 + plates) : 1);
       const pace = paceOf(b);
       const spec = specOf(b);
       for (const [r, v] of Object.entries(def.produces ?? {}) as [Resource, number][]) produces[r] = v * out * (pace?.out ?? 1) * (spec?.out ?? 1);
@@ -735,7 +738,7 @@ export function analyze(state: GameState, terrain: TerrainMap = terrainOf(state)
     reports.set(b.id, { id: b.id, active, connected, district, quarter, terrainMult, harmony, smoke, jobs, staffed, produces, consumes, bloom, haul, paving, mill, barge, treats, plates });
   }
 
-  storage = Math.round(storage * storageMult(state));
+  storage = Math.round(storage * storageMult(state) * underStorage(state));
   return {
     occupancy, reports, residents, workersNeeded, assigned, idle, sick, soldiers, workforce, storage, townhallLevel, buildersBusy, horses,
   };
@@ -798,6 +801,10 @@ function step(state: GameState, a: Analysis, res: Record<Resource, number>, t: n
   ateFish += Math.min(res.fish - ateFish, breadNeed - ateBread - ateFish);
   res.bread -= ateBread;
   res.fish -= ateFish;
+  // Bare shelves upstairs: the larders under the town.
+  const laidBy = eatFromLarder(state, breadNeed - ateBread - ateFish);
+  ateBread += laidBy.bread;
+  ateFish += laidBy.fish;
   feedArmy(state, res, h);
   const fed = breadNeed > 0 ? (ateBread + ateFish) / breadNeed : 1;
   if (state.challenge?.scenario && fed < 0.95) state.challenge.scenario.hungry += h * 3_600_000;

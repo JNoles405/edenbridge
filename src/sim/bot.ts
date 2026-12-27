@@ -5,7 +5,7 @@
 // it reports are what a new player could expect. Pure: no clock, no DOM.
 
 import {
-  EVENT_IDS, bestTeam, gamesNow, holdGames, practise, FURNITURE_IDS, FURNITURE, buyPiece, hallGuest, hallOf, showRound, BELLS, plantField, guardField, bringIn, ripeFields, ORDER_VALUE, holdLanterns, lanternBlocker, lanternStock, lanternTime, talkOf, answerLetter, bankOf, lettersHere, loanBlocker, loanOffer, nestBlocker, putAway, takeLoan, takeOut,
+  UNDER_KIND_IDS, breakThrough, cellBlocker, digPlan, digUnder, fitUnder, hollow, larderFood, larders, LARDER_ROOM, oldRooms, pickBeds, stairTargets, stockLarder, underOf, EVENT_IDS, bestTeam, gamesNow, holdGames, practise, FURNITURE_IDS, FURNITURE, buyPiece, hallGuest, hallOf, showRound, BELLS, plantField, guardField, bringIn, ripeFields, ORDER_VALUE, holdLanterns, lanternBlocker, lanternStock, lanternTime, talkOf, answerLetter, bankOf, lettersHere, loanBlocker, loanOffer, nestBlocker, putAway, takeLoan, takeOut,
   AID_GOODS, GLASS_MS, GLASS_ORDER, aidBlocker, aidOffer, askTown, blowHorn, boostCount, claimDaily, hurryBuilding, hurryStudy, neighbourTowns, ringBell, waitsOf,
   BUILDINGS, CENTER, MAP_SIZE, PLOTS, buyLand, buyablePlots, RESOURCES, advance, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, journeyAsks, journeyBlocker, journeyChoices, journeyCost, stillThere, RIVER_IDS, analyze, assignWorkers, checkPlacement, claimGoal, playPastime, startDelve, delveGo, delveDo, delveHome, delveChoices, delveBlocker, tripsLeft, climb, TRIPS_A_DAY, claimJob, currentGoal,
   pave, MERCHANT_GOODS, buyMaterials, merchantBlocker, merchantLot, TECHS, fulfilOrder, openStudies, scholarsFree, startResearch, jobsAt, netRates, upgradeCost, place, settleStrike, upgrade, upgradeBlocker,
@@ -177,7 +177,7 @@ export function hallWait(s: GameState): string {
 }
 
 /** Which of the later features to leave alone, to measure what they do, and a book of what they cost and brought. */
-export interface BotOptions { skip?: ("boat" | "lodge" | "chapel" | "colony" | "holding" | "guard" | "packet" | "quests" | "jobs" | "finds" | "favours" | "park" | "boosts" | "aid" | "games" | "hall" | "fields" | "lanterns" | "letters" | "bank" | "crafts")[]; plan?: HuntPlan; book?: Record<string, number> }
+export interface BotOptions { skip?: ("boat" | "lodge" | "chapel" | "colony" | "holding" | "guard" | "packet" | "quests" | "jobs" | "finds" | "favours" | "park" | "boosts" | "aid" | "under" | "games" | "hall" | "fields" | "lanterns" | "letters" | "bank" | "crafts")[]; plan?: HuntPlan; book?: Record<string, number> }
 
 /** The woods, the families and the settlement: once an hour, like everything else. */
 function abroad(s: GameState, now: number, o: BotOptions): GameState {
@@ -187,6 +187,19 @@ function abroad(s: GameState, now: number, o: BotOptions): GameState {
   if (s.woods && have(s, "lodge")) {
     const plan = planOf(s), full = gameShare(s), want: HuntPlan = s.woods.pack >= 2 || (plan === "wolves" && s.woods.pack > 0) ? "wolves" : o.plan ?? (full < 0.35 || (plan === "spare" && full < 0.6) ? "spare" : "steady");
     if (want !== plan) s = ok(setHunt(s, want, now), s);
+  }
+  // Under the town: towards a hollow sound first, and something made of every place dug.
+  if (!o.skip?.includes("under") && analyze(s).townhallLevel >= 4) {
+    const th = analyze(s).townhallLevel, r = breakThrough(s, now), p = pickBeds(r.ok ? r.state : s, now);
+    if (r.ok) { s = r.state; note("dug out"); if (r.found) note("old rooms"); }
+    if (p.ok) { s = p.state; note("mushrooms", p.got ?? 0); }
+    const next = Array.from({ length: 24 }, (_, c) => c).filter((c) => !cellBlocker(s, c, th)).sort((p, q) => Number(hollow(s, q)) - Number(hollow(s, p)) || p - q)[0];
+    if (next !== undefined && s.resources.coins > 2 * digPlan(s.seed, next).cost.coins! && s.resources.planks > 150) { const d = digUnder(s, next, now); if (d.ok) s = d.state; }
+    for (const [c, cell] of Object.entries(underOf(s).dug)) if (!cell.kind && !oldRooms(s.seed).has(+c) && s.resources.planks > 200) {
+      const up = stairTargets(s)[0], f = fitUnder(s, +c, +c < 6 && up ? "stair" : UNDER_KIND_IDS[+c % 3], up?.id ?? 0, now);
+      if (f.ok) s = f.state;
+    }
+    if (larders(s) && larderFood(s) < larders(s) * LARDER_ROOM && s.resources.bread > 400) { const f = stockLarder(s, "bread", 100, now); if (f.ok) { s = f.state; note("laid by", 100); } }
   }
   // The games: the best of the town at practice, and the day itself left to them.
   if (!o.skip?.includes("games") && analyze(s).townhallLevel >= 3) {

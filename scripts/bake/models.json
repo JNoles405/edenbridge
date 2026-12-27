@@ -7287,6 +7287,111 @@
       "file": "blender/game_t_blue_1.glb",
       "k": 2.85,
       "origin": true
+    },
+    "under_earth_0": {
+      "file": "blender/under_earth_0.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "under_earth_1": {
+      "file": "blender/under_earth_1.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "under_earth_2": {
+      "file": "blender/under_earth_2.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "under_rock": {
+      "file": "blender/under_rock.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "under_digging": {
+      "file": "blender/under_digging.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "under_room": {
+      "file": "blender/under_room.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "under_larder": {
+      "file": "blender/under_larder.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "under_larder_full": {
+      "file": "blender/under_larder_full.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "under_store": {
+      "file": "blender/under_store.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "under_beds": {
+      "file": "blender/under_beds.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "under_beds_ripe": {
+      "file": "blender/under_beds_ripe.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "under_stair": {
+      "file": "blender/under_stair.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "under_bath": {
+      "file": "blender/under_bath.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "under_library": {
+      "file": "blender/under_library.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "under_hoard": {
+      "file": "blender/under_hoard.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "under_crystal": {
+      "file": "blender/under_crystal.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "under_shrine": {
+      "file": "blender/under_shrine.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "under_door": {
+      "file": "blender/under_door.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "under_ladder": {
+      "file": "blender/under_ladder.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "under_turf": {
+      "file": "blender/under_turf.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "under_street": {
+      "file": "blender/under_street.glb",
+      "k": 2.85,
+      "origin": true
     }
   }
 }

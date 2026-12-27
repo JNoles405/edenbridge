@@ -35,7 +35,7 @@ export function loadSprites() {
     spr = m.spr;
     metas = m.sprites;
     listKnown();
-    for (const key of Object.keys(metas)) if (!/^(room|hall)_/.test(key)) fetchSprite(key);
+    for (const key of Object.keys(metas)) if (!/^(room|hall|under)_/.test(key)) fetchSprite(key);
   });
 }
 

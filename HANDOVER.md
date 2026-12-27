@@ -737,6 +737,9 @@ Three kinds of thing reach `/api/desk` from any player, signed in or not: notes 
 
 - **The games day** (`src/game/gamesday.ts`, `src/render/gamesday.ts`, `src/components/gamesday.tsx`): once a year, any time in spring, from Town Hall 3, against a different one of the three neighbour towns each year. Three events (tug-of-war 3 people, boat race 2, archery 1), best of three. People are the named adults of `householdOf`; a person's key is `home.slot.generation`, so a skill does not pass to the child who takes the place. A gift (1 to 5) is derived from the seed; practice (0 to 5) is stored in `s.games.skill`. Practice is lazy: `gameSkill` counts a finished one, and it is written down by the next command (`settle`). Each event ends in a mark of 0 to 100, over 50 won; `null` means it was left to the team (`leftToThem`). Archery reuses the range's `Archery` game with the archer's eye added on; the rope (`Tug`) and the river (`Rowing`) are new `Play`s.
 
+- **Under the town** (`src/game/under.ts`, view `src/render/under.ts`, panel `src/components/under.tsx`): 6 by 4 places, numbered row by row; `state.under` is absent until the first command, and `underOf` gives the starting cellar (place 2). Old rooms and rock come from the seed, not the save. Only `sim.ts` hooks: a stair (+10%) in `analyze`'s output, a store (+4% each) in `storage`, and `eatFromLarder` in `step` after the shelves upstairs are bare.
+- The cutaway is one sprite per place, drawn deepest row first and left to right, so each place hides the side and roof of its neighbour. The `under_` pictures are a pack of their own, fetched when the panel opens.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1189,6 +1192,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - Games day: a notice in spring and winter, a menu entry, a panel to pick and practise, three events played by hand or left to the team, a purse, a small power-up and +4 mood for a season. Rivals get better while the town keeps winning. 13 Blender models (`scripts/props/edenbridge_gamesday.py`).
 
+- **Underground**: from Town Hall 4 the town digs cellars in a cutaway view (deeper at 5, 6 and 8). Dug places become larders, cool stores, mushroom beds, or stairs to a workplace. Five old rooms are hidden by the seed; the wall beside one sounds hollow. 21 Blender models (`scripts/props/edenbridge_under.py`, `bash scripts/props/under.sh`). Last of the six ideas.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1582,6 +1587,10 @@ A new argument type in `src/server/commands.ts` also needs a case in `arg` (insi
 
 - `skillOf` was already exported by `council.ts`: with two `export *` of one name the bundle silently takes one of them. tsc says so (TS2308); vitest does not. The games' own is `gameSkill`.
 - `console.log` in a passing test is hidden: run vitest with `--silent=false` to read a measurement.
+
+- **A room modelled as a box hides its own back right corner** in this view: its right wall and roof cover about a third of it. The models are 0.36 deep, and `fit()` in `edenbridge_under.py` draws the furniture in towards the front left.
+- A stair is offered only to buildings with `produces`: +10% of a school is nothing.
+- `digBlocker` and `LARDER` were taken by other modules; here they are `cellBlocker` and `LARDER_ROOM`.
 
 ## 8. How things are verified
 
@@ -2153,6 +2162,8 @@ Speed-ups and neighbour carts in the balance runs (6 towns, 10 days, sums on the
 
 - Games day: played by a scripted hand 40 times each, a sure hand wins 40 of 40 at both the rope and the river; a middling one with an untrained team wins 2 and 6 of 40, and with a trained team 40. Left to themselves, untrained teams win 23 of 60 and trained ones 60 of 60. Seen in the browser at 1280 and 390 wide; archery inside the games was left to the archer, not played by hand.
 
+- Under the town: tests dig out whole maps for three seeds (10.5 to 13.5 h of digging, 12,600 to 16,200 coins) and check all five rooms are found and heard first; 300 seeds checked for the layout. A saved town with bare shelves ate 107 of 400 from its larder in two hours and stayed fed. Seen in the browser at 1280 and 390 wide.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -2265,6 +2276,9 @@ The current notifications come from the open page. For "your building finished" 
 
 **Owner:** opening sign-ups (docs/SERVER_SETUP.md, last section): buy an address, make Clerk's production instance, live keys, then `OWNER_ID`.
 
+
+
+- Under the town: not tried on a real phone; costs and the 10% and 4% gains are guesses until people play it.
 
 ## 10. Code conventions
 
