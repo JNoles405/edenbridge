@@ -6,7 +6,7 @@ import {
   ANIMALS, SITES, searchRuin, ruinPay, siteAt, type SiteKind, showFor, BASKETS, FINDS, WORKS, STAGE_HOURS, buildPen, doFavour, findsOpen, giveToWork, pickFind, refuseFavour, isWork, buyFromShip, loadCrate, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
   LOST, dropWalk, finishWalk, walkAskOf, walkBlocker, walkPay, foundTown, giveUpTown, goToTown, seeLands, judge, freshPaper, openPaper, type Paper, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, JOURNEY_TOWNHALL, type MarvelId, buryCapsule, openCapsule, PLOT, plotXY, rideBalloon, rideBlocker, ridePay, balloonField, enterShow, tendShow, seeShow, takeApprentice, takeLesson, showMasterpiece, GIFTS, type Trade, cook, serveDish, DISHES, feedStray, adoptStray, takeFind, fightFire, chainBlocker, awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
-  clearLoan, putAway, takeLoan, takeOut, dig, frontOf, joinMap, mapClue, treasureOf, treasureOpen, type Dug, dropRaise, fillJobs, queueRaises, raiseFirst, raisesOf, RAISES_TOWNHALL, dayOf, ISLE_TOWNHALL, TOUR_TOWNHALL, PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, delveBlocker, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
+  LETTERS_TOWNHALL, answerLetter, type ArcId, clearLoan, putAway, takeLoan, takeOut, dig, frontOf, joinMap, mapClue, treasureOf, treasureOpen, type Dug, dropRaise, fillJobs, queueRaises, raiseFirst, raisesOf, RAISES_TOWNHALL, dayOf, ISLE_TOWNHALL, TOUR_TOWNHALL, PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, delveBlocker, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
   inbox, asking, todayShare,
   questLog, questsWaiting, type QuestAct, type FolkId, type Metric, answerWager, wagerText, wagerEnds, hearBounty, takeBounty, bountyBack, BOUNTY_GRADES, type BountyTale, pickPerk, perkRank, perksToPick, STEWARD_PERKS, TROPHIES, trophyHall,
   type Made, COPY_SIDE, DESIGN_PARTS, copyStreet, designsOf, dropDesign, fitDesign, keepDesign, stampCorner, stampDesign, turned, type Design,
@@ -56,6 +56,7 @@ import { WalkBar, WalkCard, type Said, type WalkDo } from "./walk";
 import { BoostGain, BoostsPanel, type Hurry } from "./boosts";
 import { AskPanel } from "./ask";
 import { LedgerPanel } from "./ledger";
+import { LetterCard, LetterSheet, LettersPanel } from "./letters";
 import { BankCard, BankPanel } from "./bank";
 import { TreasureCard, TreasureFound, TreasurePanel } from "./treasure";
 import { askPlayersFor } from "./together";
@@ -298,7 +299,7 @@ function Town() {
   const [toast, setToast] = useState<{ msg: string; good: boolean } | null>(null);
   // One left-hand panel at a time: the orders board or the contentment panel.
   // On a phone it is the one open sheet, so the tabs' own sheets (build, notices, town, more) count too.
-  type LeftPanel = "orders" | "mood" | "research" | "chronicle" | "bridges" | "honours" | "neighbours" | "laws" | "council" | "stores" | "people" | "season" | "boosts" | "ask" | "ledger" | "treasure" | PlacePanel;
+  type LeftPanel = "orders" | "mood" | "research" | "chronicle" | "bridges" | "honours" | "neighbours" | "laws" | "council" | "stores" | "people" | "season" | "boosts" | "ask" | "ledger" | "treasure" | "letters" | PlacePanel;
   const phone = usePhone();
   /** The port picked on the world map, for the shipyard's panel to start with. */
   const [seaPort, setSeaPort] = useState(1);
@@ -344,6 +345,7 @@ function Town() {
   const [ride, setRide] = useState<Ride | null>(null);
   const [capsule, setCapsule] = useState(false);
   const [dug, setDug] = useState<Dug | null>(null);
+  const [letter, setLetter] = useState<ArcId | null>(null);
   /** The river boat: its page, and what it has just brought ashore. */
   const [journey, setJourney] = useState(false);
   const [yearOpen, setYearOpen] = useState(false);
@@ -1466,6 +1468,7 @@ function Town() {
     ...(!state?.challenge && analysis && analysis.townhallLevel >= LEGACY_TOWNHALL ? [{ group: "game", tone: "emerald", glyph: "sprout", icon: "🌱", label: "Found a daughter town", hint: "Start again, with lasting gifts from this town", short: "Daughter town", run: () => setDaughter(true) } as MenuItem] : []),
     { group: "town", tone: "amber", glyph: "shield", icon: "🛡️", label: "Town crest", hint: "Design the town's banner", short: "Crest", run: () => setCrestOpen(true) },
     { needs: "town", group: "town", tone: "amber", glyph: "quests", icon: "📖", label: "Quests", hint: "Everything you are asked to do", rail: true, run: () => toggleLeft("quests") },
+    ...(state && analysis && !state.challenge && analysis.townhallLevel >= LETTERS_TOWNHALL ? [{ group: "town", tone: "amber", glyph: "letter", icon: "💌", label: "Letters home", hint: "Those who left, and what they write", short: "Letters", run: () => toggleLeft("letters") } as MenuItem] : []),
     ...(state && analysis && treasureOpen(state, analysis.townhallLevel) ? [{ group: "town", tone: "amber", glyph: "path", icon: "🧩", label: "Treasure maps", hint: "Torn pieces, and what is buried in your town", short: "Treasure", run: () => toggleLeft("treasure") } as MenuItem] : []),
     ...(analysis && analysis.townhallLevel >= RAISES_TOWNHALL ? [{ group: "town", tone: "amber", glyph: "list", icon: "📋", label: "Town ledger", hint: "Every building in one list: fill jobs, line up upgrades", short: "Ledger", run: () => toggleLeft("ledger") } as MenuItem] : []),
     { needs: "town", group: "town", tone: "amber", glyph: "book", icon: "📖", label: "Town chronicle", hint: "The town's story so far, and its yearly figures", short: "Chronicle", run: () => toggleLeft("chronicle") },
@@ -1632,6 +1635,7 @@ function Town() {
         <button onClick={() => setGame({ id: "snow" })} className="mt-2 min-h-9 w-full rounded-lg btn-main px-2 py-1 text-xs font-semibold">Go out and play</button>
       </div>
     ),
+    letter: state && <LetterCard state={state} now={now} onOpen={setLetter} />,
     bank: state && <BankCard state={state} now={now} onOpen={() => { selectId(null); setLeft("bank"); }} />,
     treasure: state && <TreasureCard state={state} onJoin={join} onOpen={() => { if (left !== "treasure") toggleLeft("treasure"); }} />,
     capsule: state && <CapsuleCard state={state} now={now} onOpen={() => setCapsule(true)} />,
@@ -1753,6 +1757,7 @@ function Town() {
                 }} />
             )}
             {left === "people" && <PeoplePanel state={state} analysis={analysis} now={now} onFill={fill} onLedger={() => setLeft("ledger")} onSelect={goTo} onClose={() => setLeft(null)} />}
+            {left === "letters" && <LettersPanel state={state} now={now} onOpen={setLetter} onClose={() => setLeft(null)} />}
             {left === "treasure" && terrain && (
               <TreasurePanel state={state} terrain={terrain} onJoin={join} onClose={() => setLeft(null)}
                 onStart={(id) => {
@@ -2119,6 +2124,8 @@ function Town() {
         onDo={(i) => { const r = delveDo(state, i, Date.now()); if (apply(r) && r.ok) { const l = r.state.delve?.run?.luck ?? 0; sound.play(l < 0 ? "error" : l > 0 ? "coin" : "click"); } }}
         onHome={() => { const r = delveHome(state, Date.now()); if (apply(r) && r.ok) sound.play(r.state.delve?.run?.end === "home" ? "fanfare" : "error"); }} />}
       {paper && <PaperSheet paper={paper.page} from={paper.from} onClose={() => setPaper(null)} />}
+      {letter && state && <LetterSheet key={letter} state={state} now={now} arc={letter} onClose={() => setLetter(null)}
+        onAnswer={(arc, way) => { const r = answerLetter(state, arc, way, Date.now()); if (!apply(r) || !r.ok) return null; sound.play(r.ending ? "fanfare" : "place"); return r.ending ?? "sent"; }} />}
       {dug && <TreasureFound dug={dug} onClose={() => setDug(null)} />}
       {capsule && state && terrain && <CapsuleSheet key={state.capsule?.openedAt ?? 0} state={state} terrain={terrain} now={now} onClose={() => setCapsule(false)}
         onBury={(note, keep) => { if (apply(buryCapsule(state, note, keep, Date.now()))) sound.play("place"); }}

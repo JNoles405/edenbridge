@@ -5,6 +5,7 @@
 // it reports are what a new player could expect. Pure: no clock, no DOM.
 
 import {
+  answerLetter, bankOf, lettersHere, loanBlocker, loanOffer, nestBlocker, putAway, takeLoan, takeOut,
   AID_GOODS, GLASS_MS, GLASS_ORDER, aidBlocker, aidOffer, askTown, blowHorn, boostCount, claimDaily, hurryBuilding, hurryStudy, neighbourTowns, ringBell, waitsOf,
   BUILDINGS, CENTER, MAP_SIZE, PLOTS, buyLand, buyablePlots, RESOURCES, advance, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, journeyAsks, journeyBlocker, journeyChoices, journeyCost, stillThere, RIVER_IDS, analyze, assignWorkers, checkPlacement, claimGoal, playPastime, startDelve, delveGo, delveDo, delveHome, delveChoices, delveBlocker, tripsLeft, climb, TRIPS_A_DAY, claimJob, currentGoal,
   pave, MERCHANT_GOODS, buyMaterials, merchantBlocker, merchantLot, TECHS, fulfilOrder, openStudies, scholarsFree, startResearch, jobsAt, netRates, upgradeCost, place, settleStrike, upgrade, upgradeBlocker,
@@ -176,7 +177,7 @@ export function hallWait(s: GameState): string {
 }
 
 /** Which of the later features to leave alone, to measure what they do, and a book of what they cost and brought. */
-export interface BotOptions { skip?: ("boat" | "lodge" | "chapel" | "colony" | "holding" | "guard" | "packet" | "quests" | "jobs" | "finds" | "favours" | "park" | "boosts" | "aid")[]; plan?: HuntPlan; book?: Record<string, number> }
+export interface BotOptions { skip?: ("boat" | "lodge" | "chapel" | "colony" | "holding" | "guard" | "packet" | "quests" | "jobs" | "finds" | "favours" | "park" | "boosts" | "aid" | "letters" | "bank" | "crafts")[]; plan?: HuntPlan; book?: Record<string, number> }
 
 /** The woods, the families and the settlement: once an hour, like everything else. */
 function abroad(s: GameState, now: number, o: BotOptions): GameState {
@@ -333,7 +334,7 @@ function city(s: GameState, now: number, note: (k: string) => void): GameState {
 }
 
 /** Built once each, when coins pile up. */
-const EXTRAS: BuildingType[] = ["chapel", "fountain", "museum", "herbalist", "watchtower", "watchhouse", "gardens", "colossus", "observatory", "theatre", "university", "statue", "balloon"];
+const EXTRAS: BuildingType[] = ["chapel", "fountain", "museum", "herbalist", "watchtower", "watchhouse", "gardens", "colossus", "observatory", "theatre", "university", "statue", "balloon", "pottery", "bank", "vineyard"];
 
 /**
  * The day's gift, a cart from a neighbour for whatever the next Town Hall waits
@@ -365,10 +366,34 @@ function hurryAlong(s: GameState, now: number, o: BotOptions): GameState {
   return s;
 }
 
+/**
+ * Letters are answered at once, always asking the writer home. At the bank it
+ * borrows only when coins are all that the next Town Hall waits for, and puts a
+ * quarter of its coins away for a day when it holds more than it can use.
+ */
+function clerkWork(s: GameState, now: number, o: BotOptions): GameState {
+  const note = (k: string, n = 1) => { if (o.book) o.book[k] = (o.book[k] ?? 0) + n; };
+  if (!o.skip?.includes("letters")) for (const p of lettersHere(s, now)) {
+    const r = answerLetter(s, p.arc, "home", now);
+    if (r.ok) { s = r.state; note("letters"); if (r.ending) { note("letter endings"); note("letter coins", r.ending.coins); } }
+  }
+  if (o.skip?.includes("bank") || !have(s, "bank")) return s;
+  const { nest, loan } = bankOf(s), a = analyze(s), cost = upgradeCost("townhall", a.townhallLevel + 1);
+  if (nest) { if (now >= nest.at) { const r = takeOut(s, now); if (r.ok) { note("interest", nest.pays - nest.coins); s = r.state; } } return s; }
+  if (loan) return s;
+  const gap = (cost.coins ?? 0) - s.resources.coins, only = RESOURCES.every((r) => r === "coins" || s.resources[r] >= (cost[r] ?? 0));
+  const id = (["small", "fair", "grand"] as const).find((x) => loanOffer(s, a, x).coins >= gap && !loanBlocker(s, a, x));
+  if (gap > 0 && only && id && a.townhallLevel < 10) { note("loans"); return ok(takeLoan(s, id, now), s); }
+  const put = Math.floor(s.resources.coins / 4);
+  if (-gap > 2 * (cost.coins ?? 0) && !nestBlocker(s, a, put)) { note("savings"); return ok(putAway(s, "day", put, now), s); }
+  return s;
+}
+
 /** One hour of play. */
 export function botHour(s0: GameState, now: number, o: BotOptions = {}): GameState {
-  const extras = EXTRAS.filter((t) => !(t === "chapel" && o.skip?.includes("chapel")));
+  const extras = EXTRAS.filter((t) => !(t === "chapel" && o.skip?.includes("chapel")) && !(t === "bank" && o.skip?.includes("bank")) && !((t === "pottery" || t === "vineyard") && o.skip?.includes("crafts")) && !(t === "vineyard" && s0.resources.fruit < 50));
   let s = advance(s0, now);
+  s = clerkWork(s, now, o);
   s = mineTrip(s, now, (k, n = 1) => { if (o.book) o.book[k] = (o.book[k] ?? 0) + n; });
   // The hands-on games: one cast a day, a middling one.
   { const r = playPastime(s, "fish", 30, now); if (r.ok && !(s.pastimes?.best.fish)) s = r.state; }

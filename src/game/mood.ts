@@ -4,6 +4,7 @@ import { stewardMood } from "./steward";
 import { storyMood, storyOutputMult } from "./story";
 import { trophyMood } from "./trophies";
 import { marshMult } from "./marsh";
+import { letterMood, letterMult } from "./letters";
 import { treasureMood } from "./treasure";
 import { findsMood, findsMult } from "./finds";
 import { friendsMood } from "./favours";
@@ -78,7 +79,7 @@ export function outputMult(s: GameState, b: Building, t = s.time) {
   const silt = b.silt !== undefined && t < b.silt ? SILT_MULT : 1;
   const wolves = b.type === "woodcutter" && wolvesAbout(s, t) && !heroHere(s, "ranger", t) ? WOLF_MULT : 1;
   const shift = b.nightShift ? NIGHT_SHIFT_MULT : 1;
-  return workMult(contentmentOf(s)) * guildWonderWork(s) * lordWorkMult(s) * stockMult(s, b.type) * techOutput(s, b.type, seasonAt(s, t).index) * silt * wolves * shift * skillMult(s, b.type) * weatherMult(s, b.type, t) * modifierMult(s, b.type, t) * legacyMult(s) * landMult(s, b.type) * folkMult(s, b.type) * familyMult(s, b.type) * disasterMult(s, b.type, t) * worldOutputMult(b.type, t) * lawWorkMult(s, !!BUILDINGS[b.type].consumes) * councilWorkMult(s) * siteMult(s, b) * mayorWorkMult(s, b.type) * marshMult(s, b) * storyOutputMult(s, b.type) * findsMult(s, b.type) * heirloomOutputMult(s, b.type) * heroMult(s, b.type, t) * relicMult(s, b.type) * menuMult(s, b.type, t) * giftMult(s, b.type);
+  return workMult(contentmentOf(s)) * guildWonderWork(s) * lordWorkMult(s) * stockMult(s, b.type) * techOutput(s, b.type, seasonAt(s, t).index) * silt * wolves * shift * skillMult(s, b.type) * weatherMult(s, b.type, t) * modifierMult(s, b.type, t) * legacyMult(s) * landMult(s, b.type) * folkMult(s, b.type) * familyMult(s, b.type) * letterMult(s, b.type) * disasterMult(s, b.type, t) * worldOutputMult(b.type, t) * lawWorkMult(s, !!BUILDINGS[b.type].consumes) * councilWorkMult(s) * siteMult(s, b) * mayorWorkMult(s, b.type) * marshMult(s, b) * storyOutputMult(s, b.type) * findsMult(s, b.type) * heirloomOutputMult(s, b.type) * heroMult(s, b.type, t) * relicMult(s, b.type) * menuMult(s, b.type, t) * giftMult(s, b.type);
 }
 
 /**
@@ -116,6 +117,7 @@ export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, w
   if (pleased) out.push({ label: "The animal park", value: pleased });
   if (friendsMood(s)) out.push({ label: "Friends among the neighbours", value: friendsMood(s) });
   if (findsMood(s)) out.push({ label: "Full baskets", value: findsMood(s) });
+  if (letterMood(s)) out.push({ label: "Friends far away", value: letterMood(s) });
   if (treasureMood(s)) out.push({ label: "The lost treasures", value: treasureMood(s) });
   if (heirloomMood(s)) out.push({ label: "Family heirlooms", value: heirloomMood(s) });
   if (worldMood(t)) out.push({ label: WORLD_EVENTS[worldEventAt(t)!.id].name, value: worldMood(t) });

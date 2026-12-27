@@ -40,6 +40,8 @@ export function notices(prev: GameState, next: GameState): Notice[] {
   for (const b of next.buildings) if (isWork(b.type) && b.level > (before.get(b.id)?.level ?? 0) && b.level > 1) out.push({ title: "🏛️ A stage is finished", body: b.level >= WORK_TOP ? WORKS[b.type].done : `${WORKS[b.type].stages[b.level - 2].name}: done. The ${BUILDINGS[b.type].name.toLowerCase()} in ${name(next)} is ready for its next stage.`, tag: `work-${b.type}` });
   if (done.length) out.push({ title: "🔨 Building finished", body: `${done.join(", ")} ${done.length === 1 ? "is" : "are"} ready in ${name(next)}.`, tag: "built" });
   for (const study of studiesOf(prev)) if (hasTech(next, study.id)) out.push({ title: "📚 Study complete", body: `${TECHS[study.id].name} is done. Time to pick the next one.`, tag: "research" });
+  const wrote = next.post?.away.find((p) => p.at <= next.time && p.at > prev.time);
+  if (wrote) out.push({ title: `💌 A letter from ${wrote.name}`, body: `${wrote.name} ${wrote.surname} has written home to ${name(next)}.`, tag: "letter" });
   const nest = next.bank?.nest;
   if (nest && nest.at <= next.time && nest.at > prev.time) out.push({ title: "🏦 Your savings are ready", body: `${nest.pays.toLocaleString("en")} coins are waiting in the bank of ${name(next)}.`, tag: "bank" });
   if ((next.bank?.loan?.missed ?? 0) > (prev.bank?.loan?.missed ?? 0)) out.push({ title: "🏦 A payment was missed", body: `${name(next)} could not pay the bank. The clerk will call again in 8 hours.`, tag: "bank" });

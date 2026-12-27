@@ -39,6 +39,7 @@ import { isleAsks } from "./isle";
 import { landsAsk } from "./towns";
 import { walkAskOf, walkBlocker } from "./walk";
 import { bankCalls } from "./bank";
+import { lettersHere } from "./letters";
 import { MAP_KINDS, canJoin, treasureOf } from "./treasure";
 import { FEASTS_OF_YEAR, feastBlocker, feastOn } from "./calendar";
 import { snowCalls } from "./pastimes";
@@ -48,7 +49,7 @@ import { LORD, LORD_CHAPTERS } from "./warlord";
 import { askText } from "./weddings";
 
 export type InboxId =
-  | "treasure" | "bank" | "walk" | "scenario" | "raid" | "lord" | "vale" | "advice" | "goal" | "visitor" | "dilemma" | "family" | "path" | "expeditions" | "daily"
+  | "letter" | "treasure" | "bank" | "walk" | "scenario" | "raid" | "lord" | "vale" | "advice" | "goal" | "visitor" | "dilemma" | "family" | "path" | "expeditions" | "daily"
   | "midwinter" | "story" | "folk" | "jobs" | "challenge" | "camps" | "plans" | "night" | "mystery" | "fire" | "pets" | "kitchen" | "apprentice" | "bloom" | "snow" | "balloon" | "capsule" | "journey" | "paper" | "bounty" | "wager" | "invited" | "tour" | "feast" | "isle" | "lands";
 
 export interface InboxItem {
@@ -116,6 +117,8 @@ export function inbox(s: GameState, a: Analysis = analyze(s), advice: Advice[] =
   }
   const host = s.invited;
   if (host && !plight && (!host.read || rootedDue(s, th))) add("invited", "💌", !host.met ? `${host.name} invited you` : rootedDue(s, th) ? `A cart from ${host.name}` : `You are welcome, says ${host.name}`, 8, true);
+  const wrote = plight ? undefined : lettersHere(s, s.time)[0];
+  if (wrote) add("letter", "💌", `A letter from ${wrote.name}`, 5, true);
   const call = bankCalls(s, s.time);
   if (call) add("bank", "🏦", call === "ready" ? "Your savings are ready" : "A payment to the bank is near", call === "ready" ? 5 : 7, true);
   const hunt = plight ? null : treasureOf(s);

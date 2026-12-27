@@ -4,108 +4,108 @@ Written by `npm run balance` (src/sim/bot.ts plays; 10 days each). The bot is st
 
 | Run | TH reached (day) | Pop at end | Coins at end | Net coins/h at end | Hours with no food | Studies | Hours with a strike | What the next Town Hall waited for (hours) | Events (chronicle) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| seed 7, normal | 1: 0, 2: 0.4, 3: 1.4, 4: 4.5, 5: 4.6, 6: 5.4, 7: 7.3, 8: 9.2 | 217 | 18158 | 1941 | 0 | 28 | 0 | wood 75, store too small 64, ready 50, planks 17, stone 16, coins 11, tools 7 | raid 7, flood 2, fire 5, sickness 1 |
-| seed 42, normal | 1: 0, 2: 0.4, 3: 1.5, 4: 2.4, 5: 5, 6: 5.3, 7: 7.5, 8: 8.3, 9: 9.6 | 267 | 27621 | 2869 | 0 | 28 | 0 | ready 73, wood 59, stone 43, store too small 38, planks 18, coins 9 | fire 13, raid 7, flood 1 |
-| seed 7, easy | 1: 0, 2: 0.8, 3: 2.1, 4: 6.7, 5: 7.4, 6: 8.9 | 211 | 52444 | 1763 | 0 | 25 | 0 | ready 168, wood 34, stone 22, planks 16 | flood 2, fire 4, raid 1 |
-| seed 7, hard | 1: 0, 2: 0.5, 3: 2.8, 4: 5.2, 5: 6.4, 6: 8.2, 7: 8.5, 8: 9.8 | 202 | 19993 | 1304 | 0 | 27 | 0 | ready 100, wood 44, coins 38, stone 20, planks 20, tools 13, store too small 5 | raid 7, flood 2, fire 6 |
-| seed 99, normal | 1: 0, 2: 0.3, 3: 2.8, 4: 3.1, 5: 3.5, 6: 4.5, 7: 7.8, 8: 8.7, 9: 9.9 | 360 | 4507 | 3132 | 0 | 25 | 0 | wood 93, ready 43, stone 42, coins 42, tools 7, store too small 7, planks 6 | raid 10, fire 6, flood 1 |
-| seed 1234, normal | 1: 0, 2: 0.8, 3: 2.1, 4: 3.7, 5: 3.8, 6: 6.9, 7: 7, 8: 8.3, 9: 9.5 | 260 | 26935 | 1820 | 0 | 25 | 0 | wood 136, ready 65, planks 12, tools 8, stone 7, store too small 7, coins 5 | raid 12, flood 5, fire 2 |
+| seed 7, normal | 1: 0, 2: 0.4, 3: 1.4, 4: 2.5, 5: 3.9, 6: 5.2, 7: 6.3, 8: 7, 9: 8.2, 10: 10 | 235 | 6580 | 1991 | 0 | 26 | 0 | wood 61, store too small 47, coins 40, ready 34, stone 29, tools 15, planks 14 | raid 7, flood 2, sickness 1, fire 3 |
+| seed 42, normal | 1: 0, 2: 0.3, 3: 1.3, 4: 4.4, 5: 4.7, 6: 5, 7: 5.8, 8: 7.6 | 300 | 3818 | 2143 | 0 | 27 | 0 | coins 78, ready 71, stone 41, wood 27, planks 11, tools 8, store too small 4 | raid 9, flood 1, fire 7, sickness 1 |
+| seed 7, easy | 1: 0, 2: 0.3, 3: 1.3, 4: 2.3, 5: 7.3, 6: 8.8, 7: 9.1 | 220 | 8756 | 2368 | 0 | 20 | 0 | ready 142, wood 68, stone 23, planks 7 | flood 2, fire 4, raid 1 |
+| seed 7, hard | 1: 0, 2: 1.3, 3: 2.5, 4: 3.5, 5: 5.4, 6: 5.5, 7: 7.6, 8: 8.4 | 199 | 12515 | 1392 | 0 | 25 | 0 | ready 71, stone 58, store too small 42, wood 37, coins 15, tools 10, planks 7 | raid 9, flood 2, fire 12 |
+| seed 99, normal | 1: 0, 2: 0.4, 3: 1.1, 4: 3.3, 5: 3.4, 6: 6.6, 7: 6.7, 8: 8.5, 9: 9.2 | 358 | 24442 | 3426 | 0 | 37 | 0 | ready 82, wood 62, stone 45, coins 25, tools 11, planks 10, store too small 5 | raid 9, fire 5, flood 1 |
+| seed 1234, normal | 1: 0, 2: 0.3, 3: 1.1, 4: 2.8, 5: 3, 6: 5.2, 7: 7.1, 8: 8, 9: 9.2 | 279 | 5565 | 1906 | 0 | 29 | 0 | wood 105, ready 59, coins 44, store too small 16, stone 7, planks 5, tools 4 | raid 12, fire 4, flood 5 |
 
 ## seed 7, normal
 
 | Day | TH | Pop | Idle | Coins | Wood | Stone | Bread | Net coins/h | Mood | Strikes | Buildings |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 2 | 30 | 6 | 10034 | 1173 | 1148 | 0 | 164 | 66 | 0 | 13 |
-| 2 | 3 | 39 | 6 | 25309 | 1425 | 1208 | 117 | 218 | 82 | 0 | 19 |
-| 3 | 3 | 45 | 5 | 33648 | 1760 | 1652 | 217 | 273 | 86 | 0 | 23 |
-| 4 | 3 | 45 | 4 | 29809 | 1872 | 1749 | 190 | 282 | 87 | 0 | 25 |
-| 5 | 5 | 72 | 7 | 6499 | 1472 | 1337 | 144 | 481 | 94 | 0 | 33 |
-| 6 | 6 | 101 | 8 | 2254 | 3821 | 3816 | 201 | 710 | 93 | 0 | 33 |
-| 7 | 6 | 150 | 9 | 2748 | 5766 | 4710 | 154 | 1044 | 97 | 0 | 33 |
-| 8 | 7 | 170 | 1 | 6444 | 2912 | 7907 | 247 | 1193 | 95 | 0 | 35 |
-| 9 | 7 | 190 | 4 | 2122 | 7285 | 10179 | 982 | 1305 | 98 | 0 | 37 |
-| 10 | 8 | 217 | 6 | 18158 | 9813 | 14894 | 170 | 1941 | 93 | 0 | 38 |
+| 1 | 2 | 30 | 6 | 9112 | 1233 | 1357 | 0 | 164 | 66 | 0 | 13 |
+| 2 | 3 | 39 | 6 | 24558 | 1997 | 1146 | 235 | 218 | 82 | 0 | 19 |
+| 3 | 4 | 41 | 2 | 9806 | 3368 | 3021 | 320 | 230 | 88 | 0 | 23 |
+| 4 | 5 | 60 | 8 | 3065 | 987 | 1020 | 176 | 442 | 84 | 0 | 25 |
+| 5 | 5 | 107 | 3 | 3957 | 4955 | 3039 | 116 | 720 | 91 | 0 | 32 |
+| 6 | 6 | 129 | 0 | 5931 | 6014 | 6254 | 94 | 1005 | 90 | 0 | 32 |
+| 7 | 8 | 158 | 4 | 569 | 2503 | 3036 | 234 | 1168 | 94 | 0 | 32 |
+| 8 | 8 | 179 | 2 | 15349 | 12477 | 12744 | 148 | 1333 | 90 | 0 | 33 |
+| 9 | 9 | 223 | 1 | 24549 | 8579 | 13265 | 149 | 1915 | 92 | 0 | 35 |
+| 10 | 10 | 235 | 5 | 6580 | 7826 | 9672 | 203 | 1991 | 88 | 0 | 35 |
 
 ## seed 42, normal
 
 | Day | TH | Pop | Idle | Coins | Wood | Stone | Bread | Net coins/h | Mood | Strikes | Buildings |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 2 | 30 | 3 | 9372 | 970 | 1477 | 115 | 165 | 74 | 0 | 15 |
-| 2 | 3 | 45 | 5 | 25739 | 1865 | 1900 | 488 | 254 | 84 | 0 | 23 |
-| 3 | 4 | 47 | 0 | 19737 | 2950 | 2636 | 67 | 315 | 92 | 0 | 27 |
-| 4 | 4 | 63 | 8 | 31323 | 3595 | 2517 | 87 | 602 | 100 | 0 | 33 |
-| 5 | 5 | 66 | 6 | 5687 | 4363 | 2274 | 112 | 624 | 100 | 0 | 35 |
-| 6 | 6 | 88 | 4 | 6267 | 5420 | 2576 | 168 | 804 | 100 | 0 | 41 |
-| 7 | 6 | 146 | 4 | 17057 | 6177 | 6825 | 119 | 1394 | 100 | 0 | 42 |
-| 8 | 7 | 198 | 8 | 12999 | 6421 | 6793 | 0 | 1766 | 100 | 0 | 42 |
-| 9 | 8 | 237 | 0 | 5664 | 10506 | 10702 | 21 | 2015 | 100 | 0 | 42 |
-| 10 | 9 | 267 | 3 | 27621 | 4919 | 9648 | 0 | 2869 | 100 | 0 | 44 |
+| 1 | 2 | 30 | 1 | 10860 | 949 | 1611 | 279 | 165 | 74 | 0 | 16 |
+| 2 | 3 | 45 | 5 | 9592 | 1724 | 1908 | 841 | 253 | 85 | 0 | 23 |
+| 3 | 3 | 63 | 13 | 17009 | 1616 | 1652 | 97 | 428 | 96 | 0 | 32 |
+| 4 | 3 | 63 | 10 | 35230 | 1651 | 4106 | 131 | 428 | 98 | 0 | 33 |
+| 5 | 5 | 68 | 5 | 945 | 1426 | 72 | 356 | 479 | 100 | 0 | 38 |
+| 6 | 7 | 96 | 8 | 5773 | 3471 | 1976 | 336 | 696 | 100 | 0 | 42 |
+| 7 | 7 | 183 | 2 | 10006 | 8997 | 10790 | 53 | 1329 | 100 | 0 | 42 |
+| 8 | 8 | 245 | 12 | 3366 | 7901 | 9360 | 47 | 1749 | 100 | 0 | 44 |
+| 9 | 8 | 288 | 5 | 9375 | 15432 | 15721 | 0 | 2028 | 100 | 0 | 44 |
+| 10 | 8 | 300 | 0 | 3818 | 14941 | 14092 | 393 | 2143 | 100 | 0 | 47 |
 
 ## seed 7, easy
 
 | Day | TH | Pop | Idle | Coins | Wood | Stone | Bread | Net coins/h | Mood | Strikes | Buildings |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 2 | 30 | 8 | 13254 | 1088 | 717 | 0 | 164 | 59 | 0 | 13 |
-| 2 | 2 | 36 | 3 | 27665 | 992 | 1730 | 522 | 195 | 72 | 0 | 19 |
-| 3 | 3 | 45 | 0 | 39763 | 1664 | 1107 | 683 | 241 | 86 | 0 | 24 |
-| 4 | 3 | 51 | 1 | 52642 | 1731 | 2002 | 551 | 297 | 82 | 0 | 26 |
-| 5 | 3 | 57 | 3 | 77255 | 2502 | 2556 | 51 | 348 | 90 | 0 | 31 |
-| 6 | 3 | 57 | 2 | 114937 | 4079 | 4103 | 39 | 348 | 86 | 0 | 32 |
-| 7 | 4 | 59 | 0 | 121434 | 4488 | 3486 | 59 | 395 | 92 | 0 | 34 |
-| 8 | 5 | 94 | 0 | 101014 | 4548 | 5846 | 29 | 662 | 89 | 0 | 37 |
-| 9 | 6 | 162 | 1 | 78674 | 6977 | 5528 | 0 | 1155 | 97 | 0 | 41 |
-| 10 | 6 | 211 | 10 | 52444 | 6055 | 8906 | 70 | 1763 | 100 | 0 | 41 |
+| 1 | 2 | 30 | 6 | 7808 | 1294 | 1182 | 0 | 164 | 66 | 0 | 13 |
+| 2 | 3 | 39 | 6 | 20154 | 2391 | 2311 | 551 | 218 | 86 | 0 | 19 |
+| 3 | 4 | 49 | 9 | 35531 | 3957 | 2942 | 384 | 335 | 84 | 0 | 23 |
+| 4 | 4 | 49 | 6 | 50138 | 4761 | 3076 | 197 | 356 | 85 | 0 | 25 |
+| 5 | 4 | 57 | 8 | 44017 | 2895 | 2370 | 32 | 543 | 91 | 0 | 30 |
+| 6 | 4 | 57 | 0 | 59082 | 2893 | 5133 | 187 | 542 | 89 | 0 | 32 |
+| 7 | 4 | 65 | 7 | 108054 | 2904 | 7839 | 52 | 661 | 91 | 0 | 34 |
+| 8 | 5 | 103 | 12 | 57768 | 4045 | 7910 | 117 | 999 | 87 | 0 | 34 |
+| 9 | 6 | 167 | 8 | 6730 | 6083 | 3256 | 25 | 1800 | 98 | 0 | 40 |
+| 10 | 7 | 220 | 6 | 8756 | 1129 | 8555 | 280 | 2368 | 99 | 0 | 40 |
 
 ## seed 7, hard
 
 | Day | TH | Pop | Idle | Coins | Wood | Stone | Bread | Net coins/h | Mood | Strikes | Buildings |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 2 | 30 | 11 | 5320 | 1935 | 846 | 0 | 164 | 62 | 0 | 13 |
-| 2 | 2 | 36 | 5 | 25579 | 2099 | 1798 | 198 | 197 | 72 | 0 | 17 |
-| 3 | 3 | 45 | 10 | 41133 | 1473 | 1511 | 238 | 242 | 79 | 0 | 22 |
-| 4 | 3 | 45 | 6 | 49984 | 1801 | 931 | 387 | 242 | 80 | 0 | 23 |
-| 5 | 3 | 51 | 0 | 50836 | 2376 | 1274 | 144 | 336 | 88 | 0 | 32 |
-| 6 | 4 | 59 | 5 | 28510 | 3248 | 3151 | 104 | 388 | 87 | 0 | 33 |
-| 7 | 5 | 78 | 3 | 7452 | 3583 | 3619 | 131 | 484 | 92 | 0 | 33 |
-| 8 | 5 | 134 | 9 | 10906 | 5091 | 5714 | 0 | 807 | 87 | 0 | 35 |
-| 9 | 7 | 172 | 6 | 4105 | 9818 | 8109 | 99 | 1120 | 94 | 0 | 36 |
-| 10 | 8 | 202 | 8 | 19993 | 2799 | 6426 | 233 | 1304 | 90 | 0 | 36 |
+| 1 | 1 | 28 | 4 | 12266 | 1500 | 800 | 0 | 152 | 62 | 0 | 13 |
+| 2 | 2 | 36 | 7 | 27162 | 2100 | 2100 | 383 | 197 | 71 | 0 | 17 |
+| 3 | 3 | 45 | 7 | 41495 | 1892 | 1347 | 291 | 231 | 83 | 0 | 22 |
+| 4 | 4 | 47 | 5 | 47634 | 2556 | 1404 | 179 | 243 | 80 | 0 | 23 |
+| 5 | 4 | 55 | 9 | 54155 | 4124 | 3082 | 167 | 362 | 81 | 0 | 26 |
+| 6 | 6 | 76 | 0 | 3127 | 3393 | 1955 | 73 | 520 | 85 | 0 | 30 |
+| 7 | 6 | 123 | 9 | 8349 | 6657 | 5809 | 36 | 895 | 90 | 0 | 32 |
+| 8 | 7 | 159 | 0 | 10765 | 9430 | 6884 | 145 | 1121 | 87 | 0 | 32 |
+| 9 | 8 | 182 | 5 | 2664 | 10881 | 11897 | 444 | 1252 | 91 | 0 | 32 |
+| 10 | 8 | 199 | 3 | 12515 | 12606 | 12610 | 149 | 1392 | 87 | 0 | 32 |
 
 ## seed 99, normal
 
 | Day | TH | Pop | Idle | Coins | Wood | Stone | Bread | Net coins/h | Mood | Strikes | Buildings |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 2 | 30 | 0 | 709 | 266 | 1158 | 0 | 160 | 67 | 0 | 18 |
-| 2 | 2 | 36 | 0 | 8821 | 1044 | 2100 | 170 | 194 | 76 | 0 | 20 |
-| 3 | 3 | 57 | 8 | 12662 | 1848 | 1529 | 309 | 289 | 83 | 0 | 28 |
-| 4 | 5 | 70 | 2 | 6448 | 3347 | 2572 | 136 | 397 | 90 | 0 | 34 |
-| 5 | 6 | 120 | 3 | 5229 | 4345 | 4680 | 0 | 726 | 89 | 0 | 42 |
-| 6 | 6 | 176 | 2 | 22564 | 6038 | 7092 | 0 | 1068 | 85 | 0 | 42 |
-| 7 | 6 | 247 | 1 | 14379 | 8008 | 5741 | 131 | 1918 | 94 | 0 | 45 |
-| 8 | 7 | 284 | 6 | 2987 | 6122 | 8324 | 221 | 2320 | 94 | 0 | 45 |
-| 9 | 8 | 322 | 3 | 8940 | 2291 | 6752 | 215 | 2718 | 99 | 0 | 45 |
-| 10 | 9 | 360 | 0 | 4507 | 3340 | 3649 | 279 | 3132 | 100 | 0 | 48 |
+| 1 | 2 | 36 | 7 | 7190 | 907 | 1409 | 260 | 193 | 71 | 0 | 18 |
+| 2 | 3 | 39 | 2 | 21737 | 2918 | 1641 | 528 | 210 | 84 | 0 | 20 |
+| 3 | 3 | 57 | 12 | 37099 | 1826 | 1347 | 84 | 353 | 87 | 0 | 29 |
+| 4 | 5 | 103 | 4 | 18445 | 4308 | 4277 | 0 | 672 | 94 | 0 | 33 |
+| 5 | 5 | 159 | 7 | 29258 | 4495 | 4287 | 0 | 1021 | 95 | 0 | 39 |
+| 6 | 5 | 205 | 13 | 53599 | 5226 | 5021 | 0 | 1654 | 92 | 0 | 43 |
+| 7 | 7 | 217 | 3 | 11857 | 8185 | 6382 | 87 | 1858 | 100 | 0 | 46 |
+| 8 | 7 | 284 | 5 | 7922 | 8584 | 9687 | 132 | 2592 | 100 | 0 | 50 |
+| 9 | 8 | 323 | 0 | 17193 | 8829 | 11050 | 182 | 3112 | 100 | 0 | 50 |
+| 10 | 9 | 358 | 6 | 24442 | 12121 | 14518 | 545 | 3426 | 100 | 0 | 50 |
 
 ## seed 1234, normal
 
 | Day | TH | Pop | Idle | Coins | Wood | Stone | Bread | Net coins/h | Mood | Strikes | Buildings |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 2 | 30 | 0 | 9886 | 646 | 770 | 19 | 161 | 67 | 0 | 17 |
-| 2 | 2 | 36 | 3 | 23164 | 902 | 2984 | 695 | 196 | 76 | 0 | 21 |
-| 3 | 3 | 57 | 13 | 38234 | 1933 | 1926 | 120 | 301 | 85 | 0 | 28 |
-| 4 | 5 | 62 | 5 | 2533 | 1073 | 2118 | 105 | 347 | 92 | 0 | 33 |
-| 5 | 5 | 103 | 2 | 10855 | 4640 | 4624 | 0 | 619 | 87 | 0 | 40 |
-| 6 | 5 | 171 | 6 | 35622 | 4103 | 9478 | 180 | 1057 | 95 | 0 | 41 |
-| 7 | 7 | 200 | 5 | 6947 | 1832 | 4274 | 58 | 1379 | 90 | 0 | 42 |
-| 8 | 7 | 232 | 3 | 10926 | 3197 | 16379 | 0 | 1702 | 96 | 0 | 42 |
-| 9 | 8 | 258 | 6 | 18702 | 4486 | 17014 | 164 | 1806 | 96 | 0 | 42 |
-| 10 | 9 | 260 | 0 | 26935 | 7035 | 20065 | 725 | 1820 | 100 | 0 | 42 |
+| 1 | 2 | 36 | 7 | 9805 | 936 | 1182 | 67 | 192 | 69 | 0 | 18 |
+| 2 | 3 | 45 | 2 | 19360 | 2132 | 2411 | 383 | 266 | 90 | 0 | 26 |
+| 3 | 5 | 62 | 10 | 517 | 422 | 448 | 109 | 393 | 92 | 0 | 32 |
+| 4 | 5 | 94 | 6 | 8905 | 4852 | 3824 | 65 | 579 | 96 | 0 | 38 |
+| 5 | 5 | 153 | 7 | 11182 | 4035 | 5135 | 0 | 929 | 87 | 0 | 39 |
+| 6 | 6 | 167 | 7 | 2381 | 6832 | 5957 | 0 | 1133 | 96 | 0 | 42 |
+| 7 | 6 | 200 | 0 | 8377 | 4565 | 9099 | 0 | 1370 | 92 | 0 | 44 |
+| 8 | 7 | 238 | 4 | 1450 | 1263 | 6079 | 84 | 1616 | 99 | 0 | 44 |
+| 9 | 8 | 260 | 5 | 15661 | 11642 | 12908 | 113 | 1766 | 97 | 0 | 44 |
+| 10 | 9 | 279 | 2 | 5565 | 6891 | 12151 | 486 | 1906 | 100 | 0 | 45 |
 
 ## The lodge, the chapel and the settlement
 
-- seed 7, normal: perks 15, finds 580, find coins 27568, baskets 4, mine trips 10, mine coins 2360, favours 205, favour coins 45422, wagers 51, bounty coins 24040, bounties lost 13, friends 7, bounties won 17, wagers won 15, wagers lost 36, crates 108, crate planks 6735, crate stone 14610, asks wedding 4, chapel coins 185, asks baby 5, parties 35, rescued 12, jobs 5, animal homes 2, crate tools 2769, keystones 3, river journeys 3, asks favour 4, settlement buildings 22, asks trade 2, asks settlement 5, wolf hours 0, game % 80, forest % 82, lodge fish 6104.2, lodge coins 4360.2, settlement folk 212, settlement mood 76, settlement day 7.1, settlement plundered 1, heirs 2, soldiers 0
-- seed 42, normal: perks 17, finds 580, find coins 28936, baskets 4, mine trips 10, mine coins 2352, favours 243, favour coins 44433, wagers 52, friends 8, bounty coins 29810, bounties won 17, wagers won 21, bounties lost 13, wagers lost 30, parties 40, rescued 12, jobs 2, crates 124, crate planks 9981, crate stone 16355, animal homes 2, asks wedding 4, chapel coins -80, asks baby 9, river journeys 4, asks favour 13, crate tools 2204, keystones 4, settlement buildings 11, asks settlement 6, asks trade 2, wolf hours 0, game % 66, forest % 86, lodge fish 9076.9, lodge coins 6483.5, settlement folk 10, settlement mood 76, settlement day 5.9, settlement plundered 2, heirs 2, soldiers 0
-- seed 7, easy: perks 18, finds 554, find coins 20992, baskets 4, mine trips 9, mine coins 1343, favours 330, favour coins 64870, wagers 48, friends 8, bounty coins 12750, bounties lost 12, wagers lost 25, bounties won 15, wagers won 23, crates 95, crate planks 6108, asks wedding 4, chapel coins -155, crate stone 15567, asks baby 4, parties 30, rescued 8, jobs 10, asks favour 4, crate tools 967, animal homes 2, river journeys 1, asks trade 2, keystones 1, wolf hours 0, game % 82, forest % 78, lodge fish 4763.5, lodge coins 3402.5, heirs 2, soldiers 0
-- seed 7, hard: perks 15, finds 574, find coins 23352, baskets 4, mine trips 8, mine coins 1653, favours 244, favour coins 54010, wagers 44, bounty coins 15120, bounties lost 10, wagers lost 27, bounties won 14, friends 7, wagers won 16, crates 73, crate planks 4755, crate stone 12145, asks wedding 4, chapel coins 135, asks baby 4, parties 35, rescued 12, jobs 5, river journeys 2, crate tools 1114, asks favour 4, keystones 3, asks trade 2, settlement buildings 8, asks settlement 1, wolf hours 0, game % 81, forest % 82, lodge fish 4616.8, lodge coins 3297.7, settlement folk 39, settlement mood 68, settlement day 9.3, heirs 2, soldiers 0
-- seed 99, normal: perks 15, finds 585, find coins 28688, baskets 4, mine trips 8, mine coins 2140, favours 187, favour coins 44977, wagers 44, bounty coins 23760, bounties lost 9, bounties won 15, wagers lost 25, friends 10, parties 34, crates 89, crate planks 7044, crate stone 14996, rescued 12, wagers won 18, jobs 4, crate tools 2578, animal homes 2, keystones 4, river journeys 3, settlement buildings 22, asks settlement 7, spearmen 6, wolf hours 0, game % 54, forest % 91, lodge fish 7781.7, lodge coins 5558.3, settlement folk 267, settlement mood 77, settlement day 6.3, settlement plundered 1, heirs 0, soldiers 5
-- seed 1234, normal: perks 16, finds 554, find coins 27648, baskets 4, mine trips 9, mine coins 3028, favours 264, favour coins 65735, wagers 49, bounty coins 25470, bounties won 19, wagers lost 31, bounties lost 8, friends 8, wagers won 18, crates 111, crate stone 18828, crate planks 7429, asks wedding 4, chapel coins 95, parties 26, asks favour 9, rescued 12, jobs 6, asks baby 5, crate tools 2525, animal homes 2, river journeys 4, keystones 3, settlement buildings 22, asks settlement 5, asks trade 2, wolf hours 0, game % 88, forest % 84, lodge fish 4903.3, lodge coins 3502.3, settlement folk 295, settlement mood 76, settlement day 7, settlement plundered 1, heirs 2, soldiers 0
+- seed 7, normal: bells 3, perks 16, finds 580, find coins 31512, baskets 4, carts 43, cart worth 11870, letters 24, mine trips 10, mine coins 2674, favours 245, favour coins 71082, wagers 52, friends 7, bounty coins 26740, bounties lost 13, bounties won 17, wagers won 16, wagers lost 36, parties 35, letter endings 6, letter coins 2400, rescued 12, jobs 6, glasses 13, animal homes 2, river journeys 4, crates 86, crate planks 5724, crate stone 12574, crate tools 2414, keystones 5, settlement buildings 22, asks settlement 7, horns 2, wolf hours 0, game % 78, forest % 82, lodge fish 6930.8, lodge coins 4950.5, settlement folk 274, settlement mood 72, settlement day 5.9, settlement plundered 2, heirs 0, soldiers 0
+- seed 42, normal: bells 3, perks 18, finds 584, find coins 29712, baskets 4, carts 33, cart worth 8780, letters 24, mine trips 10, mine coins 2406, favours 265, favour coins 48597, wagers 55, friends 8, bounty coins 29460, bounties won 17, bounties lost 13, wagers won 30, wagers lost 24, letter endings 6, letter coins 2100, crates 125, crate planks 9537, crate stone 21667, asks wedding 4, chapel coins 135, asks baby 9, asks favour 14, parties 40, glasses 12, jobs 2, rescued 12, crate tools 2713, animal homes 2, keystones 3, settlement buildings 22, spearmen 6, asks settlement 7, river journeys 3, horns 2, guards sent 3, asks trade 2, wolf hours 0, game % 74, forest % 81, lodge fish 8000.6, lodge coins 5714.7, settlement folk 340, settlement mood 97, settlement day 5.2, settlement plundered 1, settlement held 1, heirs 2, soldiers 6
+- seed 7, easy: bells 3, perks 18, finds 589, find coins 24568, baskets 4, carts 38, cart worth 8610, letters 24, mine trips 10, mine coins 2064, favours 356, favour coins 76725, wagers 54, bounty coins 20580, bounties lost 12, wagers lost 28, bounties won 18, friends 7, wagers won 25, parties 35, letter endings 6, letter coins 1680, rescued 12, glasses 6, jobs 13, animal homes 2, river journeys 5, crates 81, crate planks 6267, crate stone 12896, asks wedding 4, chapel coins -410, asks baby 4, crate tools 981, asks favour 4, asks trade 2, keystones 2, horns 1, settlement buildings 10, asks settlement 2, wolf hours 0, game % 84, forest % 78, lodge fish 4450.4, lodge coins 3178.9, settlement folk 44, settlement mood 80, settlement day 9.2, heirs 2, soldiers 0
+- seed 7, hard: bells 3, perks 14, finds 525, find coins 26408, baskets 4, carts 36, cart worth 8580, letters 21, mine trips 9, mine coins 1927, favours 164, favour coins 39412, wagers 46, friends 6, bounty coins 19030, bounties lost 12, bounties won 15, wagers lost 33, wagers won 13, parties 35, rescued 12, letter endings 5, letter coins 1740, jobs 6, glasses 11, animal homes 2, river journeys 3, crates 58, crate planks 2849, crate stone 10126, crate tools 1059, keystones 3, settlement buildings 13, asks settlement 3, horns 2, wolf hours 0, game % 85, forest % 83, lodge fish 4101.6, lodge coins 2929.7, settlement folk 62, settlement mood 57, settlement day 7.8, settlement plundered 1, heirs 0, soldiers 0
+- seed 99, normal: bells 3, perks 18, finds 580, find coins 30560, baskets 4, carts 48, cart worth 12435, letters 24, mine trips 10, mine coins 2581, favours 303, favour coins 67921, wagers 56, bounty coins 25610, bounties lost 12, wagers won 25, bounties won 18, friends 11, wagers lost 31, letter endings 6, letter coins 2160, crates 102, crate planks 9490, crate stone 18597, asks wedding 4, chapel coins 115, parties 34, glasses 15, asks baby 8, rescued 12, jobs 4, animal homes 2, asks favour 14, crate tools 2787, river journeys 4, keystones 3, asks trade 2, settlement buildings 22, spearmen 8, asks settlement 6, horns 10, guards sent 1, wolf hours 0, game % 52, forest % 91, lodge fish 8333.9, lodge coins 5952.8, settlement folk 310, settlement mood 92, settlement day 6.8, settlement held 1, heirs 2, soldiers 6
+- seed 1234, normal: bells 3, perks 17, finds 584, find coins 31736, baskets 4, carts 41, cart worth 10975, letters 24, mine trips 10, mine coins 3442, favours 264, favour coins 67960, wagers 56, bounty coins 25580, bounties won 20, wagers lost 36, bounties lost 10, friends 7, wagers won 19, asks wedding 5, chapel coins 1205, asks favour 12, asks baby 5, letter endings 6, letter coins 2220, parties 26, glasses 16, jobs 10, rescued 12, crates 114, crate stone 21750, crate tools 3183, crate planks 8709, animal homes 2, river journeys 2, keystones 4, asks trade 4, settlement buildings 14, asks settlement 7, horns 6, wolf hours 0, game % 66, forest % 83, lodge fish 8124, lodge coins 5802.9, settlement folk 132, settlement mood 74, settlement day 5.5, settlement plundered 2, heirs 4, soldiers 0

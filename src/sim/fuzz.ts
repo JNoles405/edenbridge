@@ -206,7 +206,7 @@ export function fuzz(seed: number, steps: number, stopAt = 5): FuzzReport {
         return roll < 0.75 ? int(6) : roll < 0.9 ? int(60) : roll < 0.96 ? -int(4) : int(100_000);
       }
       case "bool": return r() < 0.5;
-      case "name": return name === "takeLoan" ? pick(keys(LOANS)) : name === "putAway" ? pick(keys(NESTS)) : name === "setForm" ? pick(["rider", "lily", "ram", "lion", "bench", "arch", "dolphins", "plain"]) : pick(["Ashford", "", "  ", "<b>x</b>"]);
+      case "name": return name === "answerLetter" ? (i ? pick(["home", "on", "help"]) : s.post?.away[0]?.arc ?? "river") : name === "takeLoan" ? pick(keys(LOANS)) : name === "putAway" ? pick(keys(NESTS)) : name === "setForm" ? pick(["rider", "lily", "ram", "lion", "bench", "arch", "dolphins", "plain"]) : pick(["Ashford", "", "  ", "<b>x</b>"]);
       case "dress": return { roof: pick(keys(HUES)), flag: pick(keys(FLAGS)), hue: pick(keys(HUES)), step: pick(keys(STEPS)) };
       case "design": return { name: "Row", w: Math.min(3, DESIGN_SIDE), h: 3, parts: [["road", 0, 0], ["road", 1, 0], ["flowerbed", 0, 1]] };
       case "fest": return pick(keys(FEST[(["food", "music", "games"] as const)[i]]));

@@ -719,6 +719,8 @@ Three kinds of thing reach `/api/desk` from any player, signed in or not: notes 
 - **The bank** (`src/game/bank.ts`, `src/components/bank.tsx`, building type `bank`). `state.bank` is a loan or savings, never both, or borrowed coins could be saved at a better rate than they cost. Loans are sized by hours of the town's net coins, paid in 4 daily parts by `resolveBank` inside `advance` (event time from `nextBank`). A missed part: -3 reputation, 10% charge, asked again in 8 hours.
 - **Pottery and vineyard** (`src/game/crafts.ts`). Neither stores a good. `plates` in a home's `BuildingReport` is the tax gain from the best working pottery within 7 tiles; `festivalLength(s)` is what a planned festival lasts, longer with a working vineyard. Both need their goods in store to count.
 
+- **Letters home** (`src/game/letters.ts`, words in `src/game/letterbook.ts`, `src/components/letters.tsx`). `state.post` holds up to two friends away and the stories that ended. Three letters each; every reply is `home`, `on` or `help`, its `then` line opens the next letter, and `endOf` picks the ending (most used way, the last one on a tie). `letterMult` and `letterMood` count each story once. A letter waits until it is answered. Town Hall 3 and up; not in scenarios.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1156,6 +1158,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **The town bank**, **a pottery** and **a vineyard**: three new buildings, each with three Blender models (`scripts/props/edenbridge_guilds.py`). Borrow and pay back over four days, or save for up to a week; plates raise taxes near the pottery; wine makes festivals longer.
 
+- **Letters from residents**: six people who left write home, and the answers decide whether they come back with a skill (+4% to three kinds of workplace), send coins and a silver hourglass, or stay a friend (+1 mood). The balance robot now answers letters, uses the bank and builds the three new buildings.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1534,6 +1538,8 @@ A new argument type in `src/server/commands.ts` also needs a case in `arg` (insi
 
 - `edenbridge_trades.py` and `edenbridge_holding.py` each load their own copy of the model helpers (`eb`): a helper from one draws into nothing when the other is building.
 - After new sprites the first load of the test site draws bare tiles for several seconds: wait before judging a screenshot.
+
+- The first pace of the letters (3 to 7 hours) told all six stories in under a week and then repeated the words. A friend now leaves every 36 hours, a letter comes 6 to 12 hours after an answer, and once all six are told the next leaves after 5 days. A test plays ten days and checks that nothing repeats.
 
 ## 8. How things are verified
 
@@ -2089,6 +2095,8 @@ Speed-ups and neighbour carts in the balance runs (6 towns, 10 days, sums on the
 - Treasure maps: 6 tests (40 seeds of map placement), test player seeds 9509 to 9511 with no faults, painted map seen at 1280x800, pacing map followed and dug up at 375x812. The burnt and rhymer's maps were tested in code but not looked at on screen.
 
 - Bank, pottery, vineyard: 7 tests, test player seeds 9512 to 9514 with no faults, loan taken and cleared and savings put away on screen at 1280x800 and 375x812. The balance robot does not build them yet.
+
+- Letters: 6 tests, test player seeds 9515 to 9517 with no faults, read, answered and ended on screen at 1280x800 and 375x812. Balance over six 10-day runs with and without letters, bank, pottery and vineyard: Town Hall 7 on day 7.1 against 7.0, net coins an hour 2204 against 2089, no hours without food. That is within the noise between runs. The robot hardly ever used the bank, so loans are tested in code and by hand but not measured.
 
 ## 9. Outstanding
 
