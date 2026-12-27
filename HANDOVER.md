@@ -2164,6 +2164,8 @@ Speed-ups and neighbour carts in the balance runs (6 towns, 10 days, sums on the
 
 - Under the town: tests dig out whole maps for three seeds (10.5 to 13.5 h of digging, 12,600 to 16,200 coins) and check all five rooms are found and heard first; 300 seeds checked for the layout. A saved town with bare shelves ate 107 of 400 from its larder in two hours and stayed fed. Seen in the browser at 1280 and 390 wide.
 
+- Balance with the hall, the games and the underground, against the same six runs without them: Town Hall levels 56 against 53, people 1,567 against 1,429, net coins an hour 15,959 against 11,005, no hungry hours and no strikes in either. Coins left at the end came to about 306,000 against 84,000, so late towns have more than they can spend (the hall's guests pay each run 34,000 to 68,000).
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -2279,6 +2281,8 @@ The current notifications come from the open page. For "your building finished" 
 
 
 - Under the town: not tried on a real phone; costs and the 10% and 4% gains are guesses until people play it.
+
+- Late towns pile up coins now (see the balance figures): smaller gifts from the Great Hall's guests, or something new to spend on, is the next balance job.
 
 ## 10. Code conventions
 
