@@ -760,6 +760,8 @@ Three kinds of thing reach `/api/desk` from any player, signed in or not: notes 
 
 - **The menu and Things to do** (`src/game/things.ts`, `src/components/menu.tsx`): one `Menu` for desktop and phone: up to three things worth doing now, up to five favourites the player picks (`prefs.favs`, item ids), and four tabs (Town, Land, World, Game). It must never need scrolling. The sixteen hands-on things (`DOINGS`) are not menu entries: they have one page with what each is, where it is (link to the building) and what brings those still to come. **A new hands-on feature goes into `DOINGS` + `thingOpen` + `DOING_GLYPH` + `openThing` in Game.tsx, not into `menuItems`.** `IN_THE_CARD` (ui.tsx) gives it a button on its building's card. A brand-new player's first town (`firstTown`, `state.met`) hears of them one at a time, five minutes apart at least (`newThing`, `meetThing`, the `new` notice); until then `dayList` and `inbox` leave them out. A town with no `met` knows them all, so old saves, daughter towns and tests are unchanged.
 
+**Out of doors** (`render/outdoors.ts`, pieces in `scripts/props/edenbridge_outdoors.py`): four more hands-on games on the common table. `Kite` (Town Hall, spring), `Swimming` (fishery, summer), `Apples` (orchard, autumn) and `Trial`, the sheepdog trial (sheep farm, all year). `GAME_SEASON` in `game/pastimes.ts` says which season a game belongs to and what is missing in the others; `inSeason` replaces the old `WINTER_GAMES`. They are pastimes like the rest, so they came with no new menu entry: the building's card, Small games and Today's list pick them up from `PASTIME_IDS`. The trial's ground is the town's own projection (`toView`/`toGround`), so the herd's sheep and the collie are the same models baked at 2.6 (`trial_*`).
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1234,6 +1236,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Tidy menu**: 41 entries in one list became tabs, favourites and a Things to do page; dice, court, cellars, lantern market, saleroom and river boat open from their building.
 
+A hands-on game for every season (kite flying in spring, the river race in summer, apple picking in autumn, to go with winter's three) and a sheepdog trial at any time.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1658,6 +1662,8 @@ A new argument type in `src/server/commands.ts` also needs a case in `arg` (insi
 - `THINGS` is already the mystery's list of stolen goods: the hands-on ones are `DOINGS`.
 - A menu item made in a `.map` with a `run` that reaches `Date.now()` trips the React compiler for the whole of Game.tsx (dozens of far-off 'impure function' errors). Pass an id and one handler instead.
 - To load a test save over the test server's cloud copy: set localStorage, stop `setItem` and `fetch` in that page, leave it, restart the server (its cloud is in memory), then come back.
+
+A flat cloth that faces the viewer bakes dull: the light comes from above. Lean kites and bows back so that their faces look up a little. `drawCharacter` with a name the town does not load draws nothing and says nothing: use the villagers.
 
 ## 8. How things are verified
 
@@ -2252,6 +2258,8 @@ Speed-ups and neighbour carts in the balance runs (6 towns, 10 days, sums on the
 
 - Menu measured at 390x760 and 1280x800 with a Town Hall 8 town: every tab's scroll height equals its height (was 812 px of rows in a 511 px panel). The New in town card and Have a look tried in the browser.
 
+30 seeds a game played by a simple hand: kite middle score 596 of a gold at 350, race 264 of 200, apples 128 of 105, trial 120 of 125 (the hand in the test gets a sheep stuck now and then). A thumb that only holds on, or does nothing, never gets a gold. All four played in the browser at phone size.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -2375,6 +2383,8 @@ The current notifications come from the open page. For "your building finished" 
 
 - Nobody but the author has played the sledge run and the skating: the medal marks (110/200/290 and 90/180/280) may need moving after real play on a phone.
 - The night sky is not in the balance: no test town reaches an observatory in ten days.
+
+The four new outdoor games have not been tried by a person on a real phone: the race's timing ring above all.
 
 ## 10. Code conventions
 

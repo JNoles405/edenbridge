@@ -7661,6 +7661,255 @@
       "file": "blender/ice_sign.glb",
       "k": 2,
       "origin": true
+    },
+    "kite_0": {
+      "file": "blender/kite_0.glb",
+      "k": 2,
+      "origin": true
+    },
+    "kite_1": {
+      "file": "blender/kite_1.glb",
+      "k": 2,
+      "origin": true
+    },
+    "kite_2": {
+      "file": "blender/kite_2.glb",
+      "k": 2,
+      "origin": true
+    },
+    "kite_bow_r": {
+      "file": "blender/kite_bow_r.glb",
+      "k": 2,
+      "origin": true
+    },
+    "kite_bow_b": {
+      "file": "blender/kite_bow_b.glb",
+      "k": 2,
+      "origin": true
+    },
+    "kite_bow_y": {
+      "file": "blender/kite_bow_y.glb",
+      "k": 2,
+      "origin": true
+    },
+    "kite_star": {
+      "file": "blender/kite_star.glb",
+      "k": 2,
+      "origin": true
+    },
+    "swim_r_0": {
+      "file": "blender/swim_r_0.glb",
+      "k": 2,
+      "origin": true
+    },
+    "swim_r_1": {
+      "file": "blender/swim_r_1.glb",
+      "k": 2,
+      "origin": true
+    },
+    "swim_r_2": {
+      "file": "blender/swim_r_2.glb",
+      "k": 2,
+      "origin": true
+    },
+    "swim_b_0": {
+      "file": "blender/swim_b_0.glb",
+      "k": 2,
+      "origin": true
+    },
+    "swim_b_1": {
+      "file": "blender/swim_b_1.glb",
+      "k": 2,
+      "origin": true
+    },
+    "swim_b_2": {
+      "file": "blender/swim_b_2.glb",
+      "k": 2,
+      "origin": true
+    },
+    "swim_g_0": {
+      "file": "blender/swim_g_0.glb",
+      "k": 2,
+      "origin": true
+    },
+    "swim_g_1": {
+      "file": "blender/swim_g_1.glb",
+      "k": 2,
+      "origin": true
+    },
+    "swim_g_2": {
+      "file": "blender/swim_g_2.glb",
+      "k": 2,
+      "origin": true
+    },
+    "swim_y_0": {
+      "file": "blender/swim_y_0.glb",
+      "k": 2,
+      "origin": true
+    },
+    "swim_y_1": {
+      "file": "blender/swim_y_1.glb",
+      "k": 2,
+      "origin": true
+    },
+    "swim_y_2": {
+      "file": "blender/swim_y_2.glb",
+      "k": 2,
+      "origin": true
+    },
+    "swim_board": {
+      "file": "blender/swim_board.glb",
+      "k": 2,
+      "origin": true
+    },
+    "apple_tree": {
+      "file": "blender/apple_tree.glb",
+      "k": 2.6,
+      "origin": true
+    },
+    "apple_red": {
+      "file": "blender/apple_red.glb",
+      "k": 2,
+      "origin": true
+    },
+    "apple_gold": {
+      "file": "blender/apple_gold.glb",
+      "k": 2,
+      "origin": true
+    },
+    "apple_bad": {
+      "file": "blender/apple_bad.glb",
+      "k": 2,
+      "origin": true
+    },
+    "pick_basket_0": {
+      "file": "blender/pick_basket_0.glb",
+      "k": 2,
+      "origin": true
+    },
+    "pick_basket_1": {
+      "file": "blender/pick_basket_1.glb",
+      "k": 2,
+      "origin": true
+    },
+    "pick_basket_2": {
+      "file": "blender/pick_basket_2.glb",
+      "k": 2,
+      "origin": true
+    },
+    "pick_basket_3": {
+      "file": "blender/pick_basket_3.glb",
+      "k": 2,
+      "origin": true
+    },
+    "pick_cart_0": {
+      "file": "blender/pick_cart_0.glb",
+      "k": 2,
+      "origin": true
+    },
+    "pick_cart_1": {
+      "file": "blender/pick_cart_1.glb",
+      "k": 2,
+      "origin": true
+    },
+    "pick_cart_2": {
+      "file": "blender/pick_cart_2.glb",
+      "k": 2,
+      "origin": true
+    },
+    "kite_rook_0": {
+      "file": "blender/kite_rook_0.glb",
+      "k": 2,
+      "origin": true
+    },
+    "kite_rook_1": {
+      "file": "blender/kite_rook_1.glb",
+      "k": 2,
+      "origin": true
+    },
+    "trial_sheep_a_xp": {
+      "file": "blender/herd_sheep_a.glb",
+      "k": 2.6,
+      "origin": true,
+      "rotate": 0
+    },
+    "trial_sheep_a_yn": {
+      "file": "blender/herd_sheep_a.glb",
+      "k": 2.6,
+      "origin": true,
+      "rotate": 90
+    },
+    "trial_sheep_b_xp": {
+      "file": "blender/herd_sheep_b.glb",
+      "k": 2.6,
+      "origin": true,
+      "rotate": 0
+    },
+    "trial_sheep_b_yn": {
+      "file": "blender/herd_sheep_b.glb",
+      "k": 2.6,
+      "origin": true,
+      "rotate": 90
+    },
+    "trial_sheep_u_xp": {
+      "file": "blender/herd_sheep_u.glb",
+      "k": 2.6,
+      "origin": true,
+      "rotate": 0
+    },
+    "trial_sheep_u_yn": {
+      "file": "blender/herd_sheep_u.glb",
+      "k": 2.6,
+      "origin": true,
+      "rotate": 90
+    },
+    "trial_sheep_s_xp": {
+      "file": "blender/herd_sheep_s.glb",
+      "k": 2.6,
+      "origin": true,
+      "rotate": 0
+    },
+    "trial_sheep_s_yn": {
+      "file": "blender/herd_sheep_s.glb",
+      "k": 2.6,
+      "origin": true,
+      "rotate": 90
+    },
+    "trial_dog_a_xp": {
+      "file": "blender/dog_collie_a.glb",
+      "k": 2.6,
+      "origin": true,
+      "rotate": 0
+    },
+    "trial_dog_a_yn": {
+      "file": "blender/dog_collie_a.glb",
+      "k": 2.6,
+      "origin": true,
+      "rotate": 90
+    },
+    "trial_dog_b_xp": {
+      "file": "blender/dog_collie_b.glb",
+      "k": 2.6,
+      "origin": true,
+      "rotate": 0
+    },
+    "trial_dog_b_yn": {
+      "file": "blender/dog_collie_b.glb",
+      "k": 2.6,
+      "origin": true,
+      "rotate": 90
+    },
+    "trial_dog_s_xp": {
+      "file": "blender/dog_collie_s.glb",
+      "k": 2.6,
+      "origin": true,
+      "rotate": 0
+    },
+    "trial_dog_s_yn": {
+      "file": "blender/dog_collie_s.glb",
+      "k": 2.6,
+      "origin": true,
+      "rotate": 90
     }
   }
 }

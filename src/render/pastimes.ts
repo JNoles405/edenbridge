@@ -7,10 +7,25 @@ import { P, hash, type Ctx } from "./draw";
 import { drawCharacter } from "./people";
 import { drawSpriteAt } from "./sprites";
 import { VIEW_H, VIEW_W, clamp, dice, label, type Noise, type Play, type Thumb } from "./play";
+import { Apples, Kite, Swimming, Trial } from "./outdoors";
 import { Skating, Sledging } from "./winter";
 
 export * from "./play";
-export const startPlay = (id: PastimeId, seed: number): Play => (id === "fish" ? new Fishing(seed) : id === "shoot" ? new Archery(seed) : id === "snow" ? new Snowballs(seed) : id === "sled" ? new Sledging(seed) : id === "skate" ? new Skating(seed) : id === "cook" ? new Cooking(seed) : new Barge(seed));
+export function startPlay(id: PastimeId, seed: number): Play {
+  switch (id) {
+    case "fish": return new Fishing(seed);
+    case "shoot": return new Archery(seed);
+    case "steer": return new Barge(seed);
+    case "cook": return new Cooking(seed);
+    case "snow": return new Snowballs(seed);
+    case "sled": return new Sledging(seed);
+    case "skate": return new Skating(seed);
+    case "kite": return new Kite(seed);
+    case "swim": return new Swimming(seed);
+    case "apples": return new Apples(seed);
+    case "trial": return new Trial(seed);
+  }
+}
 
 function water(ctx: Ctx, t: number, drift: number) {
   const g = ctx.createLinearGradient(0, 0, 0, VIEW_H);

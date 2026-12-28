@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PASTIMES, PLAYS_A_DAY, bestOf, medalOf, newGame, pastimePrize, playPastime, type GameState } from "@/game";
 import { runCommand } from "@/server/commands";
+import { Apples, CART_X, FULL, KITE_X, Kite, RACE_M, Swimming, Trial, toView } from "./outdoors";
 import { HILL, RIDER_Y, Skating, Sledging } from "./winter";
 import { Archery, Barge, Cooking, Fishing, TRAYS, KID_MID, SNOW_KIDS, Snowballs, startPlay, type Play, type Thumb } from "./pastimes";
 
@@ -69,6 +70,35 @@ const skater = (p: Skating, u: Thumb) => {
   return true;
 };
 
+/** Pulls when below the next thing worth having, a moment ahead, and gives a rook room. */
+const flyer = (p: Kite) => {
+  const ahead = p.sky.filter((o) => !o.got && o.x - p.gone > KITE_X - 10 && o.x - p.gone < 330).sort((a, b) => a.x - b.x), aim = ahead.find((o) => o.kind !== "rook"), rook = ahead.find((o) => o.kind === "rook" && o.x - p.gone < 210 && Math.abs(o.y - p.y) < 48);
+  const y = rook ? p.y + (p.y > rook.y ? 40 : -40) : (aim?.y ?? 190);
+  return p.y + p.vy * 0.3 > Math.min(y, 300);
+};
+/** Taps a little early or late, and dives when the log is close. */
+const swimmer = (p: Swimming, u: Thumb, t: number) => {
+  const log = p.logs.find((l) => !l.done && l.m > p.way - 0.8 && l.m - p.way < 1.5);
+  if (log) return true;
+  if (u.down) return p.turn % 0.86 > 0.06 && p.turn % 0.86 < 0.2;
+  return p.off() < 0.03 + 0.05 * Math.abs(Math.sin(t * 7));
+};
+const picker = (p: Apples, u: Thumb) => {
+  const good = p.apples.filter((a) => a.kind !== "bad" && a.wait <= 0.4).sort((a, b) => b.y - a.y)[0], bad = p.apples.find((a) => a.kind === "bad" && a.y > 240 && Math.abs(a.x - p.x) < 44);
+  u.x = p.load >= FULL || (p.at > 41 && p.load) ? CART_X + 10 : bad ? p.x + (p.x > bad.x ? 60 : -60) : (good?.x ?? 170);
+  return true;
+};
+/** Keeps on the far side of the flock from where it should go. */
+const shepherd = (p: Trial, u: Thumb) => {
+  const out = p.sheep.filter((s) => !s.home), gate = Math.min(...out.map((s) => s.past)), mine = out.filter((s) => s.past === gate), mid = { x: mine.reduce((a, s) => a + s.x, 0) / mine.length, y: mine.reduce((a, s) => a + s.y, 0) / mine.length };
+  if (!mine.length) return false;
+  const g = p.gates[gate], to = g ? { x: (g.a.x + g.b.x) / 2, y: (g.a.y + g.b.y) / 2 } : { x: p.pen.x + p.open.x * (Math.abs((mid.x - p.pen.x) * p.open.y + (mid.y - p.pen.y) * p.open.x) > 0.6 ? 2 : 0), y: p.pen.y + p.open.y * (Math.abs((mid.x - p.pen.x) * p.open.y + (mid.y - p.pen.y) * p.open.x) > 0.6 ? 2 : 0) };
+  const far = mine.reduce((a, s) => (Math.hypot(s.x - to.x, s.y - to.y) > Math.hypot(a.x - to.x, a.y - to.y) ? s : a)), d = Math.hypot(far.x - to.x, far.y - to.y) || 1, back = 1.35;
+  const v = toView({ x: far.x + ((far.x - to.x) / d) * back, y: far.y + ((far.y - to.y) / d) * back });
+  u.x = v.x; u.y = v.y;
+  return true;
+};
+
 describe("the hands-on games", () => {
   it("end in about a minute, and a steady hand earns a medal in each", () => {
     for (const [make, mind, id, longest] of [[(n: number) => new Fishing(n), angler, "fish", 75], [(n: number) => new Archery(n), archer, "shoot", 45], [(n: number) => new Barge(n), helm, "steer", 41], [(n: number) => new Snowballs(n), thrower, "snow", 46], [(n: number) => new Cooking(n), cook, "cook", 46], [(n: number) => new Sledging(n), rider, "sled", 45], [(n: number) => new Skating(n), skater, "skate", 46]] as const) {
@@ -86,8 +116,25 @@ describe("the hands-on games", () => {
       expect(medalOf(id, scores[29]), `${id} best score ${scores[29]}`).toBe(3);
     }
   });
+  it("can be played well out of doors, in any season", () => {
+    for (const [make, mind, id, longest] of [[(n: number) => new Kite(n), flyer, "kite", 60], [(n: number) => new Swimming(n), swimmer, "swim", 64], [(n: number) => new Apples(n), picker, "apples", 47], [(n: number) => new Trial(n), shepherd, "trial", 82]] as const) {
+      const scores: number[] = [];
+      for (let seed = 1; seed <= 30; seed++) {
+        const p = make(seed), t = run(p as never, mind as never);
+        expect(p.over, `${id} ${seed} ends`).toBe(true);
+        expect(t, `${id} ${seed}`).toBeLessThan(longest);
+        expect(p.score).toBeLessThanOrEqual(PASTIMES[id].top);
+        scores.push(p.score);
+      }
+      scores.sort((a, b) => a - b);
+      if (process.env.SHOW) console.log(id, scores.join(" "));
+      expect(medalOf(id, scores[15]), `${id} middle score ${scores[15]}`).toBeGreaterThanOrEqual(2);
+      expect(medalOf(id, scores[29]), `${id} best score ${scores[29]}`).toBe(3);
+    }
+    expect(RACE_M).toBeGreaterThan(40);
+  });
   it("give nothing away to a thumb that does nothing or only holds on", () => {
-    for (const id of ["fish", "shoot", "steer", "cook", "snow", "sled", "skate"] as const) for (const on of [false, true]) {
+    for (const id of ["fish", "shoot", "steer", "cook", "snow", "sled", "skate", "kite", "swim", "apples", "trial"] as const) for (const on of [false, true]) {
       let best = 0;
       for (let seed = 1; seed <= 10; seed++) { const p = startPlay(id, seed); run(p, () => on); best = Math.max(best, p.score); }
       expect(medalOf(id, best), `${id} ${on}`).toBeLessThan(3);

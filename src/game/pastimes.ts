@@ -1,22 +1,26 @@
-// The three hands-on games: a line cast at the fishery, arrows at the archery
-// range, a barge steered down the river, and in winter
-// a sledge and a pair of skates. Each can be played for a small prize a
+// The hands-on games: a line cast at the fishery, arrows at the archery range,
+// a barge steered down the river, sheep brought in with a dog, and one or more
+// for each season. Each can be played for a small prize a
 // few times a day. The games themselves are in render/pastimes.ts; here is what
 // a score is worth. Pure.
 
 import { earnBoost } from "./boosts";
 import { findPiece } from "./treasure";
 import { chronicle } from "./chronicle";
-import { BUILDINGS, SEASON_MS, type BuildingType, type Resource, type ResourceBag } from "./config";
+import { BUILDINGS, SEASON_MS, type BuildingType, type Resource, type ResourceBag, type Season } from "./config";
 import { dayOf } from "./daily";
 import type { Result } from "./commands";
 import { seasonAt } from "./seasons";
 import { advance, analyze, type Analysis, type GameState } from "./sim";
 
-export type PastimeId = "fish" | "shoot" | "steer" | "cook" | "snow" | "sled" | "skate";
-export const PASTIME_IDS: PastimeId[] = ["fish", "shoot", "steer", "cook", "snow", "sled", "skate"];
-/** Played only while there is snow and the river is frozen. */
-export const WINTER_GAMES: PastimeId[] = ["snow", "sled", "skate"];
+export type PastimeId = "fish" | "shoot" | "steer" | "cook" | "snow" | "sled" | "skate" | "kite" | "swim" | "apples" | "trial";
+export const PASTIME_IDS: PastimeId[] = ["fish", "shoot", "steer", "cook", "trial", "kite", "swim", "apples", "snow", "sled", "skate"];
+/** Played in one season only, and what is missing in the others. */
+export const GAME_SEASON: Partial<Record<PastimeId, [Season, string]>> = {
+  kite: ["spring", "Needs a spring wind"], swim: ["summer", "The river is too cold"], apples: ["autumn", "The apples are not ripe"],
+  snow: ["winter", "Needs snow"], sled: ["winter", "Needs snow"], skate: ["winter", "Needs ice"],
+};
+export const inSeason = (s: GameState, id: PastimeId, now: number) => !GAME_SEASON[id] || GAME_SEASON[id][0] === seasonAt(s, now).season;
 
 export interface Pastime {
   name: string;
@@ -60,6 +64,22 @@ export const PASTIMES: Record<PastimeId, Pastime> = {
     name: "Figures on the ice", icon: "⛸️", go: "Skate on the river", building: "fishery", top: 900, marks: [90, 180, 280], prize: { coins: 60 },
     how: ["Hold where you want to go, and you glide there. Ice does not stop you at once.", "Skate past the lanterns along the dotted line, either way round. The next one has a gold ring.", "Keep off the dark patches by the signs: the ice is thin there."],
   },
+  kite: {
+    name: "Kite flying", icon: "🪁", go: "Fly a kite", building: "townhall", top: 800, marks: [110, 230, 350], prize: { coins: 60 },
+    how: ["Hold to pull the line, and the kite climbs. Let go, and it sinks.", "Fly through the bows. The more in a row, the more each is worth, and a golden star is worth five.", "Keep clear of the rooks and the treetops: three tears and it comes down."],
+  },
+  swim: {
+    name: "The river race", icon: "🏊", go: "Swim the river race", building: "fishery", top: 420, marks: [70, 140, 200], prize: { coins: 60 },
+    how: ["Tap when the gold ring meets the white one. That is a clean stroke, and clean strokes are fast.", "When a log comes, hold to dive under it, and let go once you are past. Your breath does not last long.", "Three others swim against you. Come in first."],
+  },
+  apples: {
+    name: "Apple picking", icon: "🍎", go: "Pick the apples", building: "orchard", top: 420, marks: [35, 70, 105], prize: { fruit: 20, coins: 30 },
+    how: ["Slide the basket under the apples as they fall.", "Tip it into the cart on the right to score. A full basket is worth much more, but it is heavy.", "Golden apples count triple. Let the wormy ones go by: each spoils three good ones."],
+  },
+  trial: {
+    name: "Sheepdog trial", icon: "🐕", go: "Run a sheepdog trial", building: "sheepfarm", top: 180, marks: [45, 90, 125], prize: { coins: 80 },
+    how: ["Hold where the dog should go. Sheep run from it, so get behind them.", "Bring all six through the red gate, then the blue one, and into the pen.", "Close in slowly and they keep together. Rush them and they scatter."],
+  },
 };
 export const PLAYS_A_DAY = 3;
 
@@ -74,7 +94,7 @@ export const medalOf = (id: PastimeId, score: number) => PASTIMES[id].marks.filt
 export function pastimeBlocker(s: GameState, id: PastimeId, now: number): string | null {
   const p = PASTIMES[id];
   if (!s.buildings.some((b) => b.type === p.building && b.level >= 1)) return `Needs ${/^[aeiou]/i.test(BUILDINGS[p.building].name) ? "an" : "a"} ${BUILDINGS[p.building].name.toLowerCase()}`;
-  if (WINTER_GAMES.includes(id) && seasonAt(s, now).season !== "winter") return id === "skate" ? "Needs ice: come back in winter" : "Needs snow: come back in winter";
+  if (!inSeason(s, id, now)) return `${GAME_SEASON[id]![1]}: come back in ${GAME_SEASON[id]![0]}`;
   return playsLeft(s, id, now) > 0 ? null : "No more prizes today";
 }
 
@@ -106,7 +126,7 @@ export function playPastime(state: GameState, id: PastimeId, score: number, now:
   if (got >= gold) earnBoost(s, "small");
   if (got >= gold && bestOf(s, id) < gold) {
     s.reputation = (s.reputation ?? 0) + 5;
-    chronicle(s, now, { fish: "The mayor came home with a basket nobody could lift.", shoot: "The mayor shot five arrows at the range, and the archers stopped laughing.", cook: "The mayor cooked for the whole tavern, and nobody asked for the cat.", steer: "The mayor took the barge down the river and brought it home whole.", snow: "The mayor beat three children at snowballs, and was carried round the square.", sled: "The mayor came down the hill through every flag, and wanted to go again.", skate: "The mayor cut a heart in the ice of the river, and it was there until spring." }[id]);
+    chronicle(s, now, { fish: "The mayor came home with a basket nobody could lift.", shoot: "The mayor shot five arrows at the range, and the archers stopped laughing.", cook: "The mayor cooked for the whole tavern, and nobody asked for the cat.", steer: "The mayor took the barge down the river and brought it home whole.", snow: "The mayor beat three children at snowballs, and was carried round the square.", sled: "The mayor came down the hill through every flag, and wanted to go again.", skate: "The mayor cut a heart in the ice of the river, and it was there until spring.", kite: "The mayor's kite went up in the morning and was still up at supper.", swim: "The mayor swam the river faster than three people half their age.", apples: "The mayor filled the apple cart alone, and there was pie for the whole street.", trial: "The mayor and one dog put six sheep in a pen, and the shepherds took their hats off." }[id]);
   }
   if (id === "fish" && got >= PASTIMES.fish.marks[1]) findPiece(s, "fish", today * 10 + (plays[id] ?? 0));
   // The children do not forget it until the snow comes again.
