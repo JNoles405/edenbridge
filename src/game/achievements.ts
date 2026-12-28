@@ -76,6 +76,8 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "known_about", name: "Known by Name", icon: "🚶", text: "Do 10 favours for people you met while walking your streets.", met: (s) => (s.walks?.done ?? 0) >= 10 },
   { id: "fields", name: "Good Ground", icon: "🌾", text: "Have a field whose soil is rich, after eight harvests.", met: (s) => s.buildings.some((b) => !!b.field && b.field.cuts >= 8 && b.field.soil >= 80) },
   { id: "hall", name: "Come In, Come In", icon: "🕯️", text: "Have 16 different things on show in the Great Hall.", met: (s) => !!s.hall && hallShow(s.hall) >= 16 },
+  { id: "court", name: "A Fair Hearing", icon: "⚖️", text: "Give ten true verdicts in the mayor's court.", met: (s) => (s.court?.right ?? 0) >= 10 },
+  { id: "dice", name: "A Straight Face", icon: "🎲", text: "Win ten games of dice at the tavern.", met: (s) => (s.dice?.won ?? 0) >= 10 },
   { id: "collector", name: "The Collector", icon: "🏷️", text: "Win all twelve rarities in the saleroom.", met: (s) => (s.sale?.own.length ?? 0) >= 12 },
   { id: "under", name: "Old Foundations", icon: "⛏️", text: "Find all five old rooms under the town.", met: (s) => foundRooms(s).length >= 5 },
   { id: "games", name: "Three Cheers", icon: "🏆", text: "Win the games day three times.", met: (s) => (s.games?.wins ?? 0) >= 3 },

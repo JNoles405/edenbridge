@@ -5,10 +5,12 @@
 // of the day, the weekend contest) stays on the common day. Pure.
 
 import { BOUNTY_GRADES, bountiesOpen, bountyTaken } from "./bounties";
+import { CASES_A_DAY, casesLeft, courtOpen } from "./court";
 import { FEASTS_OF_YEAR, feastBlocker, feastOn } from "./calendar";
 import type { Result } from "./commands";
 import { DAY_MS, dayOf, nextClaim } from "./daily";
 import { TRIPS_A_DAY, delveBlocker, tripsLeft } from "./delve";
+import { DICE_A_DAY, diceBlocker, diceLeft } from "./dice";
 import type { GoalShow } from "./goals";
 import { LANTERNS_A_DAY, lanternBlocker, lanternTime, lanternsLeft } from "./lantern";
 import { feastOrder, isMidwinter, midwinterGift } from "./midwinter";
@@ -31,7 +33,7 @@ export function setZone(state: GameState, west: number, now: number): Result {
   s.zone = { west, at: now };
   const by = dayOf(now, s) - was;
   if (by) {
-    for (const x of [s.delve, s.pastimes, s.lanterns, s.walks, s.bounties]) if (x) x.day += by;
+    for (const x of [s.delve, s.pastimes, s.lanterns, s.walks, s.bounties, s.court, s.dice]) if (x) x.day += by;
     if (s.daily) s.daily.last += by;
     if (s.feast) s.feast.last += by;
     if (s.midwinter?.lastGift !== undefined) s.midwinter.lastGift += by;
@@ -40,7 +42,7 @@ export function setZone(state: GameState, west: number, now: number): Result {
   return { ok: true, state: s };
 }
 
-export type DayShow = GoalShow | { open: "gift" | "midwinter" | "feast" | "lantern" | "walk" | "contest" | "ofday" };
+export type DayShow = GoalShow | { open: "gift" | "midwinter" | "feast" | "lantern" | "walk" | "contest" | "ofday" | "court" | "dice" };
 export interface DayItem {
   id: string;
   icon: string;
@@ -69,7 +71,9 @@ export function dayList(s: GameState, a: Analysis, now: number, ofDay = true): D
     if (!no || (t?.tries[roundAt(now)] ?? 0) >= TOUR_TRIES) add("contest", "🏆", CONTESTS[contestOf(weekOf(now))].name, "Your best try counts for the team", left, TOUR_TRIES, { open: "contest" });
   }
   if (bountiesOpen(s, th)) add("bounty", "🎒", "Bounty board", s.bounties?.out ? "A party is out: wait for them first" : "Three jobs, from simple to dire", BOUNTY_GRADES.filter((_, i) => !bountyTaken(s, now, i)).length, BOUNTY_GRADES.length, { panel: "bounties" });
+  if (courtOpen(s, th)) add("court", "⚖️", "The mayor's court", "Two neighbours, one quarrel: who do you believe?", casesLeft(s, now), CASES_A_DAY, { open: "court" }, "Hear them");
   if (!delveBlocker(s, a)) add("mine", "⛏️", "The old mine", "The first trips bring the most home", tripsLeft(s, now), TRIPS_A_DAY, { game: "mine" });
+  if (!diceBlocker(s, now)) add("dice", "🎲", "Dice at the tavern", "The regulars play for money", diceLeft(s, now), DICE_A_DAY, { open: "dice" }, "Sit down");
   for (const id of PASTIME_IDS) if (playsLeft(s, id, now) <= 0 || !pastimeBlocker(s, id, now)) add(`play-${id}`, PASTIMES[id].icon, PASTIMES[id].name, "A prize each time", playsLeft(s, id, now), PLAYS_A_DAY, { game: id }, "Play");
   if (opened(s, th, "town")) add("walk", "🚶", "Walk your streets", "Somebody may stop you for a favour", walkAsksLeft(s, now), WALK_ASKS_A_DAY, { open: "walk" }, "Set out");
   const eve = lanternTime(s, now);

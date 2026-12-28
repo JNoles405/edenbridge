@@ -29,6 +29,22 @@ export function hash(...parts: number[]) {
   return (h >>> 0) / 4294967296;
 }
 
+/**
+ * The same, stirred until neighbouring numbers have nothing to do with each
+ * other. `hash` is fine for one choice among many things, but its answers for 1,
+ * 2 and 3 lie close together: use this for dice, cards and anything drawn in a row.
+ */
+export function draw(...parts: number[]) {
+  let h = 0x9e3779b9;
+  for (const p of parts) {
+    h ^= p & 0xffffffff;
+    h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+    h ^= h >>> 16;
+  }
+  return (h >>> 0) / 4294967296;
+}
+
 /** Game years since the town began (fractional). */
 export const yearsAt = (s: GameState, t: number) => Math.max(0, (t - (s.seasonEpoch ?? s.time)) / YEAR_MS);
 

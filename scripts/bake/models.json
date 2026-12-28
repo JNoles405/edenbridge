@@ -7464,6 +7464,91 @@
       "file": "blender/rare_ship.glb",
       "k": 1,
       "origin": true
+    },
+    "court_table": {
+      "file": "blender/court_table.glb",
+      "k": 2.85,
+      "origin": true
+    },
+    "court_cabbage": {
+      "file": "blender/court_cabbage.glb",
+      "k": 2,
+      "origin": true
+    },
+    "court_ladder": {
+      "file": "blender/court_ladder.glb",
+      "k": 2,
+      "origin": true
+    },
+    "court_stone": {
+      "file": "blender/court_stone.glb",
+      "k": 2,
+      "origin": true
+    },
+    "court_hen": {
+      "file": "blender/court_hen.glb",
+      "k": 2,
+      "origin": true
+    },
+    "court_pie": {
+      "file": "blender/court_pie.glb",
+      "k": 2,
+      "origin": true
+    },
+    "court_purse": {
+      "file": "blender/court_purse.glb",
+      "k": 2,
+      "origin": true
+    },
+    "court_ball": {
+      "file": "blender/court_ball.glb",
+      "k": 2,
+      "origin": true
+    },
+    "court_hat": {
+      "file": "blender/court_hat.glb",
+      "k": 2,
+      "origin": true
+    },
+    "dice_table": {
+      "file": "blender/dice_table.glb",
+      "k": 5.4,
+      "origin": true
+    },
+    "dice_cup": {
+      "file": "blender/dice_cup.glb",
+      "k": 3,
+      "origin": true
+    },
+    "die_1": {
+      "file": "blender/die_1.glb",
+      "k": 2,
+      "origin": true
+    },
+    "die_2": {
+      "file": "blender/die_2.glb",
+      "k": 2,
+      "origin": true
+    },
+    "die_3": {
+      "file": "blender/die_3.glb",
+      "k": 2,
+      "origin": true
+    },
+    "die_4": {
+      "file": "blender/die_4.glb",
+      "k": 2,
+      "origin": true
+    },
+    "die_5": {
+      "file": "blender/die_5.glb",
+      "k": 2,
+      "origin": true
+    },
+    "die_6": {
+      "file": "blender/die_6.glb",
+      "k": 2,
+      "origin": true
     }
   }
 }

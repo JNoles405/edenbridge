@@ -138,6 +138,8 @@ export * from "./hall";
 export * from "./gamesday";
 export * from "./under";
 export * from "./saleroom";
+export * from "./court";
+export * from "./dice";
 export * from "./ledger";
 export * from "./animals";
 export * from "./works";

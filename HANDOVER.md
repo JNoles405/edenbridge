@@ -746,6 +746,10 @@ Three kinds of thing reach `/api/desk` from any player, signed in or not: notes 
 
 - **The player's own day (`src/game/day.ts`)**: `state.zone.west` is `getTimezoneOffset()`, set by the client's clock through the `setZone` command. `dayOf(now, s)` and `nextDayIn(now, s)` give that town's day; without `s` they give the common UTC day, which only shared things use (town of the day, weekend contest, server). A new daily limit must use `dayOf(now, s)`, be added to the shift in `setZone`, and get a line in `dayList`.
 
+
+- **The mayor's court (`src/game/court.ts`, `components/court.tsx`, `render/court.ts`)**: a quarrel is three facts, each one of three ways; `so` is what is true, `saysA`/`saysB` what each claims. Whoever tells the truth matches on all three; `truthOf` gives `a`, `b` or `both` (neither honest). Each way is `[claim, ...signs]`: the signs must point at the way without saying it. Two or three points differ, and three looks are allowed, so every case can be solved. Cases come from `heard`, so the next one is known before it is begun, and `live` freezes the people once something is looked into.
+- **Dice at the tavern (`src/game/dice.ts`, `components/dice.tsx`, `render/dice.ts`)**: liar's dice for three, no wild face. `dice.live` holds the whole game, the others' cups included, so it survives a reload (and a determined player could read them from the save). `others()` plays the two regulars until it is your turn or the cups go up; `shakeDice` takes the die and deals again. Each regular has one habit for a face they have none of and one for a face they have (`habitsOf`), true 80% of the time (`TELL`); `notes` counts what was seen when the cups went up.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1207,6 +1211,10 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **Today page**: first tab of the quest log (`components/today.tsx`), a menu entry and one notice. Lists everything that starts afresh each day, what is left, and a button to each. The day now turns at the player's own midnight.
 
+
+- **The mayor's court**: from Town Hall 3, three quarrels a day between your own villagers. Eight matters, each with a Blender model on the court table. Right verdicts pay a fee and up to +4 lasting mood; five running earn a silver hourglass. Both villagers remember, and say so on their cards.
+- **Dice at the tavern**: from Town Hall 3 with a tavern. Three games a day for money, then as many as you like for nothing. The six regulars are your own villagers.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1612,6 +1620,10 @@ A new argument type in `src/server/commands.ts` also needs a case in `arg` (insi
 - **The game's day turns at midnight UTC** (`dayOf`), which is seven in the evening in New York. A player there who uses up a daily limit at eight waits until seven the next evening, so the word "tomorrow" is false for most of their next day. Never write it in the game: use `nextDayIn(now)` from `daily.ts`. And do not put a daily limit on collecting something already earned.
 
 - **Moving a clock must not refill anything.** `setZone` shifts every stored day by the change in day number and refuses a second change within 24 hours; `day.test.ts` plays a cheat who moves the clock whenever allowed for ten days.
+
+
+- **`hash`-picked people must not share a first name** where a puzzle turns on who said what: `caseNow` takes four different first names.
+- **`hash` is not random enough for anything dealt in a row.** Its answers for 1, 2 and 3 lie close together: nine dice from it had five or more alike in more than half of all throws (true dice: 1 in 20). Use `draw` (`families.ts`) for dice, cards and runs of picks; `hash` stays for one choice among many, and changing it would reshuffle every existing town.
 
 ## 8. How things are verified
 
@@ -2193,6 +2205,10 @@ Speed-ups and neighbour carts in the balance runs (6 towns, 10 days, sums on the
 - The turn of the day: `daily.test.ts`. In a test town with the old limit of six used up, the card said "Tell them" and paid 405 coins at once; the pastimes list showed "more prizes in 9h 17m" at 390 x 800. Not looked at on screen: the same wording in the mine, the bounty board, the feasts, the lantern market and the weekend contest.
 
 - Today page: seen muted at 1024x768 and 390x760; each row's button pressed on desktop and led to the right place, except the town of the day's, which was not reached.
+
+
+- Court: `court.test.ts` solves 96 cases (six towns) by reading the signs alone. Seen muted at 1024x768 and 390x760: a wrong verdict, and the next case called. The first opening waits 4 to 6 s for the hall pictures on the local copy.
+- Dice: `dice.test.ts` checks the throws are fair, and that notes pay: by the odds alone a player wins 31% of games (a third is even), reading the habits 59%. Played muted at 1024x768 and 390x760. Test player seeds 9530 and 9531 clean, court and dice included.
 
 ## 9. Outstanding
 

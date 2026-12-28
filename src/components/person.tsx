@@ -1,7 +1,7 @@
 "use client";
 
 import { onTheWay } from "@/render/errands";
-import { clockOf, dayIndex, dayPhase, dayPlan, dayfolkOf, stopAt, BUILDINGS, contentmentOf, personOf, thoughtOf, THANKS, WISH_MOOD, thankful, wishCoins, wishMet, wishOf, wishText, wishesOf, type GoalShow, type Analysis, type GameState, type Who } from "@/game";
+import { clockOf, dayIndex, dayPhase, dayPlan, dayfolkOf, stopAt, BUILDINGS, contentmentOf, personOf, thoughtOf, THANKS, courtWord, WISH_MOOD, thankful, wishCoins, wishMet, wishOf, wishText, wishesOf, type GoalShow, type Analysis, type GameState, type Who } from "@/game";
 import { Mark, Rich } from "./glyph";
 import { PANEL } from "./ui";
 
@@ -14,6 +14,7 @@ export function PersonCard({ state, analysis, who, now, onPromise, onKeep, onGo,
   if (!p) return null;
   const folk = dayfolkOf(state, analysis, who, now), plan = folk && !p.spy ? dayPlan(state, folk, dayIndex(now)) : [], on = stopAt(plan, dayPhase(now));
   const wish = p.spy ? null : wishOf(state, analysis, who, now), glad = folk && !p.spy ? thankful(state, folk.key) : null;
+  const word = folk && !p.spy && !p.lodger ? courtWord(state, folk.key, `${p.name} ${p.surname}`) : null;
   const held = !!wish && wishesOf(state).held.some((x) => x.key === wish.key), met = held && wishMet(state, analysis, wish) !== null, words = wish && wishText(state, wish);
   const awayNow = "at" in who && onTheWay(who.at, who.i);
   const mood = contentmentOf(state), face = p.work?.strike ? "😠" : mood >= 75 ? "😊" : mood >= 45 ? "🙂" : "😟";
@@ -29,6 +30,7 @@ export function PersonCard({ state, analysis, who, now, onPromise, onKeep, onGo,
       </div>
       <p className="mt-2 rounded-xl tile px-3 py-2 text-sm italic text-stone-100">“{thoughtOf(state, analysis, p, now)}”</p>
       {glad && <p className="mt-2 flex gap-2 rounded-xl border border-amber-300/40 bg-amber-300/10 px-3 py-2 text-sm text-stone-100"><Mark e="💛" /> <span>“{THANKS[glad.kind]}”</span></p>}
+      {word && <p className={`mt-2 flex gap-2 rounded-xl border px-3 py-2 text-sm text-stone-100 ${word.sour ? "border-rose-400/40 bg-rose-400/10" : "border-amber-300/40 bg-amber-300/10"}`}><Mark e="⚖️" /> <span>“{word.text}”</span></p>}
       {wish && words && (
         <section className="mt-2 rounded-xl border border-amber-300/40 bg-amber-300/10 px-3 py-2">
           <h3 className="flex items-center gap-1.5 text-xs sect"><Mark e="💛" /> {held ? "You promised" : "A small wish"}</h3>

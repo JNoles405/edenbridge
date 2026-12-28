@@ -7,6 +7,7 @@ import { hallMood } from "./hall";
 import { gamesMood } from "./gamesday";
 import { underMood } from "./under";
 import { saleMood } from "./saleroom";
+import { courtMood } from "./court";
 import { marshMult } from "./marsh";
 import { letterMood, letterMult } from "./letters";
 import { treasureMood } from "./treasure";
@@ -118,6 +119,7 @@ export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, w
   if (stewardMood(s)) out.push({ label: "The steward's open door", value: stewardMood(s) });
   if (trophyMood(s)) out.push({ label: "Pride in the trophy hall", value: trophyMood(s) });
   out.push(...underMood(s, t));
+  if (courtMood(s)) out.push({ label: "A fair court", value: courtMood(s) });
   if (saleMood(s)) out.push({ label: "Rarities to walk past", value: saleMood(s) });
   if (gamesMood(s, t)) out.push({ label: `We beat ${s.games!.last!.town} at the games`, value: gamesMood(s, t) });
   if (hallMood(s)) out.push({ label: "A handsome Great Hall", value: hallMood(s) });
