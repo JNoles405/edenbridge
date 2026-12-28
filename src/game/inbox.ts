@@ -17,6 +17,7 @@ import { opened } from "./opening";
 import { PATH_TOWNHALL } from "./paths";
 import { plansOf } from "./plans";
 import { rulesOf, scenarioOf } from "./scenarios";
+import { DOINGS, knows, newThing, thingOf } from "./things";
 import { firewoodNeed, seasonAt } from "./seasons";
 import { SMUGGLER_TOWNHALL, isNight } from "./smugglers";
 import { lanternBlocker, lanternTime } from "./lantern";
@@ -60,7 +61,7 @@ import { LORD, LORD_CHAPTERS } from "./warlord";
 import { askText } from "./weddings";
 
 export type InboxId =
-  | "today" | "band" | "stars" | "dice" | "court" | "under" | "sale" | "games" | "hall" | "fields" | "lantern" | "letter" | "treasure" | "bank" | "walk" | "scenario" | "raid" | "lord" | "vale" | "advice" | "goal" | "visitor" | "dilemma" | "family" | "path" | "expeditions" | "daily"
+  | "new" | "today" | "band" | "stars" | "dice" | "court" | "under" | "sale" | "games" | "hall" | "fields" | "lantern" | "letter" | "treasure" | "bank" | "walk" | "scenario" | "raid" | "lord" | "vale" | "advice" | "goal" | "visitor" | "dilemma" | "family" | "path" | "expeditions" | "daily"
   | "midwinter" | "story" | "folk" | "jobs" | "challenge" | "camps" | "plans" | "night" | "mystery" | "fire" | "pets" | "kitchen" | "apprentice" | "bloom" | "snow" | "balloon" | "capsule" | "journey" | "paper" | "bounty" | "wager" | "invited" | "tour" | "feast" | "isle" | "lands";
 
 export interface InboxItem {
@@ -80,13 +81,15 @@ export const INBOX_OPEN_LOW = 2;
 
 export function inbox(s: GameState, a: Analysis = analyze(s), advice: Advice[] = [], now = s.time): InboxItem[] {
   const out: InboxItem[] = [];
-  const add = (id: InboxId, icon: string, title: string, weight: number, ask = false) => out.push({ id, icon, title, weight, ask });
+  const add = (id: InboxId, icon: string, title: string, weight: number, ask = false) => { if (knows(s, thingOf(id))) out.push({ id, icon, title, weight, ask }); };
   const th = a.townhallLevel, show = (f: Parameters<typeof opened>[2]) => opened(s, th, f);
   // In a scenario only its own trouble is on the notices.
   const run = scenarioOf(s), plight = !!run;
 
   const walk = walkAskOf(s);
   if (walk) add("walk", "🚶", `${walk.name} is counting on you`, 6, walk.kind !== "lost" && walk.kind !== "word" && !walkBlocker(s));
+  const fresh = run ? null : newThing(s, a, now);
+  if (fresh) add("new", "✨", `New in town: ${DOINGS[fresh].title}`, 8, true);
   if (run) add("scenario", rulesOf(run).icon, rulesOf(run).name, 20);
   if (s.raid && s.raid.at > now) add("raid", "🗡️", "Bandits on the road", 12, true);
   if (needsChain(s, now)) add("fire", "🔥", `Fire at the ${BUILDINGS[needsChain(s, now)!.type].name.toLowerCase()}`, 14, true);
@@ -160,7 +163,7 @@ export function inbox(s: GameState, a: Analysis = analyze(s), advice: Advice[] =
   if (cooking) add("kitchen", "🍲", cooking.title, cooking.first ? 5 : 2, cooking.first);
   if (s.mystery && awaitsJudging(s.mystery)) add("mystery", "🪶", "The Magpie waits to be judged", 6, true);
   else if (s.mystery && !s.mystery.over) add("mystery", "🔎", `Missing: ${THINGS[s.mystery.thing].name}`, 5, true);
-  if (s.jobs) { const ready = jobsReady(s, a) > 0; add("jobs", "📋", "Things to do", ready ? 6 : 5, ready); }
+  if (s.jobs) { const ready = jobsReady(s, a) > 0; add("jobs", "📋", "Town jobs", ready ? 6 : 5, ready); }
   // One line for all that starts afresh each day: its list is the first page of the quest log.
   if (!plight && show("town") && dayLeft(dayList(s, a, now)) > 0) add("today", "📅", "Left to do today", 3);
   if (s.challenge && !plight) add("challenge", "🏁", "Weekly challenge", 9);

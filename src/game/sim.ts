@@ -179,6 +179,8 @@ export interface GameState {
   court?: import("./court").Court;
   /** The town band (band.ts). */
   band?: import("./band").Band;
+  /** What a new town has been told of so far (things.ts). None: it knows them all. */
+  met?: { ids: import("./things").DoingId[]; at: number };
   /** The star book, and what was charted today (night.ts). */
   stars?: import("./night").NightBook;
   /** Dice at the tavern: the game on the table, and what is known of the regulars (dice.ts). */

@@ -7,7 +7,7 @@
 import { useSyncExternalStore, type ReactNode } from "react";
 import {
   BASIC_RESOURCES, BUILDINGS, buildersOf, studiesOf, RESOURCES, RESOURCE_META, SEASON_META, TECHS, WEATHER_META, contentmentOf, crestOf, seasonAt, titleOf, upgradeCost, weatherAt,
-  opened, type Feature,
+  opened,
   type Analysis, type BuildingType, type GameState, type Resource,
 } from "@/game";
 import { CrestBadge } from "./crest";
@@ -25,7 +25,6 @@ const watch = (f: () => void) => {
 };
 export const usePhone = () => useSyncExternalStore(watch, isPhone, () => false);
 
-export type MenuItem = { /** Shown once this part of the game is open (opening.ts). */ needs?: Feature; group: "town" | "world" | "game"; icon: string; /** Its line drawing (glyph.tsx). */ glyph?: string; label: string; /** A shorter label for the phone's grid. */ short?: string; /** How many things wait there. */ badge?: number; /** What it is for, in the desktop menu. */ hint?: string; /** Already in the desktop side menu. */ rail?: boolean; tone: "sky" | "amber" | "emerald" | "rose"; run: () => void };
 export type PhoneTab = "build" | "orders" | "notices" | "town" | "more";
 
 /** Shorter than fmt: the strip has about 45 px for each number. */
@@ -126,39 +125,6 @@ export function TownSheet({ state, analysis, rates, now, onMood, onResearch, onC
         <div className={row}><span><Rich>🔨 Builders</Rich></span><span className="tabular-nums text-stone-300">{analysis.buildersBusy} of {buildersOf(state)} busy</span></div>
         <div className={row}><span><Rich>{SEASON_META[season.season].icon}</Rich> {SEASON_META[season.season].label}</span><span className="text-right text-stone-300"><Rich>{weather.icon}</Rich> {weather.name} · {fmtTime((season.endsAt - now) / 1000)} left</span></div>
       </div>
-    </aside>
-  );
-}
-
-const GROUPS: { id: MenuItem["group"]; label: string }[] = [{ id: "town", label: "Town hall" }, { id: "world", label: "Beyond the walls" }, { id: "game", label: "Game" }];
-
-/** The menu as a grid of icons, in groups. */
-export function MoreSheet({ items: all, show, onPick, account, onZoom, onClose }: { show: (f: Feature) => boolean; items: MenuItem[]; onPick: (i: MenuItem) => void; account: ReactNode; onZoom: (factor: number) => void; onClose: () => void }) {
-  const items = all.filter((i) => !i.needs || show(i.needs));
-  return (
-    <aside className={PANEL}>
-      <SheetHead title="More" onClose={onClose} />
-      {GROUPS.filter((g) => items.some((i) => i.group === g.id)).map((g) => (
-        <section key={g.id} className="mb-2">
-          <h3 className="mb-1.5 text-[11px] sect">{g.label}</h3>
-          <div className="grid grid-cols-5 gap-1.5">
-            {items.filter((i) => i.group === g.id).map((i) => (
-              <button key={i.label} onClick={() => onPick(i)} className={`relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-center text-[11px] leading-tight ${i.tone === "rose" ? "bg-rose-500/15 text-rose-200" : "tile text-stone-200"}`}>
-                <span className="text-lg leading-none"><Glyph id={i.glyph ?? ""} fallback={i.icon} size={20} /></span>{i.short ?? i.label}
-                {!!i.badge && <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white">{i.badge}</span>}
-              </button>
-            ))}
-          </div>
-        </section>
-      ))}
-      <div className="mb-3 flex items-center justify-between text-xs text-stone-400">
-        <span>Zoom (or pinch the map)</span>
-        <span className="flex gap-1.5">
-          <button aria-label="Zoom out" onClick={() => onZoom(0.8)} className="h-9 w-11 rounded-xl tile text-lg text-stone-100">−</button>
-          <button aria-label="Zoom in" onClick={() => onZoom(1.25)} className="h-9 w-11 rounded-xl tile text-lg text-stone-100">+</button>
-        </span>
-      </div>
-      {account}
     </aside>
   );
 }

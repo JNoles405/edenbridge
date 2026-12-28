@@ -19,6 +19,7 @@ import { NIGHTS_A_DAY, chartsLeft, skyBlocker, skyClear } from "./night";
 import { opened } from "./opening";
 import { PASTIMES, PASTIME_IDS, PLAYS_A_DAY, pastimeBlocker, playsLeft } from "./pastimes";
 import { advance, type Analysis, type GameState } from "./sim";
+import { knows, thingOf } from "./things";
 import { CONTESTS, TOUR_TRIES, contestOf, roundAt, tourBlocker } from "./tour";
 import { WALK_ASKS_A_DAY, walkAsksLeft } from "./walk";
 import { weekOf } from "./weekly";
@@ -83,7 +84,7 @@ export function dayList(s: GameState, a: Analysis, now: number, ofDay = true): D
   const eve = lanternTime(s, now);
   if (eve?.open && (lanternsLeft(s, now) <= 0 || !lanternBlocker(s, eve.night, now))) add("lantern", "🏮", "Lantern market", "Your stall, your prices", lanternsLeft(s, now), LANTERNS_A_DAY, { open: "lantern" });
   if (opened(s, th, "more")) add("ofday", "⭐", "Town of the day", "15 minutes, the same town for everybody", ofDay ? 0 : 1, 1, { open: "ofday" }, "Look");
-  // What is left comes first, in the order above.
-  return out.sort((x, y) => (y.left > 0 ? 1 : 0) - (x.left > 0 ? 1 : 0));
+  // What is left comes first, in the order above. What a new town has not been told of waits, unless it was found and played.
+  return out.filter((x) => x.left < x.of || knows(s, thingOf(x.id))).sort((x, y) => (y.left > 0 ? 1 : 0) - (x.left > 0 ? 1 : 0));
 }
 export const dayLeft = (list: DayItem[]) => list.filter((x) => x.left > 0).length;

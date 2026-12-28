@@ -142,6 +142,7 @@ export * from "./court";
 export * from "./dice";
 export * from "./night";
 export * from "./band";
+export * from "./things";
 export * from "./ledger";
 export * from "./animals";
 export * from "./works";

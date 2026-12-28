@@ -21,7 +21,7 @@ export function JobsCard({ state, analysis, onClaim, onSwap, onShow }: {
   return (
     <aside className="pointer-events-auto w-full max-w-full rounded-xl border border-amber-300/40 card px-3 py-2 shadow-xl backdrop-blur-md sm:w-72">
       <button onClick={() => setFolded((v) => !v)} aria-expanded={!folded} className="flex w-full items-center justify-between gap-2 text-left">
-        <span className="text-sm font-semibold text-amber-100"><Mark e="📋" /> Things to do</span>
+        <span className="text-sm font-semibold text-amber-100"><Mark e="📋" /> Town jobs</span>
         <span className="shrink-0 text-[11px] tabular-nums text-stone-400" title={`Every ${JOBS_PER_KEYSTONE} jobs earn a keystone: 30% less material for one upgrade`}>{left} to a keystone {folded ? "▸" : "▾"}</span>
       </button>
       {!folded && (

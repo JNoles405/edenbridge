@@ -27,7 +27,7 @@ import {
   nextOrnament, BUILDINGS, BUILD_ORDER, BUILD_GROUPS, DISTRICT_TYPES, REPUTATION_BONUS, REPUTATION_BONUS_CAP, RESOURCE_META, buildTime, canAfford,
   FIRE_RISK, FIREWOOD_PER_HOUSE, careCapacity, floodRisk, riverside, SILT_MULT, SEASONS, wellCovers, SEASON_META, WEATHER_META, weatherAt, breadMult, levelScale, seasonAt, seasonFactor, techBoosts, hasTech, TECHS,
   STRIKE_BELOW, NIGHT_SHIFT_MULT, CONTENT_PER_SHIFT, NIGHT_SHIFT_MOOD_CAP, contentmentOf, type FestPlan, harmonyMult, moodFactors, moodTarget, outputMult, reputationMult, strikePay, workMult,
-  HALL_TOWNHALL, queueBlocker, raisesOf, belongs, quarterAt, cardShown, scenarioBan, LANE_SHUT, roadLane, PASTIMES, PASTIME_IDS, WINTER_GAMES, CAPSULE_TOWNHALL, nextRide, rideBlocker, delveBlocker, FORMS, canDress, type Part, type Dress, type Scope, type PastimeId, homeLand, loreOf, type LandId, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, isWonder, wonderEffect, KEYSTONE_OFF, nextLevelCost, upgradeBlocker, upgradeCost, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, interiorOf, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
+  HALL_TOWNHALL, queueBlocker, raisesOf, belongs, quarterAt, cardShown, scenarioBan, LANE_SHUT, roadLane, PASTIMES, PASTIME_IDS, WINTER_GAMES, CAPSULE_TOWNHALL, nextRide, rideBlocker, delveBlocker, FORMS, canDress, type Part, type Dress, type Scope, DOINGS, DOING_IDS, thingOpen, type DoingId, type PastimeId, homeLand, loreOf, type LandId, PACE, RUSH_MOOD, RUSH_MOOD_CAP, paceChoices, specChoices, specOf, specBlocker, SPEC_LEVEL, SPEC_COST, type Pace, isWonder, wonderEffect, KEYSTONE_OFF, nextLevelCost, upgradeBlocker, upgradeCost, luxTax as luxTaxOf, treatTax, type Treat, luxuriesOf, isHome, householdOf, homeWants, memberRole, interiorOf, homeHealth, healthWord, CROWD_FROM, wallReport, wallDefence, gateBlocker, GATE_COST, WALLS_FROM, type Analysis, type Building, type BuildingType, type GameState, type Resource,
   type ResourceBag, COURSE_COST, COURSE_MS, SKILL_BONUS, TRADES, TRADE_ORDER, courseBlocker, courseSeats, skillShare, tradeJobs, tradeOf, type Trade,
   SMOKE, SMOKE_RADIUS, smokeMult, WORLD_EVENTS, worldEventAt,
   stockOf, type Stock, type PlayId, type Engine, GRADES, gradeOf, strengthenPlan, strengthenBlocker, shelterOf, MILL_RADIUS, LANDING_RADIUS, MILLED, HAULED, gap, type FieldCrop, type FieldGuard, type HuntPlan, type AnimalId, WORKS, isWork,
@@ -203,6 +203,8 @@ const GROUP_GLYPH: Record<string, string> = { homes: "home", production: "axe", 
 
 /** Buildings with a panel of their own (places.tsx). */
 export type PlacePanel = "research" | "stables" | "tavern" | "harbour" | "shipyard" | "museum" | "bank" | "army" | "packet" | "favours" | "finds" | "expeditions" | "today" | "quests" | "bounties" | "steward";
+/** Those with a button on their building's card made from the list; the others have had one of their own for longer. */
+const IN_THE_CARD: readonly DoingId[] = ["court", "under", "dice", "lantern", "sale", "boat"];
 const PLACES: Partial<Record<BuildingType, { panel: PlacePanel; label: string }>> = {
   stables: { panel: "stables", label: "🏇 Horses and the race" },
   landing: { panel: "packet", label: "🛶 The river barge" },
@@ -233,7 +235,7 @@ function LayRoad({ state, id, onLay }: { state: GameState; id: number; onLay: ()
   );
 }
 
-export function Inspector({ state, analysis, building, now, onAsk, onHurry, onBoosts, onFight, onQueue, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onStars, onBand, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock, onPlay, onEngine, onStrengthen, onPave, onHunt, onPlant, onGuard, onCut, onInside, onHall, onGame, onRide, onCapsule, onMine, onDress, onForm, onLane, onShow, onPen, onGive }: {
+export function Inspector({ state, analysis, building, now, onAsk, onHurry, onBoosts, onFight, onQueue, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onStars, onBand, onThing, onThings, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock, onPlay, onEngine, onStrengthen, onPave, onHunt, onPlant, onGuard, onCut, onInside, onHall, onGame, onRide, onCapsule, onMine, onDress, onForm, onLane, onShow, onPen, onGive }: {
   onPen?: (a: AnimalId) => void;
   onGive?: (goods: Resource[]) => void;
   onInside?: () => void;
@@ -244,6 +246,8 @@ export function Inspector({ state, analysis, building, now, onAsk, onHurry, onBo
   onShow?: (f: AdviceFix) => void;
   /** The hands-on game played at this building. */
   onGame?: (id: PastimeId) => void;
+  /** The hands-on things found here, and the page with all of them. */
+  onThing?: (id: DoingId) => void; onThings?: () => void;
   /** The time capsule, from the Town Hall (capsule.ts). */
   onCapsule?: () => void;
   /** Up in the balloon (balloon.ts). */
@@ -493,6 +497,8 @@ export function Inspector({ state, analysis, building, now, onAsk, onHurry, onBo
         <button onClick={() => onPlace(PLACES[building.type]!.panel)} className="mt-2 w-full rounded-xl btn-gold py-2 text-sm font-medium text-amber-100"><Rich>{PLACES[building.type]!.label}</Rich></button>
       )}
       {onCapsule && building.type === "townhall" && building.level >= CAPSULE_TOWNHALL && <button onClick={onCapsule} className="mt-2 w-full rounded-xl btn-plain py-2 text-sm font-medium"><Rich>⏳ Time capsule</Rich></button>}
+      {onThing && DOING_IDS.filter((id) => IN_THE_CARD.includes(id) && DOINGS[id].at!.includes(building.type) && building.level >= 1 && thingOpen(state, analysis, id)).map((id) => <button key={id} onClick={() => onThing(id)} className="mt-2 w-full rounded-xl btn-gold py-2 text-sm font-medium text-amber-100"><Rich>{DOINGS[id].icon}</Rich> {DOINGS[id].title}</button>)}
+      {onThings && building.type === "townhall" && <button onClick={onThings} className="mt-2 w-full rounded-xl btn-plain py-2 text-sm font-medium"><Rich>🎯</Rich> All things to do</button>}
       {onBand && building.type === "bandstand" && building.level >= 1 && <button onClick={onBand} className="mt-2 w-full rounded-xl btn-gold py-2 text-sm font-medium text-amber-100"><Rich>🎻 To the band</Rich></button>}
       {onRide && building.type === "balloon" && building.level >= 1 && (() => { const why = rideBlocker(state, now); return (
         <button disabled={!!why} onClick={onRide} className="mt-2 w-full rounded-xl btn-gold py-2 text-sm font-medium text-amber-100 disabled:bg-veil/5 disabled:text-stone-400"><Rich>🎈 </Rich>{!why ? "Go up" : now < nextRide(state) ? `Ready in ${fmtTime((nextRide(state) - now) / 1000)}` : why}</button>

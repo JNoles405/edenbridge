@@ -40,7 +40,7 @@ export function HurryRow({ state, left, at, onHurry, onBoosts }: {
 }
 
 const SHOW: Record<BoostId, { label: string; show: GoalShow }> = {
-  small: { label: "Things to do", show: { panel: "notices" } },
+  small: { label: "Town jobs", show: { panel: "notices" } },
   silver: { label: "Orders board", show: { panel: "orders" } },
   gold: { label: "Town Hall", show: { select: "townhall" } },
   horn: { label: "Town Hall", show: { select: "townhall" } },

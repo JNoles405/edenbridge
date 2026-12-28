@@ -23,7 +23,7 @@ export const BOOST_MAX = 20;
 export const ORDERS_PER_GLASS = 5;
 
 export const BOOSTS: Record<BoostId, { name: string; many: string; icon: string; text: string; earn: string }> = {
-  small: { name: "small hourglass", many: "small hourglasses", icon: "⏳", text: "Takes 5 minutes off one building or study.", earn: "One for every job under Things to do, every favour in the street, and every gold score in the games." },
+  small: { name: "small hourglass", many: "small hourglasses", icon: "⏳", text: "Takes 5 minutes off one building or study.", earn: "One for every job under Town jobs, every favour in the street, and every gold score in the games." },
   silver: { name: "silver hourglass", many: "silver hourglasses", icon: "⏳", text: "Takes 15 minutes off one building or study.", earn: `One for every ${ORDERS_PER_GLASS} orders filled, and for every request from a neighbour town.` },
   gold: { name: "gold hourglass", many: "gold hourglasses", icon: "⏳", text: "Takes an hour off one building or study.", earn: "One each time the Town Hall gains a level, and on the seventh daily gift in a row." },
   horn: { name: "builders' horn", many: "builders' horns", icon: "📣", text: "Halves the time left on everything being built and studied.", earn: "One each time the Town Hall gains a level, and on the sixth daily gift in a row." },

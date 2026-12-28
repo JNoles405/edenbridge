@@ -4,9 +4,9 @@ import { CrestDesigner } from "./crest";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   ANIMALS, SITES, searchRuin, ruinPay, siteAt, type SiteKind, showFor, BASKETS, FINDS, WORKS, STAGE_HOURS, buildPen, doFavour, findsOpen, giveToWork, pickFind, refuseFavour, isWork, buyFromShip, loadCrate, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
-  courtOpen, bandBlocker, bandOf, buyInstrument, giveConcert, partsIn, takeOn, TUNES, chartStars, skyBlocker, lookInto, ruleCase, bidDice, callDice, diceBlocker, shakeDice, sitDice, bidSale, leaveSale, nextOrnament, saleOpen, standRarity, nextDayIn, setZone, dayLeft, type DayShow, UNDER_TOWNHALL, breakThrough, digUnder, fitUnder, pickBeds, stockLarder, GAMES_TOWNHALL, gamesNow, holdGames, practise, arrangeHall, buyPiece, hallGuest, showRound, bringIn, guardField, plantField, FIELD_CROPS, LANTERN_TOWNHALL, holdLanterns, THANKS, dropWish, keepWish, promiseWish, wishPlace, wishesOf, LOST, dropWalk, finishWalk, walkAskOf, walkBlocker, walkPay, foundTown, giveUpTown, goToTown, seeLands, judge, freshPaper, openPaper, type Paper, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, JOURNEY_TOWNHALL, type MarvelId, buryCapsule, openCapsule, PLOT, plotXY, rideBalloon, rideBlocker, ridePay, balloonField, enterShow, tendShow, seeShow, takeApprentice, takeLesson, showMasterpiece, GIFTS, type Trade, cook, serveDish, DISHES, feedStray, adoptStray, takeFind, fightFire, chainBlocker, awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
+  bandOf, buyInstrument, giveConcert, partsIn, takeOn, TUNES, chartStars, lookInto, ruleCase, bidDice, callDice, shakeDice, sitDice, bidSale, leaveSale, nextOrnament, standRarity, nextDayIn, setZone, dayLeft, type DayShow, breakThrough, digUnder, fitUnder, pickBeds, stockLarder, holdGames, practise, arrangeHall, buyPiece, hallGuest, showRound, bringIn, guardField, plantField, FIELD_CROPS, holdLanterns, THANKS, dropWish, keepWish, promiseWish, wishPlace, wishesOf, LOST, dropWalk, finishWalk, walkAskOf, walkBlocker, walkPay, foundTown, giveUpTown, goToTown, seeLands, judge, freshPaper, openPaper, type Paper, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, type MarvelId, buryCapsule, openCapsule, PLOT, plotXY, rideBalloon, rideBlocker, ridePay, balloonField, enterShow, tendShow, seeShow, takeApprentice, takeLesson, showMasterpiece, GIFTS, type Trade, cook, serveDish, DISHES, feedStray, adoptStray, takeFind, fightFire, chainBlocker, awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
-  LETTERS_TOWNHALL, answerLetter, type ArcId, clearLoan, putAway, takeLoan, takeOut, dig, frontOf, joinMap, mapClue, treasureOf, treasureOpen, type Dug, dropRaise, fillJobs, queueRaises, raiseFirst, raisesOf, RAISES_TOWNHALL, dayOf, ISLE_TOWNHALL, TOUR_TOWNHALL, PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, delveBlocker, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
+  LETTERS_TOWNHALL, answerLetter, type ArcId, clearLoan, putAway, takeLoan, takeOut, dig, frontOf, joinMap, mapClue, treasureOf, type Dug, dropRaise, fillJobs, queueRaises, raiseFirst, raisesOf, RAISES_TOWNHALL, dayOf, ISLE_TOWNHALL, PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, type PastimeId,
   inbox, asking, todayShare,
   questLog, questsWaiting, type QuestAct, type FolkId, type Metric, answerWager, wagerText, wagerEnds, hearBounty, takeBounty, bountyBack, BOUNTY_GRADES, type BountyTale, pickPerk, perkRank, perksToPick, STEWARD_PERKS, TROPHIES, trophyHall,
   type Made, COPY_SIDE, DESIGN_PARTS, copyStreet, designsOf, dropDesign, fitDesign, keepDesign, stampCorner, stampDesign, turned, type Design,
@@ -53,6 +53,7 @@ import { CourtCard, CourtView } from "./court";
 import { DiceCard, DiceView } from "./dice";
 import { BandCard, BandView } from "./band";
 import { SkyCard, SkyView } from "./stars";
+import { DOING_GLYPH, Menu, ThingsPanel, type MenuItem, type NowItem } from "./menu";
 import { TodayCard, dayListOf } from "./today";
 import { FeastCard, YearSheet } from "./calendar";
 import { TourCard, TourResult, TourSheet, useTour, type TourNews } from "./tour";
@@ -75,6 +76,7 @@ import { BankCard, BankPanel } from "./bank";
 import { TreasureCard, TreasureFound, TreasurePanel } from "./treasure";
 import { askPlayersFor } from "./together";
 import { askTown, cartFrom } from "@/game";
+import { DOINGS, DOING_IDS, firstTown, knows, meetThing, newThing, thingOf, thingOpen, thingWhere, type DoingId } from "@/game";
 import { BOOSTS, blowHorn, boostsGained, hurryBuilding, hurryStudy, ringBell, type BoostId } from "@/game";
 import { MuseumPanel, ShipyardPanel } from "./ventures";
 import { PacketPanel } from "./packet";
@@ -91,14 +93,14 @@ import { InviteWatch, InvitedCard, catchInvite } from "./invite";
 import { WorldMap } from "./worldmap";
 import { FirstHint } from "./hints";
 import { LandsCard, TownsSheet } from "./towns";
-import { MenuPanel, PeoplePanel, SeasonPanel, SideMenu, StoresPanel, TopBar, type RailItem } from "./desktop";
+import { PeoplePanel, SeasonPanel, SideMenu, StoresPanel, TopBar, type RailItem } from "./desktop";
 import { Inbox, type InboxCards } from "./inbox";
 import { ShapeBar } from "./shape";
 import { QuarterBar } from "./quarters";
 import { readDesign, readMade, readPaper } from "./codes";
 import { madeStars, putOnShelf } from "./maker";
 import { DesignsSheet, StampBar } from "./designs";
-import { MoreSheet, PhoneStrip, PhoneTabs, PlacingBar, TownSheet, isPhone, usePhone, type MenuItem, type PhoneTab } from "./phone";
+import { PhoneStrip, PhoneTabs, PlacingBar, TownSheet, isPhone, usePhone, type PhoneTab } from "./phone";
 import { sendNotices } from "./notify";
 import { keepRecord, readRecord } from "./record";
 import { townHold, type Hold } from "./onetab";
@@ -151,7 +153,7 @@ function load(): Loaded {
       return { broken: raw };
     }
   }
-  return { state: newGame(Math.floor(Math.random() * 2 ** 31), now), away: null };
+  return { state: firstTown(newGame(Math.floor(Math.random() * 2 ** 31), now)), away: null };
 }
 
 /** Shown instead of the town when the save would not load. The save stays where it is, and a copy is kept aside. */
@@ -313,7 +315,7 @@ function Town() {
   const [toast, setToast] = useState<{ msg: string; good: boolean } | null>(null);
   // One left-hand panel at a time: the orders board or the contentment panel.
   // On a phone it is the one open sheet, so the tabs' own sheets (build, notices, town, more) count too.
-  type LeftPanel = "orders" | "mood" | "research" | "chronicle" | "bridges" | "honours" | "neighbours" | "laws" | "council" | "stores" | "people" | "season" | "boosts" | "ask" | "ledger" | "treasure" | "letters" | PlacePanel;
+  type LeftPanel = "orders" | "mood" | "research" | "chronicle" | "bridges" | "honours" | "neighbours" | "laws" | "council" | "stores" | "people" | "season" | "boosts" | "ask" | "ledger" | "treasure" | "letters" | "things" | PlacePanel;
   const phone = usePhone();
   /** The port picked on the world map, for the shipyard's panel to start with. */
   const [seaPort, setSeaPort] = useState(1);
@@ -1466,7 +1468,6 @@ function Town() {
   const drawPlans = () => { setPlanning(true); setSelectedId(null); setMenuOpen(false); if (phone) setLeft(null); setPref({ buildHidden: false }); setMode({ kind: "build", type: mode.kind === "build" ? mode.type : "road" }); };
   const canPlan = !!analysis && analysis.townhallLevel >= PLANS_TOWNHALL;
   // The menu: a list on the desktop, a grid in groups on a phone. Choosing anything closes it.
-  const pickMenu = (i: MenuItem) => { setMenuOpen(false); if (phone) setLeft(null); i.run(); };
   const openBoosts = () => { if (left !== "boosts") toggleLeft("boosts"); };
   const hurry: Hurry = (glass, at) => {
     if (!state) return;
@@ -1501,53 +1502,55 @@ function Town() {
   const hasArmy = !!state && (soldiersOf(state) > 0 || bedsOf(state) > 0);
   const tips = show("advice") ? advice : [];
   const openFriends = () => { setFriends(0); toggleLeft("neighbours"); };
+  /** Opens one of the hands-on things (game/things.ts). A new town has then heard of it. */
+  const openThing = (id: DoingId) => {
+    if (!state) return;
+    if (!knows(state, id)) apply(meetThing(state, id, Date.now()));
+    setSelectedId(null); setMenuOpen(false); setMode({ kind: "none" });
+    if (id === "treasure") { setLeft("treasure"); return; }
+    setLeft(null);
+    if (id === "walk") goWalking(null); else if (id === "play") setGame({ id: null }); else if (id === "contest") setContest(true); else if (id === "ofday") setScenarios(true); else if (id === "challenge") enterChallenge();
+    else if (id === "court") setCourt(true); else if (id === "mine") setMine(true); else if (id === "lantern") setLantern(true); else if (id === "games") setGamesOpen(true); else if (id === "dice") setDice(true);
+    else if (id === "boat") setJourney(true); else if (id === "band") setBand(true); else if (id === "under") setUnderOpen(true); else if (id === "sale") setSaleShown(true); else setStars(true);
+  };
+  const th = analysis?.townhallLevel ?? 1, home = !!state && !state.challenge;
   const menuItems: MenuItem[] = [
-    { group: "game", tone: "sky", glyph: "settings", icon: "⚙️", label: `Settings${audio && !audio.music && !audio.sound ? " (muted)" : ""}`, hint: "Sound, text size, save files", run: () => setSettingsOpen(true) },
-    { needs: "more", group: "game", tone: "sky", glyph: state?.challenge ? "home" : "flag", icon: state?.challenge ? "🏠" : "🏁", label: state?.challenge ? "Back to my town" : "Weekly challenge town", hint: "A fresh town and a race against the clock", short: state?.challenge ? "Go home" : "Challenge", run: () => { if (state?.challenge) leaveChallenge(); else enterChallenge(); } },
-    { needs: "more", group: "game", tone: "sky", glyph: "star", icon: "⭐", label: "Scenarios", hint: "A new 15-minute town every day, and six towns in trouble", run: () => setScenarios(true) },
-    ...(!state?.challenge && analysis && analysis.townhallLevel >= LEGACY_TOWNHALL ? [{ group: "game", tone: "emerald", glyph: "sprout", icon: "🌱", label: "Found a daughter town", hint: "Start again, with lasting gifts from this town", short: "Daughter town", run: () => setDaughter(true) } as MenuItem] : []),
-    { group: "town", tone: "amber", glyph: "shield", icon: "🛡️", label: "Town crest", hint: "Design the town's banner", short: "Crest", run: () => setCrestOpen(true) },
-    { needs: "town", group: "town", tone: "amber", glyph: "week", icon: "📅", label: "Today", hint: "What is left to do today, and when a new day starts", run: () => toggleLeft("today") },
-    { needs: "town", group: "town", tone: "amber", glyph: "quests", icon: "📖", label: "Quests", hint: "Everything you are asked to do", rail: true, run: () => toggleLeft("quests") },
-    ...(state && analysis && !state.challenge && analysis.townhallLevel >= LETTERS_TOWNHALL ? [{ group: "town", tone: "amber", glyph: "letter", icon: "💌", label: "Letters home", hint: "Those who left, and what they write", short: "Letters", run: () => toggleLeft("letters") } as MenuItem] : []),
-    ...(state && analysis && treasureOpen(state, analysis.townhallLevel) ? [{ group: "town", tone: "amber", glyph: "path", icon: "🧩", label: "Treasure maps", hint: "Torn pieces, and what is buried in your town", short: "Treasure", run: () => toggleLeft("treasure") } as MenuItem] : []),
-    ...(analysis && analysis.townhallLevel >= RAISES_TOWNHALL ? [{ group: "town", tone: "amber", glyph: "list", icon: "📋", label: "Town ledger", hint: "Every building in one list: fill jobs, line up upgrades", short: "Ledger", run: () => toggleLeft("ledger") } as MenuItem] : []),
-    { needs: "town", group: "town", tone: "amber", glyph: "book", icon: "📖", label: "Town chronicle", hint: "The town's story so far, and its yearly figures", short: "Chronicle", run: () => toggleLeft("chronicle") },
-    ...(!state?.challenge ? [{ needs: "town", group: "town", tone: "rose", glyph: "flower", icon: "💐", label: "Calendar", hint: "The feasts of the year: when they are, and what they leave", run: () => { setLeft(null); setYearOpen(true); } } as MenuItem] : []),
-    ...(state && !state.challenge ? [{ needs: "research", group: "town", tone: "amber", glyph: "hourglass", icon: "⏳", label: "Power-ups", hint: "Hourglasses to speed up building and research, a horn and a bell", short: "Power-ups", run: () => toggleLeft("boosts") } as MenuItem] : []),
-    { needs: "town", group: "town", tone: "amber", glyph: "medal", icon: "🏅", label: "Honours", hint: "Titles, achievements and weekly challenges", run: () => toggleLeft("honours") },
-    { needs: "council", group: "town", tone: "amber", glyph: "scales", icon: "⚖️", label: "Laws", hint: "Rules that help in one way and cost in another", run: () => toggleLeft("laws") },
-    ...(state && analysis && findsOpen(state, analysis.townhallLevel) ? [{ group: "town", tone: "amber", glyph: "hands", icon: "🤝", label: "Town board", hint: "Favours for the neighbours, and the seasonal baskets", short: "Board", run: () => toggleLeft(analysis.townhallLevel >= 3 ? "favours" : "finds") } as MenuItem] : []),
-    { needs: "council", group: "town", tone: "amber", glyph: "council", icon: "🏛️", label: "Council", hint: "Seats, factions and the yearly vote", rail: true, run: () => toggleLeft("council") },
-    ...(state && !state.challenge ? [{ group: "town", tone: "amber", glyph: "boots", icon: "🚶", label: "Walk your streets", hint: "Go along with somebody, listen, and lend a hand", short: "Walk", run: () => goWalking(null) } satisfies MenuItem] : []),
-    { group: "game", tone: "amber", glyph: "camera", icon: "📷", label: "Photo mode", hint: "Hide everything and take a picture", short: "Photo", run: () => { setPhoto(true); setSelectedId(null); setMenuOpen(false); setLeft(null); setMode({ kind: "none" }); } },
-    ...(hasArmy ? [{ group: "world", tone: "amber", glyph: "army", icon: "⚔️", label: "Army", hint: "Soldiers, standing orders and marches", rail: true, run: () => toggleLeft("army") } as MenuItem] : []),
-    { needs: "council", group: "world", tone: "amber", glyph: "trade", icon: "🌉", label: "Trade", hint: "Neighbour towns, bridges and caravans", rail: true, run: () => toggleLeft("bridges") },
-    ...(CLOUD && cloud?.signedIn ? [{ group: "world", tone: "amber", glyph: "houses", icon: "🏘️", label: "Friends", hint: "Other players' towns, guilds, fairs and the market", rail: true, badge: friends, run: openFriends } as MenuItem] : []),
-    { needs: "world", group: "world", tone: "amber", glyph: "map", icon: "🧭", label: "World map", hint: "Every town on the continent", rail: true, short: "Map", run: () => setWorldOpen(true) },
-    ...(state?.colony ? [{ group: "world", tone: "amber", glyph: "houses", icon: "🏘️", label: state.colony.name, hint: "Go to your settlement and build there", short: "Settlement", run: () => { setSelectedId(null); setMode({ kind: "none" }); setAtHolding(true); } } as MenuItem] : []),
-    ...(CLOUD && cloud?.signedIn && state && !state.challenge && analysis && analysis.townhallLevel >= ISLE_TOWNHALL ? [{ group: "world", tone: "sky", glyph: "anchor", icon: "🏝️", label: state.isle?.name ?? "Island for two", hint: state.isle?.name ? "Go to the island you build on with a friend" : "Build an island together with a friend", short: "Island", run: state.isle?.name ? goIsle : islePage } as MenuItem] : []),
-    ...(canPlan ? [{ group: "town", tone: "sky", glyph: "square", icon: "📐", label: "Town plans", hint: "Draw a street now, and let the builders raise it as goods come in", short: "Plans", run: drawPlans } as MenuItem] : []),
-    ...(canPlan && !state?.challenge ? [{ group: "town", tone: "sky", glyph: "streets", icon: "📋", label: "Street designs", hint: "Copy a street, draw it again elsewhere, or send it to a friend", short: "Streets", run: () => { setSelectedId(null); setDesigns(true); } } as MenuItem] : []),
-    ...(state && analysis && !state.challenge && !delveBlocker(state, analysis) ? [{ group: "town", tone: "amber", glyph: "pick", icon: "⛏️", label: "The old mine", hint: "A party, twelve lamps, and what is down there", short: "Old mine", run: () => { setMenuOpen(false); setLeft(null); setMine(true); } } as MenuItem] : []),
-    ...(state && analysis && !state.challenge && analysis.townhallLevel >= JOURNEY_TOWNHALL ? [{ group: "world", tone: "sky", glyph: "ship", icon: "⛵", label: "River boat", hint: "Send it upriver, choose what it does, and see what it brings home", short: "River boat", run: () => { setLeft(null); setJourney(true); } } as MenuItem] : []),
-    ...(state && analysis && !state.challenge && analysis.townhallLevel >= TOUR_TOWNHALL ? [{ group: "world", tone: "emerald", glyph: "trophy", icon: "🏆", label: "Weekend contest", hint: "Eight teams, three rounds and a cup, every Friday to Sunday", short: "Contest", run: () => { setLeft(null); setContest(true); } } as MenuItem] : []),
-    ...(state && !bandBlocker(state) ? [{ group: "town", tone: "amber", glyph: "lyre", icon: "🎻", label: "Town band", hint: "Find players, say who plays when, and give the day's concert", short: "Band", run: () => { setLeft(null); setBand(true); } } as MenuItem] : []),
-    ...(state && !skyBlocker(state) ? [{ group: "town", tone: "sky", glyph: "moon", icon: "🌟", label: "Night sky", hint: "Find each season's figures among the stars, and join them up", short: "Stars", run: () => { setLeft(null); setStars(true); } } as MenuItem] : []),
-    ...(state && !diceBlocker(state, now) ? [{ group: "town", tone: "amber", glyph: "wager", icon: "🎲", label: "Dice", hint: "Three cups, nine dice, and two regulars with habits that give them away", short: "Dice", run: () => { setLeft(null); setDice(true); } } as MenuItem] : []),
-    ...(state && analysis && courtOpen(state, analysis.townhallLevel) ? [{ group: "town", tone: "amber", glyph: "scales", icon: "⚖️", label: "Mayor's court", hint: "Two neighbours, one quarrel: find out who is telling the truth", short: "Court", run: () => { setLeft(null); setCourt(true); } } as MenuItem] : []),
-    ...(state && analysis && saleOpen(state, analysis.townhallLevel) ? [{ group: "town", tone: "amber", glyph: "medal", icon: "🏷️", label: "Saleroom", hint: "Bid for rare things against the lords of the valley", short: "Sale", run: () => { setLeft(null); setSaleShown(true); } } as MenuItem] : []),
-    ...(state && analysis && !state.challenge && analysis.townhallLevel >= UNDER_TOWNHALL ? [{ group: "town", tone: "amber", glyph: "pick", icon: "⛏️", label: "Under the town", hint: "Dig cellars, find old rooms, and lay food by", short: "Under", run: () => { setLeft(null); setUnderOpen(true); } } as MenuItem] : []),
-    ...(state && analysis && !state.challenge && analysis.townhallLevel >= GAMES_TOWNHALL ? [{ group: "town", tone: "emerald", glyph: "trophy", icon: "🏆", label: "Games day", hint: `Practise, pick a team, and meet ${gamesNow(state, now).town} in spring`, short: "Matches", run: () => { setLeft(null); setGamesOpen(true); } } as MenuItem] : []),
-    ...(state && analysis && !state.challenge && analysis.townhallLevel >= LANTERN_TOWNHALL ? [{ group: "town", tone: "amber", glyph: "lantern", icon: "🏮", label: "Lantern market", hint: "Every other evening: sell your goods at your own prices", short: "Lanterns", run: () => { setLeft(null); setLantern(true); } } as MenuItem] : []),
-    ...(state && !state.challenge && PASTIME_IDS.some((g) => state.buildings.some((b) => b.type === PASTIMES[g].building && b.level >= 1)) ? [{ group: "town", tone: "emerald", glyph: "target", icon: "🎯", label: "Games", hint: "Fish, shoot, steer, cook, and in winter sledge and skate, for small prizes", short: "Play", run: () => setGame({ id: null }) } as MenuItem] : []),
-    ...(state && !state.challenge && quarterRoom(state) ? [{ group: "town", tone: "amber", glyph: "square", icon: "🏘️", label: "Town districts", hint: "Give an area to market, crafts, farms or fine houses", short: "Districts", run: () => { setSelectedId(null); setMode({ kind: "quarter", q: "market" }); } } as MenuItem] : []),
-    { needs: "world", group: "world", tone: "amber", glyph: "land", icon: "🗺️", label: "Buy land", hint: "Make the town's land bigger", run: () => { setSelectedId(null); setMode({ kind: "land" }); } },
-    ...(!state?.challenge && analysis && analysis.townhallLevel >= SHAPE_TOWNHALL ? [{ group: "world", tone: "amber", glyph: "tree", icon: "🌲", label: "Shape the land", hint: "Plant or fell trees, break rock, dig ponds and canals (G)", short: "Shape", run: () => { setSelectedId(null); setMode({ kind: "shape", tool: "plant" }); } } as MenuItem] : []),
-    { needs: "world", group: "world", tone: "amber", glyph: "telescope", icon: "🔭", label: "Explore land", hint: "Send scouts beyond the borders", short: "Explore", run: () => { setSelectedId(null); setMode({ kind: "explore" }); } },
-    ...(CLOUD ? [{ group: "game", tone: "sky", glyph: "bubble", icon: "💬", label: "Tell us", hint: "Report a problem or send an idea to the maker of the game", run: () => setTelling(true) } as MenuItem] : []),
-    ...(!state?.challenge ? [{ group: "game", tone: "rose", glyph: "hammer", icon: "🏘️", label: "Your towns", hint: "Found another in a different land, and go back and forth", short: "Towns", run: () => setTowns("list") } as MenuItem] : []),
+    { id: "quests", needs: "town", group: "town", glyph: "quests", icon: "📖", label: "Quests", hint: "Everything you are asked to do", rail: true, run: () => toggleLeft("quests") },
+    { id: "council", needs: "council", group: "town", glyph: "council", icon: "🏛️", label: "Council", hint: "Seats, factions and the yearly vote", rail: true, run: () => toggleLeft("council") },
+    { id: "laws", needs: "council", group: "town", glyph: "scales", icon: "⚖️", label: "Laws", hint: "Rules that help in one way and cost in another", run: () => toggleLeft("laws") },
+    ...(th >= RAISES_TOWNHALL ? [{ id: "ledger", group: "town", glyph: "list", icon: "📋", label: "Town ledger", hint: "Every building in one list: fill jobs, line up upgrades", short: "Ledger", run: () => toggleLeft("ledger") } as MenuItem] : []),
+    ...(home ? [{ id: "boosts", needs: "research", group: "town", glyph: "hourglass", icon: "⏳", label: "Power-ups", hint: "Hourglasses to speed up building and research, a horn and a bell", run: () => toggleLeft("boosts") } as MenuItem] : []),
+    ...(state && findsOpen(state, th) ? [{ id: "board", group: "town", glyph: "hands", icon: "🤝", label: "Town board", hint: "Favours for the neighbours, and the seasonal baskets", short: "Board", run: () => toggleLeft(th >= 3 ? "favours" : "finds") } as MenuItem] : []),
+    ...(home && th >= LETTERS_TOWNHALL ? [{ id: "letters", group: "town", glyph: "letter", icon: "💌", label: "Letters home", hint: "Those who left, and what they write", short: "Letters", run: () => toggleLeft("letters") } as MenuItem] : []),
+    ...(home ? [{ id: "calendar", needs: "town", group: "town", glyph: "flower", icon: "💐", label: "Calendar", hint: "The feasts of the year: when they are, and what they leave", run: () => { setLeft(null); setYearOpen(true); } } as MenuItem] : []),
+    { id: "chronicle", needs: "town", group: "town", glyph: "book", icon: "📖", label: "Town chronicle", hint: "The town's story so far, and its yearly figures", short: "Chronicle", run: () => toggleLeft("chronicle") },
+    { id: "honours", needs: "town", group: "town", glyph: "medal", icon: "🏅", label: "Honours", hint: "Titles, achievements and weekly challenges", run: () => toggleLeft("honours") },
+
+    { id: "land", needs: "world", group: "land", glyph: "land", icon: "🗺️", label: "Buy land", hint: "Make the town's land bigger", run: () => { setSelectedId(null); setMode({ kind: "land" }); } },
+    { id: "explore", needs: "world", group: "land", glyph: "telescope", icon: "🔭", label: "Explore land", hint: "Send scouts beyond the borders", short: "Explore", run: () => { setSelectedId(null); setMode({ kind: "explore" }); } },
+    ...(home && th >= SHAPE_TOWNHALL ? [{ id: "shape", group: "land", glyph: "tree", icon: "🌲", label: "Shape the land", hint: "Plant or fell trees, break rock, dig ponds and canals (G)", short: "Shape", run: () => { setSelectedId(null); setMode({ kind: "shape", tool: "plant" }); } } as MenuItem] : []),
+    ...(canPlan ? [{ id: "plans", group: "land", glyph: "square", icon: "📐", label: "Town plans", hint: "Draw a street now, and let the builders raise it as goods come in", short: "Plans", run: drawPlans } as MenuItem] : []),
+    ...(canPlan && !state?.challenge ? [{ id: "designs", group: "land", glyph: "streets", icon: "📋", label: "Street designs", hint: "Copy a street, draw it again elsewhere, or send it to a friend", short: "Streets", run: () => { setSelectedId(null); setDesigns(true); } } as MenuItem] : []),
+    ...(state && home && quarterRoom(state) ? [{ id: "districts", group: "land", glyph: "square", icon: "🏘️", label: "Town districts", hint: "Give an area to market, crafts, farms or fine houses", short: "Districts", run: () => { setSelectedId(null); setMode({ kind: "quarter", q: "market" }); } } as MenuItem] : []),
+
+    { id: "map", needs: "world", group: "world", glyph: "map", icon: "🧭", label: "World map", hint: "Every town on the continent", rail: true, short: "Map", run: () => setWorldOpen(true) },
+    { id: "trade", needs: "council", group: "world", glyph: "trade", icon: "🌉", label: "Trade", hint: "Neighbour towns, bridges and caravans", rail: true, run: () => toggleLeft("bridges") },
+    ...(hasArmy ? [{ id: "army", group: "world", glyph: "army", icon: "⚔️", label: "Army", hint: "Soldiers, standing orders and marches", rail: true, run: () => toggleLeft("army") } as MenuItem] : []),
+    ...(CLOUD && cloud?.signedIn ? [{ id: "friends", group: "world", glyph: "houses", icon: "🏘️", label: "Friends", hint: "Other players' towns, guilds, fairs and the market", rail: true, badge: friends, run: openFriends } as MenuItem] : []),
+    ...(state?.colony ? [{ id: "colony", group: "world", glyph: "houses", icon: "🏘️", label: state.colony.name, hint: "Go to your settlement and build there", short: "Settlement", run: () => { setSelectedId(null); setMode({ kind: "none" }); setAtHolding(true); } } as MenuItem] : []),
+    ...(CLOUD && cloud?.signedIn && home && th >= ISLE_TOWNHALL ? [{ id: "isle", group: "world", glyph: "anchor", icon: "🏝️", label: state.isle?.name ?? "Island for two", hint: state.isle?.name ? "Go to the island you build on with a friend" : "Build an island together with a friend", short: "Island", run: state.isle?.name ? goIsle : islePage } as MenuItem] : []),
+    ...(home ? [{ id: "towns", group: "world", glyph: "hammer", icon: "🏘️", label: "Your towns", hint: "Found another in a different land, and go back and forth", short: "Towns", run: () => setTowns("list") } as MenuItem] : []),
+    ...(home && th >= LEGACY_TOWNHALL ? [{ id: "daughter", group: "world", glyph: "sprout", icon: "🌱", label: "Found a daughter town", hint: "Start again, with lasting gifts from this town", short: "Daughter town", run: () => setDaughter(true) } as MenuItem] : []),
+
+    ...(state?.challenge ? [{ id: "leave", group: "game", glyph: "home", icon: "🏠", label: "Back to my town", hint: "It has been waiting for you", short: "Go home", run: leaveChallenge } as MenuItem] : []),
+    { id: "settings", group: "game", glyph: "settings", icon: "⚙️", label: `Settings${audio && !audio.music && !audio.sound ? " (muted)" : ""}`, hint: "Sound, text size, save files", run: () => setSettingsOpen(true) },
+    { id: "crest", group: "game", glyph: "shield", icon: "🛡️", label: "Town crest", hint: "Design the town's banner", short: "Crest", run: () => setCrestOpen(true) },
+    { id: "photo", group: "game", glyph: "camera", icon: "📷", label: "Photo mode", hint: "Hide everything and take a picture", short: "Photo", run: () => { setPhoto(true); setSelectedId(null); setMenuOpen(false); setLeft(null); setMode({ kind: "none" }); } },
+    ...(CLOUD ? [{ id: "tell", group: "game", glyph: "bubble", icon: "💬", label: "Tell us", hint: "Report a problem or send an idea to the maker of the game", run: () => setTelling(true) } as MenuItem] : []),
+
+    ...(state && analysis ? DOING_IDS.filter((id) => thingOpen(state, analysis, id)).map((id): MenuItem => ({ id: `do-${id}`, group: "things", glyph: DOING_GLYPH[id], icon: DOINGS[id].icon, label: DOINGS[id].title, short: DOINGS[id].short, thing: id })) : []),
   ];
+
   const account = (
     <>
           {CLOUD ? <CloudMenu status={cloud} now={now} /> : (
@@ -1563,6 +1566,14 @@ function Town() {
   // What waits in the quest log and is not already in the notices.
   const log = state && analysis ? questLog(state, analysis, now) : [], quests = state && show("town") ? questsWaiting(state, log, now) : 0;
   const more = state && show("town") ? log.filter((q) => q.ready && (q.group === "week" || q.id.startsWith("town") || q.id.startsWith("favour"))).length + (perksToPick(state) > 0 ? 1 : 0) : 0;
+  const day = state && analysis ? dayListOf(state, analysis, now) : [], toDo = day.filter((d) => d.left > 0);
+  /** The first few things worth doing this minute, the ones that pay out first. */
+  const nows: NowItem[] = !state || !analysis ? [] : [
+    ...(quests > 0 ? [{ id: "quests", icon: "📖", label: "Quest reward" }] : []),
+    ...(show("orders") && ordersReady(state) > 0 ? [{ id: "orders", icon: "📜", label: ordersReady(state) === 1 ? "Fill an order" : `Fill ${ordersReady(state)} orders` }] : []),
+    ...(show("research") && scholarsFree(state, analysis.townhallLevel) ? [{ id: "research", icon: "📚", label: "Pick a study" }] : []),
+    ...toDo.map((d) => ({ id: d.id, icon: d.icon, label: d.title, day: d.show })),
+  ];
   const rail: RailItem[] = !state || !analysis ? [] : [
     { id: "notices", icon: "📋", label: "Notices", tip: "Your goal, and whatever wants an answer. The number is how many are waiting for you", badge: asked, on: noticesOn,
       run: () => { setMenuOpen(false); setLeft(null); setPref({ cardsHidden: noticesOn }); } },
@@ -1654,6 +1665,13 @@ function Town() {
     if (d.open === "feast") setYearOpen(true); else if (d.open === "lantern") setLantern(true); else if (d.open === "court") setCourt(true); else if (d.open === "dice") setDice(true); else if (d.open === "stars") setStars(true); else if (d.open === "band") setBand(true); else if (d.open === "walk") goWalking(null);
     else if (d.open === "contest") setContest(true); else setScenarios(true);
   };
+  const pickMenu = (i: MenuItem) => { setMenuOpen(false); if (phone) setLeft(null); if (i.thing) openThing(i.thing); else i.run?.(); };
+  const goNow = (n: NowItem) => { setMenuOpen(false); if (phone) setLeft(null); if (n.day) doDay(n.day); else setLeft(n.id as LeftPanel); };
+  const menu = (
+    <Menu show={show} phone={phone} items={menuItems} now={nows} onNow={goNow} left={toDo.filter((d) => thingOf(d.id)).length} favs={prefs.favs} onFavs={(favs) => setPref({ favs })} onPick={pickMenu}
+      onThings={() => { setMenuOpen(false); setLeft("things"); }} onZoom={phone ? (f) => zoomAt(0, 0, f) : undefined} onClose={() => { if (phone) setLeft(null); else setMenuOpen(false); }}
+      account={<>{account}{!phone && <p className="text-xs text-stone-500">{cloud?.signedIn ? "Your city is saved in this browser and in the cloud." : "Your city is saved in this browser."}</p>}</>} />
+  );
   const talkTo = (i: number) => {
     const m = state?.mystery;
     if (!state || !m || !apply(askPerson(state, i, Date.now()))) return;
@@ -1665,6 +1683,7 @@ function Town() {
     else if (step.do === "ask") talkTo(step.who);
     else setBook({ who: null });
   };
+  const unheard = state && analysis ? newThing(state, analysis, now) : null;
   const cards: InboxCards | false | null | undefined = ready && {
     expeditions: expeditions(false),
     plans: (
@@ -1706,6 +1725,13 @@ function Town() {
           {!pastimeBlocker(state, "skate", now) && <button onClick={() => setGame({ id: "skate" })} className="min-h-9 flex-1 rounded-lg btn-plain px-2 py-1 text-xs">Skate on the river</button>}
         </div>
       </div>
+    ),
+    new: state && unheard && (
+      <SmallCard icon={DOINGS[unheard].icon} title={`New in town: ${DOINGS[unheard].title}`} foot={<>
+        <button onClick={() => apply(meetThing(state, unheard, Date.now()))} className="min-h-9 flex-1 rounded-lg btn-plain px-2 py-1 text-xs">Later</button>
+        <button onClick={() => openThing(unheard)} className="min-h-9 flex-1 rounded-lg btn-main px-2 py-1 text-xs font-semibold">Have a look</button></>}>
+        {DOINGS[unheard].what}. {thingWhere(state, unheard)}, or in {phone ? "More" : "the Menu"} under Things to do.
+      </SmallCard>
     ),
     today: state && analysis && <TodayCard state={state} analysis={analysis} now={now} onOpen={() => { if (left !== "today") toggleLeft("today"); }} />,
     letter: state && <LetterCard state={state} now={now} onOpen={setLetter} />,
@@ -1854,6 +1880,7 @@ function Town() {
                 }}
                 onDig={() => { setSelectedId(null); if (phone) setLeft(null); setMode({ kind: "dig" }); }} />
             )}
+            {left === "things" && <ThingsPanel state={state} analysis={analysis} day={day} onToday={() => setLeft("today")} onOpen={openThing} onWhere={(id) => { if (phone) setLeft(null); goTo(id); }} onClose={() => setLeft(null)} />}
             {left === "ledger" && (
               <LedgerPanel state={state} analysis={analysis} onFill={fill} onRaise={queue} onSelect={goTo} onClose={() => setLeft(null)}
                 onFirst={(at) => { apply(raiseFirst(state, at, Date.now())); }} onDrop={(at) => { if (apply(dropRaise(state, at, Date.now()))) sound.play("click"); }} />
@@ -1971,7 +1998,7 @@ function Town() {
                 }} onShow={goTo} onClose={() => setPerson(null)} />
             )}
             {selected && mode.kind === "none" && (
-              <Inspector state={state} analysis={analysis} building={selected} now={now} onAsk={openAsk} onHurry={hurry} onBoosts={openBoosts} onShow={showFix} onInside={() => setInsideId(selected.id)} onHall={() => setHallOpen(true)} onLane={() => { if (apply(layLane(state, selected.id, Date.now()))) { sound.play("place"); flash("🛤️ The road reaches the town", true); } }} onMine={state.challenge ? undefined : () => setMine(true)} onCapsule={state.challenge ? undefined : () => setCapsule(true)} onRide={goUp} onGame={state.challenge ? undefined : (id) => setGame({ id })}
+              <Inspector state={state} analysis={analysis} building={selected} now={now} onAsk={openAsk} onHurry={hurry} onBoosts={openBoosts} onShow={showFix} onInside={() => setInsideId(selected.id)} onHall={() => setHallOpen(true)} onLane={() => { if (apply(layLane(state, selected.id, Date.now()))) { sound.play("place"); flash("🛤️ The road reaches the town", true); } }} onMine={state.challenge ? undefined : () => openThing("mine")} onCapsule={state.challenge ? undefined : () => setCapsule(true)} onRide={goUp} onGame={state.challenge ? undefined : (id) => setGame({ id })}
                 onPen={(a) => { if (apply(buildPen(state, a, Date.now()))) { sound.play("fanfare"); flash(`${ANIMALS[a].icon} ${ANIMALS[a].names[0]} has moved in`, true); } }}
                 onGive={(goods) => {
                   let s = state, started = false;
@@ -1984,8 +2011,9 @@ function Town() {
                 onCut={() => cutField(selected.id)}
                 onHunt={(p) => { if (apply(setHunt(state, p, Date.now()))) flash(`${HUNT_PLANS[p].icon} ${HUNT_PLANS[p].text}`, true); }}
                 onPlace={(p) => { toggleLeft(p); if (narrow()) setSelectedId(null); }}
-                onBand={() => { setSelectedId(null); setBand(true); }}
-                onStars={() => { setSelectedId(null); setStars(true); }}
+                onThing={openThing} onThings={home ? () => { setSelectedId(null); setLeft("things"); } : undefined}
+                onBand={() => openThing("band")}
+                onStars={() => openThing("stars")}
                 onTrade={() => { toggleLeft("bridges"); if (narrow()) setSelectedId(null); }}
                 onFight={() => setFighting(selected.id)}
                 onQueue={() => queue([selected.id])}
@@ -2057,7 +2085,7 @@ function Town() {
 
       {!broken && <Loading />}
       {broken && <BrokenSave raw={broken} onNew={() => {
-        const fresh = newGame(Math.floor(Math.random() * 2 ** 31), Date.now());
+        const fresh = firstTown(newGame(Math.floor(Math.random() * 2 ** 31), Date.now()));
         setBroken(null);
         setState(fresh);
         setNow(Date.now());
@@ -2109,7 +2137,7 @@ function Town() {
                 </div>
               )}
               {left === "town" && <TownSheet state={state} analysis={analysis} rates={rates} now={now} onMood={() => toggleLeft("mood")} onResearch={() => toggleLeft("research")} onClose={() => setLeft(null)} />}
-              {left === "more" && <MoreSheet show={show} items={menuItems} onPick={pickMenu} account={account} onZoom={(f) => zoomAt(0, 0, f)} onClose={() => setLeft(null)} />}
+              {left === "more" && menu}
               {panels}
               {mode.kind === "build" && !infoHidden && <BuildInfo onAsk={openAsk} state={state} analysis={analysis} type={mode.type} onClose={() => setInfoHidden(true)} />}
               {inspector}
@@ -2196,8 +2224,7 @@ function Town() {
           <div className="flex min-h-0 flex-1 items-start gap-2 py-2">
             <SideMenu show={show} items={rail} onZoom={(f) => zoomAt(0, 0, f)} />
             {menuOpen ? (
-              <MenuPanel show={show} items={menuItems} onPick={pickMenu} account={account} onClose={() => setMenuOpen(false)}
-                saved={cloud?.signedIn ? "Your city is saved in this browser and in the cloud." : "Your city is saved in this browser."} />
+              menu
             ) : panels}
             {noticesOn && (
               <div className="no-scrollbar pointer-events-auto flex max-h-full w-72 shrink-0 flex-col gap-2 overflow-y-auto *:shrink-0">

@@ -33,9 +33,11 @@ export interface Prefs {
   count: boolean;
   /** Goods shown in the desktop top bar, beside the coins. */
   pins: Resource[];
+  /** What the player keeps at the top of the menu, by name (menu.tsx). */
+  favs: string[];
 }
 const PREFS_KEY = "edenbridge.prefs.v1";
-export const DEFAULT_PREFS: Prefs = { weatherFx: true, villagers: true, notify: false, textSize: 1, colourBlind: false, cardsHidden: false, buildHidden: false, count: true, pins: DEFAULT_PINS };
+export const DEFAULT_PREFS: Prefs = { weatherFx: true, villagers: true, notify: false, textSize: 1, colourBlind: false, cardsHidden: false, buildHidden: false, count: true, pins: DEFAULT_PINS, favs: [] };
 export const TEXT_SIZES = [[1, "Normal"], [1.15, "Large"], [1.3, "Larger"]] as const;
 
 export function loadPrefs(): Prefs {

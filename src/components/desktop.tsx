@@ -15,7 +15,6 @@ import { CrestBadge } from "./crest";
 import { Glyph, Rich } from "./glyph";
 import { canFill } from "./ledger";
 import { ResIcon } from "./goods";
-import type { MenuItem } from "./phone";
 import { PANEL, fmt, fmtTime, moodFace, moodTone } from "./ui";
 
 /** A roomy tooltip, shown at once beside or under what it explains. Mouse only: a tap goes straight to the button. */
@@ -166,31 +165,6 @@ export function SideMenu({ items: all, show, onZoom }: { show: (f: Feature) => b
         <button aria-label="Zoom in" onClick={() => onZoom(1.25)} className="h-8 flex-1 rounded-lg text-lg leading-none text-stone-200 hover:bg-veil/10">+</button>
       </Tip>
     </nav>
-  );
-}
-
-const GROUPS: { id: MenuItem["group"]; label: string }[] = [{ id: "town", label: "Town hall" }, { id: "world", label: "Beyond the walls" }, { id: "game", label: "Game" }];
-
-/** Everything else, each with a line saying what it is for. */
-export function MenuPanel({ items: all, show, account, saved, onPick, onClose }: { show: (f: Feature) => boolean; items: MenuItem[]; account: ReactNode; saved: string; onPick: (i: MenuItem) => void; onClose: () => void }) {
-  const items = all.filter((i) => !i.needs || show(i.needs));
-  return (
-    <aside className={PANEL}>
-      <Head title="Menu" onClose={onClose} />
-      {GROUPS.filter((g) => items.some((i) => i.group === g.id)).map((g) => (
-        <section key={g.id} className="mt-3">
-          <h3 className="mb-1 text-xs sect">{g.label}</h3>
-          {items.filter((i) => i.group === g.id && !i.rail).map((i) => (
-            <button key={i.label} onClick={() => onPick(i)} className={`flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-veil/10 ${i.tone === "rose" ? "text-rose-200" : "text-stone-100"}`}>
-              <span className="tile grid size-8 shrink-0 place-items-center rounded-md text-base leading-none"><Glyph id={i.glyph ?? ""} fallback={i.icon} size={20} /></span>
-              <span className="min-w-0"><span className="block text-sm leading-tight">{i.label}</span>{i.hint && <span className="block text-[11px] leading-tight text-stone-400">{i.hint}</span>}</span>
-            </button>
-          ))}
-        </section>
-      ))}
-      <div className="mt-3">{account}</div>
-      <p className="text-xs text-stone-500">{saved}</p>
-    </aside>
   );
 }
 

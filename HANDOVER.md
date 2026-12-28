@@ -758,6 +758,8 @@ Three kinds of thing reach `/api/desk` from any player, signed in or not: notes 
 - **`src/render/play.ts`** holds what all the hands-on games share (`VIEW_W`, `Thumb`, `Play`, `dice`, `label`, `clamp`). A game in a file of its own imports from there, never from `pastimes.ts`.
 - **The river freezes for real in winter** (`drawIce` in `terrainArt.ts`, painted by `paintIce` in `ground.ts` over the same bank line as the water): it fades in with the snow over the first three minutes, and ripples and foam stop once it is whole. Skaters come out at four fifths. `window.edenSeason = "winter"` shows it at any time.
 
+- **The menu and Things to do** (`src/game/things.ts`, `src/components/menu.tsx`): one `Menu` for desktop and phone: up to three things worth doing now, up to five favourites the player picks (`prefs.favs`, item ids), and four tabs (Town, Land, World, Game). It must never need scrolling. The sixteen hands-on things (`DOINGS`) are not menu entries: they have one page with what each is, where it is (link to the building) and what brings those still to come. **A new hands-on feature goes into `DOINGS` + `thingOpen` + `DOING_GLYPH` + `openThing` in Game.tsx, not into `menuItems`.** `IN_THE_CARD` (ui.tsx) gives it a button on its building's card. A brand-new player's first town (`firstTown`, `state.met`) hears of them one at a time, five minutes apart at least (`newThing`, `meetThing`, the `new` notice); until then `dayList` and `inbox` leave them out. A town with no `met` knows them all, so old saves, daughter towns and tests are unchanged.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1230,6 +1232,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 - **Winter on the ice.** A sledge run steered by thumb or arrow keys and figures skated on the frozen river, each with prizes three times a day in winter, and skaters on the town's river. The sledge with its rider (five headings and a spill), flags, ramp, finish arch, ice lanterns and warning sign were modelled in Blender: `scripts/props/edenbridge_ice.py`, `ice.sh`.
 - The river and lakes used to stay open, rippling water under a pale wash all winter; now there is ice on them. On the phone the menu had two buttons both called "Games": they are "Matches" (games day) and "Play".
 
+- **Tidy menu**: 41 entries in one list became tabs, favourites and a Things to do page; dice, court, cellars, lantern market, saleroom and river boat open from their building.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1650,6 +1654,10 @@ A new argument type in `src/server/commands.ts` also needs a case in `arg` (insi
 - **A circular import only fails in the production build.** `winter.ts` took `VIEW_W` from `pastimes.ts`, which imports `winter.ts`: tsc, lint and vitest were all happy, and `next build` failed with "Export encountered an error on /page" because a top-level constant read `VIEW_W` before it was set. Hence `play.ts`.
 - **After a ramp the next gate must be close to straight ahead.** You cannot steer in the air; with gates placed at random a perfect rider missed one in ten. `Sledging` keeps the gate after a ramp within 22 px.
 - **One balance run apart is noise.** With the court in, single towns moved by up to 4.8 days at a level, three sooner and three later: any extra coins shift every later choice. Judge by the sums over all six towns, not by one seed.
+
+- `THINGS` is already the mystery's list of stolen goods: the hands-on ones are `DOINGS`.
+- A menu item made in a `.map` with a `run` that reaches `Date.now()` trips the React compiler for the whole of Game.tsx (dozens of far-off 'impure function' errors). Pass an id and one handler instead.
+- To load a test save over the test server's cloud copy: set localStorage, stop `setItem` and `fetch` in that page, leave it, restart the server (its cloud is in memory), then come back.
 
 ## 8. How things are verified
 
@@ -2241,6 +2249,8 @@ Speed-ups and neighbour carts in the balance runs (6 towns, 10 days, sums on the
 - Band: `band.test.ts` checks that every tune fills its bars and stays in range, that three different wishes can be met together for bands of every size (by searching for a plan), and that playing all the time meets all three on fewer than 5% of days. Test player seeds 9534, 9535, 9536 and 9538 clean; the last two played in the band. By hand, muted, at 1024x768 and 390x760: a bandstand built, all six players taken on, a tune heard, a concert that pleased all three (+1,060), and the band seen on the green.
 
 - `pastimes.test.ts` plays both: a steady rider scores 435 (gold 290) and spills in none of 200 hills; a steady skater 535-560 (gold 280). Doing nothing, or only holding on, never earns gold. The skate marks assume a person is about half as good as the test skater: a guess, not measured with people. By hand, muted: the sledge run at 1024x768, the skating at 390x760. Test player seeds 9541 and 9542 clean. Balance, now that the bot builds a tavern and a bandstand early: with dice and band the six towns end at 1,556 people and 55 Town Hall levels, without them 1,511 and 54; dice bring 1,300-3,400 coins in ten days, concerts about 2,300.
+
+- Menu measured at 390x760 and 1280x800 with a Town Hall 8 town: every tab's scroll height equals its height (was 812 px of rows in a 511 px panel). The New in town card and Have a look tried in the browser.
 
 ## 9. Outstanding
 

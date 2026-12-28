@@ -7,7 +7,7 @@ import {
   ANIMALS, LANDS, DIFFICULTY, siteMarks, BUILDINGS, CENTER, COLONY_TRADES, DELVE_LEADS, RIVERS, MARVELS, journeyAsks, ENGINES, EXPEDITIONS, FEST, FOLK, HEROES, HOLDING_SITES, HUNT_PLANS, LAWS, MAP_SIZE, MERCHANT_GOODS, OUTPOSTS, PARTS, PASTIMES, PLAYS, PREPS,
   RESOURCES, SCOPES, SEATS, SIEGE_PREPS, SKILLS, STOCK, TACTICS, TECHS, TOOLS, TRADES, TROOPS, VALE_TAXES,
   HOLDINGS, bountyBack, perksToPick, perkOffers, STEWARD_PERK_IDS, KITS, buyLand, CHALLENGES, HUES, FLAGS, STEPS, answerAsk, answerDilemma, answerVale, checkPlacement, layLane, settleStrike, MARKETS, PORTS, SPECS, FORMS, DESIGN_SIDE, neighbourTowns, campsAt, LOST_PLACES, buyablePlots, wetPlots, holdingSpot, WORK_TYPES, isHome,
-  BAND_PARTS, bandBlocker, bandOf, tryOuts, caseNow, courtOpen, nightIndex, skyBlocker, skyClear, skyOf, diceBlocker, lastBid, RARITY_IDS, saleOf, UNDER_KIND_IDS, cellBlocker, stairTargets, underOf, athletes, bestTeam, gamesNow, EVENT_IDS, FURNITURE_IDS, hallOf, hallGuest, firstPlace, spare, CROP_LIST, ripeFields, LANTERN_GOODS, lanternTime, lanternStock, GLASS_ORDER, treasureOf, LOANS, NESTS, waitsOf, walkAskOf, walkAsksLeft, advance, advise, analyze, assignWorkers, footprint, inbox, insideOf, isWay, jobsAt, jobsReady, migrate, awaitsJudging, mysteryStep, needsChain, takers, ALL_POTS, DISHES, LARDER, kitchenNews, apprenticeNews, showNews, capsuleNews, KEEPSAKE_IDS, rideBlocker, SPY_IDS, feastBlocker, snowCalls, CROP_IDS, hopefuls, openTrades, BENTS, netRates, newGame, newScenarioTown, onlyOne,
+  DOING_IDS, firstTown, BAND_PARTS, bandBlocker, bandOf, tryOuts, caseNow, courtOpen, nightIndex, skyBlocker, skyClear, skyOf, diceBlocker, lastBid, RARITY_IDS, saleOf, UNDER_KIND_IDS, cellBlocker, stairTargets, underOf, athletes, bestTeam, gamesNow, EVENT_IDS, FURNITURE_IDS, hallOf, hallGuest, firstPlace, spare, CROP_LIST, ripeFields, LANTERN_GOODS, lanternTime, lanternStock, GLASS_ORDER, treasureOf, LOANS, NESTS, waitsOf, walkAskOf, walkAsksLeft, advance, advise, analyze, assignWorkers, footprint, inbox, insideOf, isWay, jobsAt, jobsReady, migrate, awaitsJudging, mysteryStep, needsChain, takers, ALL_POTS, DISHES, LARDER, kitchenNews, apprenticeNews, showNews, capsuleNews, KEEPSAKE_IDS, rideBlocker, SPY_IDS, feastBlocker, snowCalls, CROP_IDS, hopefuls, openTrades, BENTS, netRates, newGame, newScenarioTown, onlyOne,
   type BuildingType, type GameState, type Result,
 } from "@/game";
 import { COMMANDS } from "@/server/commands";
@@ -185,6 +185,7 @@ function asked(s: GameState, r: () => number): [string, unknown[]] | null {
     const g = GLASS_ORDER[Math.floor(r() * 3)], all = waitsOf(s, s.time), w = all[Math.floor(r() * all.length)], k = r();
     if (k < 0.15) return ["blowHorn", []];
     if (k < 0.3) return ["ringBell", []];
+    if (s.met && k < 0.36) return ["meetThing", [DOING_IDS[Math.floor(r() * DOING_IDS.length)]]];
     return w?.tech ? ["hurryStudy", [w.tech, g]] : ["hurryBuilding", [w?.building ?? s.buildings[0].id, g]];
   }
   if (!errand && r() < 0.1 && walkAsksLeft(s, s.time) > 0) { const at = s.buildings[Math.floor(r() * s.buildings.length)]; return ["answerWalker", [r() < 0.5 ? -1 : at.id, Math.floor(r() * 3), r() < 0.8]]; }
@@ -214,11 +215,13 @@ export function fuzz(seed: number, steps: number, stopAt = 5): FuzzReport {
   let s = seed % 4 === 3 ? newScenarioTown(pick(SCENES), FUZZ_T0) : newGame(seed, FUZZ_T0, { island: pick(["river", "coast", "highlands", "shore", "dale", "deepwood", "fen"]) as never, difficulty: pick(["easy", "normal", "hard"]) as never });
   if (seed % 8 === 3) delete s.challenge; // half of them as towns of their own
   if (seed % 3 && !s.challenge) s = grown(seed, 4 + (seed % 7), s);
+  if (seed % 4 === 1) s = firstTown(s);
   const report: FuzzReport = { finds: [], ok: {}, tried: {}, errors: {}, end: s }, seen = new Set<string>();
   const note = (step: number, after: string, list: string[]) => { for (const fault of list) if (!seen.has(fault)) { seen.add(fault); report.finds.push({ seed, step, after, fault }); } };
 
   const arg = (name: string, kind: string, i: number): unknown => {
     switch (kind) {
+      case "thing": return pick(DOING_IDS);
       case "ids": return Array.from({ length: 1 + int(4) }, () => pick(s.buildings).id);
       case "glass": return GLASS_ORDER[Math.floor(r() * 3)];
       case "building": return pick(keys(BUILDINGS));
