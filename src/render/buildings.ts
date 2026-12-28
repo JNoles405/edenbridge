@@ -37,6 +37,8 @@ export interface Look {
   wheel?: -1 | 0 | 1;
   /** A piece of wall that carries a ballista: the way it points. */
   mount?: [number, number];
+  /** The hour the town clock shows: none, and it has stopped. */
+  hour?: number;
   /** Sheep farms and dairies: the animals kept here (livestock.ts). */
   stock?: number;
 }
@@ -329,7 +331,7 @@ function baseKey(b: Pick<Building, "id" | "type" | "level" | "form">): string | 
   switch (b.type) {
     case "house": return hash(b.id, 17) > 0.5 ? "house_b" : "house_a";
     case "townhouse": return hash(b.id, 17) > 0.5 ? "townhouse_b" : "townhouse_a";
-    case "weaver": case "brewery": case "mine": case "smithy": case "school": case "watchtower": case "gardens": case "colossus": case "observatory": case "bandstand": case "maze": return b.type;
+    case "weaver": case "brewery": case "mine": case "smithy": case "school": case "watchtower": case "gardens": case "colossus": case "observatory": case "bandstand": case "maze": case "clock": return b.type;
     case "balloon": return "balloon_field";
     // Made in Blender (scripts/blender/edenbridge_models.py).
     case "bank": case "pottery": case "vineyard": case "manor": case "glassworks": case "jeweller": case "printer": case "stables": case "tavern": case "harbour": case "shipyard": case "museum": case "university": case "watermill": case "landing": case "barracks": case "range": case "dairy": case "watchhouse": case "theatre": case "siege": case "bathhouse": case "chapel": case "lodge": case "park": case "trophyhall": return b.type;
@@ -498,6 +500,13 @@ function drawSpriteBuilding(ctx: Ctx, b: Building, key: string, L: Look): Light[
   drawSprite(ctx, key, x0 + s / 2, y0 + s / 2, look.scale, roofLook(b, L.season === "winter"));
   if (b.type === "watermill" && L.wheel === 1) waterwheel(ctx, b, 1, L.t, turning);
   if (b.type === "glassworks") furnace(ctx, x0 + (tierOf(b.level) > 1 ? 1.6 : 0.35), tierOf(b.level) > 1 ? y0 + 1.58 : y1 - 0.05, L.t, L.active, lights);
+  if (b.type === "clock") {
+    // Stopped at ten past ten until its works are fitted.
+    const h = L.hour ?? 10 + 1 / 6;
+    drawSprite(ctx, `clock_h${Math.floor(h) % 12}`, x0 + s / 2, y0 + s / 2, look.scale);
+    drawSprite(ctx, `clock_m${Math.floor((h % 1) * 12 + 0.01)}`, x0 + s / 2, y0 + s / 2, look.scale);
+    if (L.glow > 0) lights.push([x0 + s / 2, y0 + s / 2, 2.2 * Z, 34]);
+  }
   if (b.type === "jeweller" && L.active) sparkle(ctx, x0, y0, s, L.t, b.id);
   if (b.type === "printer") paper(ctx, x0, y1, L.t, L.active, b.id);
   if (b.type === "dairy") penned(ctx, "cow", [[x0 + 0.7, y1 - 0.5], [x0 + 1.75, y1 - 0.42], [x0 + 1.2, y1 - 0.72]], Math.min(3, L.stock ?? 3), L.t, b.id);

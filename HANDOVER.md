@@ -766,6 +766,8 @@ Three kinds of thing reach `/api/desk` from any player, signed in or not: notes 
 
 **Dice between players** (`game/duel.ts`, `server/duel.ts`, `components/duel.tsx`): the tavern's rules for two, three dice each, a turn whenever each is in the town. The server throws the dice and `duelView(d, seat)` is all a player ever gets: their own cup, the number under the other's, and the last round with both cups up. In a view you are always 0. A doubt lifts the cups, takes a die and deals the next round in one move (`last` keeps the old one to look at), so nobody waits for the other to shake. Table `dice_duels`; a move is written only over the version it was made on; `duelPay` gives each seat its prize once. Three tables at a time and six games a day are limits on sitting down, never on collecting. After two days without a word the game can be taken. A turn is sent to the other's phone through `tell` in the social route, and `waiting` counts the tables for the Friends badge. `SayPanel` and `Table` in `components/dice.tsx` serve both games.
 
+**The town clock** (`game/clock.ts`, `render/clock.ts`, `components/clock.tsx`, models `scripts/props/edenbridge_clock.py`): a board has a key wheel and a hand wheel of 20 teeth, pegs, and loose wheels of 12 to 28. A wheel's radius is 1.5 px a tooth, so two wheels turn each other when their pegs stand (a+b)*1.5 apart: `stand` says mesh, clash or clear, and `trainOf` follows the turning from the key. The hand must go the key's way, so a train is always an odd number of wheels; a ring of odd length jams. `makeBoard(seed, long)` lays a train out at random, adds wrong pegs and wheels, and searches all trains so that no shorter one works and only one does (or, seldom, takes the best it met). Three `workBoard`s start the clock for good, then a `dayBoard` a day. The server is sent the wheels (`peg:wheel,...`) and checks them itself. The hands are sprites, one for each twelfth (`clock_h0..11`, `clock_m0..11`), chosen by `hoursAt(dayPhase)`; a tower not yet working stands at ten past ten. `sound.strike(n)` tolls every third hour from six to nine at night: a town hour is about a minute, so every hour would be a din.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1246,6 +1248,8 @@ A hedge maze to build (Town Hall 5): a new one to walk every day, your own to dr
 
 Dice against other players, at the tavern or from Friends: ask a town or leave a chair for anybody, say something when it is your turn, choose what to do with your hands as you say it, and win coins.
 
+A clock tower (Town Hall 4): fit its wheels together until the hand goes round. Three works set it going, it then shows the town's own time, strikes, and gives +3 mood, with one repair a day for coins. In the day's list and on the tower's own card; no new menu entry.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1676,6 +1680,8 @@ A flat cloth that faces the viewer bakes dull: the light comes from above. Lean 
 A sprite baked at k is drawn k times as big: the maze's first hedges, baked at 1.6 and drawn at the tile's own scale, hid the whole path. Divide the draw scale by k. Walking slantwise between hedges by trying one axis and then the other slides past every opening: `MazeRun.go` picks one way for each tile, and takes the turning.
 
 The dice table's picture has a mug left and right of the middle: a lone opponent sits between them, not behind one. A name exported from `src/game` can clash with another module's (`Seat` was the council's): tsc says so only for `index.ts`, and strange errors elsewhere follow from it.
+
+The baker's frame has little room below the ground line: a flat picture that hangs below it is cut without a word. Build it lifted (and smaller, if over about 256 px) and draw it lower. A test that calls a command hundreds of times is slow because `advance` runs the town each time (90 ms a call), not because of the rule being tested.
 
 ## 8. How things are verified
 
@@ -2276,6 +2282,8 @@ Speed-ups and neighbour carts in the balance runs (6 towns, 10 days, sums on the
 
 400 games played by rules: every one ends, the loser of each round is the one who was wrong, no view holds the other's cup, and the seat that wins is not decided by who begins (at least 130 wins each). The story (ask, join, a third player shut out, a whole game, prizes once, a table for anybody, two days of silence, three tables at most) is the same in memory and on real Postgres. In the browser two players played a whole game through the screen and both took their coins.
 
+60 boards: each has a way of the length asked for, and taking away any one wheel stops the hand. Making a board takes under 2 ms. In the browser, at phone and desktop size with the sound off: all three works fitted by dragging, the clock started, a day's repair paid 320 once, and the tower's hands show the hour in the town.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -2405,6 +2413,8 @@ The four new outdoor games have not been tried by a person on a real phone: the 
 The maze has not been walked on a real phone, and its server side has not been tried by two accounts on the live site.
 
 Dice between players has not been tried by two accounts on the live site, nor the alert for a turn on a real phone.
+
+How the clock's bell sounds has not been heard by anybody: the test copies are muted.
 
 ## 10. Code conventions
 

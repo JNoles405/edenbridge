@@ -249,7 +249,8 @@
     "rare_ship",
     "rare_stargazer",
     "bandstand",
-    "maze"
+    "maze",
+    "clock"
   ],
   "sprites": {
     "townhall": {
@@ -7945,6 +7946,176 @@
     "maze_heart": {
       "file": "blender/maze_heart.glb",
       "k": 1.6,
+      "origin": true
+    },
+    "clock": {
+      "file": "blender/clock.glb",
+      "k": 1,
+      "origin": true
+    },
+    "clock_peg": {
+      "file": "blender/clock_peg.glb",
+      "k": 2,
+      "origin": true
+    },
+    "clock_board": {
+      "file": "blender/clock_board.glb",
+      "k": 2,
+      "origin": true
+    },
+    "cog_12": {
+      "file": "blender/cog_12.glb",
+      "k": 2,
+      "origin": true
+    },
+    "cog_16": {
+      "file": "blender/cog_16.glb",
+      "k": 2,
+      "origin": true
+    },
+    "cog_20": {
+      "file": "blender/cog_20.glb",
+      "k": 2,
+      "origin": true
+    },
+    "cog_24": {
+      "file": "blender/cog_24.glb",
+      "k": 2,
+      "origin": true
+    },
+    "cog_28": {
+      "file": "blender/cog_28.glb",
+      "k": 2,
+      "origin": true
+    },
+    "cog_drive": {
+      "file": "blender/cog_drive.glb",
+      "k": 2,
+      "origin": true
+    },
+    "cog_hand": {
+      "file": "blender/cog_hand.glb",
+      "k": 2,
+      "origin": true
+    },
+    "clock_h0": {
+      "file": "blender/clock_h0.glb",
+      "k": 1,
+      "origin": true
+    },
+    "clock_m0": {
+      "file": "blender/clock_m0.glb",
+      "k": 1,
+      "origin": true
+    },
+    "clock_h1": {
+      "file": "blender/clock_h1.glb",
+      "k": 1,
+      "origin": true
+    },
+    "clock_m1": {
+      "file": "blender/clock_m1.glb",
+      "k": 1,
+      "origin": true
+    },
+    "clock_h2": {
+      "file": "blender/clock_h2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "clock_m2": {
+      "file": "blender/clock_m2.glb",
+      "k": 1,
+      "origin": true
+    },
+    "clock_h3": {
+      "file": "blender/clock_h3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "clock_m3": {
+      "file": "blender/clock_m3.glb",
+      "k": 1,
+      "origin": true
+    },
+    "clock_h4": {
+      "file": "blender/clock_h4.glb",
+      "k": 1,
+      "origin": true
+    },
+    "clock_m4": {
+      "file": "blender/clock_m4.glb",
+      "k": 1,
+      "origin": true
+    },
+    "clock_h5": {
+      "file": "blender/clock_h5.glb",
+      "k": 1,
+      "origin": true
+    },
+    "clock_m5": {
+      "file": "blender/clock_m5.glb",
+      "k": 1,
+      "origin": true
+    },
+    "clock_h6": {
+      "file": "blender/clock_h6.glb",
+      "k": 1,
+      "origin": true
+    },
+    "clock_m6": {
+      "file": "blender/clock_m6.glb",
+      "k": 1,
+      "origin": true
+    },
+    "clock_h7": {
+      "file": "blender/clock_h7.glb",
+      "k": 1,
+      "origin": true
+    },
+    "clock_m7": {
+      "file": "blender/clock_m7.glb",
+      "k": 1,
+      "origin": true
+    },
+    "clock_h8": {
+      "file": "blender/clock_h8.glb",
+      "k": 1,
+      "origin": true
+    },
+    "clock_m8": {
+      "file": "blender/clock_m8.glb",
+      "k": 1,
+      "origin": true
+    },
+    "clock_h9": {
+      "file": "blender/clock_h9.glb",
+      "k": 1,
+      "origin": true
+    },
+    "clock_m9": {
+      "file": "blender/clock_m9.glb",
+      "k": 1,
+      "origin": true
+    },
+    "clock_h10": {
+      "file": "blender/clock_h10.glb",
+      "k": 1,
+      "origin": true
+    },
+    "clock_m10": {
+      "file": "blender/clock_m10.glb",
+      "k": 1,
+      "origin": true
+    },
+    "clock_h11": {
+      "file": "blender/clock_h11.glb",
+      "k": 1,
+      "origin": true
+    },
+    "clock_m11": {
+      "file": "blender/clock_m11.glb",
+      "k": 1,
       "origin": true
     }
   }

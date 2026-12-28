@@ -5,7 +5,7 @@
 // it reports are what a new player could expect. Pure: no clock, no DOM.
 
 import {
-  dayOf, mazeBlocker, mazeLeft, mazeOfDay, parOf, readMaze, walkMaze, LEAST_PLAYERS, bandBlocker, bandOf, buyInstrument, concertLeft, giveConcert, partsIn, takeOn, tryOuts, chartStars, chartsLeft, nightBook, nightIndex, skyBlocker, skyClear, skyOf, bidDice, callDice, decide, diceBlocker, diceLeft, lastBid, shakeDice, sitDice, caseNow, courtOpen, lookInto, partings, ruleCase, truthOf, bidSale, leaveSale, mindAt, saleOf, saleOpen, saleView, UNDER_KIND_IDS, breakThrough, cellBlocker, digPlan, digUnder, fitUnder, hollow, larderFood, larders, LARDER_ROOM, oldRooms, pickBeds, stairTargets, stockLarder, underOf, EVENT_IDS, bestTeam, gamesNow, holdGames, practise, FURNITURE_IDS, FURNITURE, buyPiece, hallGuest, hallOf, showRound, BELLS, plantField, guardField, bringIn, ripeFields, ORDER_VALUE, holdLanterns, lanternBlocker, lanternStock, lanternTime, talkOf, answerLetter, bankOf, lettersHere, loanBlocker, loanOffer, nestBlocker, putAway, takeLoan, takeOut,
+  clockBlocker, clockGoing, clockLeft, clockOfTown, dayBoard, fitClock, workBoard, writeFitted, dayOf, mazeBlocker, mazeLeft, mazeOfDay, parOf, readMaze, walkMaze, LEAST_PLAYERS, bandBlocker, bandOf, buyInstrument, concertLeft, giveConcert, partsIn, takeOn, tryOuts, chartStars, chartsLeft, nightBook, nightIndex, skyBlocker, skyClear, skyOf, bidDice, callDice, decide, diceBlocker, diceLeft, lastBid, shakeDice, sitDice, caseNow, courtOpen, lookInto, partings, ruleCase, truthOf, bidSale, leaveSale, mindAt, saleOf, saleOpen, saleView, UNDER_KIND_IDS, breakThrough, cellBlocker, digPlan, digUnder, fitUnder, hollow, larderFood, larders, LARDER_ROOM, oldRooms, pickBeds, stairTargets, stockLarder, underOf, EVENT_IDS, bestTeam, gamesNow, holdGames, practise, FURNITURE_IDS, FURNITURE, buyPiece, hallGuest, hallOf, showRound, BELLS, plantField, guardField, bringIn, ripeFields, ORDER_VALUE, holdLanterns, lanternBlocker, lanternStock, lanternTime, talkOf, answerLetter, bankOf, lettersHere, loanBlocker, loanOffer, nestBlocker, putAway, takeLoan, takeOut,
   AID_GOODS, GLASS_MS, GLASS_ORDER, aidBlocker, aidOffer, askTown, blowHorn, boostCount, claimDaily, hurryBuilding, hurryStudy, neighbourTowns, ringBell, waitsOf,
   BUILDINGS, CENTER, MAP_SIZE, PLOTS, buyLand, buyablePlots, RESOURCES, advance, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, journeyAsks, journeyBlocker, journeyChoices, journeyCost, stillThere, RIVER_IDS, analyze, assignWorkers, checkPlacement, claimGoal, playPastime, startDelve, delveGo, delveDo, delveHome, delveChoices, delveBlocker, tripsLeft, climb, TRIPS_A_DAY, claimJob, currentGoal,
   pave, MERCHANT_GOODS, buyMaterials, merchantBlocker, merchantLot, TECHS, fulfilOrder, openStudies, scholarsFree, startResearch, jobsAt, netRates, upgradeCost, place, settleStrike, upgrade, upgradeBlocker,
@@ -177,7 +177,7 @@ export function hallWait(s: GameState): string {
 }
 
 /** Which of the later features to leave alone, to measure what they do, and a book of what they cost and brought. */
-export interface BotOptions { skip?: ("boat" | "lodge" | "chapel" | "colony" | "holding" | "guard" | "packet" | "quests" | "jobs" | "finds" | "favours" | "park" | "boosts" | "aid" | "court" | "dice" | "stars" | "band" | "maze" | "sale" | "under" | "games" | "hall" | "fields" | "lanterns" | "letters" | "bank" | "crafts")[]; plan?: HuntPlan; book?: Record<string, number> }
+export interface BotOptions { skip?: ("boat" | "lodge" | "chapel" | "colony" | "holding" | "guard" | "packet" | "quests" | "jobs" | "finds" | "favours" | "park" | "boosts" | "aid" | "court" | "dice" | "stars" | "band" | "maze" | "clock" | "sale" | "under" | "games" | "hall" | "fields" | "lanterns" | "letters" | "bank" | "crafts")[]; plan?: HuntPlan; book?: Record<string, number> }
 
 /** The woods, the families and the settlement: once an hour, like everything else. */
 function abroad(s: GameState, now: number, o: BotOptions): GameState {
@@ -187,6 +187,11 @@ function abroad(s: GameState, now: number, o: BotOptions): GameState {
   if (s.woods && have(s, "lodge")) {
     const plan = planOf(s), full = gameShare(s), want: HuntPlan = s.woods.pack >= 2 || (plan === "wolves" && s.woods.pack > 0) ? "wolves" : o.plan ?? (full < 0.35 || (plan === "spare" && full < 0.6) ? "spare" : "steady");
     if (want !== plan) s = ok(setHunt(s, want, now), s);
+  }
+  // The town clock: its works, then a wheel a day.
+  if (!o.skip?.includes("clock") && !clockBlocker(s) && (!clockGoing(s) || clockLeft(s, now))) {
+    const work = !clockGoing(s), was = s.resources.coins, r = fitClock(s, work ? "work" : "day", writeFitted((work ? workBoard(clockOfTown(s).works) : dayBoard(dayOf(now, s))).way), now);
+    if (r.ok) { note("clock fitted"); note("clock coins", Math.max(0, r.state.resources.coins - was)); s = r.state; }
   }
   // The gardener's maze: quick every other day.
   if (!o.skip?.includes("maze") && !mazeBlocker(s) && mazeLeft(s, now)) {
@@ -434,7 +439,7 @@ function city(s: GameState, now: number, note: (k: string) => void): GameState {
 }
 
 /** Built once each, when coins pile up. */
-const EXTRAS: BuildingType[] = ["chapel", "tavern", "observatory", "bandstand", "maze", "fountain", "museum", "herbalist", "watchtower", "watchhouse", "gardens", "colossus", "theatre", "university", "statue", "balloon", "pottery", "bank", "vineyard"];
+const EXTRAS: BuildingType[] = ["chapel", "tavern", "observatory", "bandstand", "clock", "maze", "fountain", "museum", "herbalist", "watchtower", "watchhouse", "gardens", "colossus", "theatre", "university", "statue", "balloon", "pottery", "bank", "vineyard"];
 
 /**
  * The day's gift, a cart from a neighbour for whatever the next Town Hall waits

@@ -179,6 +179,8 @@ export interface GameState {
   court?: import("./court").Court;
   /** The hedge maze (maze.ts). */
   maze?: import("./maze").Maze;
+  /** The town clock (clock.ts). */
+  clock?: import("./clock").Clock;
   /** The town band (band.ts). */
   band?: import("./band").Band;
   /** What a new town has been told of so far (things.ts). None: it knows them all. */

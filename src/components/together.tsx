@@ -263,7 +263,7 @@ export function SocialWatch({ apply, flash, open, onCount, onDice }: { apply: Ap
       last = things;
       const dice = Number(r.dice) || 0;
       onDice(dice);
-      if (dice > lastDice) flash("🎲 Another player waits for you at the dice table: open Friends", true);
+      if (dice > lastDice) flash("🎲 Another player waits for you at the dice table: open Things to do, then Dice", true);
       lastDice = dice;
       const f = r.fair as { fair: GuestFair; stalls: { from: string; kind: StallId }[] } | null;
       // Only news is applied: applying anything also ends the chance to undo.

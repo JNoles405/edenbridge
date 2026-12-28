@@ -6,7 +6,7 @@
 
 import { isMidwinter } from "../game/midwinter";
 import { drawFireworks, lifeDraws } from "./life";
-import { nextOrnament, inQuarterDress, groundOf, plansOf, isWork, pavedOf, waterworks, festivalOn, isWay, stockOf, watchReach, ballistaSpots, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, siteMarks, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type Season, type TerrainMap, type Who } from "@/game";
+import { clockGoing, hoursAt, nextOrnament, inQuarterDress, groundOf, plansOf, isWork, pavedOf, waterworks, festivalOn, isWay, stockOf, watchReach, ballistaSpots, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, siteMarks, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type Season, type TerrainMap, type Who } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
 import { beginFrame, endFrame } from "./ready";
 import { drawBirds, drawFireflies } from "./wings";
@@ -492,7 +492,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
             ctx.globalAlpha = 1;
           }
         } else {
-          lights.push(...drawBuilding(ctx, b, { t, glow, sun: day.sun, active: !!rep?.active, season: season.season, festival: (f.state.festivalUntil ?? 0) > f.now, midwinter, wallAt, ductAt, head: works.heads.has(b.y * MAP_SIZE + b.x), fed: works.fed.has(b.id), mount: b.type === "wall" ? mountOf(b) : undefined, crop: b.type === "farm" ? cropLook(f.state, b, f.now, season.season === "winter") : undefined, stock: stockOf(b.type) ? penCount(f.state, b) : undefined, wheel: b.type === "watermill" ? wheelSide(f.terrain, b.x, b.y) : undefined }));
+          lights.push(...drawBuilding(ctx, b, { t, glow, sun: day.sun, active: !!rep?.active, season: season.season, festival: (f.state.festivalUntil ?? 0) > f.now, midwinter, wallAt, ductAt, head: works.heads.has(b.y * MAP_SIZE + b.x), fed: works.fed.has(b.id), mount: b.type === "wall" ? mountOf(b) : undefined, crop: b.type === "farm" ? cropLook(f.state, b, f.now, season.season === "winter") : undefined, stock: stockOf(b.type) ? penCount(f.state, b) : undefined, wheel: b.type === "watermill" ? wheelSide(f.terrain, b.x, b.y) : undefined, hour: b.type === "clock" && clockGoing(f.state) ? hoursAt(day.phase) : undefined }));
           // A night shift keeps the lamps lit.
           if (b.nightShift && glow > 0 && rep?.active) lights.push([b.x + s / 2, b.y + s / 2, 18, 40 + s * 8]);
         }

@@ -7,7 +7,7 @@ import {
   ANIMALS, LANDS, DIFFICULTY, siteMarks, BUILDINGS, CENTER, COLONY_TRADES, DELVE_LEADS, RIVERS, MARVELS, journeyAsks, ENGINES, EXPEDITIONS, FEST, FOLK, HEROES, HOLDING_SITES, HUNT_PLANS, LAWS, MAP_SIZE, MERCHANT_GOODS, OUTPOSTS, PARTS, PASTIMES, PLAYS, PREPS,
   RESOURCES, SCOPES, SEATS, SIEGE_PREPS, SKILLS, STOCK, TACTICS, TECHS, TOOLS, TRADES, TROOPS, VALE_TAXES,
   HOLDINGS, bountyBack, perksToPick, perkOffers, STEWARD_PERK_IDS, KITS, buyLand, CHALLENGES, HUES, FLAGS, STEPS, answerAsk, answerDilemma, answerVale, checkPlacement, layLane, settleStrike, MARKETS, PORTS, SPECS, FORMS, DESIGN_SIDE, neighbourTowns, campsAt, LOST_PLACES, buyablePlots, wetPlots, holdingSpot, WORK_TYPES, isHome,
-  dayOf, growMaze, mazeOfDay, DOING_IDS, firstTown, BAND_PARTS, bandBlocker, bandOf, tryOuts, caseNow, courtOpen, nightIndex, skyBlocker, skyClear, skyOf, diceBlocker, lastBid, RARITY_IDS, saleOf, UNDER_KIND_IDS, cellBlocker, stairTargets, underOf, athletes, bestTeam, gamesNow, EVENT_IDS, FURNITURE_IDS, hallOf, hallGuest, firstPlace, spare, CROP_LIST, ripeFields, LANTERN_GOODS, lanternTime, lanternStock, GLASS_ORDER, treasureOf, LOANS, NESTS, waitsOf, walkAskOf, walkAsksLeft, advance, advise, analyze, assignWorkers, footprint, inbox, insideOf, isWay, jobsAt, jobsReady, migrate, awaitsJudging, mysteryStep, needsChain, takers, ALL_POTS, DISHES, LARDER, kitchenNews, apprenticeNews, showNews, capsuleNews, KEEPSAKE_IDS, rideBlocker, SPY_IDS, feastBlocker, snowCalls, CROP_IDS, hopefuls, openTrades, BENTS, netRates, newGame, newScenarioTown, onlyOne,
+  clockOfTown, dayBoard, workBoard, writeFitted, dayOf, growMaze, mazeOfDay, DOING_IDS, firstTown, BAND_PARTS, bandBlocker, bandOf, tryOuts, caseNow, courtOpen, nightIndex, skyBlocker, skyClear, skyOf, diceBlocker, lastBid, RARITY_IDS, saleOf, UNDER_KIND_IDS, cellBlocker, stairTargets, underOf, athletes, bestTeam, gamesNow, EVENT_IDS, FURNITURE_IDS, hallOf, hallGuest, firstPlace, spare, CROP_LIST, ripeFields, LANTERN_GOODS, lanternTime, lanternStock, GLASS_ORDER, treasureOf, LOANS, NESTS, waitsOf, walkAskOf, walkAsksLeft, advance, advise, analyze, assignWorkers, footprint, inbox, insideOf, isWay, jobsAt, jobsReady, migrate, awaitsJudging, mysteryStep, needsChain, takers, ALL_POTS, DISHES, LARDER, kitchenNews, apprenticeNews, showNews, capsuleNews, KEEPSAKE_IDS, rideBlocker, SPY_IDS, feastBlocker, snowCalls, CROP_IDS, hopefuls, openTrades, BENTS, netRates, newGame, newScenarioTown, onlyOne,
   type BuildingType, type GameState, type Result,
 } from "@/game";
 import { COMMANDS } from "@/server/commands";
@@ -284,6 +284,8 @@ export function fuzz(seed: number, steps: number, stopAt = 5): FuzzReport {
       case "bent": return pick(BENTS);
       case "faction": return pick(["farmers", "guilds", "merchants"]);
       case "crest": return { shape: int(4), field: int(9), second: int(9), division: int(6), charge: int(12), tint: int(9) };
+      case "clockwork": return pick(["work", "day"]);
+      case "fitted": return r() < 0.4 ? writeFitted(workBoard(Math.min(2, clockOfTown(s).works)).way) : r() < 0.6 ? writeFitted(dayBoard(dayOf(s.time, s)).way) : pick(["", "0:0", "1:2,3:1", "9:9"]);
       case "maze": return r() < 0.4 ? mazeOfDay(dayOf(s.time, s)) : r() < 0.4 && s.maze?.plan ? s.maze.plan : pick([growMaze(int(99)), "", "3.zz"]);
       case "stroll": return pick(["day", "friend", "own"]);
       case "note": return pick(["To whoever digs this up", "", "<b>x</b>"]);

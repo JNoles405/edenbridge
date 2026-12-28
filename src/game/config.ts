@@ -88,6 +88,7 @@ export type BuildingType =
   | "balloon"
   | "bandstand"
   | "maze"
+  | "clock"
   | "glassworks"
   | "jeweller"
   | "printer"
@@ -437,6 +438,11 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     size: 2, maxLevel: 3, unlockAt: 8, cost: { coins: 9000, planks: 400, cloth: 150 }, buildSeconds: 900,
     needsRoad: false, limit: 1, beauty: 3,
   },
+  clock: {
+    type: "clock", name: "Clock Tower", blurb: "A tall tower with a dial on every side. Its works come in a crate: fit the wheels together until the hands go round, and it shows the town the time and strikes the hours.",
+    size: 2, maxLevel: 1, unlockAt: 4, cost: { coins: 1100, wood: 120, stone: 260 }, buildSeconds: 240,
+    needsRoad: false, limit: 1, beauty: 5,
+  },
   bandstand: {
     type: "bandstand", name: "Bandstand", blurb: "A painted shell on the green for a band of your own villagers. Buy instruments, find players, and give a concert every day: each new player adds a part to the music.",
     size: 2, maxLevel: 1, unlockAt: 4, cost: { coins: 900, planks: 160, stone: 100 }, buildSeconds: 240,
@@ -528,7 +534,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
 export const BUILD_ORDER: BuildingType[] = [
   "road", "bridge", "house", "woodcutter", "quarry", "farm", "bakery", "sawmill", "warehouse", "garden", "fountain", "well", "herbalist", "levee", "fishery", "flowerbed", "banner", "ornament", "statue", "tradepost",
   "townhouse", "lodge", "sheepfarm", "weaver", "hopfarm", "brewery", "pottery", "vineyard", "bank", "mine", "smithy", "school", "watchtower", "watchhouse", "chapel", "theatre", "barracks", "range", "siege", "wall", "drain", "aqueduct", "bathhouse", "gardens", "colossus", "observatory",
-  "glassworks", "jeweller", "printer", "midwinter", "manor", "orchard", "apiary", "stables", "tavern", "harbour", "shipyard", "museum", "trophyhall", "university", "watermill", "landing", "dairy", "balloon", "bandstand", "maze",
+  "glassworks", "jeweller", "printer", "midwinter", "manor", "orchard", "apiary", "stables", "tavern", "harbour", "shipyard", "museum", "trophyhall", "university", "watermill", "landing", "dairy", "balloon", "bandstand", "maze", "clock",
   "park", "cathedral", "palace", "lighthouse",
 ];
 
@@ -544,7 +550,7 @@ export const BUILD_GROUPS: { id: string; icon: string; name: string; types: Buil
   { id: "iron", icon: "⚒️", name: "Iron & fine crafts", types: ["mine", "smithy", "glassworks", "jeweller", "printer"] },
   { id: "safety", icon: "🏥", name: "Care & school", types: ["well", "drain", "aqueduct", "bathhouse", "herbalist", "levee", "chapel", "school", "university", "museum", "trophyhall", "theatre"] },
   { id: "army", icon: "🛡️", name: "Defence", types: ["watchtower", "watchhouse", "wall", "barracks", "range", "siege"] },
-  { id: "decor", icon: "🌷", name: "Decor", types: ["flowerbed", "garden", "banner", "ornament", "fountain", "statue", "midwinter", "park", "bandstand", "maze", "balloon"] },
+  { id: "decor", icon: "🌷", name: "Decor", types: ["flowerbed", "garden", "banner", "ornament", "fountain", "statue", "midwinter", "park", "clock", "bandstand", "maze", "balloon"] },
   { id: "wonders", icon: "🏛️", name: "Wonders", types: ["gardens", "colossus", "observatory", "cathedral", "palace", "lighthouse"] },
 ];
 

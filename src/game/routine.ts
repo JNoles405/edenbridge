@@ -15,11 +15,16 @@ export const dayPhase = (now: number) => (now / TOWN_DAY_MS + 0.18) % 1;
 export const dayIndex = (now: number) => Math.floor(now / TOWN_DAY_MS + 0.18);
 
 const CLOCK: [number, number][] = [[0, 6], [0.5, 13], [0.7, 19], [0.76, 20.5], [1, 30]];
-/** The hour the town's clock shows, to the quarter: "8:15". */
-export function clockOf(phase: number): string {
+/** The hour of a time of day, 6 at dawn and on to 30, six the next morning. */
+export function hoursAt(phase: number): number {
   let i = 0;
   while (i < CLOCK.length - 2 && CLOCK[i + 1][0] <= phase) i++;
-  const [a, h] = CLOCK[i], [b, k] = CLOCK[i + 1], q = Math.round((h + ((phase - a) / (b - a)) * (k - h)) * 4) % 96;
+  const [a, h] = CLOCK[i], [b, k] = CLOCK[i + 1];
+  return h + ((phase - a) / (b - a)) * (k - h);
+}
+/** The hour the town's clock shows, to the quarter: "8:15". */
+export function clockOf(phase: number): string {
+  const q = Math.round(hoursAt(phase) * 4) % 96;
   return `${Math.floor(q / 4)}:${String((q % 4) * 15).padStart(2, "0")}`;
 }
 

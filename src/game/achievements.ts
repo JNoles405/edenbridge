@@ -77,6 +77,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "fields", name: "Good Ground", icon: "🌾", text: "Have a field whose soil is rich, after eight harvests.", met: (s) => s.buildings.some((b) => !!b.field && b.field.cuts >= 8 && b.field.soil >= 80) },
   { id: "hall", name: "Come In, Come In", icon: "🕯️", text: "Have 16 different things on show in the Great Hall.", met: (s) => !!s.hall && hallShow(s.hall) >= 16 },
   { id: "court", name: "A Fair Hearing", icon: "⚖️", text: "Give ten true verdicts in the mayor's court.", met: (s) => (s.court?.right ?? 0) >= 10 },
+  { id: "clock", name: "Like Clockwork", icon: "🕰️", text: "Put the town clock right on seven days.", met: (s) => (s.clock?.kept ?? 0) >= 7 },
   { id: "maze", name: "Not Lost At All", icon: "🌿", text: "Find your way out of twenty hedge mazes.", met: (s) => (s.maze?.walked ?? 0) >= 20 },
   { id: "band", name: "Encore", icon: "🎻", text: "Please all three listeners at ten concerts of the town band.", met: (s) => (s.band?.pleased ?? 0) >= 10 },
   { id: "stars", name: "By Heart", icon: "🌟", text: "Put all sixteen figures of the night sky in the star book.", met: (s) => Object.keys(s.stars?.found ?? {}).length >= 16 },

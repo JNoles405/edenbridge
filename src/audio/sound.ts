@@ -26,6 +26,8 @@ export interface Scene {
   festival?: boolean;
   /** Time of day, 0..1 (daylight.ts): dawn is just after 0. */
   phase?: number;
+  /** The hour on the town clock, if it goes and may strike. */
+  hour?: number;
   /** What the town band last gave, while the green still hums with it: played again softly now and then. */
   band?: { tune: Tune; plan: number[]; parts: BandPart[] };
 }
@@ -417,6 +419,10 @@ class Engine {
     if (!this.settings.sound) return;
     // The band, still at it on the green by day.
     if (s.band && s.sun > 0.2 && s.rain < 0.3 && !this.playing && now > this.encore) { this.encore = now + 150 + Math.random() * 90; const { tune, plan, parts } = s.band; this.playTune(tune, () => plan, parts, 0.3); }
+    // The town clock: every third hour from six in the morning until nine at night, far off.
+    const hour = s.hour === undefined ? null : Math.floor(s.hour);
+    if (hour !== null && this.struck !== null && hour !== this.struck && hour % 3 === 0 && hour >= 6 && hour <= 21) this.strike((hour + 11) % 12 + 1, now);
+    this.struck = hour;
     // Birds by day (not in winter or rain).
     // A dawn chorus: many more birds in the first part of the morning.
     const dawn = s.phase !== undefined && s.phase > 0.01 && s.phase < 0.16;
@@ -452,6 +458,14 @@ class Engine {
       const octave = Math.random() < 0.3 ? 12 : 0;
       this.note(midi(sc.root + sc.steps[degree] + octave), at, sc.tempo * 2.5, 0.07, this.musicBus, "triangle", 2600, 0.4);
     }
+  }
+
+  private struck: number | null = null;
+  /** So many strokes of the tower bell. */
+  strike(times: number, from?: number) {
+    if (!this.ctx || !this.settings.sound) return;
+    const at = from ?? this.ctx.currentTime;
+    for (let i = 0; i < times; i++) for (const [m, d, l] of [[0.5, 3.2, 0.05], [1, 2.6, 0.045], [1.19, 1.8, 0.022], [2.01, 1.1, 0.014]] as const) this.note(262 * m, at + 0.05 + i * 1.15, d, l, this.ambBus, "sine", 5000, 0.35);
   }
 
   /** Two soft falling hoots. */

@@ -4,6 +4,7 @@
 
 import { BUILDINGS, type BuildingType } from "./config";
 import { bandBlocker } from "./band";
+import { clockBlocker } from "./clock";
 import { mazeBlocker } from "./maze";
 import { courtOpen, COURT_TOWNHALL } from "./court";
 import { delveBlocker, DELVE_TOWNHALL } from "./delve";
@@ -51,6 +52,7 @@ const DEFS = {
   dice: { icon: "🎲", title: "Dice", short: "Dice", what: "Three cups, nine dice, and regulars whose habits give them away", at: ["tavern"], needs: `${hall(DICE_TOWNHALL)} and a tavern` },
   boat: { icon: "⛵", title: "River boat", short: "River boat", what: "Send it upriver, choose what it does, and see what it brings home", at: ["landing", "harbour"], needs: hall(JOURNEY_TOWNHALL) },
   band: { icon: "🎻", title: "Town band", short: "Band", what: "Find players, say who plays when, and give the day's concert", at: ["bandstand"], needs: "A bandstand" },
+  clock: { icon: "🕰️", title: "The town clock", short: "Clock", what: "Fit its wheels together until the hands go round, and keep it going", at: ["clock"], needs: "A clock tower" },
   maze: { icon: "🌿", title: "Hedge maze", short: "Maze", what: "Find the way out of a new one every day, and draw your own for friends", at: ["maze"], needs: "A hedge maze" },
   under: { icon: "⛏️", title: "Under the town", short: "Cellars", what: "Dig cellars, find old rooms, and lay food by", at: ["townhall"], needs: hall(UNDER_TOWNHALL) },
   sale: { icon: "🏷️", title: "Saleroom", short: "Sale", what: "Bid for rare things against the lords of the valley", at: ["tradepost"], needs: hall(SALE_TOWNHALL) },
@@ -79,6 +81,7 @@ export function thingOpen(s: GameState, a: Pick<Analysis, "townhallLevel">, id: 
     case "dice": return th >= DICE_TOWNHALL && has(s, "tavern");
     case "boat": return th >= JOURNEY_TOWNHALL;
     case "band": return !bandBlocker(s);
+    case "clock": return !clockBlocker(s);
     case "maze": return !mazeBlocker(s);
     case "under": return th >= UNDER_TOWNHALL;
     case "sale": return th >= SALE_TOWNHALL;

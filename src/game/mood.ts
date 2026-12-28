@@ -10,6 +10,7 @@ import { saleMood } from "./saleroom";
 import { courtMood } from "./court";
 import { starMood } from "./night";
 import { bandMood } from "./band";
+import { clockMood } from "./clock";
 import { marshMult } from "./marsh";
 import { letterMood, letterMult } from "./letters";
 import { treasureMood } from "./treasure";
@@ -191,6 +192,7 @@ export function moodFactors(s: GameState, a: Analysis, fed: number, t: number, w
   const show = showOn(s, t);
   if (show) out.push({ label: `At the theatre: ${PLAYS[show.play].name}`, value: show.mood });
   if (bandMood(s, t)) out.push({ label: "Music on the green", value: bandMood(s, t) });
+  if (clockMood(s)) out.push({ label: "The town clock", value: clockMood(s) });
   if (festivalMood(s, t)) out.push({ label: "Festival", value: festivalMood(s, t) });
   if (fairMood(s, t)) out.push({ label: "A fair on the green", value: fairMood(s, t) });
   return out;

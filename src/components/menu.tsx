@@ -42,7 +42,7 @@ export interface NowItem { id: string; icon: string; label: string; /** What it 
 
 /** The line drawing of each hands-on thing. */
 export const DOING_GLYPH: Record<DoingId, string> = {
-  walk: "boots", play: "target", treasure: "path", contest: "trophy", ofday: "star", challenge: "flag", court: "scales", mine: "pick", lantern: "lantern", games: "trophy", dice: "wager", boat: "ship", band: "lyre", maze: "leaf", under: "door", sale: "medal", stars: "moon",
+  walk: "boots", play: "target", treasure: "path", contest: "trophy", ofday: "star", challenge: "flag", court: "scales", mine: "pick", lantern: "lantern", games: "trophy", dice: "wager", boat: "ship", band: "lyre", maze: "leaf", clock: "clock", under: "door", sale: "medal", stars: "moon",
 };
 
 export const MAX_FAVS = 5;
