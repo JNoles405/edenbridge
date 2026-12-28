@@ -11,7 +11,7 @@ import { chronicle } from "./chronicle";
 import { COLONY_TIERS, COLONY_TOP, colonyBlocker, colonyCap, type Colony } from "./colony";
 import { canAfford, pay, type Result } from "./commands";
 import { BUILDINGS, MAP_SIZE, type BuildingType, type ResourceBag, type Terrain } from "./config";
-import { PLOT, PLOTS } from "./land";
+import { PLOT, plotAt } from "./land";
 import { ROAD_CUT, roadCostOn } from "./roadcost";
 import { seasonEpoch } from "./seasons";
 import { advance, analyze, type Building, type GameState } from "./sim";
@@ -89,7 +89,7 @@ export function holdingView(s: GameState): GameState | null {
   const c = s.colony, h = c?.town;
   if (!c || !h) return null;
   const [x0, x1, y0, y1] = REACH[c.tier] ?? REACH[1], land: number[] = [];
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) land.push(y * PLOTS + x);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) land.push(plotAt(x, y));
   return {
     version: 1, seed: holdingSeed(s), time: s.time, resources: s.resources, nextId: h.nextId, seasonEpoch: seasonEpoch(s), island: h.site, land, contentment: 60, name: c.name,
     // Their meeting house stands where a town has its hall, so roads, walkers and lamps know the middle.

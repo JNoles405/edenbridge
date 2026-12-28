@@ -66,6 +66,32 @@ function streetBy(s: GameState, a: Analysis, id: number): [number, number][] | n
   return path.length > 1 ? path : null;
 }
 
+/** Two pets sitting nearer than this, in tiles, have bubbles that run together. */
+const APART = 1.9;
+/**
+ * Where the pets that have found something sit, no two in one place, however many homes share a street. Each keeps
+ * the seat it had while it waits: if one moved up when another left, it would look as if nothing had been taken.
+ */
+export function seats(waiting: { id: string; street: [number, number][] }[], had: Map<string, { street: [number, number][]; at: number }>, stray?: [number, number], hidden: (x: number, y: number) => boolean = () => false): Map<string, { street: [number, number][]; at: number }> {
+  const out = new Map<string, { street: [number, number][]; at: number }>(), taken: [number, number][] = stray ? [stray] : [];
+  for (const w of waiting) {
+    const old = had.get(w.id);
+    if (old?.street === w.street) { out.set(w.id, old); taken.push(petSpot(w.street, old.at)); }
+  }
+  for (const w of waiting) if (!out.has(w.id)) {
+    let best = 0, room = -9;
+    // The nearest seat to its door in plain view and with room round it, or else the best there is.
+    for (let at = 0; at <= w.street.length - 1 && room < APART; at += 0.5) {
+      const [x, y] = petSpot(w.street, at), near = Math.min(APART, ...taken.map(([p, q]) => Math.hypot(p - x, q - y))) - (hidden(x, y) ? 1.2 : 0);
+      if (near > room + 0.01) { room = near; best = at; }
+    }
+    out.set(w.id, { street: w.street, at: best });
+    taken.push(petSpot(w.street, best));
+  }
+  return out;
+}
+let sat = new Map<string, { street: [number, number][]; at: number }>();
+
 export function petDraws(ctx: Ctx, s: GameState, a: Analysis, now: number, t: number, sun: number, visible: (x: number, y: number) => boolean): Obj[] {
   const p = s.pets, out: Obj[] = [];
   if (!p) return out;
@@ -79,8 +105,10 @@ export function petDraws(ctx: Ctx, s: GameState, a: Analysis, now: number, t: nu
     const depth = on && !isWay(on.type) ? Math.max(o.x + o.y, on.x + on.y + BUILDINGS[on.type].size) + 0.02 : o.x + o.y + 0.03;
     out.push({ depth, draw: () => {
       animal(ctx, `${o.key}_${pose}`, o.x, o.y, o.dx, o.dy, o.cat ? 5 : 6.5);
-      if (loved || o.bubble) emojiBubble(ctx, P(o.x, o.y, 26), loved ? "❤️" : o.bubble!, t, loved ? "#f472b6" : "#fbbf24");
+      if (loved && !o.bubble) emojiBubble(ctx, P(o.x, o.y, 26), "❤️", t, "#f472b6");
     } });
+    // What it wants shows over whatever stands in front, since a tap there counts.
+    if (o.bubble) out.push({ depth: 1e4 + depth, draw: () => emojiBubble(ctx, P(o.x, o.y, 26), loved ? "❤️" : o.bubble!, t, loved ? "#f472b6" : "#fbbf24") });
   };
   const x = p.stray, by = x && streetBy(s, a, x.at);
   if (x && by) {
@@ -88,13 +116,21 @@ export function petDraws(ctx: Ctx, s: GameState, a: Analysis, now: number, t: nu
     put({ key: x.breed, cat: b.cat, x: px, y: py, dx: by[1][0] - by[0][0], dy: by[1][1] - by[0][1], sits: true, bubble: x.fed ? "🏠" : b.cat ? "🐟" : "🍞", name: "", coat: b.name, stray: true, home: -1 });
   }
   if (!p.kept.length) { trails.clear(); return out; }
-  const people = figures(), who = ownersOf(s, a, now, t, people);
+  const people = figures(), who = ownersOf(s, a, now, t, people), idOf = (k: (typeof p.kept)[number]) => `${k.since}:${k.name}`;
+  sat = seats(p.kept.flatMap((k) => {
+    const home = k.find !== undefined && petHome(s, k), street = home && streetBy(s, a, home.id);
+    return street ? [{ id: idOf(k), street }] : [];
+  }), sat, by ? petSpot(by, 0) : undefined, (x, y) => [1, 2].some((k) => {
+    // Something tall stands between this place and the eye.
+    const id = a.occupancy[Math.min(MAP_SIZE - 1, Math.floor(y) + k) * MAP_SIZE + Math.min(MAP_SIZE - 1, Math.floor(x) + k)], b = id ? s.buildings.find((o) => o.id === id) : undefined;
+    return !!b && !isWay(b.type);
+  }));
   p.kept.forEach((k, i) => {
     const b = BREEDS[k.breed], home = petHome(s, k), base = { key: k.breed, cat: b.cat, name: k.name, coat: b.name, kept: i, home: home?.id ?? -2 - i };
     const street = home && streetBy(s, a, home.id);
     if (k.find !== undefined && street) {
       // It sits by the hole until somebody comes to look.
-      const [hx, hy] = petSpot(street, 0), dx = street[1][0] - street[0][0], dy = street[1][1] - street[0][1];
+      const { at } = sat.get(idOf(k))!, n = Math.min(street.length - 2, Math.floor(at)), [hx, hy] = petSpot(street, at), dx = street[n + 1][0] - street[n][0], dy = street[n + 1][1] - street[n][1];
       if (visible(...P(hx, hy))) out.push({ depth: hx + hy - 0.02, draw: () => { const [px, py] = P(hx + dx * 0.32, hy + dy * 0.32); drawSpriteAt(ctx, "game_dig", px, py, 0.8); } });
       return put({ ...base, x: hx, y: hy, dx, dy, sits: true, bubble: "🦴" });
     }

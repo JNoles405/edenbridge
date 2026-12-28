@@ -29,7 +29,9 @@ export const RESOURCE_META: Record<Resource, { label: string; color: string; ico
 /** Goods every town has from the start; the top bar shows the rest only once the town makes or holds them. */
 export const BASIC_RESOURCES: Resource[] = ["coins", "wood", "stone", "grain", "planks", "bread", "fish"];
 
-export const MAP_SIZE = 48;
+export const MAP_SIZE = 72;
+/** The map was this big at first. It grew to the south and east only, so the old squares and plots keep their places and their numbers (land.ts, terrain.ts). */
+export const OLD_MAP = 48;
 
 export type Terrain = "grass" | "forest" | "rock" | "water";
 

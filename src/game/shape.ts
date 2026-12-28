@@ -12,10 +12,10 @@ import { landOf, plotOf } from "./land";
 import { wetPlot } from "./marsh";
 import { plansOf } from "./plans";
 import { advance, analyze, type GameState } from "./sim";
-import { generateTerrain, terrainOf } from "./terrain";
+import { generateTerrain, squareKey, squareXY, terrainAt, terrainOf } from "./terrain";
 
 export type Tool = "plant" | "clear" | "dig" | "fill";
-/** One square to work on: `n` is y * MAP_SIZE + x. */
+/** One square to work on: `n` is its squareKey. */
 export interface Groundwork { n: number; to: Terrain; ms: number }
 export const TOOLS: Record<Tool, { icon: string; name: string; hint: string }> = {
   plant: { icon: "🌲", name: "Plant", hint: "Drag over open grass to plant trees. Woodcutters work faster beside trees" },
@@ -37,25 +37,26 @@ const WORK: Record<Tool, Partial<Record<Terrain, Work>>> = {
 };
 
 export const groundOf = (s: GameState): Groundwork[] => s.ground?.jobs ?? [];
-const at = (s: GameState, n: number) => terrainOf(s)[n];
+const from = (map: Terrain[], n: number) => { const { x, y } = squareXY(n); return terrainAt(map, x, y)!; };
+const at = (s: GameState, n: number) => from(terrainOf(s), n);
 /** What the tool would do to this square, if it is the right kind of ground. */
-export const workAt = (s: GameState, tool: Tool, x: number, y: number): Work | undefined => WORK[tool][at(s, y * MAP_SIZE + x)];
+export const workAt = (s: GameState, tool: Tool, x: number, y: number): Work | undefined => WORK[tool][at(s, squareKey(x, y))];
 
 /** Why this square cannot be worked on, or null. */
 export function shapeBlocker(s: GameState, tool: Tool, x: number, y: number): string | null {
   if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || x >= MAP_SIZE || y >= MAP_SIZE) return "Out of bounds";
   if (s.challenge) return "There is no time to shape the land here";
-  const a = analyze(s), n = y * MAP_SIZE + x;
+  const a = analyze(s), n = squareKey(x, y);
   if (a.townhallLevel < SHAPE_TOWNHALL) return `Labourers can be hired from Town Hall level ${SHAPE_TOWNHALL}`;
   if (!landOf(s).includes(plotOf(x, y))) return "Outside your land: buy that plot first";
   if (wetPlot(s, plotOf(x, y))) return "Marsh: drain this land first";
   if (groundOf(s).some((j) => j.n === n)) return "The labourers have this square on their list";
   if (groundOf(s).length >= MOST_GROUND) return "The labourers have enough to do: let them catch up";
-  if (a.occupancy[n]) return "Something stands there";
+  if (a.occupancy[y * MAP_SIZE + x]) return "Something stands there";
   if (plansOf(s).some((p) => x >= p.x && y >= p.y && planCovers(p, x, y))) return "A building is planned there";
   const w = workAt(s, tool, x, y), ground = at(s, n);
   if (!w) return tool === "clear" ? (ground === "grass" ? "This is open grass already" : "Fill in dug water instead") : tool === "fill" ? "Only water you dug can be filled in" : "This needs open grass: clear it first";
-  if (tool === "fill" && generateTerrain(s.seed, s.island)[n] === "water") return "The river and the lakes were here first: only water you dug can be filled in";
+  if (tool === "fill" && from(generateTerrain(s.seed, s.island), n) === "water") return "The river and the lakes were here first: only water you dug can be filled in";
   if (!canAfford(s.resources, w.cost)) return "Not enough to pay the labourers";
   return null;
 }
@@ -64,7 +65,7 @@ const planCovers = (p: { type: BuildingType; x: number; y: number }, x: number, 
 export function shapeLand(state: GameState, tool: Tool, x: number, y: number, now: number): Result {
   const s = advance(state, now), why = shapeBlocker(s, tool, x, y);
   if (why) return { ok: false, error: why };
-  const next = structuredClone(s), w = workAt(s, tool, x, y)!, job: Groundwork = { n: y * MAP_SIZE + x, to: w.to, ms: w.ms };
+  const next = structuredClone(s), w = workAt(s, tool, x, y)!, job: Groundwork = { n: squareKey(x, y), to: w.to, ms: w.ms };
   pay(next, w.cost);
   if (next.ground) next.ground.jobs.push(job);
   else next.ground = { jobs: [job], until: now + job.ms };
@@ -91,13 +92,13 @@ export const nextGround = (s: GameState, t: number) => (s.ground && s.ground.unt
 export function resolveGround(s: GameState, t: number) {
   while (s.ground && s.ground.until <= t) {
     const [job, ...rest] = s.ground.jobs;
-    const x = job.n % MAP_SIZE, y = Math.floor(job.n / MAP_SIZE);
+    const { x, y } = squareXY(job.n);
     const taken = s.buildings.some((b) => x >= b.x && y >= b.y && Math.max(x - b.x, y - b.y) < footprintSize(b.type));
     if (!taken) {
-      const from = at(s, job.n), a = WORK[toolFor(from, job.to)][from];
+      const was = at(s, job.n), a = WORK[toolFor(was, job.to)][was];
       // A new object each time: the map made from it is remembered by it (terrain.ts).
       const shaped = { ...s.shaped, [job.n]: job.to };
-      if (generateTerrain(s.seed, s.island)[job.n] === job.to) delete shaped[job.n];
+      if (from(generateTerrain(s.seed, s.island), job.n) === job.to) delete shaped[job.n];
       s.shaped = shaped;
       const room = a?.gives ? analyze(s).storage : 0;
       for (const [r, v] of Object.entries(a?.gives ?? {}) as [Resource, number][]) s.resources[r] = Math.max(s.resources[r], Math.min(room, s.resources[r] + v));

@@ -6,7 +6,7 @@
 
 import { isMidwinter } from "../game/midwinter";
 import { drawFireworks, lifeDraws } from "./life";
-import { clockGoing, hoursAt, nextOrnament, inQuarterDress, groundOf, plansOf, isWork, pavedOf, waterworks, festivalOn, isWay, stockOf, watchReach, ballistaSpots, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, siteMarks, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type Season, type TerrainMap, type Who } from "@/game";
+import { clockGoing, hoursAt, squareXY, nextOrnament, inQuarterDress, groundOf, plansOf, isWork, pavedOf, waterworks, festivalOn, isWay, stockOf, watchReach, ballistaSpots, wheelSide, wetPlots, weatherAt, PLOT, PLOTS, buyablePlots, landOf, plotXY, seenPlots, scoutable, siteMarks, SITES, campsAt, BUILDINGS, MAP_SIZE, seasonAt, wellBonus, leveeBonus, SMOKE, SMOKE_RADIUS, VISITOR_META, type Analysis, type Building, type BuildingType, type GameState, type Season, type TerrainMap, type Who } from "@/game";
 import { drawSprite, loadSprites } from "./sprites";
 import { beginFrame, endFrame } from "./ready";
 import { drawBirds, drawFireflies } from "./wings";
@@ -382,7 +382,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   // What the labourers have been told to do: marked squares, and one of the gang at the first.
   const gang = f.photo ? [] : groundOf(f.state);
   gang.forEach((j, i) => {
-    const x = j.n % MAP_SIZE, y = Math.floor(j.n / MAP_SIZE);
+    const { x, y } = squareXY(j.n);
     if (!visible(...P(x + 0.5, y + 0.5))) return;
     const c = j.to === "water" ? "90,180,235" : j.to === "forest" ? "120,210,90" : "235,200,120";
     poly(ctx, tileDiamond(x, y, 1, 0.06), `rgba(${c},${i ? 0.22 : 0.4})`, `rgba(${c},0.95)`, 1.25);
@@ -601,7 +601,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     if (wk.lantern) lights.push([x, y, 10, 34]);
   }
   if (gang[0] && f.villagers !== false) {
-    const x = gang[0].n % MAP_SIZE, y = Math.floor(gang[0].n / MAP_SIZE), cutting = gang[0].to === "grass";
+    const { x, y } = squareXY(gang[0].n), cutting = gang[0].to === "grass";
     for (const [who, dx, dy, k] of [["woodcutter", 0.18, 0.86, 0], ["farmer", 0.9, 0.3, 260]] as const) if (visible(...P(x, y))) objs.push({ depth: x + y + 1.3, draw: () => drawCharacter(ctx, who, cutting ? "chop" : "tend", dx < 0.5 ? 0.4 : -0.6, dx < 0.5 ? -0.6 : 0.4, t + k, ...P(x + dx, y + dy)) });
   }
   for (const p of [...plans, ...(f.stamp ?? []).map((q) => ({ ...q, id: -1 }))]) if (p.type !== "road") {
@@ -701,7 +701,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
     ctx.fillText(SITES[k.kind].icon, cx, cy + 1);
   }
   // Price tags on plots for sale, above everything on the ground.
-  const tagged: [number, number, string, string][] = f.landMode ? [...tags.map(([x, y]) => [x, y, f.landMode!.price, "#fde68a"] as [number, number, string, string]), ...drainTags.map(([x, y]) => [x, y, `💧 Drain: ${f.landMode!.drain}`, "#a7f3d0"] as [number, number, string, string])] : [];
+  const tagged: [number, number, string, string][] = f.landMode ? [...tags.map(([x, y]) => [x, y, f.landMode!.price, "#fde68a"] as [number, number, string, string]), ...drainTags.map(([x, y]) => [x, y, `💧 ${f.landMode!.drain}`, "#a7f3d0"] as [number, number, string, string])] : [];
   for (const [cx, cy, text, color] of tagged) {
     const k = 1 / Math.min(1, f.camera.zoom);
     ctx.font = `600 ${Math.round(12 * k)}px system-ui, sans-serif`;

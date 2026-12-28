@@ -8,7 +8,7 @@
 // smoked and stored with the fish, hides are sold for coins, so there is no new
 // good to keep. Pure: time comes in as `now`.
 
-import { BUILDINGS, MAP_SIZE } from "./config";
+import { BUILDINGS, MAP_SIZE, OLD_MAP } from "./config";
 import { chronicle } from "./chronicle";
 import { roll } from "./fire";
 import { STOCK, PAIR, herdOf, type Stock } from "./livestock";
@@ -55,14 +55,14 @@ export interface Woods {
 }
 
 const standing = new WeakMap<GameState["buildings"], { free: number; all: number }>();
-/** Forest tiles still standing, and how many there were. */
+/** Forest tiles still standing, and how many there were. Only the old squares: when the map grew, trees over the hill must not make every town's woods look half empty of game. */
 export function forestLeft(s: GameState) {
   const hit = standing.get(s.buildings);
   if (hit) return hit;
   const map = terrainOf(s), built = new Set<number>();
   for (const b of s.buildings) for (let y = b.y; y < b.y + BUILDINGS[b.type].size; y++) for (let x = b.x; x < b.x + BUILDINGS[b.type].size; x++) built.add(y * MAP_SIZE + x);
   let free = 0, all = 0;
-  map.forEach((k, i) => { if (k === "forest") { all++; if (!built.has(i)) free++; } });
+  map.forEach((k, i) => { if (k === "forest" && i % MAP_SIZE < OLD_MAP && i < OLD_MAP * MAP_SIZE) { all++; if (!built.has(i)) free++; } });
   const out = { free, all };
   standing.set(s.buildings, out);
   return out;

@@ -423,6 +423,41 @@ describe("land", () => {
     expect(buyLand(s1, plotOf(0, 0), T0)).toEqual({ ok: false, error: "Buy land next to land you own" });
   });
 
+  it("grew without moving anything: old squares and plots keep their numbers, and the ground on them is the same", async () => {
+    const { plotAt, plotXY, plotOf, squareKey, squareXY, generateTerrain, terrainOf, PLOTS, MAP_SIZE, OLD_MAP } = await import("./index");
+    const all = new Set<number>();
+    for (let y = 0; y < PLOTS; y++) for (let x = 0; x < PLOTS; x++) {
+      const p = plotAt(x, y);
+      if (x < 8 && y < 8) expect(p).toBe(y * 8 + x);
+      expect(plotXY(p)).toEqual({ px: x, py: y });
+      all.add(p);
+    }
+    expect([all.size, Math.max(...all)]).toEqual([PLOTS * PLOTS, PLOTS * PLOTS - 1]);
+    expect(plotOf(47, 47)).toBe(63);
+    for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) if (squareXY(squareKey(x, y)).x !== x || squareXY(squareKey(x, y)).y !== y) throw new Error(`square ${x},${y}`);
+    expect(squareKey(5, 7)).toBe(7 * 48 + 5);
+    // What a town dug before the map grew is still where it was dug.
+    expect(terrainOf({ seed: 7, shaped: { [30 * 48 + 20]: "water" } })[30 * MAP_SIZE + 20]).toBe("water");
+    // Taken from the 48 x 48 map before it grew.
+    const print = (seed: number, island: Parameters<typeof generateTerrain>[1]) => { const t = generateTerrain(seed, island); let h = 7; for (let y = 0; y < OLD_MAP; y++) for (let x = 0; x < OLD_MAP; x++) h = Math.imul(h ^ t[y * MAP_SIZE + x].charCodeAt(0), 16777619) >>> 0; return h; };
+    const was = {"river:7":3599631715,"river:42":3197906036,"wildwood:7":1123537827,"wildwood:42":1511667234,"highlands:7":1289965422,"highlands:42":3785772552,"lakeland:7":3675875714,"lakeland:42":1944295529,"shore:7":3519169459,"shore:42":4282549142,"dale:7":2892504630,"dale:42":2854390801,"deepwood:7":637136694,"deepwood:42":1899530521,"fen:7":4090223782,"fen:42":2317387986,"coast:7":4270669609,"coast:42":3250281932,"mountain:7":496600711,"mountain:42":3181833609,"drowned:7":68138671,"drowned:42":1299464115,"isle:7":3284610760,"isle:42":3942981508} as Record<string, number>;
+    for (const [k, h] of Object.entries(was)) expect([k, print(Number(k.split(":")[1]), k.split(":")[0] as never)]).toEqual([k, h]);
+  });
+
+  it("can be built on and dug past the old edge", async () => {
+    const { plotAt, startPlots, shapeLand, terrainOf, checkPlacement, place, advance, MAP_SIZE, OLD_MAP } = await import("./index");
+    const s = town([]);
+    s.buildings.find((b) => b.type === "townhall")!.level = 5;
+    Object.assign(s.resources, { coins: 1e5, wood: 1e4, stone: 1e4, planks: 1e4 });
+    s.land = [...startPlots(), ...[6, 7, 8, 9, 10, 11].flatMap((x) => [2, 3, 4].map((y) => plotAt(x, y)))].sort((a, b) => a - b);
+    let at: [number, number] | null = null;
+    for (let y = 12; y < 30 && !at; y++) for (let x = OLD_MAP; x < MAP_SIZE - 3 && !at; x++) if (!checkPlacement(s, "garden", x, y) && !checkPlacement(s, "garden", x + 2, y)) at = [x, y];
+    const [x, y] = at!, built = ok(place(s, "garden", x, y, s.time)), dug = ok(shapeLand(built, "dig", x + 2, y, s.time)), after = advance(dug, s.time + 3_600_000);
+    expect(terrainOf(after)[y * MAP_SIZE + x + 2]).toBe("water");
+    expect(after.ground).toBeUndefined();
+    expect(JSON.parse(JSON.stringify(after)).buildings.some((b: { type: string; x: number; y: number }) => b.type === "garden" && b.x === x && b.y === y)).toBe(true);
+  });
+
   it("every plot a level 10 hall allows can be paid for", async () => {
     const { landCost, startPlots, PLOTS, PLOTS_PER_LEVEL } = await import("./index");
     const rest = Array.from({ length: PLOTS * PLOTS }, (_, i) => i).filter((p) => !startPlots().includes(p));
@@ -451,7 +486,7 @@ describe("land", () => {
     let t = town([]);
     for (const r of Object.keys(t.resources) as (keyof GameState["resources"])[]) t.resources[r] = 1e7;
     for (let i = 0; i < PLOTS_PER_LEVEL; i++) t = ok(buyLand(t, buyablePlots(t)[0], T0));
-    expect(buyLand(t, buyablePlots(t)[0], T0)).toEqual({ ok: false, error: "Raise the Town Hall to buy more land (3 plots per level)" });
+    expect(buyLand(t, buyablePlots(t)[0], T0)).toEqual({ ok: false, error: "Raise the Town Hall to buy more land (6 plots per level)" });
   });
 });
 
@@ -1303,7 +1338,7 @@ describe("exploring", () => {
     expect(b.reputation! - (a.reputation ?? 0)).toBeGreaterThanOrEqual(2); // an achievement may add its own
     // The land beyond is now in sight.
     expect(scoutable(b).length).toBeGreaterThan(scoutable(t).length - 1);
-    expect(PLOTS).toBe(8);
+    expect(PLOTS).toBe(12);
   });
 
   it("a known site boosts the matching building standing on it", async () => {

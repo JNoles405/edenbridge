@@ -127,10 +127,10 @@ src/components Game.tsx (state, clock, input, save) and ui.tsx (HUD panels)
 
 ### Land (src/game/land.ts)
 
-- `PLOT` 6 tiles, `PLOTS` 8 per side; plot id = `py * PLOTS + px`. A new town owns plots 2..5 in both directions (tiles 12..35). `state.land` is missing in old saves and in new games: `landOf()` then derives the start plots plus every plot a building touches, so no existing building ends up outside. `buyLand` writes the full list.
+- The map is 72 × 72 squares (`MAP_SIZE`), 12 plots a side; it was 48 (`OLD_MAP`) until 2026-12-28. It grew to the **south and east only**, so every old square, plot, marsh, site and tree is where it was and no save was converted. `PLOT` is 6 tiles. A plot's number is `plotAt(px, py)`, never `py * PLOTS + px`: the first 8 × 8 keep their old numbers and the rest follow. A square that is **saved** (`shaped`, `ground.jobs`) goes by `squareKey(x, y)`; `y * MAP_SIZE + x` is only for arrays that live in memory. The town's middle is `CENTER`, not `MAP_SIZE / 2`. A new town owns plots 2..5 in both directions (tiles 12..35). `state.land` is missing in old saves and in new games: `landOf()` then derives the start plots plus every plot a building touches, so no existing building ends up outside. `buyLand` writes the full list.
 - `checkPlacement` refuses tiles outside owned land after the terrain check (so water still says "Blocked by water"). `move` passes `land: landOf(s)` with the building removed, or a derived land would shrink.
-- `landCost`: coins 600·1.45ⁿ, stone 150·1.3ⁿ, planks 80·1.3ⁿ (n = plots bought) up to n = 6, then ×1.13 and ×1.09 a plot. `landBlocker`: adjacency by edge, cap `PLOTS_PER_LEVEL` 3 × Town Hall level.
-- UI: mode `{ kind: "land" }` from the menu's "🗺️ Buy land"; a tap buys the plot under it. The renderer shades unowned plots, outlines buyable ones in gold, and draws price tags after the object layer (so trees do not cover them) at `12 / min(1, zoom)` px so they stay readable zoomed out.
+- `landCost`: coins 600·1.3ⁿ, stone 150·1.22ⁿ, planks 80·1.22ⁿ (n = plots bought) up to n = 6, then ×1.07 and ×1.05 a plot. `landBlocker`: adjacency by edge, cap `PLOTS_PER_LEVEL` 6 × Town Hall level.
+- UI: mode `{ kind: "land" }` from the menu's "🗺️ Buy land"; a tap buys the plot under it. The renderer shades unowned plots, outlines buyable ones in gold, and draws short price tags (coins only; the bar has the full price and how many plots are left) after the object layer (so trees do not cover them) at `12 / min(1, zoom)` px so they stay readable zoomed out.
 - Achievement `landlord` (22 plots owned, i.e. 6 bought).
 
 ### Weather (src/game/weather.ts, src/render/weather.ts)
@@ -1253,6 +1253,9 @@ A clock tower (Town Hall 4): fit its wheels together until the hand goes round. 
 
 A prize from a game of dice and the maze's box can be claimed 30 times a day at most, far above what an honest day brings.
 
+
+The map is 72 x 72 squares instead of 48 x 48, because one of each of the 90 kinds of building needs 454 squares before any roads and a new town owns only about 240 to 465 of open grass. Six plots a Town Hall level may be bought instead of three, and land is cheaper. When nothing fits, the build bar says so and offers land. Pets that have found something each sit in a place of their own (`seats` in render/pets.ts), in plain view where they can, with the bubble over whatever stands in front; a tap opens that pet's find.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1688,6 +1691,9 @@ The baker's frame has little room below the ground line: a flat picture that han
 
 
 A command that only pays out (the server having settled what is owed) can be called for ever by a script: give each one a cap in the rules, well above honest play, since a refused prize is lost.
+
+
+Anything that counts the whole map changes when the map grows: hunting counted every tree, so a bigger map would have left each lodge's woods looking half empty and brought wolves. It counts the old squares only (`forestLeft`). And when several things wait in a row, one that is taken must not make the others move up into its place: it looks as if nothing was taken.
 
 ## 8. How things are verified
 
@@ -2293,6 +2299,9 @@ Speed-ups and neighbour carts in the balance runs (6 towns, 10 days, sums on the
 
 Balance over six towns after the maze, dice between players and the clock: 56 Town Hall levels and 1,524 people (55 and 1,556 before). The test mayor put up a clock in only one of the six, so this says little of the clock itself; its pay is about 40 coins for each Town Hall level a day against 1,100 to 5,000 an hour. Two runs of the test player: no faults, but neither town had a clock or a maze.
 
+
+The old 48 x 48 ground is the same square for square for all 12 kinds of island and 5 seeds (fingerprints taken before the change; a test keeps some). Six balance towns: 303 buildings (254 before), 1,586 people (1,524), 17,873 coins an hour (16,912), 48 Town Hall levels in all (56): the test mayor spends on cheap land before the Town Hall, and one with 202,000 coins could have raised its hall at once. Painting the ground takes 0.37 s, from 0.17 s, on the desktop. Two test-player runs: no faults. In the browser: a town that filled the old map buys land beyond it; four pets show four bubbles.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -2427,6 +2436,9 @@ How the clock's bell sounds has not been heard by anybody: the test copies are m
 
 
 The test player and the balance towns seldom build the maze or the clock tower: both are covered by their own tests and the browser only.
+
+
+The bigger map has not been tried on a real phone: the ground is one picture of 16 million pixels there, just under what phones allow, and slightly less sharp than before. The balance bot should save for its Town Hall before buying cheap land.
 
 ## 10. Code conventions
 

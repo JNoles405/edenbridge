@@ -7,7 +7,7 @@
 import {
   clockBlocker, clockGoing, clockLeft, clockOfTown, dayBoard, fitClock, workBoard, writeFitted, dayOf, mazeBlocker, mazeLeft, mazeOfDay, parOf, readMaze, walkMaze, LEAST_PLAYERS, bandBlocker, bandOf, buyInstrument, concertLeft, giveConcert, partsIn, takeOn, tryOuts, chartStars, chartsLeft, nightBook, nightIndex, skyBlocker, skyClear, skyOf, bidDice, callDice, decide, diceBlocker, diceLeft, lastBid, shakeDice, sitDice, caseNow, courtOpen, lookInto, partings, ruleCase, truthOf, bidSale, leaveSale, mindAt, saleOf, saleOpen, saleView, UNDER_KIND_IDS, breakThrough, cellBlocker, digPlan, digUnder, fitUnder, hollow, larderFood, larders, LARDER_ROOM, oldRooms, pickBeds, stairTargets, stockLarder, underOf, EVENT_IDS, bestTeam, gamesNow, holdGames, practise, FURNITURE_IDS, FURNITURE, buyPiece, hallGuest, hallOf, showRound, BELLS, plantField, guardField, bringIn, ripeFields, ORDER_VALUE, holdLanterns, lanternBlocker, lanternStock, lanternTime, talkOf, answerLetter, bankOf, lettersHere, loanBlocker, loanOffer, nestBlocker, putAway, takeLoan, takeOut,
   AID_GOODS, GLASS_MS, GLASS_ORDER, aidBlocker, aidOffer, askTown, blowHorn, boostCount, claimDaily, hurryBuilding, hurryStudy, neighbourTowns, ringBell, waitsOf,
-  BUILDINGS, CENTER, MAP_SIZE, PLOTS, buyLand, buyablePlots, RESOURCES, advance, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, journeyAsks, journeyBlocker, journeyChoices, journeyCost, stillThere, RIVER_IDS, analyze, assignWorkers, checkPlacement, claimGoal, playPastime, startDelve, delveGo, delveDo, delveHome, delveChoices, delveBlocker, tripsLeft, climb, TRIPS_A_DAY, claimJob, currentGoal,
+  BUILDINGS, CENTER, MAP_SIZE, START_HI, START_LO, plotXY, buyLand, buyablePlots, RESOURCES, advance, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, journeyAsks, journeyBlocker, journeyChoices, journeyCost, stillThere, RIVER_IDS, analyze, assignWorkers, checkPlacement, claimGoal, playPastime, startDelve, delveGo, delveDo, delveHome, delveChoices, delveBlocker, tripsLeft, climb, TRIPS_A_DAY, claimJob, currentGoal,
   pave, MERCHANT_GOODS, buyMaterials, merchantBlocker, merchantLot, TECHS, fulfilOrder, openStudies, scholarsFree, startResearch, jobsAt, netRates, upgradeCost, place, settleStrike, upgrade, upgradeBlocker,
   COLONY_TOP, chooseSite, holdingNext, holdingSpot, holdingCost, joinHolding, raiseHolding, buildHolding, TROOP_META, answerAsk, answerVale, armyPower, askOptions, bedsOf, colonyBlocker, COLONY_TIERS, foundColony, gameShare, growColony, guardVale, planOf, readyForce, recallVale, setHunt, sizeOf, soldiersOf, supplyColony, supplyOf, trainBlocker, trainTroops, valeMilitia, valeOptions, valeThreat,
   takeBounty, hearBounty, bountyBlocker, perkOffers, perksToPick, pickPerk, answerWager, loadCrate, packetIn, upgradeWithKeystone, pickFind, doFavour, favourMet, startExpedition, returnExpedition, expeditionBlocker, buildPen, homeless, penBlocker, rescued, ANIMALS, EXPEDITIONS, suggestSpot,
@@ -35,7 +35,7 @@ const crossesGrid = (x: number, y: number, n: number) => {
 
 /** A free spot for a building touching a road, nearest the middle first. */
 export function findSpot(s: GameState, type: BuildingType): { x: number; y: number } | null {
-  const a = analyze(s), n = BUILDINGS[type].size, mid = MAP_SIZE / 2;
+  const a = analyze(s), n = BUILDINGS[type].size, mid = CENTER + 1;
   const seen = new Set<string>(), spots: { x: number; y: number; d: number }[] = [];
   for (const [rx, ry] of roadTiles(s, a)) {
     for (let x = rx - n; x <= rx + 1; x++) for (let y = ry - n; y <= ry + 1; y++) {
@@ -55,7 +55,7 @@ export function findSpot(s: GameState, type: BuildingType): { x: number; y: numb
 
 /** Lay one road tile reaching away from the middle, to open new frontage. */
 export function extendRoad(s: GameState, now: number): GameState {
-  const a = analyze(s), mid = MAP_SIZE / 2;
+  const a = analyze(s), mid = CENTER + 1;
   const options: { x: number; y: number; d: number }[] = [];
   for (const [rx, ry] of roadTiles(s, a)) {
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -74,8 +74,8 @@ export function extendRoad(s: GameState, now: number): GameState {
 
 /** Buy the nearest plot that can be bought (it costs coins, stone and planks). */
 function buyPlot(s: GameState, now: number): GameState {
-  const mid = (PLOTS - 1) / 2;
-  const plots = buyablePlots(s).sort((p, q) => Math.hypot(p % PLOTS - mid, Math.floor(p / PLOTS) - mid) - Math.hypot(q % PLOTS - mid, Math.floor(q / PLOTS) - mid) || p - q);
+  const mid = (START_LO + START_HI) / 2, far = (p: number) => { const { px, py } = plotXY(p); return Math.hypot(px - mid, py - mid); };
+  const plots = buyablePlots(s).sort((p, q) => far(p) - far(q) || p - q);
   for (const p of plots) { const r = buyLand(s, p, now); if (r.ok) return r.state; }
   return s;
 }

@@ -72,7 +72,9 @@ let cache: { key: string; canvas: HTMLCanvasElement; scale: number; t: TerrainMa
 
 /** Textured ground for the whole map, drawn once per seed; when labourers change a square, only the ground around it is painted again. */
 export function groundCanvas(seed: number, t: TerrainMap) {
-  const scale = typeof window !== "undefined" && window.devicePixelRatio >= 2 ? 1.5 : 1;
+  // Phones refuse a canvas of more than 16.7 million pixels.
+  const most = Math.sqrt(16e6 / (MAP_SIZE * TW * (MAP_SIZE * TH + PAD_TOP + CLIFF + 30)));
+  const scale = typeof window !== "undefined" && window.devicePixelRatio >= 2 ? Math.min(1.5, Math.floor(most * 100) / 100) : 1;
   const key = `${seed}:${scale}`;
   if (cache?.key === key && cache.t === t) return cache;
   if (cache?.key === key) {

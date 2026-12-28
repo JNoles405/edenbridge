@@ -8,7 +8,7 @@ import { BUILDINGS, FIELD_TYPES, type BuildingType } from "./config";
 import { chronicle } from "./chronicle";
 import type { Result } from "./commands";
 import { roll } from "./fire";
-import { PLOTS, START_HI, START_LO, landOf, plotOf, plotXY } from "./land";
+import { PLOTS, START_HI, START_LO, landOf, plotAt, plotOf, plotXY } from "./land";
 import type { Building, GameState } from "./sim";
 import { advance } from "./sim";
 
@@ -66,7 +66,7 @@ export function seenPlots(s: GameState) {
   const known = knownPlots(s), out = new Set(known);
   for (const p of known) {
     const { px, py } = plotXY(p);
-    for (const [x, y] of [[px - 1, py], [px + 1, py], [px, py - 1], [px, py + 1]]) if (x >= 0 && y >= 0 && x < PLOTS && y < PLOTS) out.add(y * PLOTS + x);
+    for (const [x, y] of [[px - 1, py], [px + 1, py], [px, py - 1], [px, py + 1]]) if (x >= 0 && y >= 0 && x < PLOTS && y < PLOTS) out.add(plotAt(x, y));
   }
   return out;
 }

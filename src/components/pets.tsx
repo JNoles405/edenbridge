@@ -25,10 +25,11 @@ export function PetCard({ state, onOpen, onGo }: { state: GameState; onOpen: () 
   );
 }
 
-export function PetSheet({ state, now, onFeed, onAdopt, onFind, onClose }: {
-  state: GameState; now: number; onFeed: () => void; onAdopt: (home: number, name: string) => void; onFind: (i: number) => void; onClose: () => void;
+/** `which`: the pet that was tapped, when it was one of those with something to show. */
+export function PetSheet({ state, now, which, onFeed, onAdopt, onFind, onClose }: {
+  state: GameState; now: number; which?: number; onFeed: () => void; onAdopt: (home: number, name: string) => void; onFind: (i: number) => void; onClose: () => void;
 }) {
-  const x = state.pets?.stray, i = state.pets?.kept.findIndex((k) => k.find !== undefined) ?? -1, p = i >= 0 ? state.pets!.kept[i] : null;
+  const tapped = which !== undefined && state.pets?.kept[which]?.find !== undefined, x = tapped ? undefined : state.pets?.stray, i = tapped ? which : state.pets?.kept.findIndex((k) => k.find !== undefined) ?? -1, p = i >= 0 ? state.pets!.kept[i] : null;
   const homes = x ? takers(state) : [], [name, setName] = useState<string>(x ? BREEDS[x.breed].names[(state.pets!.met + state.seed) % 3] : ""), [home, setHome] = useState(homes[0]?.id ?? 0);
   if (!x && !p) return null;
   const breed = x?.breed ?? p!.breed, b = BREEDS[breed], meal = mealFor(breed), short = state.resources[meal] < MEAL, bad = nameProblem(name);

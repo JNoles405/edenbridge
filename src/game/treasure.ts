@@ -6,7 +6,7 @@
 import { earnBoost, type BoostId } from "./boosts";
 import { chronicle } from "./chronicle";
 import type { Result } from "./commands";
-import { BUILDINGS, MAP_SIZE, isWay, type BuildingType } from "./config";
+import { BUILDINGS, MAP_SIZE, OLD_MAP, isWay, type BuildingType } from "./config";
 import { findSpots } from "./finds";
 import { roll } from "./fire";
 import { landOf, plotOf } from "./land";
@@ -172,6 +172,6 @@ export function resolveTreasure(s: GameState) {
   if (!m) return;
   const on = s.buildings.some((b) => m.x >= b.x && m.y >= b.y && m.x < b.x + BUILDINGS[b.type].size && m.y < b.y + BUILDINGS[b.type].size), a = m.from, b = a && s.buildings.find((o) => o.id === a.id);
   if (!on && (!a || (b && b.x === a.x && b.y === a.y))) return;
-  const again = draw(s, m.n + 1000 + m.x * MAP_SIZE + m.y, m.kind);
+  const again = draw(s, m.n + 1000 + m.x * OLD_MAP + m.y, m.kind);
   if (again) s.treasure!.map = { ...again, n: m.n };
 }

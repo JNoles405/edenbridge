@@ -12,7 +12,7 @@ import { BARD_MS, BUILDINGS, FESTIVAL_MS, MAP_SIZE, ORDER_REFILL_MS, buildSecond
 import { type Building, buildersOf, advance, analyze, footprint, jobsAt, type GameState } from "./sim";
 import { strikePay } from "./mood";
 import { PLAIN_FESTIVAL, festivalCost, openFestival, validPlan, type FestPlan } from "./festival";
-import { terrainOf, terrainAt } from "./terrain";
+import { squareKey, terrainOf, terrainAt } from "./terrain";
 import { RIVER_ONLY, onBank } from "./floods";
 import { bridgeBlocker, wheelSide } from "./river";
 import { scenarioBan } from "./scenarios";
@@ -73,7 +73,7 @@ export function checkPlacement(state: GameState, type: BuildingType, x: number, 
       const why = bridgeBlocker(state, tx, ty);
       if (why) return why;
     } else if (t !== "grass" && !(type === "road" && ROAD_CUT[t!])) return t === "water" && type === "road" ? "Roads need a bridge to cross water" : `Blocked by ${t}`;
-    if (state.ground?.jobs.some((j) => j.n === ty * MAP_SIZE + tx)) return "The labourers are at work there";
+    if (state.ground?.jobs.some((j) => j.n === squareKey(tx, ty))) return "The labourers are at work there";
     if (!own.has(plotOf(tx, ty))) return "Outside your land: buy that plot first";
     if (state.buildings.some((b) => tx >= b.x && ty >= b.y && tx < b.x + BUILDINGS[b.type].size && ty < b.y + BUILDINGS[b.type].size)) return "Tile occupied";
   }

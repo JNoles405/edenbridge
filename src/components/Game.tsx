@@ -4,7 +4,7 @@ import { CrestDesigner } from "./crest";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   ANIMALS, SITES, searchRuin, ruinPay, siteAt, type SiteKind, showFor, BASKETS, FINDS, WORKS, STAGE_HOURS, buildPen, doFavour, findsOpen, giveToWork, pickFind, refuseFavour, isWork, buyFromShip, loadCrate, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
-  fitClock, hushClock, clockGoing, hoursAt, settleDuel, duelPrize, drawMaze, thankMaze, mazeThanks, walkMaze, mazeOf, bandOf, buyInstrument, giveConcert, partsIn, takeOn, TUNES, chartStars, lookInto, ruleCase, bidDice, callDice, shakeDice, sitDice, bidSale, leaveSale, nextOrnament, standRarity, nextDayIn, setZone, dayLeft, type DayShow, breakThrough, digUnder, fitUnder, pickBeds, stockLarder, holdGames, practise, arrangeHall, buyPiece, hallGuest, showRound, bringIn, guardField, plantField, FIELD_CROPS, holdLanterns, THANKS, dropWish, keepWish, promiseWish, wishPlace, wishesOf, LOST, dropWalk, finishWalk, walkAskOf, walkBlocker, walkPay, foundTown, giveUpTown, goToTown, seeLands, judge, freshPaper, openPaper, type Paper, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, type MarvelId, buryCapsule, openCapsule, PLOT, plotXY, rideBalloon, rideBlocker, ridePay, balloonField, enterShow, tendShow, seeShow, takeApprentice, takeLesson, showMasterpiece, GIFTS, type Trade, cook, serveDish, DISHES, feedStray, adoptStray, takeFind, fightFire, chainBlocker, awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
+  PLOTS_PER_LEVEL, plotsBought, wetPlots, fitClock, hushClock, clockGoing, hoursAt, settleDuel, duelPrize, drawMaze, thankMaze, mazeThanks, walkMaze, mazeOf, bandOf, buyInstrument, giveConcert, partsIn, takeOn, TUNES, chartStars, lookInto, ruleCase, bidDice, callDice, shakeDice, sitDice, bidSale, leaveSale, nextOrnament, standRarity, nextDayIn, setZone, dayLeft, type DayShow, breakThrough, digUnder, fitUnder, pickBeds, stockLarder, holdGames, practise, arrangeHall, buyPiece, hallGuest, showRound, bringIn, guardField, plantField, FIELD_CROPS, holdLanterns, THANKS, dropWish, keepWish, promiseWish, wishPlace, wishesOf, LOST, dropWalk, finishWalk, walkAskOf, walkBlocker, walkPay, foundTown, giveUpTown, goToTown, seeLands, judge, freshPaper, openPaper, type Paper, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, type MarvelId, buryCapsule, openCapsule, PLOT, plotXY, rideBalloon, rideBlocker, ridePay, balloonField, enterShow, tendShow, seeShow, takeApprentice, takeLesson, showMasterpiece, GIFTS, type Trade, cook, serveDish, DISHES, feedStray, adoptStray, takeFind, fightFire, chainBlocker, awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
   LETTERS_TOWNHALL, answerLetter, type ArcId, clearLoan, putAway, takeLoan, takeOut, dig, frontOf, joinMap, mapClue, treasureOf, type Dug, dropRaise, fillJobs, queueRaises, raiseFirst, raisesOf, RAISES_TOWNHALL, dayOf, ISLE_TOWNHALL, PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, type PastimeId,
   inbox, asking, todayShare,
@@ -118,7 +118,7 @@ const SAVE_KEY = "edenbridge.save.v1";
 /** The weekly challenge town saves here, never under SAVE_KEY (challenge.ts). */
 const CHALLENGE_KEY = "edenbridge.challenge.v1";
 const challengeBest = (week: number): number | null => { const b = readRecord().week; return b?.week === week ? b.ms : null; };
-const ZOOM_MIN = 0.35, ZOOM_MAX = 2.6;
+const ZOOM_MIN = 0.22, ZOOM_MAX = 2.6;
 const UNDO_MS = 30_000;
 
 /** A phone: only one sheet fits, so opening one closes the other. */
@@ -269,6 +269,7 @@ function Town() {
     const name = BUILDINGS[f.build].name.toLowerCase();
     flash(spot ? (spot.road ? `The gold mark is a good spot for the ${name}: tap it to build` : `The gold mark is a good spot for the ${name}: tap it, and a road is laid to it as well`) : `Tap a green spot to place the ${name}`, true);
   };
+  const openLand = () => { setSelectedId(null); setMode({ kind: "land" }); };
   /** Bring a tile to the middle of the screen. */
   const lookAt = (x: number, y: number) => {
     panTo.current = centerOn(x, y);
@@ -362,7 +363,7 @@ function Town() {
   const [worldOpen, setWorldOpen] = useState(false);
   /** The hands-on games: the list (null) or one of them. */
   const [fighting, setFighting] = useState<number | null>(null), burning = fighting !== null ? state?.buildings.find((b) => b.id === fighting) : undefined;
-  const [petSheet, setPetSheet] = useState(false);
+  const [petSheet, setPetSheet] = useState<false | "any" | number>(false);
   /** The marker that was tapped: a special place, or the visitor over the Town Hall. */
   const [marker, setMarker] = useState<{ plot: number; kind: SiteKind; owned: boolean } | "visitor" | null>(null);
   const [learning, setLearning] = useState(false);
@@ -982,10 +983,17 @@ function Town() {
   const pinch = useRef<{ dist: number; mx: number; my: number } | null>(null);
 
   // Render loop reads the latest values through a ref.
-  const landPrice = state && mode.kind === "land" ? Object.entries(landCost(state)).map(([r, v]) => `${fmt(v as number)} ${RESOURCE_META[r as Resource].label.toLowerCase()}`).join(", ") : null;
+  const bagText = (bag: ResourceBag) => Object.entries(bag).map(([r, v]) => `${fmt(v as number)} ${RESOURCE_META[r as Resource].label.toLowerCase()}`).join(", ");
+  const landLeft = state && analysis && mode.kind === "land" ? analysis.townhallLevel * PLOTS_PER_LEVEL - plotsBought(state) : 0;
+  const bogs = state && mode.kind === "land" && wetPlots(state).some((p) => landOf(state).includes(p)) ? bagText(drainCost(state)) : null;
+  /** Nothing of this size fits anywhere on the town's land any more. */
+  const noSpot = useMemo(() => !!state && mode.kind === "build" && !planning && BUILDINGS[mode.type].size > 1 && !suggestSpot(state, mode.type), [state, mode, planning]);
+  const landPrice = state && mode.kind === "land" ? bagText(landCost(state)) : null;
+  // Buying land: far enough back to see the plots for sale round the town.
+  useEffect(() => { if (mode.kind === "land") camera.current.zoom = Math.min(camera.current.zoom, narrow() ? 0.4 : 0.55); }, [mode.kind]);
   const frame = useRef({ state, analysis, terrain, ghost, stamp, box: null as ReturnType<typeof boxOf> | null, marked: false, hover, selectedId, movingId: null as number | null, landMode: null as { price: string; drain: string } | null, exploreMode: false, person, follow, prefs, suggest: null as { x: number; y: number; size: number; grid?: number } | null, photo: null as { season: Season | null } | null, ride: null as Ride | null, saying: null as Said | null, walking: false });
   useEffect(() => {
-    frame.current = { state: lapseState ?? state, analysis: lapseAnalysis ?? analysis, terrain, ghost, stamp, box: corner && hover && (mode.kind === "copy" || mode.kind === "quarter") ? boxOf(corner, hover, mode.kind === "quarter" ? QUARTER_MOST : undefined) : null, marked: mode.kind === "quarter", hover: photo || ride || walk !== null ? null : hover, selectedId: photo || ride ? null : selectedId, movingId: mode.kind === "move" ? mode.id : null, landMode: landPrice ? { price: landPrice, drain: Object.entries(drainCost(state!)).map(([r, v]) => `${fmt(v as number)} ${RESOURCE_META[r as Resource].label.toLowerCase()}`).join(", ") } : null, exploreMode: mode.kind === "explore", person: photo ? null : person, follow, prefs, suggest: photo ? null : shownStart ?? shownSuggest, photo: photo ? { season: photoSeason } : null, ride, saying: walk !== null ? said : null, walking: walk !== null };
+    frame.current = { state: lapseState ?? state, analysis: lapseAnalysis ?? analysis, terrain, ghost, stamp, box: corner && hover && (mode.kind === "copy" || mode.kind === "quarter") ? boxOf(corner, hover, mode.kind === "quarter" ? QUARTER_MOST : undefined) : null, marked: mode.kind === "quarter", hover: photo || ride || walk !== null ? null : hover, selectedId: photo || ride ? null : selectedId, movingId: mode.kind === "move" ? mode.id : null, landMode: landPrice ? { price: fmt(landCost(state!).coins!), drain: fmt(drainCost(state!).coins!) } : null, exploreMode: mode.kind === "explore", person: photo ? null : person, follow, prefs, suggest: photo ? null : shownStart ?? shownSuggest, photo: photo ? { season: photoSeason } : null, ride, saying: walk !== null ? said : null, walking: walk !== null };
   });
 
   useEffect(() => {
@@ -1358,7 +1366,7 @@ function Town() {
       });
       const pet = petAt((e.clientX - box.left - box.width / 2) / cam.zoom + cam.x, (e.clientY - box.top - box.height / 2) / cam.zoom + cam.y, e.pointerType === "touch" ? 6 / cam.zoom : 0, hidden);
       if (pet) {
-        if (pet.stray || (pet.kept !== undefined && state.pets?.kept[pet.kept]?.find !== undefined)) { sound.play("click"); setPetSheet(true); return; }
+        if (pet.stray || (pet.kept !== undefined && state.pets?.kept[pet.kept]?.find !== undefined)) { sound.play("click"); setPetSheet(pet.stray ? "any" : pet.kept!); return; }
         const home = state.buildings.find((b) => b.id === pet.home);
         strokePet(pet);
         sound.play("chime");
@@ -1446,7 +1454,7 @@ function Town() {
     const k = e.key.toLowerCase();
     if (k === "c") copySelected();
     else if (k === "r") { setSelectedId(null); setMode({ kind: "build", type: "road" }); }
-    else if (k === "l") { setSelectedId(null); setMode({ kind: "land" }); }
+    else if (k === "l") openLand();
     else if (k === "e") { setSelectedId(null); setMode({ kind: "explore" }); }
     else if (k === "g" && state && !state.challenge && analysis && analysis.townhallLevel >= SHAPE_TOWNHALL) { setSelectedId(null); setMode({ kind: "shape", tool: "plant" }); }
     else if (k === "b") setPref({ buildHidden: !prefs.buildHidden });
@@ -1529,7 +1537,7 @@ function Town() {
     { id: "chronicle", needs: "town", group: "town", glyph: "book", icon: "📖", label: "Town chronicle", hint: "The town's story so far, and its yearly figures", short: "Chronicle", run: () => toggleLeft("chronicle") },
     { id: "honours", needs: "town", group: "town", glyph: "medal", icon: "🏅", label: "Honours", hint: "Titles, achievements and weekly challenges", run: () => toggleLeft("honours") },
 
-    { id: "land", needs: "world", group: "land", glyph: "land", icon: "🗺️", label: "Buy land", hint: "Make the town's land bigger", run: () => { setSelectedId(null); setMode({ kind: "land" }); } },
+    { id: "land", needs: "world", group: "land", glyph: "land", icon: "🗺️", label: "Buy land", hint: "Make the town's land bigger", run: openLand },
     { id: "explore", needs: "world", group: "land", glyph: "telescope", icon: "🔭", label: "Explore land", hint: "Send scouts beyond the borders", short: "Explore", run: () => { setSelectedId(null); setMode({ kind: "explore" }); } },
     ...(home && th >= SHAPE_TOWNHALL ? [{ id: "shape", group: "land", glyph: "tree", icon: "🌲", label: "Shape the land", hint: "Plant or fell trees, break rock, dig ponds and canals (G)", short: "Shape", run: () => { setSelectedId(null); setMode({ kind: "shape", tool: "plant" }); } } as MenuItem] : []),
     ...(canPlan ? [{ id: "plans", group: "land", glyph: "square", icon: "📐", label: "Town plans", hint: "Draw a street now, and let the builders raise it as goods come in", short: "Plans", run: drawPlans } as MenuItem] : []),
@@ -1717,7 +1725,7 @@ function Town() {
                 onLook={() => { const c = terrain && campSpot(state, analysis, terrain); if (c) lookAt(c.x + 2.5, c.y + 2.5); }} />
     ),
     paper: state && fresh && <PaperCard paper={fresh} onOpen={() => { setPaper({ page: fresh }); apply(openPaper(state, Date.now())); }} />,
-    pets: state && <PetCard state={state} onOpen={() => setPetSheet(true)} onGo={lookBy} />,
+    pets: state && <PetCard state={state} onOpen={() => setPetSheet("any")} onGo={lookBy} />,
     snow: state && (
       <div className="pointer-events-auto w-full rounded-xl border border-sky-200/40 card px-3 py-2 text-stone-200 shadow-xl backdrop-blur-md sm:w-72">
         <div className="text-sm font-semibold text-stone-100"><Mark e="❄️" /> The children want a snowball fight</div>
@@ -2070,10 +2078,11 @@ function Town() {
   const modeHint = state && (
     <>
                     {mode.kind === "build" && planning ? (PAINTED.has(mode.type) ? `Drag to plan ${mode.type === "road" ? "roads" : BUILDINGS[mode.type].name.toLowerCase()}` : `Planning: tap to draw a ${BUILDINGS[mode.type].name.toLowerCase()}, tap it again to rub it out`)
+                      : noSpot && mode.kind === "build" ? <>No open spot for a {BUILDINGS[mode.type].name.toLowerCase()} on your land. <button onClick={openLand} className="pointer-events-auto min-h-8 rounded-lg btn-main px-2 py-0.5 text-xs font-semibold">Buy land</button></>
                       : mode.kind === "build"
                       ? mode.type === "road" ? "Drag to paint roads" : mode.type === "bridge" ? "Drag from the bank across the water" : mode.type === "aqueduct" ? "Drag from the water across the town" : mode.type === "wall" ? "Drag to build a run of wall · gates go on roads (tap a road)" : `Placing ${(mode.type === "ornament" && state && nextOrnament(state)?.form.name.replace(/^The/, "the")) || BUILDINGS[mode.type].name} — tap to build`
                       : mode.kind === "copy" ? "Drag a box round the street to copy"
-                      : mode.kind === "land" ? "Tap a glowing plot to buy it, or your own marsh to drain it"
+                      : mode.kind === "land" ? landLeft > 0 ? `Tap a glowing plot to buy it: ${landPrice}. ${landLeft === 1 ? "One more plot" : `${landLeft} more plots`} at this Town Hall${bogs ? `. 💧 Drain your marsh: ${bogs}` : ""}` : `You own all the land this Town Hall allows: raise it for ${PLOTS_PER_LEVEL} more plots${bogs ? `. 💧 Drain your marsh: ${bogs}` : ""}`
                       : mode.kind === "dig" ? (state.treasure?.map?.kind === "steps" ? mapClue(state, state.treasure.map).lines.slice(1, -1).join(" ") : "Tap where the map says to dig")
                       : mode.kind === "explore" ? (state.scouting ? `Scouts are out: back in ${fmtTime((state.scouting.back - now) / 1000)}` : `Tap a blue plot to scout it (${scoutCost(state).coins} coins, ${scoutCost(state).bread} bread)`)
                       : "Tap a new spot to move it"}
@@ -2148,7 +2157,7 @@ function Town() {
           </div>
           {left === null && !selected && undoButton}
           {mode.kind === "build" ? (
-            <PlacingBar plan={canPlan ? <PlanSwitch on={planning} onChange={setPlanning} /> : null} state={state} type={mode.type} details={!infoHidden} onDetails={() => setInfoHidden((v) => !v)} onDone={() => setMode({ kind: "none" })} />
+            <PlacingBar plan={canPlan ? <PlanSwitch on={planning} onChange={setPlanning} /> : null} state={state} type={mode.type} full={noSpot ? modeHint : null} details={!infoHidden} onDetails={() => setInfoHidden((v) => !v)} onDone={() => setMode({ kind: "none" })} />
           ) : mode.kind === "shape" ? shapeBar : mode.kind === "quarter" ? quarterBar : mode.kind === "stamp" ? stampBar : mode.kind !== "none" ? (
             <div className="pointer-events-auto flex w-full items-center justify-between gap-2 rounded-2xl bg-slate-950/80 px-3 py-2 text-xs text-stone-200 shadow-2xl backdrop-blur-md">
               <span>{modeHint}</span>
@@ -2320,7 +2329,7 @@ function Town() {
         }}
         onLand={() => { const { px, py } = plotXY(marker.plot); setMarker(null); setSelectedId(null); setMode({ kind: "land" }); lookAt(px * PLOT + PLOT / 2, py * PLOT + PLOT / 2); }}
         onSearch={() => { const n = ruinPay(state); if (apply(searchRuin(state, marker.plot, Date.now()))) { sound.play("coin"); setMarker(null); flash(`🏚️ The ruin held ${n} coins`, true); } }} />}
-      {petSheet && state && (state.pets?.stray || state.pets?.kept.some((k) => k.find !== undefined)) && <PetSheet key={state.pets.stray ? "stray" : "find"} state={state} now={now} onClose={() => setPetSheet(false)}
+      {petSheet !== false && state && (state.pets?.stray || state.pets?.kept.some((k) => k.find !== undefined)) && <PetSheet key={petSheet === "any" && state.pets.stray ? "stray" : `find${petSheet}`} which={petSheet === "any" ? undefined : petSheet} state={state} now={now} onClose={() => setPetSheet(false)}
         onFeed={() => { if (apply(feedStray(state, Date.now()))) sound.play("place"); }}
         onAdopt={(home, name) => { const r = adoptStray(state, home, name, Date.now()); if (apply(r)) { sound.play("fanfare"); setPetSheet(false); flash(`❤️ ${name.trim()} has a home`, true); lookBy(home); } }}
         onFind={(i) => { if (apply(takeFind(state, i, Date.now()))) { sound.play("coin"); setPetSheet(false); } }} />}

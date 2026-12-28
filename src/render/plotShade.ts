@@ -1,7 +1,7 @@
 // Shade over whole plots of land (fog on unowned land, mud on marsh) with soft,
 // slightly ragged edges in place of the plots' straight lines.
 
-import { MAP_SIZE, PLOT, PLOTS } from "@/game";
+import { MAP_SIZE, PLOT, PLOTS, plotAt } from "@/game";
 import { TH, TW, type Ctx } from "./draw";
 import { ease, noise } from "./ground";
 
@@ -42,5 +42,5 @@ export function plotBlend(a: number[], x: number, y: number, soft: number) {
   };
   const [x0, x1, u] = axis(x), [y0, y1, w] = axis(y);
   // Far from the nearest edge ease() is 0 or 1, but that edge's plots are still the right ones.
-  return (a[y0 * PLOTS + x0] * (1 - u) + a[y0 * PLOTS + x1] * u) * (1 - w) + (a[y1 * PLOTS + x0] * (1 - u) + a[y1 * PLOTS + x1] * u) * w;
+  return (a[plotAt(x0, y0)] * (1 - u) + a[plotAt(x1, y0)] * u) * (1 - w) + (a[plotAt(x0, y1)] * (1 - u) + a[plotAt(x1, y1)] * u) * w;
 }

@@ -130,7 +130,7 @@ export function TownSheet({ state, analysis, rates, now, onMood, onResearch, onC
 }
 
 /** While placing: what it is, what it costs and what it does, in the space of the tabs. "Details" opens the full card. */
-export function PlacingBar({ plan, state, type, details, onDetails, onDone }: { /** The switch between building now and planning. */ plan?: React.ReactNode; state: GameState; type: BuildingType; details: boolean; onDetails: () => void; onDone: () => void }) {
+export function PlacingBar({ plan, full, state, type, details, onDetails, onDone }: { /** The switch between building now and planning. */ plan?: React.ReactNode; /** Said in place of the blurb when it fits nowhere. */ full?: React.ReactNode; state: GameState; type: BuildingType; details: boolean; onDetails: () => void; onDone: () => void }) {
   const def = BUILDINGS[type];
   return (
     <div className="pointer-events-auto bar w-full rounded-xl px-3 py-2 text-stone-200 shadow-2xl backdrop-blur-md">
@@ -140,8 +140,8 @@ export function PlacingBar({ plan, state, type, details, onDetails, onDone }: { 
         <button onClick={onDetails} aria-pressed={details} className="ml-auto h-8 shrink-0 rounded-lg bg-veil/10 px-2.5 text-xs">{details ? "Less" : "Details"}</button>
         <button onClick={onDone} className="h-8 shrink-0 rounded-lg btn-main px-3 text-xs font-semibold">Done</button>
       </div>
-      {plan ? <div className="mt-1.5 flex items-center gap-2">{plan}{!details && <p className="line-clamp-2 text-[11px] leading-snug text-stone-400">{def.blurb}</p>}</div>
-        : !details && <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-stone-400">{def.blurb}</p>}
+      {plan ? <div className="mt-1.5 flex items-center gap-2">{plan}{full ? <p className="text-[11px] leading-snug text-amber-100">{full}</p> : !details && <p className="line-clamp-2 text-[11px] leading-snug text-stone-400">{def.blurb}</p>}</div>
+        : full ? <p className="mt-1 text-[11px] leading-snug text-amber-100">{full}</p> : !details && <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-stone-400">{def.blurb}</p>}
     </div>
   );
 }

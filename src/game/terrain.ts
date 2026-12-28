@@ -1,4 +1,4 @@
-import { MAP_SIZE, type Terrain } from "./config";
+import { MAP_SIZE, OLD_MAP, type Terrain } from "./config";
 
 /** Seeded PRNG (mulberry32). Same seed -> same map on client and server. */
 export function rng(seed: number) {
@@ -12,6 +12,7 @@ export function rng(seed: number) {
   };
 }
 
+/** Noise laid out for a map of `size`; past that it goes on without a seam, and what lies inside never changes. */
 function valueNoise(seed: number, size: number, cell: number) {
   const r = rng(seed);
   const g = Math.ceil(size / cell) + 2;
@@ -21,14 +22,14 @@ function valueNoise(seed: number, size: number, cell: number) {
     const gx = x / cell, gy = y / cell;
     const x0 = Math.floor(gx), y0 = Math.floor(gy);
     const tx = smooth(gx - x0), ty = smooth(gy - y0);
-    const v = (i: number, j: number) => grid[j * g + i];
+    const v = (i: number, j: number) => (i < g && j < g ? grid[j * g + i] : rng(seed ^ Math.imul(i + 1, 73856093) ^ Math.imul(j + 1, 19349663))());
     const a = v(x0, y0) * (1 - tx) + v(x0 + 1, y0) * tx;
     const b = v(x0, y0 + 1) * (1 - tx) + v(x0 + 1, y0 + 1) * tx;
     return a * (1 - ty) + b * ty;
   };
 }
 
-export const CENTER = Math.floor(MAP_SIZE / 2) - 1; // town hall origin
+export const CENTER = OLD_MAP / 2 - 1; // town hall origin
 const CLEAR_RADIUS = 6;
 
 export type TerrainMap = Terrain[]; // index y * MAP_SIZE + x
@@ -72,9 +73,9 @@ export function generateTerrain(seed: number, island: Island = "river"): Terrain
   }
   const kind = ISLANDS[island] ?? ISLANDS.river;
   const n = MAP_SIZE;
-  const forest = valueNoise(seed ^ 0x1234, n, 7);
-  const rocks = valueNoise(seed ^ 0x9876, n, 5);
-  const wobble = valueNoise(seed ^ 0x5555, n, 9);
+  const forest = valueNoise(seed ^ 0x1234, OLD_MAP, 7);
+  const rocks = valueNoise(seed ^ 0x9876, OLD_MAP, 5);
+  const wobble = valueNoise(seed ^ 0x5555, OLD_MAP, 9);
   const map: TerrainMap = new Array(n * n).fill("grass");
   const riverPhase = rng(seed)() * Math.PI * 2;
   for (let y = 0; y < n; y++) {
@@ -91,7 +92,9 @@ export function generateTerrain(seed: number, island: Island = "river"): Terrain
   // Ponds: the first in the lower right for farms on that side; Lakeland has more, away from the town.
   const pr = rng(seed ^ 0xabc);
   const spots: [number, number][] = [[34 + Math.floor(pr() * 6), 32 + Math.floor(pr() * 6)], [33 + Math.floor(pr() * 6), 8 + Math.floor(pr() * 6)], [10 + Math.floor(pr() * 6), 36 + Math.floor(pr() * 6)]];
-  for (const [px, py] of spots.slice(0, kind.ponds))
+  // The land to the south and east has ponds of its own, clear of the old squares.
+  const fr = rng(seed ^ 0xdef), far: [number, number][] = [[55 + Math.floor(fr() * 9), 14 + Math.floor(fr() * 14)], [28 + Math.floor(fr() * 12), 55 + Math.floor(fr() * 9)], [56 + Math.floor(fr() * 8), 54 + Math.floor(fr() * 10)]];
+  for (const [px, py] of [...spots.slice(0, kind.ponds), ...far.slice(0, kind.ponds)])
     for (let y = py - 3; y <= py + 3; y++)
       for (let x = px - 4; x <= px + 4; x++) {
         if (x < 0 || y < 0 || x >= n || y >= n) continue;
@@ -109,7 +112,9 @@ export function generateTerrain(seed: number, island: Island = "river"): Terrain
  */
 function homeland(seed: number, kind: "shore" | "dale" | "deepwood" | "fen"): TerrainMap {
   const n = MAP_SIZE, mid = CENTER + 1, map: TerrainMap = new Array(n * n).fill("grass"), phase = rng(seed)() * Math.PI * 2;
-  const forest = valueNoise(seed ^ 0x1234, n, kind === "deepwood" ? 8 : 6), rocks = valueNoise(seed ^ 0x9876, n, 5), wobble = valueNoise(seed ^ 0x5555, n, 9), pools = valueNoise(seed ^ 0x3333, n, 4);
+  const forest = valueNoise(seed ^ 0x1234, OLD_MAP, kind === "deepwood" ? 8 : 6), rocks = valueNoise(seed ^ 0x9876, OLD_MAP, 5), wobble = valueNoise(seed ^ 0x5555, OLD_MAP, 9), pools = valueNoise(seed ^ 0x3333, OLD_MAP, 4);
+  // South of the old squares the sea draws back and the crags fall away, or the new land there would be no use to anybody.
+  const south = (y: number) => Math.max(0, y - OLD_MAP + 1);
   for (let y = 0; y < n; y++) {
     const cx = 11 + 5 * Math.sin(y / 7 + phase) + (wobble(3, y) - 0.5) * 6;
     for (let x = 0; x < n; x++) {
@@ -117,11 +122,12 @@ function homeland(seed: number, kind: "shore" | "dale" | "deepwood" | "fen"): Te
       if (Math.abs(x - cx) < 1.6) { map[i] = "water"; continue; }
       const bank = Math.abs(x - cx) < 3;
       if (kind === "shore") {
-        const shore = 41 + w * 5 - 3 * Math.exp(-(((y - mid) / 6) ** 2));
+        const shore = 41 + w * 5 - 3 * Math.exp(-(((y - mid) / 6) ** 2)) + Math.min(24, south(y) * 1.6);
         if (x > shore) map[i] = "water";
         else if (dc > CLEAR_RADIUS && x < shore - 2.5) map[i] = f > 0.63 ? "forest" : r > 0.76 && x > cx + 4 ? "rock" : "grass";
       } else if (kind === "dale") {
-        const wall = Math.min(y, n - 1 - x) + w * 9;
+        // Past the old east edge the crags end and open on a second valley.
+        const wall = Math.min(y, (x < OLD_MAP ? OLD_MAP - 1 - x : (x - OLD_MAP) * 1.6) + south(y) * 1.2) + w * 9;
         if (((x - 37) / 4) ** 2 + ((y - 36 - w * 3) / 3.2) ** 2 <= 1) map[i] = "water";
         else if (dc <= CLEAR_RADIUS || bank) continue;
         else if (wall < 6.5) map[i] = "rock";
@@ -136,7 +142,7 @@ function homeland(seed: number, kind: "shore" | "dale" | "deepwood" | "fen"): Te
 
 /** The shared island (isle.ts): one round piece of land with the sea on every side, a few trees and rocks at the back. */
 function smallIsle(seed: number): TerrainMap {
-  const n = MAP_SIZE, forest = valueNoise(seed ^ 0x1234, n, 5), rocks = valueNoise(seed ^ 0x9876, n, 4), wobble = valueNoise(seed ^ 0x5555, n, 7), map: TerrainMap = new Array(n * n).fill("water"), mid = CENTER + 1;
+  const n = MAP_SIZE, forest = valueNoise(seed ^ 0x1234, OLD_MAP, 5), rocks = valueNoise(seed ^ 0x9876, OLD_MAP, 4), wobble = valueNoise(seed ^ 0x5555, OLD_MAP, 7), map: TerrainMap = new Array(n * n).fill("water"), mid = CENTER + 1;
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const far = Math.hypot(x - mid, y - mid) + (wobble(x, y) - 0.5) * 6;
     if (far > 13) continue;
@@ -148,7 +154,7 @@ function smallIsle(seed: number): TerrainMap {
 
 /** Islands: a small dry rise in the middle, and more land beyond the water. */
 function drownedLand(seed: number): TerrainMap {
-  const n = MAP_SIZE, land = valueNoise(seed ^ 0x7777, n, 6), forest = valueNoise(seed ^ 0x1234, n, 5), rocks = valueNoise(seed ^ 0x9876, n, 4), wobble = valueNoise(seed ^ 0x5555, n, 5), map: TerrainMap = new Array(n * n).fill("water"), mid = CENTER + 1;
+  const n = MAP_SIZE, land = valueNoise(seed ^ 0x7777, OLD_MAP, 6), forest = valueNoise(seed ^ 0x1234, OLD_MAP, 5), rocks = valueNoise(seed ^ 0x9876, OLD_MAP, 4), wobble = valueNoise(seed ^ 0x5555, OLD_MAP, 5), map: TerrainMap = new Array(n * n).fill("water"), mid = CENTER + 1;
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const i = y * n + x, far = Math.hypot(x - mid, y - mid) + (wobble(x, y) - 0.5) * 5;
     // A ring of water round the rise, then islands wherever the land is high.
@@ -160,7 +166,7 @@ function drownedLand(seed: number): TerrainMap {
 
 /** The coast: the sea along the front right, a bay in the middle of it, woods behind. The mountains: crags along the back and both sides, a high meadow and a tarn. */
 function settlersLand(seed: number, kind: "coast" | "mountain"): TerrainMap {
-  const n = MAP_SIZE, forest = valueNoise(seed ^ 0x1234, n, 6), rocks = valueNoise(seed ^ 0x9876, n, 5), wobble = valueNoise(seed ^ 0x5555, n, 8), map: TerrainMap = new Array(n * n).fill("grass"), mid = CENTER + 1;
+  const n = MAP_SIZE, forest = valueNoise(seed ^ 0x1234, OLD_MAP, 6), rocks = valueNoise(seed ^ 0x9876, OLD_MAP, 5), wobble = valueNoise(seed ^ 0x5555, OLD_MAP, 8), map: TerrainMap = new Array(n * n).fill("grass"), mid = CENTER + 1;
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const i = y * n + x, dc = Math.max(Math.abs(x - mid), Math.abs(y - mid)), w = wobble(x, y) - 0.5;
     if (kind === "coast") {
@@ -184,7 +190,17 @@ function settlersLand(seed: number, kind: "coast" | "mountain"): TerrainMap {
 export const terrainAt = (map: TerrainMap, x: number, y: number): Terrain | undefined =>
   x < 0 || y < 0 || x >= MAP_SIZE || y >= MAP_SIZE ? undefined : map[y * MAP_SIZE + x];
 
-/** Squares the town's labourers have changed (shape.ts), by y * MAP_SIZE + x. */
+/**
+ * The number a square goes by in a save (never `y * MAP_SIZE + x`, which changes when the map grows): the first
+ * 48 × 48 squares count as they always did, and the newer ones after them.
+ */
+export const squareKey = (x: number, y: number) => (x < OLD_MAP && y < OLD_MAP ? y * OLD_MAP + x : OLD_MAP * OLD_MAP + y * MAP_SIZE + x);
+export function squareXY(key: number): { x: number; y: number } {
+  const w = key < OLD_MAP * OLD_MAP ? OLD_MAP : MAP_SIZE, k = key < OLD_MAP * OLD_MAP ? key : key - OLD_MAP * OLD_MAP;
+  return { x: k % w, y: Math.floor(k / w) };
+}
+
+/** Squares the town's labourers have changed (shape.ts), by squareKey. */
 export type Shaped = Record<number, Terrain>;
 // Kept twice: by the object, which is quick, and by what is in it, so that a copy of the state gets the very same map
 // (the ground is painted once for each map).
@@ -201,7 +217,7 @@ export function terrainOf(s: { seed: number; island?: Island; shaped?: Shaped })
   let map = byContent.get(key);
   if (!map) {
     map = [...base];
-    for (const [i, t] of Object.entries(s.shaped)) if (Number(i) < map.length) map[Number(i)] = t;
+    for (const [i, t] of Object.entries(s.shaped)) { const { x, y } = squareXY(Number(i)); if (y < MAP_SIZE) map[y * MAP_SIZE + x] = t; }
     natural.set(map, base);
     if (byContent.size >= KEEP_MAPS) byContent.delete(byContent.keys().next().value!);
     byContent.set(key, map);
