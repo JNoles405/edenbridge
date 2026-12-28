@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BUILDINGS, CENTER, THANKS, WISHES_A_DAY, WISHES_HELD, WISH_NEAR, advance, analyze, carryOver, dayPlan, dayfolkOf, dropWish, gap, keepWish, move, newGame, place, promiseWish, questLog, thankful, wishMet, wishOf, wishPlace, wishText, wishesLeft, wishesMood, type GameState, type Result, type Wish, type WishKind } from "./index";
+import { BUILDINGS, CENTER, THANKS, WISHES_HELD, WISH_NEAR, advance, analyze, carryOver, dayPlan, dayfolkOf, dropWish, gap, keepWish, move, newGame, place, promiseWish, questLog, thankful, wishMet, wishOf, wishPlace, wishText, wishesMood, type GameState, type Result, type Wish, type WishKind } from "./index";
 
 const T0 = Date.UTC(2026, 0, 5, 8);
 const ok = <R extends Result>(r: R) => { if (!r.ok) throw new Error(r.error); return r as R & { ok: true; state: GameState }; };
@@ -82,15 +82,14 @@ describe("villagers' wishes", () => {
     expect(wishMet(near!, analyze(near!), w)).toBe(0);
   });
 
-  it("thanks so many a day, adds a little lasting mood, and the count goes with the mayor", () => {
+  it("is thanked for at once however many came before, adds a little lasting mood, and the count goes with the mayor", () => {
     const s = town();
-    s.wishes = { held: Array.from({ length: 3 }, (_, i) => ({ key: 9000 + i, name: "A B", home: 500, kind: "smoke" as const, line: 0 })), kept: [], done: 3, day: 0, today: 0 };
+    s.wishes = { held: Array.from({ length: 3 }, (_, i) => ({ key: 9000 + i, name: "A B", home: 500, kind: "smoke" as const, line: 0 })), kept: [], done: 3, day: Math.floor(s.time / 86_400_000), today: 6 } as GameState["wishes"]; // a save from when six a day was the most
     const r = ok(keepWish(s, 9000, s.time)).state;
     expect(wishesMood(s)).toBe(0);
     expect(wishesMood(r)).toBe(1);
-    expect(wishesLeft(r, r.time)).toBe(WISHES_A_DAY - 1);
-    r.wishes!.today = WISHES_A_DAY;
-    expect(keepWish(r, 9001, r.time).ok).toBe(false);
+    expect(r.resources.coins).toBeGreaterThan(s.resources.coins);
+    expect(keepWish(r, 9001, r.time).ok).toBe(true);
     const other = town(9);
     carryOver(r, other);
     expect(other.wishes).toMatchObject({ held: [], done: 4 });

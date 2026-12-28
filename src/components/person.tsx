@@ -1,7 +1,7 @@
 "use client";
 
 import { onTheWay } from "@/render/errands";
-import { clockOf, dayIndex, dayPhase, dayPlan, dayfolkOf, stopAt, BUILDINGS, contentmentOf, personOf, thoughtOf, THANKS, WISH_MOOD, thankful, wishCoins, wishMet, wishOf, wishText, wishesLeft, wishesOf, type GoalShow, type Analysis, type GameState, type Who } from "@/game";
+import { clockOf, dayIndex, dayPhase, dayPlan, dayfolkOf, stopAt, BUILDINGS, contentmentOf, personOf, thoughtOf, THANKS, WISH_MOOD, thankful, wishCoins, wishMet, wishOf, wishText, wishesOf, type GoalShow, type Analysis, type GameState, type Who } from "@/game";
 import { Mark, Rich } from "./glyph";
 import { PANEL } from "./ui";
 
@@ -37,7 +37,7 @@ export function PersonCard({ state, analysis, who, now, onPromise, onKeep, onGo,
           <div className="mt-2 flex items-center gap-2">
             <span className="min-w-0 flex-1 text-xs text-stone-400">{wishCoins(analysis)} coins, +{WISH_MOOD} mood</span>
             {!held ? <button onClick={onPromise} className="shrink-0 rounded-lg btn-main px-3 py-1.5 text-xs font-semibold">Promise it</button>
-              : met ? <button onClick={() => onKeep(wish.key)} disabled={wishesLeft(state, now) <= 0} className="shrink-0 rounded-lg btn-main px-3 py-1.5 text-xs font-semibold disabled:opacity-50">{wishesLeft(state, now) > 0 ? "Tell them" : "Tomorrow"}</button>
+              : met ? <button onClick={() => onKeep(wish.key)} className="shrink-0 rounded-lg btn-main px-3 py-1.5 text-xs font-semibold">Tell them</button>
                 : words.show && <button onClick={() => onGo(words.show!)} className="shrink-0 rounded-lg btn-main px-3 py-1.5 text-xs font-semibold">{words.label}</button>}
           </div>
         </section>

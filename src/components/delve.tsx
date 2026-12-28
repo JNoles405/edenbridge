@@ -3,7 +3,7 @@
 // The old mine: who leads, the room by lamplight, and what to do in it.
 
 import { useEffect, useRef, useState } from "react";
-import { DELVE_LEADS, DELVE_ROOMS, HEARTS, TRIPS_A_DAY, climb, delveChoices, tripsLeft, type DelveLead, type GameState, type Resource } from "@/game";
+import { DELVE_LEADS, DELVE_ROOMS, HEARTS, TRIPS_A_DAY, climb, delveChoices, nextDayIn, tripsLeft, type DelveLead, type GameState, type Resource } from "@/game";
 import { drawDelve } from "@/render/delve";
 import { ROOM_H, ROOM_W } from "@/render/inside";
 import { Rich } from "./glyph";
@@ -68,7 +68,7 @@ export function DelveView({ state, now, onStart, onGo, onDo, onHome, onClose }: 
               </button>
             ))}
             {!!d?.n && <p className="text-xs text-stone-400">Deepest so far: floor {d.deepest}. Miners brought home: {d.saved}.</p>}
-            <button onClick={() => { setReady(false); onStart(lead); }} className={DO}>Go down · {left > 0 ? `${left} of ${TRIPS_A_DAY} trips left today` : "picked over today: a quarter of the usual"}</button>
+            <button onClick={() => { setReady(false); onStart(lead); }} className={DO}>Go down · {left > 0 ? `${left} of ${TRIPS_A_DAY} trips left today` : `a quarter of the usual finds. Full again ${nextDayIn(now)}`}</button>
           </div>
         ) : (
           <div className="flex min-h-0 flex-col">

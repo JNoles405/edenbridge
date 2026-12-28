@@ -8,6 +8,11 @@ import type { GameState } from "./sim";
 
 export const DAY_MS = 86_400_000;
 export const dayOf = (t: number) => Math.floor(t / DAY_MS);
+/** How long until the next day here, in words: "in 4h 25m". The day turns at midnight UTC, which is the middle of somebody's evening, so never call it "tomorrow". */
+export function nextDayIn(now: number): string {
+  const min = Math.ceil(((dayOf(now) + 1) * DAY_MS - now) / 60_000), h = Math.floor(min / 60), m = min % 60;
+  return `in ${[h && `${h}h`, m && `${m}m`].filter(Boolean).join(" ")}`;
+}
 
 export interface Daily {
   /** Days in a row claimed so far (1 after the first claim). */

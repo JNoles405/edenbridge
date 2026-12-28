@@ -3,7 +3,7 @@
 // The hands-on games: a list of them, and the table they are played at.
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { PASTIMES, PASTIME_IDS, PLAYS_A_DAY, bestOf, medalOf, pastimeBlocker, pastimePrize, playsLeft, type Analysis, type GameState, type PastimeId, type ResourceBag } from "@/game";
+import { PASTIMES, PASTIME_IDS, PLAYS_A_DAY, bestOf, medalOf, nextDayIn, pastimeBlocker, pastimePrize, playsLeft, type Analysis, type GameState, type PastimeId, type ResourceBag } from "@/game";
 import { VIEW_H, VIEW_W, startPlay, type Noise, type Play, type Thumb } from "@/render/pastimes";
 import { Rich } from "./glyph";
 import { DO, Goods } from "./ventures";
@@ -113,7 +113,7 @@ export function PastimeView({ state, analysis, now, id, onPick, onDone, onHeard,
                 <li key={g}>
                   <button disabled={!built} onClick={() => { setPlay(null); setEnd(null); onPick(g); }} className="flex w-full items-center gap-3 rounded-xl border border-veil/10 tile p-3 text-left hover:border-amber-300/60 hover:bg-veil/10 disabled:opacity-50">
                     <span className="text-3xl" aria-hidden><Rich>{q.icon}</Rich></span>
-                    <span className="min-w-0 flex-1"><b className="block text-amber-100">{q.name}</b><span className="text-xs text-stone-300">{!built ? no : left > 0 ? `${left} of ${PLAYS_A_DAY} prizes left today` : "Play for fun: more prizes tomorrow"}</span></span>
+                    <span className="min-w-0 flex-1"><b className="block text-amber-100">{q.name}</b><span className="text-xs text-stone-300">{!built ? no : left > 0 ? `${left} of ${PLAYS_A_DAY} prizes left today` : `Play for fun: more prizes ${nextDayIn(now)}`}</span></span>
                     {best > 0 && <span className="shrink-0 text-right text-xs text-stone-300">Best<b className="block text-sm tabular-nums text-stone-100"><Rich>{MEDALS[medalOf(g, best)]}</Rich> {best}</b></span>}
                   </button>
                 </li>
@@ -132,7 +132,7 @@ export function PastimeView({ state, analysis, now, id, onPick, onDone, onHeard,
                     <div aria-live="polite">
                       <p className="text-center font-display text-2xl text-amber-100"><Rich>{MEDALS[medalOf(id, end.score)]}</Rich> {end.score}</p>
                       <p className="text-center text-stone-300">{MEDAL_NAMES[medalOf(id, end.score)]}{end.best && end.score > 0 ? " · your best yet!" : ""}</p>
-                      <div className="mt-2 flex justify-center">{end.won && Object.keys(end.won).length ? <Goods bag={end.won} /> : <span className="text-xs text-stone-400">{end.won ? "Nothing to bring home this time" : "Played for fun: more prizes tomorrow"}</span>}</div>
+                      <div className="mt-2 flex justify-center">{end.won && Object.keys(end.won).length ? <Goods bag={end.won} /> : <span className="text-xs text-stone-400">{end.won ? "Nothing to bring home this time" : `Played for fun: more prizes ${nextDayIn(now)}`}</span>}</div>
                     </div>
                   ) : (
                     <><ul className="space-y-1.5">{p.how.map((h) => <li key={h} className="flex gap-2"><span className="text-amber-300">•</span>{h}</li>)}</ul>

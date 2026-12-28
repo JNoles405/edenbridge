@@ -8,7 +8,7 @@
 import { chronicle } from "./chronicle";
 import { canAfford, type Result } from "./commands";
 import { ORDER_VALUE, type Resource, type ResourceBag } from "./config";
-import { DAY_MS, dayOf } from "./daily";
+import { DAY_MS, dayOf, nextDayIn } from "./daily";
 import { midwinterEdge } from "./midwinter";
 import { contentmentOf } from "./mood";
 import { scenarioOf } from "./scenarios";
@@ -134,7 +134,7 @@ export function feastBlocker(s: GameState, now: number): string | null {
   if (s.challenge || scenarioOf(s)) return "Feasts are for your own town";
   if (hallOf(s) < FEAST_TOWNHALL) return `Needs Town Hall ${FEAST_TOWNHALL}`;
   if (h.ways.length >= FEASTS_OF_YEAR[h.id].scenes.length) return "The story has been told";
-  return h.last === dayOf(now) ? "The story goes on tomorrow" : null;
+  return h.last === dayOf(now) ? `The story goes on ${nextDayIn(now)}` : null;
 }
 /** Enough days left to hear it all? */
 export const inTime = (s: GameState, now: number) => { const f = feastOn(now), h = heldNow(s, now); return !f || !h || FEASTS_OF_YEAR[h.id].scenes.length - h.ways.length <= dayOf(f.ends - 1) - dayOf(now) + (h.last === dayOf(now) ? 0 : 1); };

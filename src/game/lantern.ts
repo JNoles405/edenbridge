@@ -8,7 +8,7 @@
 import { chronicle } from "./chronicle";
 import type { Result } from "./commands";
 import { ORDER_VALUE, RESOURCES, type Resource, type ResourceBag } from "./config";
-import { dayOf } from "./daily";
+import { dayOf, nextDayIn } from "./daily";
 import { roll } from "./fire";
 import { advance, type GameState } from "./sim";
 import { NIGHT_DAY_MS } from "./smugglers";
@@ -87,7 +87,7 @@ export function lanternBlocker(s: GameState, night: number, t: number): string |
   if (night !== eveOf(t) && night !== eveOf(t - LATE_MS)) return "The lanterns are out: come back on the next market evening";
   if (!isMarket(s, night) || t >= shutsAt(night) + LATE_MS) return "There is no market tonight";
   if (s.lanterns?.night === night) return "You have held your stall tonight";
-  if (lanternsLeft(s, t) <= 0) return "Three evenings a day is enough: come back tomorrow";
+  if (lanternsLeft(s, t) <= 0) return `Three evenings a day is enough. There are more ${nextDayIn(t)}`;
   return lanternStock(s).length < 3 ? "You need three kinds of goods in store" : null;
 }
 

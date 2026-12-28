@@ -8,7 +8,7 @@ import { useState, type ReactNode } from "react";
 import {
   CHORES, CHORE_IDS, CHORE_LEVELS, KEEP_COINS, KEEP_GOODS, choreRoom, choresOf, nextChoreLevel, setChore, setChoreRules, type Result,
   BOUNTY_GRADES, BOUNTY_TERMS, BOUNTY_TOWNHALL, KITS, KIT_META, PERK_RANKS, QUEST_GROUPS, RESOURCES, STEWARD, STEWARD_MAX, STEWARD_PERKS, STEWARD_PERK_IDS, XP_FOR,
-  bountiesOpen, bountyBack, bountyBlocker, bountyOdds, bountyOn, bountyPay, bountyTaken, canAfford, dayOf, hasTrophy, kitBlocker, kitCost, perkOffers, perkRank, perksToPick, questLog, stewardLevel, trophiesOf, TROPHY_IDS, trophyHall,
+  bountiesOpen, bountyBack, bountyBlocker, bountyOdds, bountyOn, bountyPay, bountyTaken, canAfford, dayOf, hasTrophy, kitBlocker, kitCost, nextDayIn, perkOffers, perkRank, perksToPick, questLog, stewardLevel, trophiesOf, TROPHY_IDS, trophyHall,
   type Analysis, type GameState, type GoalShow, type Grade, type Kit, type LogEntry, type QuestAct, type QuestStep, type Resource, type StewardPerk,
 } from "@/game";
 import { Glyph, Mark } from "./glyph";
@@ -140,7 +140,7 @@ function Bounties({ state, analysis, now, onTake, onHear, onShow }: { state: Gam
                   <span className="flex items-center gap-1"><ResIcon r="coins" size={15} />{fmt(pay.coins)}</span>
                   {pay.reputation > 0 && <span>+{pay.reputation} reputation</span>}
                   {prize && <span className="flex items-center gap-1 text-amber-200"><Glyph id="trophy" fallback="" size={14} />a trophy</span>}
-                  <span className="ml-auto text-stone-400">{gone ? "Tried today" : `${BOUNTY_TERMS[i].minutes} min${out ? "" : on ? " ▾" : " ▸"}`}</span>
+                  <span className="ml-auto text-stone-400">{gone ? `New job ${nextDayIn(now)}` : `${BOUNTY_TERMS[i].minutes} min${out ? "" : on ? " ▾" : " ▸"}`}</span>
                 </span>
               </button>
               {on && (

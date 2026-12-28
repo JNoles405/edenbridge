@@ -7,7 +7,6 @@
 import { BUILDINGS, MAP_SIZE, isHome, type BuildingType } from "./config";
 import { chronicle } from "./chronicle";
 import type { Result } from "./commands";
-import { dayOf } from "./daily";
 import { hash } from "./families";
 import { gap } from "./fire";
 import type { GoalShow } from "./goals";
@@ -20,8 +19,6 @@ import { terrainOf } from "./terrain";
 
 export const WISHES_TOWNHALL = 2;
 export const WISHES_HELD = 3;
-/** Thanked for this many a day; a kept promise beyond them waits for tomorrow. */
-export const WISHES_A_DAY = 6;
 export const WISH_COINS = 45;
 export const WISH_MOOD = 1;
 /** Lasting mood: one for every so many people whose wish came true, up to a most. */
@@ -61,9 +58,9 @@ export interface Wish {
   level?: number;
 }
 export interface Kept { key: number; kind: WishKind; /** The building that made it true, or 0. */ at: number }
-export interface Wishes { held: Wish[]; kept: Kept[]; done: number; day: number; today: number }
+export interface Wishes { held: Wish[]; kept: Kept[]; done: number }
 
-const none: Wishes = { held: [], kept: [], done: 0, day: 0, today: 0 };
+const none: Wishes = { held: [], kept: [], done: 0 };
 export const wishesOf = (s: GameState): Wishes => s.wishes ?? none;
 export const wishesOpen = (s: GameState, th: number) => !s.challenge && th >= WISHES_TOWNHALL;
 export const wishesMood = (s: GameState) => Math.min(WISH_MOOD_CAP, Math.floor(wishesOf(s).done / WISH_EACH));
@@ -176,20 +173,16 @@ export function promiseWish(state: GameState, at: number, i: number, now: number
   return { ok: true, state: { ...s, wishes: { ...have, held: [...have.held, w] } } };
 }
 
-export const wishesLeft = (s: GameState, now: number) => WISHES_A_DAY - (wishesOf(s).day === dayOf(now) ? wishesOf(s).today : 0);
-
+/** Thanked at once, always: a promise that has come true never waits for another day. */
 export function keepWish(state: GameState, key: number, now: number): Result & { kind?: WishKind } {
   const s = advance(state, now), a = analyze(s), had = wishesOf(s), w = had.held.find((x) => x.key === key);
   if (!w) return { ok: false, error: "You have promised them nothing" };
   const at = wishMet(s, a, w);
   if (at === null) return { ok: false, error: "It has not come true yet" };
-  if (wishesLeft(s, now) <= 0) return { ok: false, error: "Enough good deeds for one day. They will thank you tomorrow" };
-  const next = structuredClone(s), v = (next.wishes ??= structuredClone(none)), day = dayOf(now);
+  const next = structuredClone(s), v = (next.wishes ??= structuredClone(none));
   v.held = v.held.filter((x) => x.key !== key);
   v.kept = [...v.kept.slice(1 - REMEMBER), { key, kind: w.kind, at }];
   v.done++;
-  v.today = v.day === day ? v.today + 1 : 1;
-  v.day = day;
   next.resources.coins += wishCoins(a);
   next.contentment = Math.min(100, contentmentOf(s) + WISH_MOOD);
   if (v.done === 1 || v.done % 10 === 0) chronicle(next, now, v.done === 1 ? `${w.name} wished for something small, and the mayor saw to it.` : `${v.done} people of the town have had a wish come true.`);

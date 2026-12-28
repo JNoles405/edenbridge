@@ -6,7 +6,7 @@ import { useContext, useState } from "react";
 import { AskShort } from "./ask";
 import {
   cartFrom, type ResourceBag, BUILDINGS, BRANCH_ORDER, TECH_BRANCHES, TECH_MOST, openStudies, studiesOf, studySlots, studyTime, type TechBranch,
-  netRates, nextLevelCost, ACHIEVEMENTS, MARKETS, maxCaravans, caravanBlocker, caravanLoad, tripTime, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, BOOSTS, DAILY_BOOSTS, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, STEWARD, type GoalShow, type Advice, type AdviceFix, FOLK, folkBlocker, folkStep, folkWaiting, type FolkId, EXPEDITIONS, EXPEDITION_TOWNHALL, FRAGMENTS_FOR_RUIN, expeditionBlocker, type ExpeditionKind, goalMet, hasTech, researchBlocker, seasonAdvice,
+  netRates, nextLevelCost, ACHIEVEMENTS, MARKETS, maxCaravans, caravanBlocker, caravanLoad, tripTime, guardCost, marketPrice, nextPriceChange, DAILY_GIFTS, giftFor, nextClaim, nextDayIn, BOOSTS, DAILY_BOOSTS, TITLES, defenceOf, militiaCost, militiaSize, towerDefence, MAX_VOLUME, RESOURCE_META, activeRoutes, neighbourTowns, routeRates, tradeOpen, INSPECTOR_MOOD, VISITOR_META, contentmentOf, GOALS, TECHS, TECH_ORDER, canAfford, currentGoal, firewoodNeed, goalIndex, STEWARD, type GoalShow, type Advice, type AdviceFix, FOLK, folkBlocker, folkStep, folkWaiting, type FolkId, EXPEDITIONS, EXPEDITION_TOWNHALL, FRAGMENTS_FOR_RUIN, expeditionBlocker, type ExpeditionKind, goalMet, hasTech, researchBlocker, seasonAdvice,
   RESOURCES, DILEMMA_META, FINE_VALUE, PATHS, PATH_TOWNHALL, type TownPath, questsOf, friendshipOf, MAX_FRIENDSHIP, FRIEND_ROUTE_BONUS, canChoose, type Option, type Resource, type Analysis, type GameState, type TechId,
   weeklyChallenges, weeklyReward, weekEndsAt, type Metric, LAWS, LAW_IDS, lawBlocker, lawsOf, nextLawAt, type LawId,
   BOUNTY, mostRobbers, readyForce, sendBlocker, sizeOf, type Force, type Tactic, armyDefence, raidFoe, campsAt, attackForce, CAMP_RAID, paperFor, paperSeasons, gazetteYears, gazetteFor, buildingTally, SEASON_META, SEASONS, type Sample,
@@ -1129,7 +1129,7 @@ export function MidwinterCard({ state, now, onGift, onFeast }: { state: GameStat
       {open && (
         <div className="mt-2 space-y-2 text-xs">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-stone-300"><Rich>{gift ? <><Rich>🎁 Gift </Rich>{gift.n + 1}: <span className="inline-flex flex-wrap items-center gap-1 align-middle"><Cost cost={gift.bag} have={PLENTY} /></span><Rich>{gift.reputation ? ` +${gift.reputation} ⭐` : ""}</Rich></> : "🎁 Today's gift is open. Another tomorrow."}</Rich></span>
+            <span className="text-stone-300"><Rich>{gift ? <><Rich>🎁 Gift </Rich>{gift.n + 1}: <span className="inline-flex flex-wrap items-center gap-1 align-middle"><Cost cost={gift.bag} have={PLENTY} /></span><Rich>{gift.reputation ? ` +${gift.reputation} ⭐` : ""}</Rich></> : `🎁 This gift is open. Another ${nextDayIn(now)}.`}</Rich></span>
             {gift && <button onClick={onGift} className="shrink-0 rounded-lg btn-main px-2.5 py-0.5 font-semibold">Open</button>}
           </div>
           {feast ? (
@@ -1141,7 +1141,7 @@ export function MidwinterCard({ state, now, onGift, onFeast }: { state: GameStat
                 <button onClick={onFeast} disabled={!canAfford(state.resources, feast.wants)} className="shrink-0 rounded-lg btn-main px-2.5 py-0.5 font-semibold">Send</button>
               </div>
             </div>
-          ) : <p className="text-stone-500"><Rich>🍖 Today&apos;s feast is sent. Another tomorrow.</Rich></p>}
+          ) : <p className="text-stone-500"><Rich>{`🍖 The feast is sent. Another ${nextDayIn(now)}.`}</Rich></p>}
           <p className="text-[10px] text-stone-500">While the festival lasts, the Midwinter Tree can go up in any season.</p>
         </div>
       )}

@@ -724,7 +724,7 @@ Three kinds of thing reach `/api/desk` from any player, signed in or not: notes 
 - **The loading screen** (`src/components/loading.tsx`, its look in `loadingview.tsx`, the rule in `src/render/ready.ts`). Frames are drawn behind it, and each picture a frame lacks is noted by `lacks()`. The first frame that lacks nothing opens the town. `LoadingView` is also what the server sends before the program arrives. A new way of drawing pictures must call `lacks(key)` when one is missing, or the town opens with a hole.
 - **Packs** (`src/render/packs.ts`): those the town lacks something from load first, and the others wait for them. The first pack, `start` (`groupOf` in `scripts/pack.mjs`), holds what a new town shows: if a new town starts to show something else, add it there, or the first visit waits for whole packs of buildings.
 
-- **Villagers' wishes** (`src/game/wishes.ts`, `src/render/wishers.ts`, the card in `person.tsx`): one wish a named person, about the shape of the town only (goods belong to `favours.ts`). `wishOf` works it out from the town and stores nothing until it is promised; `wishMet` is the one place that says what makes it true, and `wishPlace` asks it about every free spot, so the gold mark can never point at a place that will not do. Three promises at once, six thanked a day. A kept wish that has a place sends that person there most evenings (`dayPlan`).
+- **Villagers' wishes** (`src/game/wishes.ts`, `src/render/wishers.ts`, the card in `person.tsx`): one wish a named person, about the shape of the town only (goods belong to `favours.ts`). `wishOf` works it out from the town and stores nothing until it is promised; `wishMet` is the one place that says what makes it true, and `wishPlace` asks it about every free spot, so the gold mark can never point at a place that will not do. Three promises at once; a promise that has come true is always thanked for at once (there was a limit of six a day until 2026-12-28). A kept wish that has a place sends that person there most evenings (`dayPlan`).
 - `suggestSpot` takes a last argument `fits(x, y)` for rules of your own.
 
 
@@ -1199,6 +1199,9 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **The saleroom: things for a rich town to buy.** Twelve rarities (new Blender models, `scripts/props/edenbridge_rarities.py`), one of each, dearer with every one owned (about 111,000 coins for the set at Town Hall 10); then a painter, whose portraits give reputation. Two smaller lots each season: goods or power-ups. A plain bid goes up one step; a jump goes up four and lowers the other limits by 8%. Each rarity standing in the town is +0.5 mood. Placing a won or found piece now shows its own name and picture, and stops after one.
 
+
+- **No more "Tomorrow" (2026-12-28):** the owner had a kept promise whose button said "Tomorrow" from one evening until well into the next day. The daily limit on wishes is gone, and every other daily limit now says how long is left ("in 9h 25m").
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1599,6 +1602,9 @@ A new argument type in `src/server/commands.ts` also needs a case in `arg` (insi
 
 - `lotName` was taken by `ships.ts` (all of `src/game` shares one namespace): the saleroom's is `saleName`.
 - Opening the baker at its root address starts baking every model. Go straight to `?only=<prefix>`.
+
+
+- **The game's day turns at midnight UTC** (`dayOf`), which is seven in the evening in New York. A player there who uses up a daily limit at eight waits until seven the next evening, so the word "tomorrow" is false for most of their next day. Never write it in the game: use `nextDayIn(now)` from `daily.ts`. And do not put a daily limit on collecting something already earned.
 
 ## 8. How things are verified
 
@@ -2159,7 +2165,7 @@ Speed-ups and neighbour carts in the balance runs (6 towns, 10 days, sums on the
 
 - Loading, through a stand-in for a 1.6 Mbit/s line: a new town opens after 7.3 s (15.3 s before the `start` pack), a town of 823 buildings after 20 s, a return visit in Chrome after 1.2 s. At 8 Mbit/s the big town opens after 5 s. The screen itself is up after 0.2 s (4.2 s before). With the pictures withheld the town still opens. Not tried on a real phone.
 
-- Wishes: 7 tests; promised in the browser through the cloud, the card and the button to the home. The robot player does not grant wishes, so their coins (45 x (Town Hall + 1), six a day at most) are not in the balance runs.
+- Wishes: 7 tests; promised in the browser through the cloud, the card and the button to the home. The robot player does not grant wishes, so their coins (45 x (Town Hall + 1) each, with no daily limit since 2026-12-28) are not in the balance runs.
 
 
 - Lantern market: 6 tests; a whole evening played in the browser at phone size (20 of 24 served, 1,968 coins at Town Hall 8).
@@ -2175,6 +2181,9 @@ Speed-ups and neighbour carts in the balance runs (6 towns, 10 days, sums on the
 - Balance with the hall, the games and the underground, against the same six runs without them: Town Hall levels 56 against 53, people 1,567 against 1,429, net coins an hour 15,959 against 11,005, no hungry hours and no strikes in either. Coins left at the end came to about 306,000 against 84,000, so late towns have more than they can spend (the hall's guests pay each run 34,000 to 68,000).
 
 - Saleroom, 150 seeds: plain bids pay 0.88 of a lot's worth on average, jumping while somebody looks keen 0.82. Balance over the same six runs, with the saleroom against without: coins left at the end 86,000 against 306,000, Town Hall levels 56 against 56, people 1,583 against 1,567, net coins an hour 15,031 against 15,959. Random play on seeds 9528 and 9529: no faults. Seen in the browser at 1280x800, 390x800 and 390x660: bidding, winning, placing, letting a lot go.
+
+
+- The turn of the day: `daily.test.ts`. In a test town with the old limit of six used up, the card said "Tell them" and paid 405 coins at once; the pastimes list showed "more prizes in 9h 17m" at 390 x 800. Not looked at on screen: the same wording in the mine, the bounty board, the feasts, the lantern market and the weekend contest.
 
 ## 9. Outstanding
 

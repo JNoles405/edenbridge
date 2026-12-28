@@ -7,6 +7,7 @@
 
 import { chronicle } from "./chronicle";
 import type { Result } from "./commands";
+import { nextDayIn } from "./daily";
 import { roll } from "./fire";
 import { PASTIMES, type PastimeId } from "./pastimes";
 import { advance, type GameState } from "./sim";
@@ -142,7 +143,7 @@ export function tourBlocker(s: GameState, now: number): string | null {
   if ((s.buildings.find((b) => b.type === "townhall")?.level ?? 0) < TOUR_TOWNHALL) return `Needs Town Hall ${TOUR_TOWNHALL}`;
   if (!t) return null;
   if (t.cloud ? t.out : tourOut(s, now)) return "Out of this one. There is another next weekend";
-  return t.tries[round] >= TOUR_TRIES ? (round < TOUR_ROUNDS - 1 ? "All three tries are used: the next round is tomorrow" : "All three tries are used: the result is out tonight") : null;
+  return t.tries[round] >= TOUR_TRIES ? (round < TOUR_ROUNDS - 1 ? `All three tries are used: the next round starts ${nextDayIn(now)}` : `All three tries are used: the result is out ${nextDayIn(now)}`) : null;
 }
 function tourOut(s: GameState, now: number) {
   const { entries, scores } = ownEntries(s), round = roundAt(now), t = s.tour!;
