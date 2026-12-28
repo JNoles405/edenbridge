@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PASTIMES, PLAYS_A_DAY, bestOf, medalOf, newGame, pastimePrize, playPastime, type GameState } from "@/game";
 import { runCommand } from "@/server/commands";
+import { HILL, RIDER_Y, Skating, Sledging } from "./winter";
 import { Archery, Barge, Cooking, Fishing, TRAYS, KID_MID, SNOW_KIDS, Snowballs, startPlay, type Play, type Thumb } from "./pastimes";
 
 const T0 = Date.UTC(2026, 0, 1, 1), DT = 1 / 60;
@@ -55,9 +56,22 @@ const cook = (p: Cooking, u: Thumb, t: number) => {
   return true;
 };
 
+/** Steers for the next gate or ramp, and round whatever stands in the way; sees about as far as the screen shows. */
+const rider = (p: Sledging, u: Thumb) => {
+  const ahead = p.things.filter((o) => o.y > p.gone && o.y < p.gone + 280), aim = ahead.find((o) => o.kind === "gate" || o.kind === "ramp"), near = ahead.find((o) => (o.kind === "tree" || o.kind === "rock") && o.y < p.gone + 80 && Math.abs(o.x - p.x) < 30);
+  u.x = near && p.air <= 0 ? p.x + (p.x >= near.x ? 60 : -60) : (aim?.x ?? 180);
+  return true;
+};
+const skater = (p: Skating, u: Thumb) => {
+  // A thumb is not on the lamp at once: it follows a little behind.
+  const n = p.lamps[p.lit];
+  u.x += (n.x - u.x) * 0.07; u.y += (n.y - u.y) * 0.07;
+  return true;
+};
+
 describe("the hands-on games", () => {
   it("end in about a minute, and a steady hand earns a medal in each", () => {
-    for (const [make, mind, id, longest] of [[(n: number) => new Fishing(n), angler, "fish", 75], [(n: number) => new Archery(n), archer, "shoot", 45], [(n: number) => new Barge(n), helm, "steer", 41], [(n: number) => new Snowballs(n), thrower, "snow", 46], [(n: number) => new Cooking(n), cook, "cook", 46]] as const) {
+    for (const [make, mind, id, longest] of [[(n: number) => new Fishing(n), angler, "fish", 75], [(n: number) => new Archery(n), archer, "shoot", 45], [(n: number) => new Barge(n), helm, "steer", 41], [(n: number) => new Snowballs(n), thrower, "snow", 46], [(n: number) => new Cooking(n), cook, "cook", 46], [(n: number) => new Sledging(n), rider, "sled", 45], [(n: number) => new Skating(n), skater, "skate", 46]] as const) {
       const scores: number[] = [];
       for (let seed = 1; seed <= 30; seed++) {
         const p = make(seed), t = run(p as never, mind as never);
@@ -73,11 +87,42 @@ describe("the hands-on games", () => {
     }
   });
   it("give nothing away to a thumb that does nothing or only holds on", () => {
-    for (const id of ["fish", "shoot", "steer", "cook", "snow"] as const) for (const on of [false, true]) {
+    for (const id of ["fish", "shoot", "steer", "cook", "snow", "sled", "skate"] as const) for (const on of [false, true]) {
       let best = 0;
       for (let seed = 1; seed <= 10; seed++) { const p = startPlay(id, seed); run(p, () => on); best = Math.max(best, p.score); }
       expect(medalOf(id, best), `${id} ${on}`).toBeLessThan(3);
     }
+  });
+  it("lay out a hill that can be steered, and ice that can be skated", () => {
+    let spills = 0, missed = 0, gates = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const p = new Sledging(seed);
+      run(p, rider);
+      expect(p.gone, `seed ${seed}`).toBeGreaterThanOrEqual(HILL);
+      spills += p.spills; gates += p.things.filter((o) => o.kind === "gate").length; missed += p.things.filter((o) => o.done === "missed").length;
+      const q = new Skating(seed);
+      run(q, skater);
+      expect(q.figures, `seed ${seed}`).toBeGreaterThan(2);
+    }
+    if (process.env.SHOW) console.log("sledge", spills / 200, missed / gates);
+    expect(missed / gates).toBeLessThan(0.1);
+    expect(RIDER_Y).toBeGreaterThan(60);
+  });
+  it("let you skate a figure either way round", () => {
+    for (const way of [1, -1]) {
+      const p = new Skating(3), u = blank(), ring = [...p.lamps];
+      u.down = true;
+      // Begins in the middle of the ring's lanterns, not at the one that is marked.
+      for (let i = 0; i < ring.length; i++) { const to = ring[(3 + way * i + ring.length * 2) % ring.length]; for (let n = 0; n < 400 && Math.hypot(p.at.x - to.x, p.at.y - to.y) > 12 && !p.figures; n++) { u.x = to.x; u.y = to.y; p.step(DT, u); } }
+      expect(p.figures, `${way}`).toBe(1);
+    }
+  });
+  it("wait for winter when they need snow or ice", () => {
+    const s = newGame(7, T0);
+    s.buildings.push({ id: 900, type: "fishery", level: 1, x: 0, y: 0 });
+    const said = new Set<string>();
+    for (let h = 0; h < 12; h++) { const r = playPastime(s, "skate", 50, T0 + h * 3_600_000); said.add(r.ok ? "ok" : r.error); }
+    expect([...said].sort()).toEqual(["Needs ice: come back in winter", "ok"]);
   });
   it("always leave the barge a way through", () => {
     for (let seed = 1; seed <= 300; seed++) { const p = new Barge(seed); run(p, helm); expect(p.hull, `seed ${seed}`).toBeGreaterThan(0); }

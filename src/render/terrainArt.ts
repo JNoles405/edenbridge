@@ -5,7 +5,7 @@
 import { MAP_SIZE, type Island, type TerrainMap } from "@/game";
 import { landDrawn } from "./lands";
 import { P, TH, TW, hash, line, poly, shade, type Ctx } from "./draw";
-import { RES, SOILS, WHOLE, bankOf, changedBox, fieldsOf, paintGround, sample, wetAt, type BankBit, type Box } from "./ground";
+import { RES, SOILS, WHOLE, bankOf, changedBox, fieldsOf, paintGround, paintIce, sample, wetAt, type BankBit, type Box } from "./ground";
 
 export const ORIGIN_X = (MAP_SIZE * TW) / 2;
 export const PAD_TOP = 40;
@@ -162,9 +162,52 @@ export function groundPicture(seed: number, t: TerrainMap, island?: Island): HTM
 }
 
 /** Animated water details: moving glints, bobbing shoreline foam, waterfalls. */
-export function drawWater(ctx: Ctx, seed: number, t: TerrainMap, time: number, visible: (x: number, y: number) => boolean) {
+let ice: { t: TerrainMap; canvas: HTMLCanvasElement } | null = null;
+/** The frozen river, `k` of the way to being frozen (0..1): painted once a winter, with the cracks and the marks of skates in it. */
+export function drawIce(ctx: Ctx, seed: number, t: TerrainMap, k: number) {
+  if (k <= 0) return;
+  if (ice?.t !== t) {
+    const n = MAP_SIZE, c = document.createElement("canvas"), { depth } = terrainInfo(seed, t), to = c.getContext("2d")!;
+    c.width = c.height = n * RES;
+    to.putImageData(new ImageData(paintIce(fieldsOf(t, depth)), n * RES, n * RES), 0, 0);
+    to.lineCap = to.lineJoin = "round";
+    for (let i = 0; i < n * n; i++) {
+      if (t[i] !== "water" || depth[i] < 2) continue;
+      const x = ((i % n) + hash(i, 61)) * RES, y = (Math.floor(i / n) + hash(i, 62)) * RES, a = hash(i, 63) * Math.PI * 2, l = RES * (0.35 + hash(i, 64) * 0.6);
+      if (hash(i, 65) < 0.45) {
+        // A crack, with a branch to it.
+        to.strokeStyle = "rgba(255,255,255,0.8)";
+        to.lineWidth = 0.9;
+        to.beginPath();
+        to.moveTo(x, y);
+        to.lineTo(x + Math.cos(a) * l * 0.5, y + Math.sin(a) * l * 0.5);
+        to.lineTo(x + Math.cos(a + 0.5) * l, y + Math.sin(a + 0.5) * l);
+        to.moveTo(x + Math.cos(a) * l * 0.5, y + Math.sin(a) * l * 0.5);
+        to.lineTo(x + Math.cos(a - 0.7) * l * 0.9, y + Math.sin(a - 0.7) * l * 0.9);
+        to.stroke();
+      } else if (hash(i, 66) < 0.55) {
+        // The curve somebody skated.
+        to.strokeStyle = "rgba(92,146,172,0.35)";
+        to.lineWidth = 0.7;
+        to.beginPath();
+        to.arc(x, y, l * 0.8, a, a + 2.4);
+        to.stroke();
+      }
+    }
+    ice = { t, canvas: c };
+  }
+  ctx.save();
+  ctx.globalAlpha *= k;
+  ctx.imageSmoothingQuality = "high";
+  ctx.transform(TW / 2 / RES, TH / 2 / RES, -TW / 2 / RES, TH / 2 / RES, 0, 0);
+  ctx.drawImage(ice.canvas, 0, 0);
+  ctx.restore();
+}
+
+export function drawWater(ctx: Ctx, seed: number, t: TerrainMap, time: number, visible: (x: number, y: number) => boolean, frozen = false) {
   const info = terrainInfo(seed, t);
   const n = MAP_SIZE;
+  if (!frozen) {
   // Glints drift along the river.
   for (let y = 0; y < n; y++)
     for (let x = 0; x < n; x++) {
@@ -196,6 +239,7 @@ export function drawWater(ctx: Ctx, seed: number, t: TerrainMap, time: number, v
     ctx.fillStyle = `rgba(255,255,255,${0.34 + i * 0.14})`;
     ctx.fill(path);
   });
+  }
   // Waterfalls off the island edge, with mist at the bottom.
   for (const f of info.falls) {
     const a = f.side === "left" ? P(f.x, f.y + 1) : P(f.x + 1, f.y);

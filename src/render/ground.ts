@@ -66,6 +66,24 @@ export function wetAt(f: Fields, x: number, y: number) {
   return sample(f.water, x + (noise(x * 1.4 + 9, y * 1.4) - 0.5) * calm, y + (noise(x * 1.4, y * 1.4 + 31) - 0.5) * calm);
 }
 
+/** The ice on the river in winter, as RGBA like paintGround: pale and clear in the middle, snowed over along the bank. */
+export function paintIce(f: Fields): Uint8ClampedArray<ArrayBuffer> {
+  const W = N * RES, out = new Uint8ClampedArray(W * W * 4);
+  for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
+    const x = (i + 0.5) / RES, y = (j + 0.5) / RES;
+    // Dry land is most of the map, and quick to tell.
+    if (sample(f.water, x, y) < 0.04) continue;
+    const wet = wetAt(f, x, y), a = ease(0.47, 0.53, wet);
+    if (!a) continue;
+    const drift = Math.max(1 - ease(0.52, 0.8, wet), ease(0.56, 0.74, noise(x * 0.55 + 40, y * 0.55)) * 0.8), grain = (noise(x * 5, y * 5) - 0.5) * 9, k = (j * W + i) * 4;
+    out[k] = 158 + 82 * drift + grain;
+    out[k + 1] = 205 + 40 * drift + grain;
+    out[k + 2] = 222 + 28 * drift + grain;
+    out[k + 3] = 255 * a;
+  }
+  return out;
+}
+
 export interface BankBit { x0: number; y0: number; x1: number; y1: number; /** Unit direction from land into water. */ nx: number; ny: number; seed: number }
 
 /** The bank as short straight bits (marching squares, `STEP` per tile), in tile coordinates. */

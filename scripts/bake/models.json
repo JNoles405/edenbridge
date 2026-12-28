@@ -7596,6 +7596,71 @@
       "file": "blender/band_bells.glb",
       "k": 2.4,
       "origin": true
+    },
+    "sled_0": {
+      "file": "blender/sled_0.glb",
+      "k": 2,
+      "origin": true
+    },
+    "sled_1": {
+      "file": "blender/sled_1.glb",
+      "k": 2,
+      "origin": true
+    },
+    "sled_2": {
+      "file": "blender/sled_2.glb",
+      "k": 2,
+      "origin": true
+    },
+    "sled_3": {
+      "file": "blender/sled_3.glb",
+      "k": 2,
+      "origin": true
+    },
+    "sled_4": {
+      "file": "blender/sled_4.glb",
+      "k": 2,
+      "origin": true
+    },
+    "sled_spill": {
+      "file": "blender/sled_spill.glb",
+      "k": 2,
+      "origin": true
+    },
+    "gate_red": {
+      "file": "blender/gate_red.glb",
+      "k": 2,
+      "origin": true
+    },
+    "gate_blue": {
+      "file": "blender/gate_blue.glb",
+      "k": 2,
+      "origin": true
+    },
+    "sled_ramp": {
+      "file": "blender/sled_ramp.glb",
+      "k": 2,
+      "origin": true
+    },
+    "sled_arch": {
+      "file": "blender/sled_arch.glb",
+      "k": 2,
+      "origin": true
+    },
+    "ice_lamp": {
+      "file": "blender/ice_lamp.glb",
+      "k": 2,
+      "origin": true
+    },
+    "ice_lamp_lit": {
+      "file": "blender/ice_lamp_lit.glb",
+      "k": 2,
+      "origin": true
+    },
+    "ice_sign": {
+      "file": "blender/ice_sign.glb",
+      "k": 2,
+      "origin": true
     }
   }
 }

@@ -6,37 +6,12 @@ import type { PastimeId } from "@/game";
 import { P, hash, type Ctx } from "./draw";
 import { drawCharacter } from "./people";
 import { drawSpriteAt } from "./sprites";
+import { VIEW_H, VIEW_W, clamp, dice, label, type Noise, type Play, type Thumb } from "./play";
+import { Skating, Sledging } from "./winter";
 
-export const VIEW_W = 360, VIEW_H = 420;
-/** One thumb: where it is, whether it is down, and whether it went down or up since the last step. Keys lean -1..1. */
-export interface Thumb { x: number; y: number; down: boolean; hit: boolean; up: boolean; lean: number }
-export type Noise = "splash" | "bite" | "good" | "bad" | "loose" | "thud";
-export interface Play {
-  score: number;
-  over: boolean;
-  /** One line of what to do now. */
-  hint: string;
-  /** How far along: casts, arrows or the way. */
-  left: string;
-  heard: Noise[];
-  step(dt: number, thumb: Thumb): void;
-  draw(ctx: Ctx, t: number): void;
-}
-export const startPlay = (id: PastimeId, seed: number): Play => (id === "fish" ? new Fishing(seed) : id === "shoot" ? new Archery(seed) : id === "snow" ? new Snowballs(seed) : id === "cook" ? new Cooking(seed) : new Barge(seed));
+export * from "./play";
+export const startPlay = (id: PastimeId, seed: number): Play => (id === "fish" ? new Fishing(seed) : id === "shoot" ? new Archery(seed) : id === "snow" ? new Snowballs(seed) : id === "sled" ? new Sledging(seed) : id === "skate" ? new Skating(seed) : id === "cook" ? new Cooking(seed) : new Barge(seed));
 
-export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-export const dice = (seed: number) => { let n = seed >>> 0; return () => { n = (n + 0x6d2b79f5) >>> 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
-export function label(ctx: Ctx, text: string, x: number, y: number, size: number, color = "#fff7e0") {
-  ctx.font = `700 ${size}px system-ui, sans-serif`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.lineWidth = size / 4;
-  ctx.lineJoin = "round";
-  ctx.strokeStyle = "rgba(12,18,30,0.75)";
-  ctx.strokeText(text, x, y);
-  ctx.fillStyle = color;
-  ctx.fillText(text, x, y);
-}
 function water(ctx: Ctx, t: number, drift: number) {
   const g = ctx.createLinearGradient(0, 0, 0, VIEW_H);
   g.addColorStop(0, "#5fa3bd");

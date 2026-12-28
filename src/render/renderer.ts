@@ -41,13 +41,14 @@ import { markQuarters, quarterDraws } from "./quarters";
 import { daylight, multiplyColor } from "./daylight";
 import { loadFx } from "./fx";
 import { drawWeather, fogAt, wetness } from "./weather";
-import { drawSeasonFall, drawSeasonGround, seasonGrade, setScene } from "./seasonArt";
+import { drawSeasonFall, drawSeasonGround, seasonGrade, scene, setScene } from "./seasonArt";
 import { P, TH, TW, hash, poly, tileDiamond, type Ctx } from "./draw";
 import {
   completionBurst, drawCloudBodies, drawCloudShadows, drawParticles, drawPopups,
   bush, drawWalker, stump, dustBurst, rock, spawnPopups, dropPopups, tree, treeShadow, updateWalkers, walkerPos, walkers,
 } from "./effects";
-import { ORIGIN_X, PAD_TOP, drawWater, groundCanvas } from "./terrainArt";
+import { skaterDraws } from "./winter";
+import { ORIGIN_X, PAD_TOP, drawIce, drawWater, groundCanvas } from "./terrainArt";
 import { drawPlotShade } from "./plotShade";
 
 export { TW, TH };
@@ -202,8 +203,10 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   // Ground.
   const g = groundCanvas(f.state.seed, f.terrain);
   ctx.drawImage(g.canvas, -ORIGIN_X, -PAD_TOP, g.canvas.width / g.scale, g.canvas.height / g.scale);
-  drawWater(ctx, f.state.seed, f.terrain, t, visible);
+  const ice = scene.season === "winter" ? scene.fade : 0;
+  drawWater(ctx, f.state.seed, f.terrain, t, visible, ice >= 1);
   drawSeasonGround(ctx);
+  drawIce(ctx, f.state.seed, f.terrain, ice);
 
   // Land the town does not own lies under a shadow; in land mode, the plots for sale glow.
   const tags: [number, number][] = [];
@@ -579,6 +582,8 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   lights.push(...siege.lights);
   // Soldiers drilling in their yards (drill.ts).
   if (f.villagers !== false) objs.push(...drillDraws(ctx, f.state, t, night, visible));
+  // Skaters on the river while it is frozen (winter.ts).
+  if (ice > 0.8 && f.villagers !== false) objs.push(...skaterDraws(ctx, f.state, f.terrain, t, day.sun, (x, y) => ways.has(Math.floor(y) * MAP_SIZE + Math.floor(x)) || (!!packet && Math.hypot(packet.x - x, packet.y - y) < 2), visible));
   // A play at the theatre (stage.ts).
   if (f.villagers !== false) objs.push(...bandDraws(ctx, f.state, f.now, t, night, visible), ...stageDraws(ctx, f.state, f.now, t, night, visible, lights), ...weddingDraws(ctx, f.state, f.now, t, night, visible, lights));
   // The night watch on its rounds, and thieves (patrol.ts).

@@ -1,5 +1,6 @@
 // The three hands-on games: a line cast at the fishery, arrows at the archery
-// range, a barge steered down the river. Each can be played for a small prize a
+// range, a barge steered down the river, and in winter
+// a sledge and a pair of skates. Each can be played for a small prize a
 // few times a day. The games themselves are in render/pastimes.ts; here is what
 // a score is worth. Pure.
 
@@ -12,8 +13,10 @@ import type { Result } from "./commands";
 import { seasonAt } from "./seasons";
 import { advance, analyze, type Analysis, type GameState } from "./sim";
 
-export type PastimeId = "fish" | "shoot" | "steer" | "cook" | "snow";
-export const PASTIME_IDS: PastimeId[] = ["fish", "shoot", "steer", "cook", "snow"];
+export type PastimeId = "fish" | "shoot" | "steer" | "cook" | "snow" | "sled" | "skate";
+export const PASTIME_IDS: PastimeId[] = ["fish", "shoot", "steer", "cook", "snow", "sled", "skate"];
+/** Played only while there is snow and the river is frozen. */
+export const WINTER_GAMES: PastimeId[] = ["snow", "sled", "skate"];
 
 export interface Pastime {
   name: string;
@@ -49,6 +52,14 @@ export const PASTIMES: Record<PastimeId, Pastime> = {
     name: "Snowballs", icon: "❄️", go: "Have a snowball fight", building: "townhall", top: 400, marks: [50, 100, 150], prize: { coins: 60 },
     how: ["Hold to stand up, drag to aim, and let go to throw. Then you are back behind the wall.", "When a child holds a ball high, duck: let go before it lands.", "Three hits on you, or 45 seconds, and it is over."],
   },
+  sled: {
+    name: "The sledge run", icon: "🛷", go: "Take the sledge out", building: "townhall", top: 480, marks: [110, 200, 290], prize: { coins: 60 },
+    how: ["Slide your thumb left and right, or use the arrow keys, and the sledge follows.", "Go between the two flags of each gate. The more in a row, the more each is worth.", "A ramp carries you over the rocks. Trees and rocks tip you out: three spills and you walk home."],
+  },
+  skate: {
+    name: "Figures on the ice", icon: "⛸️", go: "Skate on the river", building: "fishery", top: 900, marks: [90, 180, 280], prize: { coins: 60 },
+    how: ["Hold where you want to go, and you glide there. Ice does not stop you at once.", "Skate past the lanterns along the dotted line, either way round. The next one has a gold ring.", "Keep off the dark patches by the signs: the ice is thin there."],
+  },
 };
 export const PLAYS_A_DAY = 3;
 
@@ -63,7 +74,7 @@ export const medalOf = (id: PastimeId, score: number) => PASTIMES[id].marks.filt
 export function pastimeBlocker(s: GameState, id: PastimeId, now: number): string | null {
   const p = PASTIMES[id];
   if (!s.buildings.some((b) => b.type === p.building && b.level >= 1)) return `Needs ${/^[aeiou]/i.test(BUILDINGS[p.building].name) ? "an" : "a"} ${BUILDINGS[p.building].name.toLowerCase()}`;
-  if (id === "snow" && seasonAt(s, now).season !== "winter") return "Needs snow: come back in winter";
+  if (WINTER_GAMES.includes(id) && seasonAt(s, now).season !== "winter") return id === "skate" ? "Needs ice: come back in winter" : "Needs snow: come back in winter";
   return playsLeft(s, id, now) > 0 ? null : "No more prizes today";
 }
 
@@ -95,7 +106,7 @@ export function playPastime(state: GameState, id: PastimeId, score: number, now:
   if (got >= gold) earnBoost(s, "small");
   if (got >= gold && bestOf(s, id) < gold) {
     s.reputation = (s.reputation ?? 0) + 5;
-    chronicle(s, now, { fish: "The mayor came home with a basket nobody could lift.", shoot: "The mayor shot five arrows at the range, and the archers stopped laughing.", cook: "The mayor cooked for the whole tavern, and nobody asked for the cat.", steer: "The mayor took the barge down the river and brought it home whole.", snow: "The mayor beat three children at snowballs, and was carried round the square." }[id]);
+    chronicle(s, now, { fish: "The mayor came home with a basket nobody could lift.", shoot: "The mayor shot five arrows at the range, and the archers stopped laughing.", cook: "The mayor cooked for the whole tavern, and nobody asked for the cat.", steer: "The mayor took the barge down the river and brought it home whole.", snow: "The mayor beat three children at snowballs, and was carried round the square.", sled: "The mayor came down the hill through every flag, and wanted to go again.", skate: "The mayor cut a heart in the ice of the river, and it was there until spring." }[id]);
   }
   if (id === "fish" && got >= PASTIMES.fish.marks[1]) findPiece(s, "fish", today * 10 + (plays[id] ?? 0));
   // The children do not forget it until the snow comes again.
