@@ -5,7 +5,7 @@
 // it reports are what a new player could expect. Pure: no clock, no DOM.
 
 import {
-  bidDice, callDice, decide, diceBlocker, diceLeft, lastBid, shakeDice, sitDice, caseNow, courtOpen, lookInto, partings, ruleCase, truthOf, bidSale, leaveSale, mindAt, saleOf, saleOpen, saleView, UNDER_KIND_IDS, breakThrough, cellBlocker, digPlan, digUnder, fitUnder, hollow, larderFood, larders, LARDER_ROOM, oldRooms, pickBeds, stairTargets, stockLarder, underOf, EVENT_IDS, bestTeam, gamesNow, holdGames, practise, FURNITURE_IDS, FURNITURE, buyPiece, hallGuest, hallOf, showRound, BELLS, plantField, guardField, bringIn, ripeFields, ORDER_VALUE, holdLanterns, lanternBlocker, lanternStock, lanternTime, talkOf, answerLetter, bankOf, lettersHere, loanBlocker, loanOffer, nestBlocker, putAway, takeLoan, takeOut,
+  chartStars, chartsLeft, nightBook, nightIndex, skyBlocker, skyClear, skyOf, bidDice, callDice, decide, diceBlocker, diceLeft, lastBid, shakeDice, sitDice, caseNow, courtOpen, lookInto, partings, ruleCase, truthOf, bidSale, leaveSale, mindAt, saleOf, saleOpen, saleView, UNDER_KIND_IDS, breakThrough, cellBlocker, digPlan, digUnder, fitUnder, hollow, larderFood, larders, LARDER_ROOM, oldRooms, pickBeds, stairTargets, stockLarder, underOf, EVENT_IDS, bestTeam, gamesNow, holdGames, practise, FURNITURE_IDS, FURNITURE, buyPiece, hallGuest, hallOf, showRound, BELLS, plantField, guardField, bringIn, ripeFields, ORDER_VALUE, holdLanterns, lanternBlocker, lanternStock, lanternTime, talkOf, answerLetter, bankOf, lettersHere, loanBlocker, loanOffer, nestBlocker, putAway, takeLoan, takeOut,
   AID_GOODS, GLASS_MS, GLASS_ORDER, aidBlocker, aidOffer, askTown, blowHorn, boostCount, claimDaily, hurryBuilding, hurryStudy, neighbourTowns, ringBell, waitsOf,
   BUILDINGS, CENTER, MAP_SIZE, PLOTS, buyLand, buyablePlots, RESOURCES, advance, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, journeyAsks, journeyBlocker, journeyChoices, journeyCost, stillThere, RIVER_IDS, analyze, assignWorkers, checkPlacement, claimGoal, playPastime, startDelve, delveGo, delveDo, delveHome, delveChoices, delveBlocker, tripsLeft, climb, TRIPS_A_DAY, claimJob, currentGoal,
   pave, MERCHANT_GOODS, buyMaterials, merchantBlocker, merchantLot, TECHS, fulfilOrder, openStudies, scholarsFree, startResearch, jobsAt, netRates, upgradeCost, place, settleStrike, upgrade, upgradeBlocker,
@@ -177,7 +177,7 @@ export function hallWait(s: GameState): string {
 }
 
 /** Which of the later features to leave alone, to measure what they do, and a book of what they cost and brought. */
-export interface BotOptions { skip?: ("boat" | "lodge" | "chapel" | "colony" | "holding" | "guard" | "packet" | "quests" | "jobs" | "finds" | "favours" | "park" | "boosts" | "aid" | "court" | "dice" | "sale" | "under" | "games" | "hall" | "fields" | "lanterns" | "letters" | "bank" | "crafts")[]; plan?: HuntPlan; book?: Record<string, number> }
+export interface BotOptions { skip?: ("boat" | "lodge" | "chapel" | "colony" | "holding" | "guard" | "packet" | "quests" | "jobs" | "finds" | "favours" | "park" | "boosts" | "aid" | "court" | "dice" | "stars" | "sale" | "under" | "games" | "hall" | "fields" | "lanterns" | "letters" | "bank" | "crafts")[]; plan?: HuntPlan; book?: Record<string, number> }
 
 /** The woods, the families and the settlement: once an hour, like everything else. */
 function abroad(s: GameState, now: number, o: BotOptions): GameState {
@@ -187,6 +187,15 @@ function abroad(s: GameState, now: number, o: BotOptions): GameState {
   if (s.woods && have(s, "lodge")) {
     const plan = planOf(s), full = gameShare(s), want: HuntPlan = s.woods.pack >= 2 || (plan === "wolves" && s.woods.pack > 0) ? "wolves" : o.plan ?? (full < 0.35 || (plan === "spare" && full < 0.6) ? "spare" : "steady");
     if (want !== plan) s = ok(setHunt(s, want, now), s);
+  }
+  // The stars: whatever is new first, for as long as it pays.
+  if (!o.skip?.includes("stars") && !skyBlocker(s) && skyClear(s, now)) {
+    const sky = skyOf(s, nightIndex(now)), book = nightBook(s).found, order = [0, 1, 2, 3].sort((a, b) => (sky.figures[a].id in book ? 1 : 0) - (sky.figures[b].id in book ? 1 : 0));
+    for (const n of order) if (chartsLeft(s, now) > 0 || !(sky.figures[n].id in book)) {
+      const r = chartStars(s, sky.figures[n].id, sky.figures[n].lines.flatMap(([a, b]) => [a, b].map((i) => sky.stars.findIndex((q) => q.of?.[0] === n && q.of[1] === i))), now);
+      if (!r.ok) break;
+      s = r.state; note("stars charted"); note("star coins", r.charted!.coins);
+    }
   }
   // Dice at the tavern: played by the odds, without the notebook.
   if (!o.skip?.includes("dice") && !diceBlocker(s, now)) for (let n = 0; n < 3 && diceLeft(s, now) > 0; n++) {

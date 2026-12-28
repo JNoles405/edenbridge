@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  BIDDERS, PORTRAIT_REPUTATION, RARITIES, RARITY_IDS, RARITY_MOOD, RARITY_REPUTATION, lotsOf, mindAt, raritiesUp, saleCall, saleName, saleOf, saleView, seasonAt,
+  BIDDERS, PORTRAIT_REPUTATION, RARITIES, SALE_IDS, RARITY_MOOD, RARITY_REPUTATION, lotsOf, mindAt, raritiesUp, saleCall, saleName, saleOf, saleView, seasonAt,
   type Analysis, type GameState, type Mind, type RarityId, type SaleLot,
 } from "@/game";
 import { ROOM_H, ROOM_W } from "@/render/inside";
@@ -74,7 +74,7 @@ export function SaleView({ state, analysis, now, onBid, onLeave, onStand, onClos
         </div>
         {tab === "own" ? (
           <div className="grid min-h-0 grid-cols-2 gap-2 overflow-y-auto p-3 pt-1 sm:grid-cols-4">
-            {RARITY_IDS.map((id) => {
+            {SALE_IDS.map((id) => {
               const has = u.own.includes(id), stands = up.includes(id);
               return (
                 <div key={id} className="flex flex-col items-center gap-1 rounded-xl tile p-2 text-center text-xs">

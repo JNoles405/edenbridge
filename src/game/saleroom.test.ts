@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  RARITY_IDS, SEASON_MS, analyze, bidSale, biddersOf, breakGround, leaveSale, lotWorth, lotsOf, mindAt, newGame, raritiesUp, saleCall, saleMood, saleOf, saleView, setForm, standRarity, type GameState,
+  SALE_IDS, SEASON_MS, analyze, bidSale, biddersOf, breakGround, leaveSale, lotWorth, lotsOf, mindAt, newGame, raritiesUp, saleCall, saleMood, saleOf, saleView, setForm, standRarity, type GameState,
 } from "./index";
 
 const T0 = 1_760_000_000_000;
@@ -69,7 +69,7 @@ describe("the saleroom", () => {
       if (!k) first = w.paid;
       last = w.paid;
     }
-    expect([...s.sale!.own].sort()).toEqual([...RARITY_IDS].sort());
+    expect([...s.sale!.own].sort()).toEqual([...SALE_IDS].sort());
     expect(last).toBeGreaterThan(first * 3);
     console.log(`saleroom: all twelve cost ${sum}, the first ${first}, the last ${last}`);
     for (let k = 0; k < 2; k++, t += SEASON_MS) {

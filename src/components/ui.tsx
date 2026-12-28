@@ -233,7 +233,7 @@ function LayRoad({ state, id, onLay }: { state: GameState; id: number; onLay: ()
   );
 }
 
-export function Inspector({ state, analysis, building, now, onAsk, onHurry, onBoosts, onFight, onQueue, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock, onPlay, onEngine, onStrengthen, onPave, onHunt, onPlant, onGuard, onCut, onInside, onHall, onGame, onRide, onCapsule, onMine, onDress, onForm, onLane, onShow, onPen, onGive }: {
+export function Inspector({ state, analysis, building, now, onAsk, onHurry, onBoosts, onFight, onQueue, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onStars, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock, onPlay, onEngine, onStrengthen, onPave, onHunt, onPlant, onGuard, onCut, onInside, onHall, onGame, onRide, onCapsule, onMine, onDress, onForm, onLane, onShow, onPen, onGive }: {
   onPen?: (a: AnimalId) => void;
   onGive?: (goods: Resource[]) => void;
   onInside?: () => void;
@@ -265,7 +265,7 @@ export function Inspector({ state, analysis, building, now, onAsk, onHurry, onBo
   onStock: (k: Stock, n: number) => void;
   onPlace?: (p: PlacePanel) => void;
   onCopy?: () => void; onGate?: () => void;
-  state: GameState; analysis: Analysis; building: Building; now: number; onTrade?: () => void; onShift?: (on: boolean) => void; onPace?: (p: Pace | null) => void;
+  state: GameState; analysis: Analysis; building: Building; now: number; onTrade?: () => void; onStars?: () => void; onShift?: (on: boolean) => void; onPace?: (p: Pace | null) => void;
   onSpec?: (spec: string) => void; onHurry?: Hurry; onBoosts?: () => void;
   onCourse?: (t: Trade) => void; onCancelCourse?: () => void;
   /** Calls out a bucket chain. */ onFight?: () => void;
@@ -446,6 +446,9 @@ export function Inspector({ state, analysis, building, now, onAsk, onHurry, onBo
               <span>Wonder</span>
               <span className="tabular-nums text-amber-200">{building.level >= 1 ? wonderEffect(building.type, building.level) : "not finished"}{building.level < def.maxLevel ? ` → ${wonderEffect(building.type, building.level + 1)}` : ""}</span>
             </div>
+          )}
+          {building.type === "observatory" && onStars && building.level >= 1 && (
+            <button onClick={onStars} className="mt-1 w-full rounded-xl btn-gold py-2 text-sm font-medium text-amber-100"><Rich>🌟 Look at the night sky</Rich></button>
           )}
           {building.type === "tradepost" && onTrade && building.level >= 1 && (
             <button onClick={onTrade} className="mt-1 w-full rounded-xl btn-gold py-2 text-sm font-medium text-amber-100"><Rich>🌉 Neighbours, routes and caravans</Rich></button>

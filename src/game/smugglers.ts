@@ -14,7 +14,7 @@ import { advance, analyze, type GameState } from "./sim";
 /** One day and night lasts this long, the same clock the sky uses (render/daylight.ts). */
 export const NIGHT_DAY_MS = 24 * 60 * 1000;
 /** The day's phase is offset so a fresh town opens mid-morning (as daylight.ts does). */
-const PHASE_OFFSET = 0.18;
+export const PHASE_OFFSET = 0.18;
 /** The market is open between these phases of the day: dusk to just before dawn. */
 export const NIGHT_FROM = 0.72, NIGHT_TO = 0.98;
 export const SMUGGLER_TOWNHALL = 2;

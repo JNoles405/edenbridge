@@ -380,7 +380,45 @@ def rare_ship():
         sheet(f"f{i}", [(x, 0, z + 0.12 + h), (x - 0.11, 0.0, z + 0.1 + h), (x, 0, z + 0.07 + h)], [(0, 1, 2), (2, 1, 0)], "r_red")
 
 
-MODELS = {f.__name__: f for f in (rare_peacock, rare_sphere, rare_elephant, rare_clock, rare_tree, rare_whale, rare_swan, rare_egg, rare_harp, rare_chess, rare_pearl, rare_ship)}
+def rare_stargazer():
+    """A child in bronze on a globe of stars, looking up through a long brass telescope. Earned in the night sky (src/game/night.ts)."""
+    z = foot()
+    egg("gl", 0, 0, z + 0.12, 0.17, 0.17, 0.15, "r_dark")
+    ring("gr", (0, 0, z + 0.12), 0.178, 0.012, "r_gold", (0.35, 0.4), 34)
+    ring("gs", (0, 0, z + 0.12), 0.176, 0.009, "r_goldb", (PI / 2, 0), 34)
+    for i in range(18):
+        a, h = 2.4 * i, -0.8 + 1.6 * i / 17
+        q = (1 - h * h) ** 0.5
+        ball(f"st{i}", 0.17 * q * cos(a), 0.17 * q * sin(a), z + 0.12 + 0.15 * h, 0.011 + 0.005 * (i % 3), "r_gold", sub=1)
+    f = z + 0.26
+    for k in (-1, 1):
+        egg(f"bo{k}", 0.05 * k, -0.025, f + 0.015, 0.032, 0.05, 0.024, "r_brz")
+        rod(f"lg{k}", (0.05 * k, 0, f + 0.02), (0.042 * k, 0, f + 0.15), 0.03, "r_brz", n=10)
+    # The coat, wider at the hem.
+    cyl("co", 0, 0, f + 0.1, 0.115, 0.23, "r_brzb", n=22, r2=0.06)
+    cyl("hm", 0, 0, f + 0.1, 0.118, 0.018, "r_goldb", n=22)
+    egg("sh", 0, 0, f + 0.31, 0.085, 0.06, 0.045, "r_brzb")
+    cyl("sc", 0, 0, f + 0.335, 0.052, 0.03, "r_ver", n=16)
+    rod("sd", (0.03, 0.05, f + 0.34), (0.07, 0.12, f + 0.22), 0.02, "r_ver", n=8)
+    egg("hd", 0, 0.012, f + 0.43, 0.082, 0.08, 0.08, "r_brzb")
+    egg("hr", 0, 0.032, f + 0.45, 0.086, 0.076, 0.076, "r_brz")
+    # Telescope: from the eye up and away over the left shoulder.
+    a, b = (0.0, -0.075, f + 0.435), (-0.2, -0.27, f + 0.66)
+    at = lambda t: tuple(p + (q - p) * t for p, q in zip(a, b))
+    rod("t0", at(0), at(0.36), 0.021, "r_goldb", n=14)
+    rod("t1", at(0.32), at(0.7), 0.028, "r_gold", n=14)
+    rod("t2", at(0.66), at(1.0), 0.036, "r_gold", n=14)
+    for i, t in enumerate((0.0, 0.33, 0.67, 0.97)):
+        rod(f"tr{i}", at(t), at(t + 0.035), (0.027, 0.033, 0.042, 0.043)[i], "r_goldb", n=14)
+    rod("tg", at(1.0), at(1.012), 0.031, "r_glassb", n=14)
+    for k, t in ((-1, 0.62), (1, 0.28)):
+        e = (0.11 * k, -0.05, f + 0.29)
+        rod(f"ua{k}", (0.078 * k, 0, f + 0.315), e, 0.024, "r_brzb", n=9)
+        rod(f"fa{k}", e, at(t), 0.02, "r_brzb", n=9)
+        ball(f"hn{k}", *at(t), 0.03, "r_brz", sub=2)
+
+
+MODELS = {f.__name__: f for f in (rare_peacock, rare_sphere, rare_elephant, rare_clock, rare_tree, rare_whale, rare_swan, rare_egg, rare_harp, rare_chess, rare_pearl, rare_ship, rare_stargazer)}
 
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []

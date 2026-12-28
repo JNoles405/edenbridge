@@ -27,9 +27,12 @@ export const RARITIES = {
   chess: { name: "The giants' chess set", text: "Mislaid in the middle of a game. White was losing." },
   pearl: { name: "The great pearl", text: "Still in the shell that made it, and still a little proud." },
   ship: { name: "The silver ship", text: "Every rope is there. So, they say, is a very small captain." },
+  stargazer: { name: "The stargazer", text: "Cast by the guilds for a town that knows the whole sky by name. On clear nights the telescope has moved a little." },
 } as const;
 export type RarityId = keyof typeof RARITIES;
 export const RARITY_IDS = Object.keys(RARITIES) as RarityId[];
+/** What the saleroom sells: the stargazer has to be earned (night.ts). */
+export const SALE_IDS = RARITY_IDS.filter((id) => id !== "stargazer");
 
 export type SaleLot = { kind: "rarity"; id: RarityId } | { kind: "portrait" } | { kind: "load"; good: Resource; n: number } | { kind: "boost"; id: BoostId; n: number };
 export interface LiveLot { lot: number; /** The last bid called, and whose: a bidder's number, or -1 for the town. */ price: number; by: number; bold: number }
@@ -57,7 +60,7 @@ const CHARMS: [BoostId, number][] = [["gold", 2], ["silver", 4], ["horn", 1], ["
 export function lotsOf(s: GameState, t: number): SaleLot[] {
   const { season, own, gone, portraits } = saleOf(s, t), r = (n: number) => hash(s.seed, season, n, 601);
   // Worked out from what the town owned when the season began, so a lot that is won does not turn into another.
-  const before = gone[0] === "won" && !portraits ? own.slice(0, -1) : own, left = RARITY_IDS.filter((id) => !before.includes(id));
+  const before = gone[0] === "won" && !portraits ? own.slice(0, -1) : own, left = SALE_IDS.filter((id) => !before.includes(id));
   const order = [...left].sort((a, b) => hash(s.seed, season, RARITY_IDS.indexOf(a), 607) - hash(s.seed, season, RARITY_IDS.indexOf(b), 607));
   const [good, n] = LOADS[Math.floor(r(1) * LOADS.length)], [id, m] = CHARMS[Math.floor(r(2) * CHARMS.length)];
   return [order.length ? { kind: "rarity", id: order[0] } : { kind: "portrait" }, { kind: "load", good, n }, { kind: "boost", id, n: m }];
@@ -68,7 +71,7 @@ export const PORTRAIT_REPUTATION = 10, RARITY_REPUTATION = 5;
 /** About what a lot is worth: a rarity grows dearer with every one the town owns. */
 export function lotWorth(s: GameState, l: SaleLot, th: number, t: number): number {
   const u = saleOf(s, t), size = th / 8;
-  return Math.round((l.kind === "rarity" ? 2400 * (1 + 0.4 * u.own.filter((id) => id !== l.id).length) : l.kind === "portrait" ? 12_000 * (1 + 0.05 * Math.min(20, u.portraits)) : l.kind === "load" ? 1300 : 1500) * size / 10) * 10;
+  return Math.round((l.kind === "rarity" ? 2400 * (1 + 0.4 * u.own.filter((id) => id !== l.id && id !== "stargazer").length) : l.kind === "portrait" ? 12_000 * (1 + 0.05 * Math.min(20, u.portraits)) : l.kind === "load" ? 1300 : 1500) * size / 10) * 10;
 }
 
 export const BIDDERS = ["Lady Ashcombe", "The Margrave of Aske", "Master Pym, for the crown", "Dame Corliss", "A gentleman in a mask", "The abbot of Oxbow"];

@@ -107,6 +107,8 @@ export const FORMS: Partial<Record<BuildingType, Record<string, Form>>> = {
     // Won in the saleroom (saleroom.ts): there is one of each.
     rare_peacock: { name: "The enamel peacock", key: "rare_peacock", rare: "peacock" }, rare_sphere: { name: "The brass heavens", key: "rare_sphere", rare: "sphere" }, rare_elephant: { name: "The jade elephant", key: "rare_elephant", rare: "elephant" }, rare_clock: { name: "The moon clock", key: "rare_clock", rare: "clock" }, rare_tree: { name: "The silver tree", key: "rare_tree", rare: "tree" }, rare_whale: { name: "The bronze whale", key: "rare_whale", rare: "whale" },
     rare_swan: { name: "The silver swan", key: "rare_swan", rare: "swan" }, rare_egg: { name: "The jewelled egg", key: "rare_egg", rare: "egg" }, rare_harp: { name: "The golden harp", key: "rare_harp", rare: "harp" }, rare_chess: { name: "The giants' chess set", key: "rare_chess", rare: "chess" }, rare_pearl: { name: "The great pearl", key: "rare_pearl", rare: "pearl" }, rare_ship: { name: "The silver ship", key: "rare_ship", rare: "ship" },
+    // Not sold: for the whole night sky (night.ts).
+    rare_stargazer: { name: "The stargazer", key: "rare_stargazer", rare: "stargazer" },
   },
 };
 const CARVE = 60;

@@ -246,7 +246,8 @@
     "rare_harp",
     "rare_chess",
     "rare_pearl",
-    "rare_ship"
+    "rare_ship",
+    "rare_stargazer"
   ],
   "sprites": {
     "townhall": {
@@ -7548,6 +7549,11 @@
     "die_6": {
       "file": "blender/die_6.glb",
       "k": 2,
+      "origin": true
+    },
+    "rare_stargazer": {
+      "file": "blender/rare_stargazer.glb",
+      "k": 1,
       "origin": true
     }
   }

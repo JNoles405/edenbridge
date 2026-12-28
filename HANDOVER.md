@@ -750,6 +750,8 @@ Three kinds of thing reach `/api/desk` from any player, signed in or not: notes 
 - **The mayor's court (`src/game/court.ts`, `components/court.tsx`, `render/court.ts`)**: a quarrel is three facts, each one of three ways; `so` is what is true, `saysA`/`saysB` what each claims. Whoever tells the truth matches on all three; `truthOf` gives `a`, `b` or `both` (neither honest). Each way is `[claim, ...signs]`: the signs must point at the way without saying it. Two or three points differ, and three looks are allowed, so every case can be solved. Cases come from `heard`, so the next one is known before it is begun, and `live` freezes the people once something is looked into.
 - **Dice at the tavern (`src/game/dice.ts`, `components/dice.tsx`, `render/dice.ts`)**: liar's dice for three, no wild face. `dice.live` holds the whole game, the others' cups included, so it survives a reload (and a determined player could read them from the save). `others()` plays the two regulars until it is your turn or the cups go up; `shakeDice` takes the die and deals again. Each regular has one habit for a face they have none of and one for a face they have (`habitsOf`), true 80% of the time (`TELL`); `notes` counts what was seen when the cups went up.
 
+- **The night sky (`src/game/night.ts`, `components/stars.tsx`, `render/stars.ts`)**: `skyOf(s, k)` works out the whole sky of clock night `k` (`nightIndex`), so client and server agree; four figures of the season, each turned and placed by the night, among about 150 other stars never nearer than 27 units. `chartStars(id, pairs)` is sent every line drawn, right and wrong, and counts the slips itself. Weather lasts a whole season here (`WEATHER_MS` = `SEASON_MS`), so rain must not shut the sky outright: `clearNight` lets one wet night in two through.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1215,6 +1217,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 - **The mayor's court**: from Town Hall 3, three quarrels a day between your own villagers. Eight matters, each with a Blender model on the court table. Right verdicts pay a fee and up to +4 lasting mood; five running earn a silver hourglass. Both villagers remember, and say so on their cards.
 - **Dice at the tavern**: from Town Hall 3 with a tavern. Three games a day for money, then as many as you like for nothing. The six regulars are your own villagers.
 
+- **The night sky**: with a Star Observatory, each clear night (6 of every 24 minutes) shows four of the season's figures. Sixteen in all in the star book; three paid charts a day. A season's four bring a gold hourglass and +1 mood for good; all sixteen bring the stargazer, a bronze ornament that cannot be bought. The observatory's level is the number of hints.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1624,6 +1628,10 @@ A new argument type in `src/server/commands.ts` also needs a case in `arg` (insi
 
 - **`hash`-picked people must not share a first name** where a puzzle turns on who said what: `caseNow` takes four different first names.
 - **`hash` is not random enough for anything dealt in a row.** Its answers for 1, 2 and 3 lie close together: nine dice from it had five or more alike in more than half of all throws (true dice: 1 in 20). Use `draw` (`families.ts`) for dice, cards and runs of picks; `hash` stays for one choice among many, and changing it would reshuffle every existing town.
+
+- **`fmtTime` takes seconds**, not milliseconds.
+- **A canvas loop in an effect without a dependency list restarts at every render**, and on a slow page never draws. Keep the props in a ref and let the loop run.
+- **Rarities are not all for sale**: use `SALE_IDS` for the saleroom, `RARITY_IDS` for everything that exists.
 
 ## 8. How things are verified
 
@@ -2208,7 +2216,9 @@ Speed-ups and neighbour carts in the balance runs (6 towns, 10 days, sums on the
 
 
 - Court: `court.test.ts` solves 96 cases (six towns) by reading the signs alone. Seen muted at 1024x768 and 390x760: a wrong verdict, and the next case called. The first opening waits 4 to 6 s for the hall pictures on the local copy.
-- Dice: `dice.test.ts` checks the throws are fair, and that notes pay: by the odds alone a player wins 31% of games (a third is even), reading the habits 59%. Played muted at 1024x768 and 390x760. Test player seeds 9530 and 9531 clean, court and dice included.
+- Dice: `dice.test.ts` checks the throws are fair, and that notes pay: by the odds alone a player wins 31% of games (a third is even), reading the habits 59%. Played muted at 1024x768 and 390x760. Test player seeds 9530 and 9531 clean; only 9530 sat down to dice.
+
+- Night sky: `night.test.ts` checks every figure is in one piece, stars are 27 units apart in 200 skies, more than 60% of nights are clear and none is over 5 hours away, and plays all sixteen to the end. By hand, muted: two figures charted, a wrong line and a hint, at 1024x768 and 390x760. Test player seeds 9532 and 9533 clean.
 
 ## 9. Outstanding
 
