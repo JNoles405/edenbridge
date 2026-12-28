@@ -28,6 +28,7 @@ import { drawErrand, findDraws, holeDraws, lostDraws, parkDraws } from "./ages";
 import { cropLook } from "./fields";
 import { badgeOn, badgeSpot, siteRadius, siteSpot } from "./badges";
 import { patrolDraws } from "./patrol";
+import { bandDraws } from "./band";
 import { stageDraws } from "./stage";
 import { weddingDraws } from "./wedding";
 import { campSpot, siegeDraws } from "./siege";
@@ -579,7 +580,7 @@ export function drawFrame(ctx: Ctx, f: FrameInput) {
   // Soldiers drilling in their yards (drill.ts).
   if (f.villagers !== false) objs.push(...drillDraws(ctx, f.state, t, night, visible));
   // A play at the theatre (stage.ts).
-  if (f.villagers !== false) objs.push(...stageDraws(ctx, f.state, f.now, t, night, visible, lights), ...weddingDraws(ctx, f.state, f.now, t, night, visible, lights));
+  if (f.villagers !== false) objs.push(...bandDraws(ctx, f.state, f.now, t, night, visible), ...stageDraws(ctx, f.state, f.now, t, night, visible, lights), ...weddingDraws(ctx, f.state, f.now, t, night, visible, lights));
   // The night watch on its rounds, and thieves (patrol.ts).
   if (f.villagers !== false) objs.push(...patrolDraws(ctx, f.state, f.analysis, f.now, t, night, visible, lights));
   // Pets in the streets and wild animals in the woods (critters.ts).

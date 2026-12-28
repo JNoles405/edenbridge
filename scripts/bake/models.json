@@ -247,7 +247,8 @@
     "rare_chess",
     "rare_pearl",
     "rare_ship",
-    "rare_stargazer"
+    "rare_stargazer",
+    "bandstand"
   ],
   "sprites": {
     "townhall": {
@@ -7554,6 +7555,46 @@
     "rare_stargazer": {
       "file": "blender/rare_stargazer.glb",
       "k": 1,
+      "origin": true
+    },
+    "bandstand": {
+      "file": "blender/bandstand.glb",
+      "k": 1,
+      "origin": true
+    },
+    "bandstage": {
+      "file": "blender/bandstand.glb",
+      "k": 3.4,
+      "origin": true
+    },
+    "band_flute": {
+      "file": "blender/band_flute.glb",
+      "k": 2.4,
+      "origin": true
+    },
+    "band_fiddle": {
+      "file": "blender/band_fiddle.glb",
+      "k": 2.4,
+      "origin": true
+    },
+    "band_lute": {
+      "file": "blender/band_lute.glb",
+      "k": 2.4,
+      "origin": true
+    },
+    "band_drum": {
+      "file": "blender/band_drum.glb",
+      "k": 2.4,
+      "origin": true
+    },
+    "band_bass": {
+      "file": "blender/band_bass.glb",
+      "k": 2.4,
+      "origin": true
+    },
+    "band_bells": {
+      "file": "blender/band_bells.glb",
+      "k": 2.4,
       "origin": true
     }
   }

@@ -7,7 +7,7 @@ import {
   ANIMALS, LANDS, DIFFICULTY, siteMarks, BUILDINGS, CENTER, COLONY_TRADES, DELVE_LEADS, RIVERS, MARVELS, journeyAsks, ENGINES, EXPEDITIONS, FEST, FOLK, HEROES, HOLDING_SITES, HUNT_PLANS, LAWS, MAP_SIZE, MERCHANT_GOODS, OUTPOSTS, PARTS, PASTIMES, PLAYS, PREPS,
   RESOURCES, SCOPES, SEATS, SIEGE_PREPS, SKILLS, STOCK, TACTICS, TECHS, TOOLS, TRADES, TROOPS, VALE_TAXES,
   HOLDINGS, bountyBack, perksToPick, perkOffers, STEWARD_PERK_IDS, KITS, buyLand, CHALLENGES, HUES, FLAGS, STEPS, answerAsk, answerDilemma, answerVale, checkPlacement, layLane, settleStrike, MARKETS, PORTS, SPECS, FORMS, DESIGN_SIDE, neighbourTowns, campsAt, LOST_PLACES, buyablePlots, wetPlots, holdingSpot, WORK_TYPES, isHome,
-  caseNow, courtOpen, nightIndex, skyBlocker, skyClear, skyOf, diceBlocker, lastBid, RARITY_IDS, saleOf, UNDER_KIND_IDS, cellBlocker, stairTargets, underOf, athletes, bestTeam, gamesNow, EVENT_IDS, FURNITURE_IDS, hallOf, hallGuest, firstPlace, spare, CROP_LIST, ripeFields, LANTERN_GOODS, lanternTime, lanternStock, GLASS_ORDER, treasureOf, LOANS, NESTS, waitsOf, walkAskOf, walkAsksLeft, advance, advise, analyze, assignWorkers, footprint, inbox, insideOf, isWay, jobsAt, jobsReady, migrate, awaitsJudging, mysteryStep, needsChain, takers, ALL_POTS, DISHES, LARDER, kitchenNews, apprenticeNews, showNews, capsuleNews, KEEPSAKE_IDS, rideBlocker, SPY_IDS, feastBlocker, snowCalls, CROP_IDS, hopefuls, openTrades, BENTS, netRates, newGame, newScenarioTown, onlyOne,
+  BAND_PARTS, bandBlocker, bandOf, tryOuts, caseNow, courtOpen, nightIndex, skyBlocker, skyClear, skyOf, diceBlocker, lastBid, RARITY_IDS, saleOf, UNDER_KIND_IDS, cellBlocker, stairTargets, underOf, athletes, bestTeam, gamesNow, EVENT_IDS, FURNITURE_IDS, hallOf, hallGuest, firstPlace, spare, CROP_LIST, ripeFields, LANTERN_GOODS, lanternTime, lanternStock, GLASS_ORDER, treasureOf, LOANS, NESTS, waitsOf, walkAskOf, walkAsksLeft, advance, advise, analyze, assignWorkers, footprint, inbox, insideOf, isWay, jobsAt, jobsReady, migrate, awaitsJudging, mysteryStep, needsChain, takers, ALL_POTS, DISHES, LARDER, kitchenNews, apprenticeNews, showNews, capsuleNews, KEEPSAKE_IDS, rideBlocker, SPY_IDS, feastBlocker, snowCalls, CROP_IDS, hopefuls, openTrades, BENTS, netRates, newGame, newScenarioTown, onlyOne,
   type BuildingType, type GameState, type Result,
 } from "@/game";
 import { COMMANDS } from "@/server/commands";
@@ -135,6 +135,10 @@ function asked(s: GameState, r: () => number): [string, unknown[]] | null {
   if (dug >= 0) return ["takeFind", [dug]];
   if (p?.stray) return p.stray.fed ? ["adoptStray", [takers(s)[0]?.id ?? 0, "Moss"]] : ["feedStray", []];
   if (r() < 0.1 && courtOpen(s, analyze(s).townhallLevel) && caseNow(s, s.time)) return r() < 0.6 ? ["lookInto", [Math.floor(r() * 5)]] : ["ruleCase", [["a", "b", "both"][Math.floor(r() * 3)]]];
+  if (r() < 0.05 && !bandBlocker(s)) {
+    const t = tryOuts(s, s.time), w = t[Math.floor(r() * t.length)];
+    return w && r() < 0.6 ? (bandOf(s).owned.includes(w.part) ? ["takeOn", [w.key]] : ["buyInstrument", [w.part]]) : ["giveConcert", [Math.floor(r() * 6), BAND_PARTS.map(() => Math.floor(r() * 256))]];
+  }
   if (r() < 0.6 && !skyBlocker(s) && skyClear(s, s.time)) {
     const sky = skyOf(s, nightIndex(s.time)), n = Math.floor(r() * 4), l = sky.figures[n].lines.flatMap(([a, b]) => [a, b].map((i) => sky.stars.findIndex((o) => o.of?.[0] === n && o.of[1] === i)));
     return ["chartStars", [sky.figures[n].id, r() < 0.8 ? l : l.slice(2)]];
@@ -242,6 +246,8 @@ export function fuzz(seed: number, steps: number, stopAt = 5): FuzzReport {
         }
         return roll < 0.75 ? int(6) : roll < 0.9 ? int(60) : roll < 0.96 ? -int(4) : int(100_000);
       }
+      case "player": return pick(BAND_PARTS);
+      case "plan": return BAND_PARTS.map(() => Math.floor(r() * 256));
       case "lines": return Array.from({ length: Math.floor(r() * 9) }, () => Math.floor(r() * 150));
       case "verdict": return pick(["a", "b", "both"]);
       case "bool": return r() < 0.5;

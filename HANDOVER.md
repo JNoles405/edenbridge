@@ -752,6 +752,8 @@ Three kinds of thing reach `/api/desk` from any player, signed in or not: notes 
 
 - **The night sky (`src/game/night.ts`, `components/stars.tsx`, `render/stars.ts`)**: `skyOf(s, k)` works out the whole sky of clock night `k` (`nightIndex`), so client and server agree; four figures of the season, each turned and placed by the night, among about 150 other stars never nearer than 27 units. `chartStars(id, pairs)` is sent every line drawn, right and wrong, and counts the slips itself. Weather lasts a whole season here (`WEATHER_MS` = `SEASON_MS`), so rain must not shut the sky outright: `clearNight` lets one wet night in two through.
 
+- **The town band (`src/game/band.ts`, `components/band.tsx`, `render/band.ts`, `playTune` in `audio/sound.ts`)**: tunes are written as steps of a scale, eight bars each; `notesOf(tune, part, bar)` works out what each of the six instruments plays, so the same numbers are played, tested and drawn. The plan is one number per instrument, a bit per bar. `listeners()` draws a plan first and reads three wishes off it, so the three can always be met together. `playTune` asks for the plan afresh before each bar (it can be edited while it plays), keeps time with the sound off, and hushes the background music, which is in another key.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1219,6 +1221,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **The night sky**: with a Star Observatory, each clear night (6 of every 24 minutes) shows four of the season's figures. Sixteen in all in the star book; three paid charts a day. A season's four bring a gold hourglass and +1 mood for good; all sixteen bring the stargazer, a bronze ornament that cannot be bought. The observatory's level is the number of hints.
 
+- **The town band**: a Bandstand (Town Hall 4, one per town), six instruments to buy, three villagers a day who would like to play, six tunes (four learnt by giving concerts). One concert a day: three listeners each want something of who plays when; it pays coins and up to +4 mood for two hours, and players get better every five concerts. While it lasts the band stands on the green by day and is heard now and then.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1632,6 +1636,9 @@ A new argument type in `src/server/commands.ts` also needs a case in `arg` (insi
 - **`fmtTime` takes seconds**, not milliseconds.
 - **A canvas loop in an effect without a dependency list restarts at every render**, and on a slow page never draws. Keep the props in a ref and let the loop run.
 - **Rarities are not all for sale**: use `SALE_IDS` for the saleroom, `RARITY_IDS` for everything that exists.
+
+- **Seeds that divide by 3, or leave 3 over 4, are not grown towns in the test player** (`fuzz.ts`), so late buildings are never there. Use seeds such as 9536 and 9538 to exercise a new building.
+- **The test site keeps its own cloud copy of a town**: editing `localStorage` does nothing, build the thing instead.
 
 ## 8. How things are verified
 
@@ -2220,6 +2227,8 @@ Speed-ups and neighbour carts in the balance runs (6 towns, 10 days, sums on the
 
 - Night sky: `night.test.ts` checks every figure is in one piece, stars are 27 units apart in 200 skies, more than 60% of nights are clear and none is over 5 hours away, and plays all sixteen to the end. By hand, muted: two figures charted, a wrong line and a hint, at 1024x768 and 390x760. Test player seeds 9532 and 9533 clean.
 
+- Band: `band.test.ts` checks that every tune fills its bars and stays in range, that three different wishes can be met together for bands of every size (by searching for a plan), and that playing all the time meets all three on fewer than 5% of days. Test player seeds 9534, 9535, 9536 and 9538 clean; the last two played in the band. By hand, muted, at 1024x768 and 390x760: a bandstand built, all six players taken on, a tune heard, a concert that pleased all three (+1,060), and the band seen on the green.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -2337,6 +2346,9 @@ The current notifications come from the open page. For "your building finished" 
 - Under the town: not tried on a real phone; costs and the 10% and 4% gains are guesses until people play it.
 
 - The saleroom: not tried on a real phone, and the prices are guesses until people play it.
+
+- The band's sound has been checked as numbers and with the sound off, never listened to: the owner should hear a tune and say whether the mix is right.
+- Once, in the browser pane, the game's audio clock ran at two thirds of real time (tunes slow, a fresh AudioContext beside it at full speed). It did not happen again on three fresh pages, measured for up to 200 seconds, one with a tune playing. If somebody reports crackling or slow music, start there.
 
 ## 10. Code conventions
 

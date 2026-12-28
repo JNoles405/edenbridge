@@ -8,14 +8,14 @@ import {
   FACTIONS, searchRuin, backFaction, buySmuggled, drainMarsh, openMidwinterGift, sendFeast, setCrest, type Crest, type Faction,
   answerFeast, playTour, claimTour, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, RIVERS, MARVELS, type RiverId, type MarvelId, buryCapsule, openCapsule, KEEPSAKES, CAPSULE_NOTE, type Keepsake, rideBalloon, SPIES, type SpyId, judge, openPaper, cook, serveDish, DISHES, LARDER, type DishId, enterShow, tendShow, seeShow, CROPS, type Crop, takeApprentice, takeLesson, showMasterpiece, BENTS, type Bent, feedStray, adoptStray, takeFind, fightFire, searchRoom, askPerson, nameThief, checkDesign, keepDesign, dropDesign, stampDesign, type Design, shapeLand, stopGround, TOOLS, type Tool, planAt, rubOut, planFirst, pausePlans, PARTS, SCOPES, dressUp, setForm, type Dress, type Part, type Scope, DELVE_LEADS, startDelve, delveGo, delveDo, delveHome, type DelveLead,
   VALE_TAXES, answerVale, taxVale, guardVale, recallVale, type ValeTax, HUNT_PLANS, setHunt, type HuntPlan, answerAsk, pave, MERCHANT_GOODS, buyMaterials, type MerchantGood, COLONY_TRADES, layLane, PASTIMES, playPastime, type PastimeId, HOLDING_SITES, isHolding, chooseSite, buildHolding, joinHolding, raiseHolding, moveHolding, clearHolding, type HoldingSite, type HoldingType, foundColony, growColony, supplyColony, retrainColony, type ColonyTrade, ENGINES, makeEngine, strengthenWalls, toggleGate, STOCK, tradeStock, PLAYS, putOn, type Engine, type Stock, type PlayId,
-  setZone, lookInto, ruleCase, type Verdict, chartStars, sitDice, bidDice, callDice, shakeDice, TACTICS, TROOPS, dismissTroops, escortCaravan, marchOnCamp, marchOnPlace, setTactic, trainTroops, type Tactic, type Troop,
+  setZone, lookInto, ruleCase, type Verdict, BAND_PARTS, buyInstrument, takeOn, giveConcert, type BandPart, chartStars, sitDice, bidDice, callDice, shakeDice, TACTICS, TROOPS, dismissTroops, escortCaravan, marchOnCamp, marchOnPlace, setTactic, trainTroops, type Tactic, type Troop,
   answerWalker, finishWalk, dropWalk, promiseWish, keepWish, dropWish, holdLanterns, plantField, guardField, bringIn, RARITIES, bidSale, leaveSale, standRarity, type RarityId, UNDER_KINDS, digUnder, breakThrough, fitUnder, stockLarder, pickBeds, type UnderKind, EVENTS, EVENT_IDS, practise, holdGames, type EventId, type Team, FURNITURE, HALL_MOST, buyPiece, arrangeHall, showRound, TROPHIES, type HallPiece, type PieceId, FIELD_CROPS, GUARDS, type FieldCrop, type FieldGuard, LANTERN_GOODS, BELLS, PRICES, foundTown, goToTown, giveUpTown, seeLands, LANDS, type LandId, DIFFICULTY, type Difficulty, answerEnvoy, accuse, searchTown, prepareSiege, meetLord, endLord, SIEGE_PREPS, type SiegePrep, FEST, FEST_PARTS, type FestFood, type FestGame, type FestMusic, demolish, dismissVisitor, fulfilOrder, startCourse, cancelCourse, claimDaily, callMilitia, sendCaravan, prepareRace, explorePlace, growOutpost, OUTPOSTS, type OutpostKind, buildBoat, sendBoat, buyFromShip, loadShip, welcomeSettlers, hireHero, HEROES, type HeroId, PREPS, type Prep, buyLand, RESOURCES, type Resource, TRADES, type Trade, holdFestival, move, place, setRoute, setShift, setPace, type Pace, answerDilemma, fulfilQuest, sellFine, choosePath, renameTown, foundDaughterTown, helpFolk, FOLK, type FolkId, startExpedition, returnExpedition, EXPEDITIONS, type ExpeditionKind, CHALLENGES, claimWeekly, type Metric, LAWS, passLaw, type LawId, specialise, SEATS, SKILLS, appoint, type Seat, type Councillor, scout, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, type TownPath, settleStrike, startResearch, upgrade,
   loadCrate, upgradeWithKeystone, claimJob, swapJob, doFavour, refuseFavour, pickPerk, STEWARD_PERKS, type StewardPerk, takeBounty, hearBounty, KITS, type Kit, answerWager, pickFind, buildPen, giveToWork, ANIMALS, type AnimalId, completeStage, chooseEnding,
   type BuildingType, type GameState, type Result, type TechId,
   askTown, GLASS_ORDER, blowHorn, hurryBuilding, hurryStudy, ringBell, type Glass,
 } from "../game";
 
-type Arg = "lines" | "verdict" | "rarity" | "cellar" | "food" | "athlete" | "event" | "team" | "marks" | "piece" | "layout" | "ids" | "glass" | "land" | "hardness" | "river" | "curio" | "perk" | "kits" | "faction" | "crest" | "note" | "keep" | "spies" | "crop" | "bent" | "pot" | "dish" | "kind" | "part" | "dress" | "scope" | "tool" | "design" | "lead" | "pastime" | "site" | "holding" | "animal" | "good" | "levy" | "hunt" | "material" | "craft" | "engine" | "stock" | "play" | "troop" | "tactic" | "wares" | "prices" | "sowing" | "watcher" | "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path" | "name" | "folk" | "expedition" | "weekly" | "law" | "spec" | "seat" | "councillor" | "prep" | "hero" | "outpost" | "fest" | "siege";
+type Arg = "player" | "plan" | "lines" | "verdict" | "rarity" | "cellar" | "food" | "athlete" | "event" | "team" | "marks" | "piece" | "layout" | "ids" | "glass" | "land" | "hardness" | "river" | "curio" | "perk" | "kits" | "faction" | "crest" | "note" | "keep" | "spies" | "crop" | "bent" | "pot" | "dish" | "kind" | "part" | "dress" | "scope" | "tool" | "design" | "lead" | "pastime" | "site" | "holding" | "animal" | "good" | "levy" | "hunt" | "material" | "craft" | "engine" | "stock" | "play" | "troop" | "tactic" | "wares" | "prices" | "sowing" | "watcher" | "int" | "building" | "tech" | "bool" | "trade" | "resource" | "pace" | "path" | "name" | "folk" | "expedition" | "weekly" | "law" | "spec" | "seat" | "councillor" | "prep" | "hero" | "outpost" | "fest" | "siege";
 interface Spec {
   args: Arg[];
   run: (s: GameState, a: never[], now: number) => Result;
@@ -24,6 +24,8 @@ interface Spec {
 const isInt = (v: unknown) => Number.isInteger(v) && Math.abs(v as number) < 1e6;
 const isAthlete = (v: unknown) => typeof v === "string" && /^\d{1,9}\.\d\.\d{1,4}$/.test(v);
 const check: Record<Arg, (v: unknown) => boolean> = {
+  player: (v) => (BAND_PARTS as readonly unknown[]).includes(v),
+  plan: (v) => Array.isArray(v) && v.length === BAND_PARTS.length && v.every((x) => isInt(x) && (x as number) >= 0 && (x as number) <= 255),
   lines: (v) => Array.isArray(v) && v.length <= 400 && v.every((x) => isInt(x) && (x as number) >= 0),
   verdict: (v) => v === "a" || v === "b" || v === "both",
   levy: (v) => typeof v === "string" && Object.hasOwn(VALE_TAXES, v),
@@ -108,6 +110,9 @@ const spec = <A extends unknown[]>(args: Arg[], run: (s: GameState, a: A, now: n
 
 /** Every command a player may send, and the arguments each takes. */
 export const COMMANDS: Record<string, Spec> = {
+  buyInstrument: spec<[BandPart]>(["player"], (s, [p], n) => buyInstrument(s, p, n)),
+  takeOn: spec<[number]>(["int"], (s, [k], n) => takeOn(s, k, n)),
+  giveConcert: spec<[number, number[]]>(["int", "plan"], (s, [t, p], n) => giveConcert(s, t, p, n)),
   chartStars: spec<[string, number[]]>(["name", "lines"], (s, [id, l], n) => chartStars(s, id, l, n)),
   sitDice: spec<[]>([], (s, _a, n) => sitDice(s, n)),
   bidDice: spec<[number, number]>(["int", "int"], (s, [c, f], n) => bidDice(s, c, f, n)),

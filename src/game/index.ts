@@ -141,6 +141,7 @@ export * from "./saleroom";
 export * from "./court";
 export * from "./dice";
 export * from "./night";
+export * from "./band";
 export * from "./ledger";
 export * from "./animals";
 export * from "./works";

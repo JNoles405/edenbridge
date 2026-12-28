@@ -233,7 +233,7 @@ function LayRoad({ state, id, onLay }: { state: GameState; id: number; onLay: ()
   );
 }
 
-export function Inspector({ state, analysis, building, now, onAsk, onHurry, onBoosts, onFight, onQueue, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onStars, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock, onPlay, onEngine, onStrengthen, onPave, onHunt, onPlant, onGuard, onCut, onInside, onHall, onGame, onRide, onCapsule, onMine, onDress, onForm, onLane, onShow, onPen, onGive }: {
+export function Inspector({ state, analysis, building, now, onAsk, onHurry, onBoosts, onFight, onQueue, onUpgrade, onAssign, onMove, onDemolish, onSettle, onClose, onTrade, onStars, onBand, onShift, onPace, onSpec, onCourse, onCancelCourse, onCopy, onGate, onPlace, onStock, onPlay, onEngine, onStrengthen, onPave, onHunt, onPlant, onGuard, onCut, onInside, onHall, onGame, onRide, onCapsule, onMine, onDress, onForm, onLane, onShow, onPen, onGive }: {
   onPen?: (a: AnimalId) => void;
   onGive?: (goods: Resource[]) => void;
   onInside?: () => void;
@@ -265,7 +265,7 @@ export function Inspector({ state, analysis, building, now, onAsk, onHurry, onBo
   onStock: (k: Stock, n: number) => void;
   onPlace?: (p: PlacePanel) => void;
   onCopy?: () => void; onGate?: () => void;
-  state: GameState; analysis: Analysis; building: Building; now: number; onTrade?: () => void; onStars?: () => void; onShift?: (on: boolean) => void; onPace?: (p: Pace | null) => void;
+  state: GameState; analysis: Analysis; building: Building; now: number; onTrade?: () => void; onStars?: () => void; onBand?: () => void; onShift?: (on: boolean) => void; onPace?: (p: Pace | null) => void;
   onSpec?: (spec: string) => void; onHurry?: Hurry; onBoosts?: () => void;
   onCourse?: (t: Trade) => void; onCancelCourse?: () => void;
   /** Calls out a bucket chain. */ onFight?: () => void;
@@ -493,6 +493,7 @@ export function Inspector({ state, analysis, building, now, onAsk, onHurry, onBo
         <button onClick={() => onPlace(PLACES[building.type]!.panel)} className="mt-2 w-full rounded-xl btn-gold py-2 text-sm font-medium text-amber-100"><Rich>{PLACES[building.type]!.label}</Rich></button>
       )}
       {onCapsule && building.type === "townhall" && building.level >= CAPSULE_TOWNHALL && <button onClick={onCapsule} className="mt-2 w-full rounded-xl btn-plain py-2 text-sm font-medium"><Rich>⏳ Time capsule</Rich></button>}
+      {onBand && building.type === "bandstand" && building.level >= 1 && <button onClick={onBand} className="mt-2 w-full rounded-xl btn-gold py-2 text-sm font-medium text-amber-100"><Rich>🎻 To the band</Rich></button>}
       {onRide && building.type === "balloon" && building.level >= 1 && (() => { const why = rideBlocker(state, now); return (
         <button disabled={!!why} onClick={onRide} className="mt-2 w-full rounded-xl btn-gold py-2 text-sm font-medium text-amber-100 disabled:bg-veil/5 disabled:text-stone-400"><Rich>🎈 </Rich>{!why ? "Go up" : now < nextRide(state) ? `Ready in ${fmtTime((nextRide(state) - now) / 1000)}` : why}</button>
       ); })()}

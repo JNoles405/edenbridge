@@ -24,6 +24,7 @@ import { fieldsWait, ripeFields } from "./fields";
 import { hallGuest } from "./hall";
 import { underCall } from "./under";
 import { MATTERS, courtCall } from "./court";
+import { bandBlocker, bandOf, concertLeft, partsIn } from "./band";
 import { chartsLeft, skyBlocker, skyClear } from "./night";
 import { diceBlocker, diceOf } from "./dice";
 import { saleName, lotsOf, saleCall } from "./saleroom";
@@ -59,7 +60,7 @@ import { LORD, LORD_CHAPTERS } from "./warlord";
 import { askText } from "./weddings";
 
 export type InboxId =
-  | "today" | "stars" | "dice" | "court" | "under" | "sale" | "games" | "hall" | "fields" | "lantern" | "letter" | "treasure" | "bank" | "walk" | "scenario" | "raid" | "lord" | "vale" | "advice" | "goal" | "visitor" | "dilemma" | "family" | "path" | "expeditions" | "daily"
+  | "today" | "band" | "stars" | "dice" | "court" | "under" | "sale" | "games" | "hall" | "fields" | "lantern" | "letter" | "treasure" | "bank" | "walk" | "scenario" | "raid" | "lord" | "vale" | "advice" | "goal" | "visitor" | "dilemma" | "family" | "path" | "expeditions" | "daily"
   | "midwinter" | "story" | "folk" | "jobs" | "challenge" | "camps" | "plans" | "night" | "mystery" | "fire" | "pets" | "kitchen" | "apprentice" | "bloom" | "snow" | "balloon" | "capsule" | "journey" | "paper" | "bounty" | "wager" | "invited" | "tour" | "feast" | "isle" | "lands";
 
 export interface InboxItem {
@@ -177,6 +178,7 @@ export function inbox(s: GameState, a: Analysis = analyze(s), advice: Advice[] =
   if (below) add("under", "⛏️", { start: "What is under the Town Hall?", through: "The diggers are through", ripe: "Mushrooms to pick", stock: "Lay food by for the winter", idle: "Something hollow under the town" }[below], below === "through" ? 5 : below === "ripe" ? 3 : 2);
   // A game left half played; a new one is on the list of the day.
   if (!plight && diceOf(s).live && !diceOf(s).live!.over && !diceBlocker(s, now)) add("dice", "🎲", "Your turn at the dice table", 3);
+  if (!plight && !bandBlocker(s) && concertLeft(s, now)) add("band", "🎻", partsIn(bandOf(s)).length < 2 ? "Would-be players at the bandstand" : "The band could give a concert", 2);
   if (!plight && !skyBlocker(s) && chartsLeft(s, now) > 0 && skyClear(s, now)) add("stars", "🌟", "The stars are out", 1);
   const suit = plight ? null : courtCall(s, th, now);
   if (suit) add("court", "⚖️", `At court: ${MATTERS[suit.matter].name.replace(/^The/, "the")}`, 2);

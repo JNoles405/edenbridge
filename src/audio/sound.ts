@@ -5,7 +5,7 @@
 // sounds when something happens. Browsers only allow audio after the player
 // has touched the page, so nothing plays until unlock() is called from a gesture.
 
-import type { Season } from "@/game";
+import { BARS, BAND_PARTS, notesOf, type BandPart, type Season, type Tune } from "@/game";
 
 export type Sfx = "place" | "complete" | "coin" | "chime" | "error" | "click" | "chop" | "hammer" | "thunder" | "fanfare" | "horn" | "firework" | "gazette" | "bells";
 
@@ -26,7 +26,11 @@ export interface Scene {
   festival?: boolean;
   /** Time of day, 0..1 (daylight.ts): dawn is just after 0. */
   phase?: number;
+  /** What the town band last gave, while the green still hums with it: played again softly now and then. */
+  band?: { tune: Tune; plan: number[]; parts: BandPart[] };
 }
+/** A tune being played: how many half beats in it is, and a way to stop it. */
+export interface Playing { at: () => number; stop: () => void }
 
 /** Which music plays: the generated seasonal tune, or a recorded track (public/music, credited in the README). */
 export type Track = "composed" | "castle";
@@ -64,6 +68,10 @@ class Engine {
   musicBus!: GainNode;
   sfxBus!: GainNode;
   ambBus!: GainNode;
+  bandBus!: GainNode;
+  playing: Playing | null = null;
+  /** When the band on the green may next be heard, in audio time. */
+  encore = 40;
   echo!: DelayNode;
   noise!: AudioBuffer;
   settings: AudioSettings = DEFAULTS;
@@ -102,6 +110,7 @@ class Engine {
     this.musicBus = ctx.createGain();
     this.sfxBus = ctx.createGain();
     this.ambBus = ctx.createGain();
+    this.bandBus = ctx.createGain();
     // A soft echo gives the music and chimes some space.
     this.echo = ctx.createDelay(1);
     this.echo.delayTime.value = 0.36;
@@ -112,7 +121,7 @@ class Engine {
     tone.frequency.value = 2400;
     this.echo.connect(tone).connect(fb).connect(this.echo);
     tone.connect(this.master);
-    for (const bus of [this.musicBus, this.sfxBus, this.ambBus]) bus.connect(this.master);
+    for (const bus of [this.musicBus, this.sfxBus, this.ambBus, this.bandBus]) bus.connect(this.master);
     // Two seconds of white noise, reused by every noisy sound.
     this.noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = this.noise.getChannelData(0);
@@ -156,6 +165,9 @@ class Engine {
     this.musicBus.gain.setTargetAtTime(music ? (TRACKS[track]?.url ? 0.55 : 0.32) * musicVolume : 0, t, 0.3);
     this.sfxBus.gain.setTargetAtTime(sound ? 0.8 * soundVolume : 0, t, 0.05);
     this.ambBus.gain.setTargetAtTime(sound ? 0.6 * ambience : 0, t, 0.3);
+    this.bandBus.gain.setTargetAtTime(sound ? 0.9 * soundVolume : 0, t, 0.05);
+    // The band and the background tune are in different keys: one at a time.
+    if (this.playing) this.musicBus.gain.setTargetAtTime(0, t, 0.25);
     this.syncTrack();
   }
 
@@ -311,6 +323,80 @@ class Engine {
     src.stop(at + dur + 0.05);
   }
 
+  // ------------------------------------------------------------------- the band
+
+  /** A note that is held: bowed or blown. */
+  private hold(freq: number, at: number, dur: number, level: number, bus: AudioNode, type: OscillatorType, bright: number, rise: number, wobble = 0) {
+    const ctx = this.ctx!, osc = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    f.type = "lowpass";
+    f.frequency.value = bright;
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.linearRampToValueAtTime(level, at + rise);
+    g.gain.setValueAtTime(level, Math.max(at + rise, at + dur - 0.05));
+    g.gain.linearRampToValueAtTime(0.0001, at + dur + 0.04);
+    if (wobble) {
+      const lfo = ctx.createOscillator(), deep = ctx.createGain();
+      lfo.frequency.value = 5.2;
+      deep.gain.setValueAtTime(0, at);
+      deep.gain.linearRampToValueAtTime(freq * wobble, at + Math.min(dur, 0.35));
+      lfo.connect(deep).connect(osc.frequency);
+      lfo.start(at);
+      lfo.stop(at + dur + 0.1);
+    }
+    osc.connect(f).connect(g).connect(bus);
+    osc.start(at);
+    osc.stop(at + dur + 0.1);
+  }
+
+  private bandNote(part: BandPart, n: number, at: number, dur: number, loud: number, bus: AudioNode) {
+    const f = midi(n);
+    switch (part) {
+      case "flute": this.hold(f, at, dur, 0.11 * loud, bus, "sine", 6000, 0.035, 0.006); this.hold(f * 2, at, dur, 0.018 * loud, bus, "sine", 6000, 0.03); break;
+      case "fiddle": this.hold(f, at, dur, 0.05 * loud, bus, "sawtooth", 1900, 0.05, 0.005); break;
+      case "lute": this.note(f, at, 0.6, 0.12 * loud, bus, "triangle", 2600, 0); break;
+      case "bass": this.hold(f, at, dur, 0.2 * loud, bus, "triangle", 420, 0.02); break;
+      case "bells": this.note(f, at, 1.5, 0.045 * loud, bus, "sine", 9000, 0); this.note(f * 2.76, at, 0.7, 0.014 * loud, bus, "sine", 9000, 0); break;
+      case "drum":
+        if (n > 1) { this.burst(at, 0.07, 0.16 * loud, "bandpass", 1700, bus, 0.8); break; }
+        this.note(92, at, 0.2, 0.4 * loud, bus, "sine", 600, 0);
+        this.burst(at, 0.03, 0.12 * loud, "lowpass", 500, bus);
+    }
+  }
+
+  /**
+   * Play a tune once. The plan is asked for afresh before every bar, so it can be
+   * changed while it plays. With the sound off it still keeps time, for the page.
+   */
+  playTune(tune: Tune, planNow: () => number[], parts: BandPart[], level = 1): Playing {
+    this.playing?.stop();
+    const heard = this.ready, ctx = this.ctx, slot = tune.ms / 1000, clock = () => (heard ? ctx!.currentTime : performance.now() / 1000), start = clock() + 0.12, end = BARS * tune.slots;
+    const bus = heard ? ctx!.createGain() : null;
+    if (bus) { bus.gain.value = level; bus.connect(this.bandBus); }
+    let bar = 0;
+    const step = () => {
+      if (bus) while (bar < BARS && start + bar * tune.slots * slot < clock() + 0.3) {
+        const plan = planNow(), from = start + bar * tune.slots * slot;
+        for (const p of parts) if (plan[BAND_PARTS.indexOf(p)] & (1 << bar)) for (const x of notesOf(tune, p, bar)) this.bandNote(p, x.n, from + x.at * slot, x.len * slot * 0.95, x.loud, bus);
+        bar++;
+      }
+      if (clock() > start + end * slot + 1.6) me.stop();
+    };
+    const id = setInterval(step, 90), me: Playing = {
+      at: () => (clock() - start) / slot,
+      stop: () => {
+        clearInterval(id);
+        if (bus) { bus.gain.setTargetAtTime(0, ctx!.currentTime, 0.06); setTimeout(() => bus.disconnect(), 500); }
+        if (this.playing === me) { this.playing = null; this.applySettings(); }
+      },
+    };
+    this.playing = me;
+    if (heard) this.applySettings();
+    step();
+    return me;
+  }
+
   // ------------------------------------------------------------------ the music
 
   /** Schedule music and ambient events a little ahead of time. */
@@ -329,6 +415,8 @@ class Engine {
       if (this.beat % 8 === 0) this.bar++;
     }
     if (!this.settings.sound) return;
+    // The band, still at it on the green by day.
+    if (s.band && s.sun > 0.2 && s.rain < 0.3 && !this.playing && now > this.encore) { this.encore = now + 150 + Math.random() * 90; const { tune, plan, parts } = s.band; this.playTune(tune, () => plan, parts, 0.3); }
     // Birds by day (not in winter or rain).
     // A dawn chorus: many more birds in the first part of the morning.
     const dawn = s.phase !== undefined && s.phase > 0.01 && s.phase < 0.16;

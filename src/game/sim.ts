@@ -177,6 +177,8 @@ export interface GameState {
   sale?: import("./saleroom").Sale;
   /** The mayor's court: the quarrel being heard, and how the last ones went (court.ts). */
   court?: import("./court").Court;
+  /** The town band (band.ts). */
+  band?: import("./band").Band;
   /** The star book, and what was charted today (night.ts). */
   stars?: import("./night").NightBook;
   /** Dice at the tavern: the game on the table, and what is known of the regulars (dice.ts). */
