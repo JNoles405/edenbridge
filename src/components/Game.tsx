@@ -4,7 +4,7 @@ import { CrestDesigner } from "./crest";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   ANIMALS, SITES, searchRuin, ruinPay, siteAt, type SiteKind, showFor, BASKETS, FINDS, WORKS, STAGE_HOURS, buildPen, doFavour, findsOpen, giveToWork, pickFind, refuseFavour, isWork, buyFromShip, loadCrate, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
-  bandOf, buyInstrument, giveConcert, partsIn, takeOn, TUNES, chartStars, lookInto, ruleCase, bidDice, callDice, shakeDice, sitDice, bidSale, leaveSale, nextOrnament, standRarity, nextDayIn, setZone, dayLeft, type DayShow, breakThrough, digUnder, fitUnder, pickBeds, stockLarder, holdGames, practise, arrangeHall, buyPiece, hallGuest, showRound, bringIn, guardField, plantField, FIELD_CROPS, holdLanterns, THANKS, dropWish, keepWish, promiseWish, wishPlace, wishesOf, LOST, dropWalk, finishWalk, walkAskOf, walkBlocker, walkPay, foundTown, giveUpTown, goToTown, seeLands, judge, freshPaper, openPaper, type Paper, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, type MarvelId, buryCapsule, openCapsule, PLOT, plotXY, rideBalloon, rideBlocker, ridePay, balloonField, enterShow, tendShow, seeShow, takeApprentice, takeLesson, showMasterpiece, GIFTS, type Trade, cook, serveDish, DISHES, feedStray, adoptStray, takeFind, fightFire, chainBlocker, awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
+  drawMaze, thankMaze, mazeThanks, walkMaze, mazeOf, bandOf, buyInstrument, giveConcert, partsIn, takeOn, TUNES, chartStars, lookInto, ruleCase, bidDice, callDice, shakeDice, sitDice, bidSale, leaveSale, nextOrnament, standRarity, nextDayIn, setZone, dayLeft, type DayShow, breakThrough, digUnder, fitUnder, pickBeds, stockLarder, holdGames, practise, arrangeHall, buyPiece, hallGuest, showRound, bringIn, guardField, plantField, FIELD_CROPS, holdLanterns, THANKS, dropWish, keepWish, promiseWish, wishPlace, wishesOf, LOST, dropWalk, finishWalk, walkAskOf, walkBlocker, walkPay, foundTown, giveUpTown, goToTown, seeLands, judge, freshPaper, openPaper, type Paper, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, type MarvelId, buryCapsule, openCapsule, PLOT, plotXY, rideBalloon, rideBlocker, ridePay, balloonField, enterShow, tendShow, seeShow, takeApprentice, takeLesson, showMasterpiece, GIFTS, type Trade, cook, serveDish, DISHES, feedStray, adoptStray, takeFind, fightFire, chainBlocker, awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
   LETTERS_TOWNHALL, answerLetter, type ArcId, clearLoan, putAway, takeLoan, takeOut, dig, frontOf, joinMap, mapClue, treasureOf, type Dug, dropRaise, fillJobs, queueRaises, raiseFirst, raisesOf, RAISES_TOWNHALL, dayOf, ISLE_TOWNHALL, PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, type PastimeId,
   inbox, asking, todayShare,
@@ -52,6 +52,7 @@ import { SaleCard, SaleView } from "./saleroom";
 import { CourtCard, CourtView } from "./court";
 import { DiceCard, DiceView } from "./dice";
 import { BandCard, BandView } from "./band";
+import { MazeView } from "./maze";
 import { SkyCard, SkyView } from "./stars";
 import { DOING_GLYPH, Menu, ThingsPanel, type MenuItem, type NowItem } from "./menu";
 import { TodayCard, dayListOf } from "./today";
@@ -339,7 +340,7 @@ function Town() {
   const [court, setCourt] = useState(false);
   const [dice, setDice] = useState(false);
   const [stars, setStars] = useState(false);
-  const [band, setBand] = useState(false);
+  const [band, setBand] = useState(false), [maze, setMaze] = useState<{ host: string | null } | null>(null);
   const [underOpen, setUnderOpen] = useState(false);
   const [gamesOpen, setGamesOpen] = useState(false);
   /** The mystery's notebook: open, and whose answer is on the page. */
@@ -1511,7 +1512,7 @@ function Town() {
     setLeft(null);
     if (id === "walk") goWalking(null); else if (id === "play") setGame({ id: null }); else if (id === "contest") setContest(true); else if (id === "ofday") setScenarios(true); else if (id === "challenge") enterChallenge();
     else if (id === "court") setCourt(true); else if (id === "mine") setMine(true); else if (id === "lantern") setLantern(true); else if (id === "games") setGamesOpen(true); else if (id === "dice") setDice(true);
-    else if (id === "boat") setJourney(true); else if (id === "band") setBand(true); else if (id === "under") setUnderOpen(true); else if (id === "sale") setSaleShown(true); else setStars(true);
+    else if (id === "boat") setJourney(true); else if (id === "band") setBand(true); else if (id === "maze") setMaze({ host: null }); else if (id === "under") setUnderOpen(true); else if (id === "sale") setSaleShown(true); else setStars(true);
   };
   const th = analysis?.townhallLevel ?? 1, home = !!state && !state.challenge;
   const menuItems: MenuItem[] = [
@@ -1662,7 +1663,7 @@ function Town() {
     setSelectedId(null);
     if (d.open === "midwinter") { if (phone) setLeft("notices"); else { setLeft(null); setPref({ cardsHidden: false }); } return; }
     setLeft(null);
-    if (d.open === "feast") setYearOpen(true); else if (d.open === "lantern") setLantern(true); else if (d.open === "court") setCourt(true); else if (d.open === "dice") setDice(true); else if (d.open === "stars") setStars(true); else if (d.open === "band") setBand(true); else if (d.open === "walk") goWalking(null);
+    if (d.open === "feast") setYearOpen(true); else if (d.open === "lantern") setLantern(true); else if (d.open === "court") setCourt(true); else if (d.open === "dice") setDice(true); else if (d.open === "stars") setStars(true); else if (d.open === "band") setBand(true); else if (d.open === "maze") setMaze({ host: null }); else if (d.open === "walk") goWalking(null);
     else if (d.open === "contest") setContest(true); else setScenarios(true);
   };
   const pickMenu = (i: MenuItem) => { setMenuOpen(false); if (phone) setLeft(null); if (i.thing) openThing(i.thing); else i.run?.(); };
@@ -2328,6 +2329,10 @@ function Town() {
       {game && state && analysis && <PastimeView state={state} analysis={analysis} now={now} id={game.id} onPick={(id) => setGame({ id })} onClose={() => setGame(null)}
         onHeard={(n) => sound.play(n === "good" ? "coin" : n === "bad" ? "error" : n === "bite" ? "chime" : n === "loose" ? "click" : n === "thud" ? "chop" : "place", 0.8)}
         onDone={(id, score) => { if (pastimeBlocker(state, id, Date.now())) return false; const r = playPastime(state, id, score, Date.now()); if (r.ok && medalOf(id, score) === 3) sound.play("fanfare"); return apply(r); }} />}
+      {maze && state && analysis && <MazeView state={state} analysis={analysis} now={now} host={maze.host} flash={flash} onClose={() => setMaze(null)}
+        onHeard={(n) => sound.play(n === "good" ? "fanfare" : "place", 0.8)} onDraw={(plan) => { const ok = apply(drawMaze(state, plan, Date.now())); if (ok) sound.play("place"); return !!ok; }}
+        onWalk={(kind, plan, ms) => !!apply(walkMaze(state, kind, plan, ms, Date.now()))}
+        onThanks={(n) => { const was = mazeOf(state).visitors, r = thankMaze(state, n, Date.now()); if (apply(r) && r.ok) { sound.play("coin"); flash(`${n === 1 ? "A visitor" : `${n} visitors`} left ${mazeThanks(n, analysis.townhallLevel)} coins${was ? "" : ": your first"}`, true); } }} />}
       {atIsle && state && analysis && <IsleVisit hook={isle} state={state} analysis={analysis} now={now} say={flash} sound={(n) => sound.play(n)} onClose={() => setAtIsle(false)} weatherFx={prefs.weatherFx} villagers={prefs.villagers} colourBlind={prefs.colourBlind} />}
       {atHolding && state?.colony && analysis && <HoldingVisit state={state} analysis={analysis} now={now} apply={apply} say={flash} sound={(n) => sound.play(n)} onColony={orderColony} onClose={() => setAtHolding(false)} weatherFx={prefs.weatherFx} villagers={prefs.villagers} colourBlind={prefs.colourBlind} />}
 
@@ -2362,7 +2367,7 @@ function Town() {
       })()}
       {settingsOpen && state && <SettingsPanel onRename={(n) => { if (apply(renameTown(state, n, Date.now()))) flash(`🏷️ The town is now called ${n.trim()}`, true); }} state={state} flash={flash} onLoad={(s) => { setSelectedId(null); setState(s); }} prefs={prefs} onPrefs={(p) => { setPrefs(p); savePrefs(p); }} onClose={() => { setSettingsOpen(false); setAudio(sound.settings); }} />}
 
-      <FirstHint id={worldOpen ? "world" : left ?? (selected && mode.kind === "none" && BUILDINGS[selected.type].workers ? "inspect" : null)} />
+      <FirstHint id={visiting ? null : worldOpen ? "world" : left ?? (selected && mode.kind === "none" && BUILDINGS[selected.type].workers ? "inspect" : null)} />
       {crestOpen && state && (
         <CrestDesigner crest={crestOf(state)} townName={state.name ?? "Edenbridge"} onCancel={() => setCrestOpen(false)}
           onSave={(c) => { if (apply(setCrest(state, c))) { sound.play("fanfare"); flash("🛡️ The new banner is raised", true); setCrestOpen(false); } }} />
@@ -2385,7 +2390,7 @@ function Town() {
           onFound={(land, difficulty, name) => { if (apply(foundTown(state, Math.floor(Math.random() * 2 ** 31), land, difficulty, name, Date.now()))) { arrive(); sound.play("fanfare"); flash(`${name.trim()} is founded`, true); } }} />
       )}
 
-      {visiting && state && <VisitTown owner={visiting} state={state} apply={applyWith} flash={flash} onClose={endVisit} weatherFx={prefs.weatherFx} villagers={prefs.villagers} colourBlind={prefs.colourBlind} />}
+      {visiting && state && <VisitTown onMaze={() => setMaze({ host: visiting })} owner={visiting} state={state} apply={applyWith} flash={flash} onClose={endVisit} weatherFx={prefs.weatherFx} villagers={prefs.villagers} colourBlind={prefs.colourBlind} />}
       {CLOUD && state && !state.challenge && <InviteWatch state={state} signedIn={!!cloud?.signedIn} apply={applyWith} flash={flash} />}
       {CLOUD && cloud?.signedIn && state && !state.challenge && <SocialWatch apply={applyWith} flash={flash} open={left === "neighbours"} onCount={setFriends} />}
       {CLOUD && <CloudSync state={state?.challenge ? null : state} replace={setState} flash={flash} onStatus={setCloud} />}

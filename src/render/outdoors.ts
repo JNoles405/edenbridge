@@ -362,7 +362,7 @@ export class Trial implements Play {
     this.pops = this.pops.filter((p) => this.at - p.at < 0.9);
     let to: Spot | null = null;
     if (thumb.down) to = toGround(thumb);
-    else if (thumb.lean) { const v = toView(this.dog); to = toGround({ x: v.x - thumb.lean * 60, y: v.y }); }
+    else if (thumb.keys && (thumb.keys.x || thumb.keys.y)) { const v = toView(this.dog); to = toGround({ x: v.x + thumb.keys.x * 60, y: v.y + thumb.keys.y * 60 }); }
     this.runs = false;
     if (to) {
       const dx = to.x - this.dog.x, dy = to.y - this.dog.y, d = len(dx, dy);

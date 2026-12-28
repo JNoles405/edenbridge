@@ -61,7 +61,12 @@ export function PlayCanvas({ play, still, name, onShown, onHeard, onOver, onClos
       e.stopImmediatePropagation();
       if (e.key === "Escape") { if (on) calls.current.onClose(); return; }
       const lean = { ArrowUp: -1, ArrowRight: -1, ArrowDown: 1, ArrowLeft: 1 }[e.key];
-      if (lean) { thumb.current.lean = on ? lean : 0; e.preventDefault(); }
+      if (lean) {
+        const u = thumb.current, was = u.keys ?? { x: 0, y: 0 }, way = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key]!;
+        u.lean = on ? lean : 0;
+        u.keys = way[0] ? { x: on ? way[0] : 0, y: was.y } : { x: was.x, y: on ? way[1] : 0 };
+        e.preventDefault();
+      }
       // A held button keeps its own space bar: only the game's table takes it.
       if (e.key === " " && !(e.target as HTMLElement)?.closest?.("button")) { press(on); e.preventDefault(); }
     };

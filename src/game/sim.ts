@@ -177,6 +177,8 @@ export interface GameState {
   sale?: import("./saleroom").Sale;
   /** The mayor's court: the quarrel being heard, and how the last ones went (court.ts). */
   court?: import("./court").Court;
+  /** The hedge maze (maze.ts). */
+  maze?: import("./maze").Maze;
   /** The town band (band.ts). */
   band?: import("./band").Band;
   /** What a new town has been told of so far (things.ts). None: it knows them all. */

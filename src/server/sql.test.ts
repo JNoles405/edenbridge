@@ -15,6 +15,7 @@ import { memoryDeskStore, sqlDeskStore } from "./desk";
 import { deskStory } from "./deskstory";
 import { tourStory } from "./tourstory";
 import { isleStory } from "./islestory";
+import { mazeStory } from "./mazestory";
 import { selfMaking } from "./tables";
 import { memoryAlertStore, sqlAlertStore } from "./alerts";
 import { memorySocialStore, socialAction, sqlSocialStore, updateProfile, type SocialStore } from "./social";
@@ -202,6 +203,7 @@ describe.skipIf(!DIR)("the social store on real Postgres", () => {
     expect(await deskStory(sqlDeskStore(selfMaking(tag(new PGlite()))))).toEqual(await deskStory(memoryDeskStore()));
     expect(await tourStory(sqlSocialStore(selfMaking(tag(new PGlite()))))).toEqual(await tourStory(memorySocialStore()));
     expect(await isleStory(sqlSocialStore(selfMaking(tag(new PGlite()))))).toEqual(await isleStory(memorySocialStore()));
+    expect(await mazeStory(sqlSocialStore(selfMaking(tag(new PGlite()))))).toEqual(await mazeStory(memorySocialStore()));
     const seen = await sqlDeskStore(selfMaking(tag(pg))).read(T0 + 400 * DAY_MS);
     expect([seen.towns.all, seen.towns.month, seen.halls.reduce((n, h) => n + h[1], 0)]).toEqual([3, 0, 3]);
     for (const [i, w] of want.entries()) expect(loose(got[i]), w[0]).toEqual(loose(w));

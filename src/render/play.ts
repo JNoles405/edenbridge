@@ -6,7 +6,7 @@ import type { Ctx } from "./draw";
 
 export const VIEW_W = 360, VIEW_H = 420;
 /** One thumb: where it is, whether it is down, and whether it went down or up since the last step. Keys lean -1..1. */
-export interface Thumb { x: number; y: number; down: boolean; hit: boolean; up: boolean; lean: number }
+export interface Thumb { x: number; y: number; down: boolean; hit: boolean; up: boolean; lean: number; /** The arrow keys held, as a way on the screen. */ keys?: { x: number; y: number } }
 export type Noise = "splash" | "bite" | "good" | "bad" | "loose" | "thud";
 export interface Play {
   score: number;

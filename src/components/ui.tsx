@@ -204,7 +204,7 @@ const GROUP_GLYPH: Record<string, string> = { homes: "home", production: "axe", 
 /** Buildings with a panel of their own (places.tsx). */
 export type PlacePanel = "research" | "stables" | "tavern" | "harbour" | "shipyard" | "museum" | "bank" | "army" | "packet" | "favours" | "finds" | "expeditions" | "today" | "quests" | "bounties" | "steward";
 /** Those with a button on their building's card made from the list; the others have had one of their own for longer. */
-const IN_THE_CARD: readonly DoingId[] = ["court", "under", "dice", "lantern", "sale", "boat"];
+const IN_THE_CARD: readonly DoingId[] = ["court", "under", "dice", "lantern", "sale", "boat", "maze"];
 const PLACES: Partial<Record<BuildingType, { panel: PlacePanel; label: string }>> = {
   stables: { panel: "stables", label: "🏇 Horses and the race" },
   landing: { panel: "packet", label: "🛶 The river barge" },

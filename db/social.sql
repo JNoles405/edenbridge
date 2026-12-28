@@ -332,3 +332,19 @@ create table if not exists isle_folk (
   last_at  bigint not null
 );
 create unique index if not exists isle_folk_seat on isle_folk (isle_id, seat);
+
+-- Hedge mazes open to other players (src/server/maze.ts), and everybody's best time out of each.
+create table if not exists mazes (
+  owner_id text primary key,
+  plan     text not null,
+  steps    integer not null,
+  at       bigint not null
+);
+create index if not exists mazes_at on mazes (at desc);
+create table if not exists maze_runs (
+  owner_id text not null,
+  runner   text not null,
+  ms       integer not null,
+  told     boolean not null default false,
+  primary key (owner_id, runner)
+);

@@ -762,6 +762,8 @@ Three kinds of thing reach `/api/desk` from any player, signed in or not: notes 
 
 **Out of doors** (`render/outdoors.ts`, pieces in `scripts/props/edenbridge_outdoors.py`): four more hands-on games on the common table. `Kite` (Town Hall, spring), `Swimming` (fishery, summer), `Apples` (orchard, autumn) and `Trial`, the sheepdog trial (sheep farm, all year). `GAME_SEASON` in `game/pastimes.ts` says which season a game belongs to and what is missing in the others; `inSeason` replaces the old `WINTER_GAMES`. They are pastimes like the rest, so they came with no new menu entry: the building's card, Small games and Today's list pick them up from `PASTIME_IDS`. The trial's ground is the town's own projection (`toView`/`toGround`), so the herd's sheep and the collie are the same models baked at 2.6 (`trial_*`).
 
+**The hedge maze** (`game/maze.ts`, `render/maze.ts`, `components/maze.tsx`, `server/maze.ts`, pieces in `scripts/props/edenbridge_maze.py`). A plan is `gate.hex`: one of 52 places on the outside, and 13 by 13 bits. `growMaze(seed)` carves one, `mazeOfDay(day)` is the gardener's, the same for everybody. A maze opens to other players only after its maker has walked out of it as it stands (`own`), so there is always a way out; `mazeUnready` says what is missing. Tables `mazes` and `maze_runs` (one best time a player); a changed plan clears the times. Coins are paid by the player's own command (`walkMaze`), the board is kept by the server, and both refuse a time under `fastest(plan)`. It is opened from its building, from Things to do, from Today's list and from a friend's town: no menu entry. `Thumb.keys` in `render/play.ts` holds all four arrow keys for games that walk.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1238,6 +1240,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 A hands-on game for every season (kite flying in spring, the river race in summer, apple picking in autumn, to go with winter's three) and a sheepdog trial at any time.
 
+A hedge maze to build (Town Hall 5): a new one to walk every day, your own to draw, and other players' to get lost in, with a board of best times and coins from every visitor. The sheepdog can now be led with all four arrow keys. Hints no longer lie over a friend's town.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1664,6 +1668,8 @@ A new argument type in `src/server/commands.ts` also needs a case in `arg` (insi
 - To load a test save over the test server's cloud copy: set localStorage, stop `setItem` and `fetch` in that page, leave it, restart the server (its cloud is in memory), then come back.
 
 A flat cloth that faces the viewer bakes dull: the light comes from above. Lean kites and bows back so that their faces look up a little. `drawCharacter` with a name the town does not load draws nothing and says nothing: use the villagers.
+
+A sprite baked at k is drawn k times as big: the maze's first hedges, baked at 1.6 and drawn at the tile's own scale, hid the whole path. Divide the draw scale by k. Walking slantwise between hedges by trying one axis and then the other slides past every opening: `MazeRun.go` picks one way for each tile, and takes the turning.
 
 ## 8. How things are verified
 
@@ -2260,6 +2266,8 @@ Speed-ups and neighbour carts in the balance runs (6 towns, 10 days, sums on the
 
 30 seeds a game played by a simple hand: kite middle score 596 of a gold at 350, race 264 of 200, apples 128 of 105, trial 120 of 125 (the hand in the test gets a sheep stuck now and then). A thumb that only holds on, or does nothing, never gets a gold. All four played in the browser at phone size.
 
+200 days of mazes: every one has a way out of 16 steps or more. 40 grown mazes walked from the middle to the gate by thumb and by arrow keys, never through a hedge, always slower than `fastest` and quicker than par. Any direction held in 12 mazes ends at a hedge and at rest, never jittering. The two stores (memory and real Postgres) tell the same story. In the browser, two players: one opened a maze, the other walked it from the list and from the town, was paid and placed, and the maker collected.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -2385,6 +2393,8 @@ The current notifications come from the open page. For "your building finished" 
 - The night sky is not in the balance: no test town reaches an observatory in ten days.
 
 The four new outdoor games have not been tried by a person on a real phone: the race's timing ring above all.
+
+The maze has not been walked on a real phone, and its server side has not been tried by two accounts on the live site.
 
 ## 10. Code conventions
 

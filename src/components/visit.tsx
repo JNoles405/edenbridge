@@ -17,8 +17,8 @@ type Listed = { fair: GuestFair; hostName: string; stalls: (FairStall & { from: 
 const clock = () => Date.now();
 const BAR = "pointer-events-auto frame shadow-2xl";
 
-export function VisitTown({ owner, state, apply, flash, onClose, weatherFx, villagers, colourBlind }: {
-  owner: string; state: GameState; apply: (run: (s: GameState) => Result) => boolean; flash: (text: string, good?: boolean) => void; onClose: () => void; weatherFx?: boolean; villagers?: boolean; colourBlind?: boolean;
+export function VisitTown({ onMaze, owner, state, apply, flash, onClose, weatherFx, villagers, colourBlind }: {
+  /** Into the hedge maze of this town. */ onMaze: () => void; owner: string; state: GameState; apply: (run: (s: GameState) => Result) => boolean; flash: (text: string, good?: boolean) => void; onClose: () => void; weatherFx?: boolean; villagers?: boolean; colourBlind?: boolean;
 }) {
   const [town, setTown] = useState<Town | null>(null), [error, setError] = useState<string | null>(null), [fair, setFair] = useState<Listed | null>(null), [helped, setHelped] = useState(false), [hall, setHall] = useState(false);
   useEffect(() => {
@@ -124,6 +124,7 @@ export function VisitTown({ owner, state, apply, flash, onClose, weatherFx, vill
         <div className="pointer-events-none absolute inset-x-2 bottom-2 flex flex-wrap items-end justify-center gap-2 pb-[env(safe-area-inset-bottom)] sm:bottom-4">
           <button disabled={helped} onClick={() => void help()} title={`Up to ${HELPS_PER_DAY} towns a day. You both earn a little`} className="pointer-events-auto flex h-11 items-center gap-2 rounded-xl btn-main px-4 text-sm font-semibold shadow-2xl disabled:opacity-60"><Glyph id="hands" fallback="" size={18} />{helped ? "You helped today" : "Lend a hand"}</button>
           {town.townhall >= HALL_TOWNHALL && <button onClick={() => setHall(true)} className="pointer-events-auto flex h-11 items-center gap-2 rounded-xl btn-main px-4 text-sm font-semibold shadow-2xl"><Glyph id="candle" fallback="" size={18} /> See the Great Hall</button>}
+          {view?.s.buildings.some((b) => b.type === "maze" && b.level >= 1) && <button onClick={onMaze} className="pointer-events-auto flex h-11 items-center gap-2 rounded-xl btn-main px-4 text-sm font-semibold shadow-2xl"><Glyph id="leaf" fallback="" size={18} /> Try the maze</button>}
           {open && <button disabled={walked} onClick={() => { if (apply((s) => walkFair(s, fair.fair, clock()))) flash("🎀 A ribbon from the fair, and a full purse", true); }} className="pointer-events-auto flex h-11 items-center gap-2 rounded-xl btn-main px-4 text-sm font-semibold shadow-2xl disabled:opacity-60"><Glyph id="tent" fallback="" size={18} />{walked ? "Ribbon won" : `Walk round the ${FAIRS[fair.fair.theme].name.toLowerCase()}`}</button>}
         </div>
       )}

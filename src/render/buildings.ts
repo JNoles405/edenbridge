@@ -329,7 +329,7 @@ function baseKey(b: Pick<Building, "id" | "type" | "level" | "form">): string | 
   switch (b.type) {
     case "house": return hash(b.id, 17) > 0.5 ? "house_b" : "house_a";
     case "townhouse": return hash(b.id, 17) > 0.5 ? "townhouse_b" : "townhouse_a";
-    case "weaver": case "brewery": case "mine": case "smithy": case "school": case "watchtower": case "gardens": case "colossus": case "observatory": case "bandstand": return b.type;
+    case "weaver": case "brewery": case "mine": case "smithy": case "school": case "watchtower": case "gardens": case "colossus": case "observatory": case "bandstand": case "maze": return b.type;
     case "balloon": return "balloon_field";
     // Made in Blender (scripts/blender/edenbridge_models.py).
     case "bank": case "pottery": case "vineyard": case "manor": case "glassworks": case "jeweller": case "printer": case "stables": case "tavern": case "harbour": case "shipyard": case "museum": case "university": case "watermill": case "landing": case "barracks": case "range": case "dairy": case "watchhouse": case "theatre": case "siege": case "bathhouse": case "chapel": case "lodge": case "park": case "trophyhall": return b.type;

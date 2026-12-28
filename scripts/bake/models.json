@@ -248,7 +248,8 @@
     "rare_pearl",
     "rare_ship",
     "rare_stargazer",
-    "bandstand"
+    "bandstand",
+    "maze"
   ],
   "sprites": {
     "townhall": {
@@ -7910,6 +7911,41 @@
       "k": 2.6,
       "origin": true,
       "rotate": 90
+    },
+    "maze": {
+      "file": "blender/maze.glb",
+      "k": 1,
+      "origin": true
+    },
+    "maze_hedge_0": {
+      "file": "blender/maze_hedge_0.glb",
+      "k": 1.6,
+      "origin": true
+    },
+    "maze_hedge_1": {
+      "file": "blender/maze_hedge_1.glb",
+      "k": 1.6,
+      "origin": true
+    },
+    "maze_hedge_2": {
+      "file": "blender/maze_hedge_2.glb",
+      "k": 1.6,
+      "origin": true
+    },
+    "maze_gate_x": {
+      "file": "blender/maze_gate_x.glb",
+      "k": 1.6,
+      "origin": true
+    },
+    "maze_gate_y": {
+      "file": "blender/maze_gate_y.glb",
+      "k": 1.6,
+      "origin": true
+    },
+    "maze_heart": {
+      "file": "blender/maze_heart.glb",
+      "k": 1.6,
+      "origin": true
     }
   }
 }

@@ -10,6 +10,7 @@ import { CASES_A_DAY, casesLeft, courtOpen } from "./court";
 import { FEASTS_OF_YEAR, feastBlocker, feastOn } from "./calendar";
 import type { Result } from "./commands";
 import { DAY_MS, dayOf, nextClaim } from "./daily";
+import { mazeBlocker, mazeLeft } from "./maze";
 import { TRIPS_A_DAY, delveBlocker, tripsLeft } from "./delve";
 import { DICE_A_DAY, diceBlocker, diceLeft } from "./dice";
 import type { GoalShow } from "./goals";
@@ -36,7 +37,7 @@ export function setZone(state: GameState, west: number, now: number): Result {
   s.zone = { west, at: now };
   const by = dayOf(now, s) - was;
   if (by) {
-    for (const x of [s.delve, s.pastimes, s.lanterns, s.walks, s.bounties, s.court, s.dice, s.stars, s.band]) if (x) x.day += by;
+    for (const x of [s.delve, s.pastimes, s.lanterns, s.walks, s.bounties, s.court, s.dice, s.stars, s.band, s.maze]) if (x) x.day += by;
     if (s.daily) s.daily.last += by;
     if (s.feast) s.feast.last += by;
     if (s.midwinter?.lastGift !== undefined) s.midwinter.lastGift += by;
@@ -45,7 +46,7 @@ export function setZone(state: GameState, west: number, now: number): Result {
   return { ok: true, state: s };
 }
 
-export type DayShow = GoalShow | { open: "gift" | "midwinter" | "feast" | "lantern" | "walk" | "contest" | "ofday" | "court" | "dice" | "stars" | "band" };
+export type DayShow = GoalShow | { open: "gift" | "midwinter" | "feast" | "lantern" | "walk" | "contest" | "ofday" | "court" | "dice" | "stars" | "band" | "maze" };
 export interface DayItem {
   id: string;
   icon: string;
@@ -78,6 +79,7 @@ export function dayList(s: GameState, a: Analysis, now: number, ofDay = true): D
   if (!delveBlocker(s, a)) add("mine", "⛏️", "The old mine", "The first trips bring the most home", tripsLeft(s, now), TRIPS_A_DAY, { game: "mine" });
   if (!diceBlocker(s, now)) add("dice", "🎲", "Dice at the tavern", "The regulars play for money", diceLeft(s, now), DICE_A_DAY, { open: "dice" }, "Sit down");
   if (!bandBlocker(s)) add("band", "🎻", "The town band", partsIn(bandOf(s)).length < LEAST_PLAYERS ? "Three villagers would like to play" : "A concert, and three people with ideas about it", concertLeft(s, now), 1, { open: "band" }, "Go and hear");
+  if (!mazeBlocker(s)) add("maze", "🌿", "The hedge maze", "The gardener has grown a new one", mazeLeft(s, now), 1, { open: "maze" }, "Go in");
   if (!skyBlocker(s)) add("stars", "🌟", "The night sky", skyClear(s, now) ? "The stars are out now" : "Look in to see when it clears", chartsLeft(s, now), NIGHTS_A_DAY, { open: "stars" }, "Look up");
   for (const id of PASTIME_IDS) if (playsLeft(s, id, now) <= 0 || !pastimeBlocker(s, id, now)) add(`play-${id}`, PASTIMES[id].icon, PASTIMES[id].name, "A prize each time", playsLeft(s, id, now), PLAYS_A_DAY, { game: id }, "Play");
   if (opened(s, th, "town")) add("walk", "🚶", "Walk your streets", "Somebody may stop you for a favour", walkAsksLeft(s, now), WALK_ASKS_A_DAY, { open: "walk" }, "Set out");

@@ -34,6 +34,7 @@ export * from "./engines";
 export * from "./colony";
 export * from "./holding";
 export * from "./pastimes";
+export * from "./maze";
 export * from "./delve";
 export * from "./journey";
 export * from "./lanes";
