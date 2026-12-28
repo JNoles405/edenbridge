@@ -54,7 +54,7 @@ export const PLAYS_A_DAY = 3;
 
 export interface Pastimes { day: number; plays: Partial<Record<PastimeId, number>>; best: Partial<Record<PastimeId, number>> }
 
-export const playsLeft = (s: GameState, id: PastimeId, now: number) => PLAYS_A_DAY - (s.pastimes?.day === dayOf(now) ? s.pastimes.plays[id] ?? 0 : 0);
+export const playsLeft = (s: GameState, id: PastimeId, now: number) => PLAYS_A_DAY - (s.pastimes?.day === dayOf(now, s) ? s.pastimes.plays[id] ?? 0 : 0);
 export const bestOf = (s: GameState, id: PastimeId) => s.pastimes?.best[id] ?? 0;
 /** 0 none, 1 bronze, 2 silver, 3 gold. */
 export const medalOf = (id: PastimeId, score: number) => PASTIMES[id].marks.filter((m) => score >= m).length;
@@ -88,7 +88,7 @@ export function playPastime(state: GameState, id: PastimeId, score: number, now:
   if (!Object.hasOwn(PASTIMES, id) || !(score >= 0)) return { ok: false, error: "There is no such game" };
   const s = structuredClone(advance(state, now)), why = pastimeBlocker(s, id, now);
   if (why) return { ok: false, error: why };
-  const a = analyze(s), got = Math.min(PASTIMES[id].top, Math.floor(score)), today = dayOf(now), was = s.pastimes, gold = PASTIMES[id].marks[2];
+  const a = analyze(s), got = Math.min(PASTIMES[id].top, Math.floor(score)), today = dayOf(now, s), was = s.pastimes, gold = PASTIMES[id].marks[2];
   for (const [r, v] of Object.entries(pastimePrize(id, got, a)) as [Resource, number][])
     s.resources[r] = r === "coins" ? s.resources[r] + v : Math.max(s.resources[r], Math.min(a.storage, s.resources[r] + v));
   const plays = was?.day === today ? was.plays : {};

@@ -1129,7 +1129,7 @@ export function MidwinterCard({ state, now, onGift, onFeast }: { state: GameStat
       {open && (
         <div className="mt-2 space-y-2 text-xs">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-stone-300"><Rich>{gift ? <><Rich>🎁 Gift </Rich>{gift.n + 1}: <span className="inline-flex flex-wrap items-center gap-1 align-middle"><Cost cost={gift.bag} have={PLENTY} /></span><Rich>{gift.reputation ? ` +${gift.reputation} ⭐` : ""}</Rich></> : `🎁 This gift is open. Another ${nextDayIn(now)}.`}</Rich></span>
+            <span className="text-stone-300"><Rich>{gift ? <><Rich>🎁 Gift </Rich>{gift.n + 1}: <span className="inline-flex flex-wrap items-center gap-1 align-middle"><Cost cost={gift.bag} have={PLENTY} /></span><Rich>{gift.reputation ? ` +${gift.reputation} ⭐` : ""}</Rich></> : `🎁 This gift is open. Another ${nextDayIn(now, state)}.`}</Rich></span>
             {gift && <button onClick={onGift} className="shrink-0 rounded-lg btn-main px-2.5 py-0.5 font-semibold">Open</button>}
           </div>
           {feast ? (
@@ -1141,7 +1141,7 @@ export function MidwinterCard({ state, now, onGift, onFeast }: { state: GameStat
                 <button onClick={onFeast} disabled={!canAfford(state.resources, feast.wants)} className="shrink-0 rounded-lg btn-main px-2.5 py-0.5 font-semibold">Send</button>
               </div>
             </div>
-          ) : <p className="text-stone-500"><Rich>{`🍖 The feast is sent. Another ${nextDayIn(now)}.`}</Rich></p>}
+          ) : <p className="text-stone-500"><Rich>{`🍖 The feast is sent. Another ${nextDayIn(now, state)}.`}</Rich></p>}
           <p className="text-[10px] text-stone-500">While the festival lasts, the Midwinter Tree can go up in any season.</p>
         </div>
       )}

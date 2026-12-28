@@ -463,7 +463,7 @@ export function claimDaily(state: GameState, now: number): Result {
   for (const [r, v] of Object.entries(g.bag) as [Resource, number][])
     next.resources[r] = r === "coins" ? next.resources[r] + v : Math.max(next.resources[r], Math.min(a.storage, next.resources[r] + v));
   if (g.reputation) next.reputation = (next.reputation ?? 0) + g.reputation;
-  next.daily = { streak: c.streak, last: dayOf(now) };
+  next.daily = { streak: c.streak, last: dayOf(now, s) };
   earnBoost(next, DAILY_BOOSTS[c.index]);
   if (c.index === 6) chronicle(next, now, `A seventh day in a row: the crown's weekly gift arrived (a streak of ${c.streak} days).`);
   resolveHonours(next, analyze(next), now);

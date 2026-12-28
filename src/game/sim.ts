@@ -447,6 +447,8 @@ export interface GameState {
   difficulty?: Difficulty;
   /** Plots the town owns (see land.ts). Missing in old saves: landOf() derives it. */
   land?: number[];
+  /** How many minutes west of Greenwich the player is, and when that was last set (day.ts). */
+  zone?: { west: number; at: number };
   /** The daily gift streak (see daily.ts). */
   daily?: Daily;
   /** Skilled workers and the course under way (see school.ts). */

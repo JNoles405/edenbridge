@@ -68,7 +68,7 @@ export function DelveView({ state, now, onStart, onGo, onDo, onHome, onClose }: 
               </button>
             ))}
             {!!d?.n && <p className="text-xs text-stone-400">Deepest so far: floor {d.deepest}. Miners brought home: {d.saved}.</p>}
-            <button onClick={() => { setReady(false); onStart(lead); }} className={DO}>Go down · {left > 0 ? `${left} of ${TRIPS_A_DAY} trips left today` : `a quarter of the usual finds. Full again ${nextDayIn(now)}`}</button>
+            <button onClick={() => { setReady(false); onStart(lead); }} className={DO}>Go down · {left > 0 ? `${left} of ${TRIPS_A_DAY} trips left today` : `a quarter of the usual finds. Full again ${nextDayIn(now, state)}`}</button>
           </div>
         ) : (
           <div className="flex min-h-0 flex-col">

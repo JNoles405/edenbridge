@@ -83,7 +83,7 @@ export const bountyOn = (s: GameState, day: number, grade: number): BountyDef =>
   const of = BOUNTIES[grade];
   return of[(day + Math.floor(roll(s.seed, grade, 8203) * of.length)) % of.length];
 };
-export const bountyTaken = (s: GameState, now: number, grade: number) => s.bounties?.day === dayOf(now) && s.bounties.taken.includes(grade);
+export const bountyTaken = (s: GameState, now: number, grade: number) => s.bounties?.day === dayOf(now, s) && s.bounties.taken.includes(grade);
 export const bountyPay = (grade: number, th: number) => ({ coins: BOUNTY_TERMS[grade].coins * th, reputation: BOUNTY_TERMS[grade].reputation });
 export const bountyOdds = (s: GameState, grade: number, kits: Kit[]) =>
   Math.min(ODDS_MOST, BOUNTY_TERMS[grade].odds + stewardOdds(s) + KITS.reduce((n, k) => n + (kits.includes(k) ? KIT_META[k].odds : 0), 0));
@@ -109,7 +109,7 @@ export function bountyBlocker(s: GameState, grade: number, kits: Kit[], now: num
 export function takeBounty(state: GameState, grade: number, kits: Kit[], now: number): Result {
   const s = advance(state, now), why = bountyBlocker(s, grade, kits, now);
   if (why) return { ok: false, error: why };
-  const next = structuredClone(s), th = analyze(s).townhallLevel, day = dayOf(now), b = (next.bounties ??= fresh(day));
+  const next = structuredClone(s), th = analyze(s).townhallLevel, day = dayOf(now, s), b = (next.bounties ??= fresh(day));
   for (const [r, v] of Object.entries(kitBill(kits, th)) as [Resource, number][]) next.resources[r] -= v;
   if (b.day !== day) { b.day = day; b.taken = []; }
   b.taken.push(grade);

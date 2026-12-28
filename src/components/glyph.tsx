@@ -135,7 +135,7 @@ const PATHS: Record<string, string> = {
 
 /** The drawing for each picture a notice may carry (game/inbox.ts and what it reads). The game's own data keeps the emoji: the log and the newspaper print them. */
 const DRAWN: Record<string, string> = {
-  "🥕": "turnip", "🍀": "clover", "🧥": "hat", "🎓": "cap", "🏅": "medal", "🎀": "medal", "💐": "flower", "🎈": "balloon", "🔥": "flame", "⏳": "hourglass", "🍲": "pot",
+  "📅": "week", "🥕": "turnip", "🍀": "clover", "🧥": "hat", "🎓": "cap", "🏅": "medal", "🎀": "medal", "💐": "flower", "🎈": "balloon", "🔥": "flame", "⏳": "hourglass", "🍲": "pot",
   "🍖": "pot", "🦅": "rival", "🪶": "feather", "🔎": "lens", "📰": "paper", "🐈": "paw", "🐕": "paw", "🦴": "bone",
   "📐": "square", "🧩": "path", "🗡": "army", "⚔": "army", "⛺": "tent", "🎁": "gift", "🎯": "target", "📋": "list", "🧭": "map", "🚶": "boots",
   "🛤": "path", "🗺": "land", "🥾": "boots", "🏔": "mountain", "🌙": "moon", "🎄": "tree", "🏁": "flag", "❄": "snow",

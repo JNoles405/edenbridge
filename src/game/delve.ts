@@ -76,7 +76,7 @@ const DARK = 0.4, HURT = 0.25;
 const POOR = 0.25;
 const DIG = 1.5, OIL = 4, GLOW = 3, SAVED_COINS = 30;
 
-export const tripsLeft = (s: GameState, now: number) => TRIPS_A_DAY - (s.delve?.day === dayOf(now) ? s.delve.trips : 0);
+export const tripsLeft = (s: GameState, now: number) => TRIPS_A_DAY - (s.delve?.day === dayOf(now, s) ? s.delve.trips : 0);
 /** Lamps the climb home takes from here. */
 export const climb = (r: DelveRun) => r.floor;
 export function delveBlocker(s: GameState, a: Pick<Analysis, "townhallLevel">): string | null {
@@ -109,7 +109,7 @@ function dig(s: GameState, r: DelveRun) {
 
 export function startDelve(state: GameState, lead: DelveLead, now: number): Result {
   if (!Object.hasOwn(DELVE_LEADS, lead)) return { ok: false, error: "Nobody goes by that name" };
-  const s = structuredClone(advance(state, now)), why = delveBlocker(s, analyze(s)), today = dayOf(now), was = s.delve;
+  const s = structuredClone(advance(state, now)), why = delveBlocker(s, analyze(s)), today = dayOf(now, s), was = s.delve;
   if (why) return { ok: false, error: why };
   if (was?.run && !was.run.end) return { ok: false, error: "The party is still down there" };
   const run: DelveRun = { lead, floor: 1, step: 0, here: 0, lamps: LAMPS + (lead === "lamps" ? 4 : 0), hearts: HEARTS, bag: {}, saved: 0, ways: null, room: null, said: "Three lamps lit, and the daylight is already the size of a coin.", luck: 0 };
@@ -274,6 +274,6 @@ export function delveHome(state: GameState, now: number): Result {
   r.luck = lit ? 1 : -1;
   r.lamps = Math.max(0, r.lamps - climb(r));
   leave(s, r, lit ? "home" : "dark", a, now);
-  if (lit && r.floor >= 2) findPiece(s, "mine", dayOf(now) * 10 + s.delve!.trips);
+  if (lit && r.floor >= 2) findPiece(s, "mine", dayOf(now, s) * 10 + s.delve!.trips);
   return { ok: true, state: s };
 }

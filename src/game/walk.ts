@@ -47,7 +47,7 @@ export type WalkAsk = { name: string; /** Where they live, or work. */ home: num
 export interface Walks { day: number; /** Stopped by somebody today, whether helped or not. */ heard: number; done: number; ask?: WalkAsk }
 
 export const walkAskOf = (s: GameState): WalkAsk | null => s.walks?.ask ?? null;
-const heardToday = (s: GameState, now: number) => (s.walks?.day === dayOf(now) ? s.walks.heard : 0);
+const heardToday = (s: GameState, now: number) => (s.walks?.day === dayOf(now, s) ? s.walks.heard : 0);
 export const walkAsksLeft = (s: GameState, now: number) => (s.challenge ? 0 : WALK_ASKS_A_DAY - heardToday(s, now));
 export const walkPay = (a: Analysis) => WALK_COINS * (1 + a.townhallLevel);
 
@@ -71,7 +71,7 @@ export function askOfWalker(s: GameState, a: Analysis, who: Who, now: number): W
   if (walkAskOf(s) || walkAsksLeft(s, now) <= 0) return null;
   const p = personOf(s, a, who, now), own = p?.home ?? p?.work;
   if (!p || p.spy || !own) return null;
-  const n = dayOf(now) * 8 + heardToday(s, now), roll = (k: number) => mix(s.seed, n, k, p.age, p.name.charCodeAt(0)), base = { name: `${p.name}${p.lodger ? "" : ` ${p.surname}`}`, home: own.id };
+  const n = dayOf(now, s) * 8 + heardToday(s, now), roll = (k: number) => mix(s.seed, n, k, p.age, p.name.charCodeAt(0)), base = { name: `${p.name}${p.lodger ? "" : ` ${p.surname}`}`, home: own.id };
   const up = s.buildings.filter((b) => b.level >= 1 && b.type !== "road" && b.type !== "bridge" && b.id !== own.id && !b.fire && !b.flood);
   const near = up.map((b) => ({ b, d: Math.hypot(b.x - own.x, b.y - own.y) })).filter((o) => o.d < 16).sort((q, r) => q.d - r.d || q.b.id - r.b.id).map((o) => o.b);
   const made: (() => WalkAsk | null)[] = [
@@ -95,7 +95,7 @@ export function askOfWalker(s: GameState, a: Analysis, who: Who, now: number): W
   return null;
 }
 
-const day = (s: GameState, now: number): Walks => ({ day: dayOf(now), heard: heardToday(s, now), done: s.walks?.done ?? 0 });
+const day = (s: GameState, now: number): Walks => ({ day: dayOf(now, s), heard: heardToday(s, now), done: s.walks?.done ?? 0 });
 
 /** Say yes or no to whoever stopped the mayor. `at` is a workplace and `i` a place in it, or -1 and somebody on the road. */
 export function answerWalker(state: GameState, at: number, i: number, yes: boolean, now: number): Result {

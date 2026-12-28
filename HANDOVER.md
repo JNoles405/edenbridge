@@ -743,6 +743,9 @@ Three kinds of thing reach `/api/desk` from any player, signed in or not: notes 
 - **The saleroom** (`src/game/saleroom.ts`, view in `src/render/saleroom.ts` and `src/components/saleroom.tsx`): from Town Hall 7, three lots a season, fixed by the town's seed. Each has three bidders with hidden limits; `mindAt` turns a limit into the word on screen, so what a face says is always true. Nothing is paid until a lot is won, so an unfinished lot can simply be forgotten when the season turns (`saleOf`). The room is the Great Hall's (`drawHall`) with a different cast.
 - **What the next ornament will be** is one question with one answer: `nextOrnament` in `looks.ts`. It covers saleroom rarities and river finds, and the build, the ghost, the info panel and the placing bar all read it. Setting one clears the other, so the last thing chosen goes up first.
 
+
+- **The player's own day (`src/game/day.ts`)**: `state.zone.west` is `getTimezoneOffset()`, set by the client's clock through the `setZone` command. `dayOf(now, s)` and `nextDayIn(now, s)` give that town's day; without `s` they give the common UTC day, which only shared things use (town of the day, weekend contest, server). A new daily limit must use `dayOf(now, s)`, be added to the shift in `setZone`, and get a line in `dayList`.
+
 ## 6. What changed and why
 
 - **2026-12-20 — first playable slice.** Scaffolded the app; wrote the design doc; built the engine (11 tests), the isometric renderer (code-drawn buildings, animated water, smoke, walkers on roads, construction scaffolding and progress bars), the HUD (resources with net rates, population vs workers, builders), build menu, inspector (output, terrain bonus, harmony, upgrade, move, demolish), road drag-painting, free moving of buildings, localStorage save and a "Welcome back" offline summary.
@@ -1202,6 +1205,8 @@ At the owner's request (log in, save, name the town). The logging-in half is alr
 
 - **No more "Tomorrow" (2026-12-28):** the owner had a kept promise whose button said "Tomorrow" from one evening until well into the next day. The daily limit on wishes is gone, and every other daily limit now says how long is left ("in 9h 25m").
 
+- **Today page**: first tab of the quest log (`components/today.tsx`), a menu entry and one notice. Lists everything that starts afresh each day, what is left, and a button to each. The day now turns at the player's own midnight.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1605,6 +1610,8 @@ A new argument type in `src/server/commands.ts` also needs a case in `arg` (insi
 
 
 - **The game's day turns at midnight UTC** (`dayOf`), which is seven in the evening in New York. A player there who uses up a daily limit at eight waits until seven the next evening, so the word "tomorrow" is false for most of their next day. Never write it in the game: use `nextDayIn(now)` from `daily.ts`. And do not put a daily limit on collecting something already earned.
+
+- **Moving a clock must not refill anything.** `setZone` shifts every stored day by the change in day number and refuses a second change within 24 hours; `day.test.ts` plays a cheat who moves the clock whenever allowed for ten days.
 
 ## 8. How things are verified
 
@@ -2184,6 +2191,8 @@ Speed-ups and neighbour carts in the balance runs (6 towns, 10 days, sums on the
 
 
 - The turn of the day: `daily.test.ts`. In a test town with the old limit of six used up, the card said "Tell them" and paid 405 coins at once; the pastimes list showed "more prizes in 9h 17m" at 390 x 800. Not looked at on screen: the same wording in the mine, the bounty board, the feasts, the lantern market and the weekend contest.
+
+- Today page: seen muted at 1024x768 and 390x760; each row's button pressed on desktop and led to the right place, except the town of the day's, which was not reached.
 
 ## 9. Outstanding
 

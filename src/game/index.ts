@@ -46,6 +46,7 @@ export * from "./bridges";
 export * from "./achievements";
 export * from "./school";
 export * from "./daily";
+export * from "./day";
 export * from "./raids";
 export * from "./omens";
 export * from "./weekly";

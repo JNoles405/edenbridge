@@ -1,4 +1,4 @@
-// Daily gifts and streaks: once a calendar day (UTC) the town may claim a gift.
+// Daily gifts and streaks: once a day (the player's own: day.ts) the town may claim a gift.
 // Claiming on consecutive days builds a streak through a seven-day cycle whose
 // gifts grow; the seventh day is the best. Missing a day starts the cycle over.
 // Pure: the day comes from `now`, never the clock.
@@ -7,10 +7,11 @@ import type { ResourceBag } from "./config";
 import type { GameState } from "./sim";
 
 export const DAY_MS = 86_400_000;
-export const dayOf = (t: number) => Math.floor(t / DAY_MS);
-/** How long until the next day here, in words: "in 4h 25m". The day turns at midnight UTC, which is the middle of somebody's evening, so never call it "tomorrow". */
-export function nextDayIn(now: number): string {
-  const min = Math.ceil(((dayOf(now) + 1) * DAY_MS - now) / 60_000), h = Math.floor(min / 60), m = min % 60;
+/** The day at `t`: the common one, or with a town given, that town's own, which turns at its player's midnight (day.ts). */
+export const dayOf = (t: number, s?: Pick<GameState, "zone">) => Math.floor((t - (s?.zone?.west ?? 0) * 60_000) / DAY_MS);
+/** How long until the next day here, in words: "in 4h 25m". The common day turns in the middle of somebody's evening, so never call it "tomorrow". */
+export function nextDayIn(now: number, s?: Pick<GameState, "zone">): string {
+  const min = Math.ceil(((dayOf(now, s) + 1) * DAY_MS + (s?.zone?.west ?? 0) * 60_000 - now) / 60_000), h = Math.floor(min / 60), m = min % 60;
   return `in ${[h && `${h}h`, m && `${m}m`].filter(Boolean).join(" ")}`;
 }
 
@@ -39,7 +40,7 @@ export const DAILY_GIFTS: Gift[] = [
 
 /** What a claim on `now` would continue: the streak it makes and the cycle day (0..6). */
 export function nextClaim(s: GameState, now: number): { available: boolean; streak: number; index: number } {
-  const today = dayOf(now), d = s.daily;
+  const today = dayOf(now, s), d = s.daily;
   if (d && d.last === today) return { available: false, streak: d.streak, index: (d.streak - 1) % 7 };
   const streak = d && d.last === today - 1 ? d.streak + 1 : 1;
   return { available: true, streak, index: (streak - 1) % 7 };

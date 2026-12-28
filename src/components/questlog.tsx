@@ -9,14 +9,15 @@ import {
   CHORES, CHORE_IDS, CHORE_LEVELS, KEEP_COINS, KEEP_GOODS, choreRoom, choresOf, nextChoreLevel, setChore, setChoreRules, type Result,
   BOUNTY_GRADES, BOUNTY_TERMS, BOUNTY_TOWNHALL, KITS, KIT_META, PERK_RANKS, QUEST_GROUPS, RESOURCES, STEWARD, STEWARD_MAX, STEWARD_PERKS, STEWARD_PERK_IDS, XP_FOR,
   bountiesOpen, bountyBack, bountyBlocker, bountyOdds, bountyOn, bountyPay, bountyTaken, canAfford, dayOf, hasTrophy, kitBlocker, kitCost, nextDayIn, perkOffers, perkRank, perksToPick, questLog, stewardLevel, trophiesOf, TROPHY_IDS, trophyHall,
-  type Analysis, type GameState, type GoalShow, type Grade, type Kit, type LogEntry, type QuestAct, type QuestStep, type Resource, type StewardPerk,
+  type Analysis, type DayShow, type GameState, type GoalShow, type Grade, type Kit, type LogEntry, type QuestAct, type QuestStep, type Resource, type StewardPerk,
 } from "@/game";
 import { Glyph, Mark } from "./glyph";
 import { ResIcon } from "./goods";
+import { TodayList } from "./today";
 import { GO, PanelHead } from "./places";
 import { Cost, PANEL, fmt, fmtTime } from "./ui";
 
-export type QuestTab = "quests" | "bounties" | "steward";
+export type QuestTab = "today" | "quests" | "bounties" | "steward";
 const PLENTY = Object.fromEntries(RESOURCES.map((r) => [r, Infinity])) as Record<Resource, number>;
 const GRADE_TONE: Record<Grade, string> = { Simple: "text-emerald-300 border-emerald-400/40", Steady: "text-amber-200 border-amber-300/40", Perilous: "text-orange-300 border-orange-400/50", Dire: "text-rose-300 border-rose-400/50" };
 const GradeTag = ({ grade }: { grade: Grade }) => <span className={`shrink-0 rounded border px-1.5 text-[10px] leading-4 ${GRADE_TONE[grade]}`}>{grade}</span>;
@@ -111,7 +112,7 @@ function Log({ state, analysis, now, onAct, onShow }: { state: GameState; analys
 function Bounties({ state, analysis, now, onTake, onHear, onShow }: { state: GameState; analysis: Analysis; now: number; onTake: (grade: number, kits: Kit[]) => void; onHear: () => void; onShow: (s: GoalShow) => void }) {
   const [kits, setKits] = useState<Kit[]>([]);
   const [open, setOpen] = useState<number | null>(null);
-  const th = analysis.townhallLevel, day = dayOf(now), out = state.bounties?.out;
+  const th = analysis.townhallLevel, day = dayOf(now, state), out = state.bounties?.out;
   if (!bountiesOpen(state, th)) return <p className="mt-3 rounded-xl tile p-3 text-sm text-stone-300">{state.challenge ? "There is no bounty board in this town." : `The bounty board goes up at Town Hall level ${BOUNTY_TOWNHALL}: three jobs a day, and the hard ones pay best.`}</p>;
   const bill = Object.assign({}, ...kits.map((k) => kitCost(k, th))) as Partial<Record<Resource, number>>, won = trophiesOf(state).length;
   return (
@@ -140,7 +141,7 @@ function Bounties({ state, analysis, now, onTake, onHear, onShow }: { state: Gam
                   <span className="flex items-center gap-1"><ResIcon r="coins" size={15} />{fmt(pay.coins)}</span>
                   {pay.reputation > 0 && <span>+{pay.reputation} reputation</span>}
                   {prize && <span className="flex items-center gap-1 text-amber-200"><Glyph id="trophy" fallback="" size={14} />a trophy</span>}
-                  <span className="ml-auto text-stone-400">{gone ? `New job ${nextDayIn(now)}` : `${BOUNTY_TERMS[i].minutes} min${out ? "" : on ? " ▾" : " ▸"}`}</span>
+                  <span className="ml-auto text-stone-400">{gone ? `New job ${nextDayIn(now, state)}` : `${BOUNTY_TERMS[i].minutes} min${out ? "" : on ? " ▾" : " ▸"}`}</span>
                 </span>
               </button>
               {on && (
@@ -256,24 +257,24 @@ function Steward({ state, now, apply, onPick }: { state: GameState; now: number;
   );
 }
 
-export function QuestPanel({ state, analysis, now, tab, badges, apply, onTab, onAct, onStep, onShow, onTake, onHear, onPick, onClose }: {
+export function QuestPanel({ state, analysis, now, tab, badges, apply, onDay, onTab, onAct, onStep, onShow, onTake, onHear, onPick, onClose }: {
   /** For the steward's chores. */
-  apply: (r: Result) => boolean;
+  apply: (r: Result) => boolean; onDay: (s: DayShow) => void;
   state: GameState; analysis: Analysis; now: number; tab: QuestTab; badges: Record<QuestTab, number>; onTab: (t: QuestTab) => void; onAct: (a: QuestAct) => void; onStep: (s: QuestStep) => void; onShow: (s: GoalShow) => void;
   onTake: (grade: number, kits: Kit[]) => void; onHear: () => void; onPick: (p: StewardPerk) => void; onClose: () => void;
 }) {
-  const tabs: [QuestTab, string, string][] = [["quests", "quests", "Quests"], ["bounties", "bounty", "Bounties"], ["steward", "steward", "Steward"]];
+  const tabs: [QuestTab, string, string][] = [["today", "week", "Today"], ["quests", "quests", "Quests"], ["bounties", "bounty", "Bounties"], ["steward", "steward", "Steward"]];
   return (
     <aside className={PANEL}>
-      <PanelHead title={tab === "quests" ? "Quest log" : tab === "bounties" ? "Bounty board" : "Your steward"} onClose={onClose} />
-      <div className="mt-2 grid grid-cols-3 gap-1 rounded-xl tile p-1">
+      <PanelHead title={tab === "today" ? "Today" : tab === "quests" ? "Quest log" : tab === "bounties" ? "Bounty board" : "Your steward"} onClose={onClose} />
+      <div className="mt-2 grid grid-cols-4 gap-1 rounded-xl tile p-1">
         {tabs.map(([id, glyph, label]) => (
-          <button key={id} onClick={() => tab !== id && onTab(id)} aria-pressed={tab === id} className={`relative flex items-center justify-center gap-1 rounded-lg py-1.5 text-xs ${tab === id ? "chosen font-medium" : "text-stone-300 hover:bg-veil/10"}`}>
+          <button key={id} onClick={() => tab !== id && onTab(id)} aria-pressed={tab === id} className={`relative flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] ${tab === id ? "chosen font-medium" : "text-stone-300 hover:bg-veil/10"}`}>
             <Glyph id={glyph} fallback="" size={15} />{label}{badges[id] > 0 && <span aria-label={`${badges[id]} waiting`} className="size-1.5 rounded-full bg-emerald-400" />}
           </button>
         ))}
       </div>
-      {tab === "quests" ? <Log state={state} analysis={analysis} now={now} onAct={onAct} onShow={onStep} />
+      {tab === "today" ? <TodayList state={state} analysis={analysis} now={now} onGo={onDay} /> : tab === "quests" ? <Log state={state} analysis={analysis} now={now} onAct={onAct} onShow={onStep} />
         : tab === "bounties" ? <Bounties state={state} analysis={analysis} now={now} onTake={onTake} onHear={onHear} onShow={onShow} /> : <Steward state={state} now={now} apply={apply} onPick={onPick} />}
     </aside>
   );

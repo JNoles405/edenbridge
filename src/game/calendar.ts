@@ -134,10 +134,10 @@ export function feastBlocker(s: GameState, now: number): string | null {
   if (s.challenge || scenarioOf(s)) return "Feasts are for your own town";
   if (hallOf(s) < FEAST_TOWNHALL) return `Needs Town Hall ${FEAST_TOWNHALL}`;
   if (h.ways.length >= FEASTS_OF_YEAR[h.id].scenes.length) return "The story has been told";
-  return h.last === dayOf(now) ? `The story goes on ${nextDayIn(now)}` : null;
+  return h.last === dayOf(now, s) ? `The story goes on ${nextDayIn(now, s)}` : null;
 }
 /** Enough days left to hear it all? */
-export const inTime = (s: GameState, now: number) => { const f = feastOn(now), h = heldNow(s, now); return !f || !h || FEASTS_OF_YEAR[h.id].scenes.length - h.ways.length <= dayOf(f.ends - 1) - dayOf(now) + (h.last === dayOf(now) ? 0 : 1); };
+export const inTime = (s: GameState, now: number) => { const f = feastOn(now), h = heldNow(s, now); return !f || !h || FEASTS_OF_YEAR[h.id].scenes.length - h.ways.length <= dayOf(f.ends - 1, s) - dayOf(now, s) + (h.last === dayOf(now, s) ? 0 : 1); };
 
 export function answerFeast(state: GameState, way: number, now: number): Result {
   const s = structuredClone(advance(state, now)), why = feastBlocker(s, now);
@@ -148,7 +148,7 @@ export function answerFeast(state: GameState, way: number, now: number): Result 
   for (const [r, v] of Object.entries(wants) as [Resource, number][]) s.resources[r] -= v;
   s.resources.coins += coins;
   h.ways.push(way);
-  h.last = dayOf(now);
+  h.last = dayOf(now, s);
   s.feast = h;
   const last = h.ways.length === f.scenes.length;
   s.reputation = (s.reputation ?? 0) + (last ? LAST_REP : REP);

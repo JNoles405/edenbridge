@@ -6,6 +6,7 @@ import type { Advice } from "./advisor";
 import { analyze, type Analysis, type GameState } from "./sim";
 import { campsAt } from "./camps";
 import { nextClaim } from "./daily";
+import { dayLeft, dayList } from "./day";
 import { DILEMMA_META } from "./dilemmas";
 import { EXPEDITIONS, EXPEDITION_TOWNHALL } from "./expeditions";
 import { currentGoal, goalMet, seasonAdvice } from "./goals";
@@ -55,7 +56,7 @@ import { LORD, LORD_CHAPTERS } from "./warlord";
 import { askText } from "./weddings";
 
 export type InboxId =
-  | "under" | "sale" | "games" | "hall" | "fields" | "lantern" | "letter" | "treasure" | "bank" | "walk" | "scenario" | "raid" | "lord" | "vale" | "advice" | "goal" | "visitor" | "dilemma" | "family" | "path" | "expeditions" | "daily"
+  | "today" | "under" | "sale" | "games" | "hall" | "fields" | "lantern" | "letter" | "treasure" | "bank" | "walk" | "scenario" | "raid" | "lord" | "vale" | "advice" | "goal" | "visitor" | "dilemma" | "family" | "path" | "expeditions" | "daily"
   | "midwinter" | "story" | "folk" | "jobs" | "challenge" | "camps" | "plans" | "night" | "mystery" | "fire" | "pets" | "kitchen" | "apprentice" | "bloom" | "snow" | "balloon" | "capsule" | "journey" | "paper" | "bounty" | "wager" | "invited" | "tour" | "feast" | "isle" | "lands";
 
 export interface InboxItem {
@@ -156,6 +157,8 @@ export function inbox(s: GameState, a: Analysis = analyze(s), advice: Advice[] =
   if (s.mystery && awaitsJudging(s.mystery)) add("mystery", "🪶", "The Magpie waits to be judged", 6, true);
   else if (s.mystery && !s.mystery.over) add("mystery", "🔎", `Missing: ${THINGS[s.mystery.thing].name}`, 5, true);
   if (s.jobs) { const ready = jobsReady(s, a) > 0; add("jobs", "📋", "Things to do", ready ? 6 : 5, ready); }
+  // One line for all that starts afresh each day: its list is the first page of the quest log.
+  if (!plight && show("town") && dayLeft(dayList(s, a, now)) > 0) add("today", "📅", "Left to do today", 3);
   if (s.challenge && !plight) add("challenge", "🏁", "Weekly challenge", 9);
   const camps = campsAt(s, now).length;
   if (camps) add("camps", "⛺", camps === 1 ? "A bandit camp" : `${camps} bandit camps`, 3);

@@ -42,7 +42,7 @@ export function lanternTime(s: GameState, t: number): { open: boolean; night: nu
   return { open: false, night: next, at: opensAt(next) };
 }
 
-export const lanternsLeft = (s: GameState, t: number) => LANTERNS_A_DAY - (s.lanterns?.day === dayOf(t) ? s.lanterns.plays : 0);
+export const lanternsLeft = (s: GameState, t: number) => LANTERNS_A_DAY - (s.lanterns?.day === dayOf(t, s) ? s.lanterns.plays : 0);
 export const LANTERN_GOODS: Resource[] = RESOURCES.filter((r) => r !== "coins" && r !== "fine" && ORDER_VALUE[r]);
 export const lanternStock = (s: GameState) => LANTERN_GOODS.filter((r) => s.resources[r] >= 1);
 
@@ -87,7 +87,7 @@ export function lanternBlocker(s: GameState, night: number, t: number): string |
   if (night !== eveOf(t) && night !== eveOf(t - LATE_MS)) return "The lanterns are out: come back on the next market evening";
   if (!isMarket(s, night) || t >= shutsAt(night) + LATE_MS) return "There is no market tonight";
   if (s.lanterns?.night === night) return "You have held your stall tonight";
-  if (lanternsLeft(s, t) <= 0) return `Three evenings a day is enough. There are more ${nextDayIn(t)}`;
+  if (lanternsLeft(s, t) <= 0) return `Three evenings a day is enough. There are more ${nextDayIn(t, s)}`;
   return lanternStock(s).length < 3 ? "You need three kinds of goods in store" : null;
 }
 
@@ -99,7 +99,7 @@ export function holdLanterns(state: GameState, night: number, goods: Resource[],
   const guests = eveningOf(s, night, goods, prices), coins = takings(guests), served = happy(guests), next = structuredClone(s);
   for (const g of guests) next.resources[g.good] = Math.max(0, next.resources[g.good] - g.amount);
   next.resources.coins += coins;
-  const was = next.lanterns, day = dayOf(now), best = Math.max(was?.best ?? 0, coins);
+  const was = next.lanterns, day = dayOf(now, s), best = Math.max(was?.best ?? 0, coins);
   next.lanterns = { day, plays: (was?.day === day ? was.plays : 0) + 1, night, best, held: (was?.held ?? 0) + 1, mood: served >= GOOD_EVENING ? now + LANTERN_MOOD_MS : was?.mood };
   if (!was) chronicle(next, now, "Lanterns were hung in the square, and the town held its first night stalls.");
   return { ok: true, state: next };

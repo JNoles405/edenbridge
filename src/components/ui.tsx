@@ -202,7 +202,7 @@ export function BuildMenu({ state, analysis, active, onPick, onPeek, onHide }: {
 const GROUP_GLYPH: Record<string, string> = { homes: "home", production: "axe", food: "wheat", crafts: "spool", iron: "anvil", safety: "care", decor: "flower", wonders: "council" };
 
 /** Buildings with a panel of their own (places.tsx). */
-export type PlacePanel = "research" | "stables" | "tavern" | "harbour" | "shipyard" | "museum" | "bank" | "army" | "packet" | "favours" | "finds" | "expeditions" | "quests" | "bounties" | "steward";
+export type PlacePanel = "research" | "stables" | "tavern" | "harbour" | "shipyard" | "museum" | "bank" | "army" | "packet" | "favours" | "finds" | "expeditions" | "today" | "quests" | "bounties" | "steward";
 const PLACES: Partial<Record<BuildingType, { panel: PlacePanel; label: string }>> = {
   stables: { panel: "stables", label: "🏇 Horses and the race" },
   landing: { panel: "packet", label: "🛶 The river barge" },

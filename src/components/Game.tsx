@@ -4,7 +4,7 @@ import { CrestDesigner } from "./crest";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   ANIMALS, SITES, searchRuin, ruinPay, siteAt, type SiteKind, showFor, BASKETS, FINDS, WORKS, STAGE_HOURS, buildPen, doFavour, findsOpen, giveToWork, pickFind, refuseFavour, isWork, buyFromShip, loadCrate, loadShip, welcomeSettlers, isWay, type Who, accuse, answerEnvoy, searchTown, prepareSiege, meetLord, endLord, LORD, LORD_ENDINGS, SIEGE_PREPS, SPY_BOUNTY, ACCUSE_MOOD, hireHero, HEROES, prepareRace, PREPS, horseName, BUILDINGS, CENTER, suggestSpot, backFaction, FACTIONS, toggleGate, tradeStock, STOCK, putOn, PLAYS, foundColony, supplyColony, growColony, retrainColony, makeEngine, ENGINES, strengthenWalls, buySmuggled, gazetteYears, townAtStep, timelapseStep, crestOf, setCrest, newChallengeTown, challengeCurrent, completeStage, chooseEnding, openChapter, wetPlot, drainBlocker, drainMarsh, drainCost, MARSH_MULT, openMidwinterGift, sendFeast, MAP_SIZE, RESOURCES, advance, analyze, assignWorkers, declineOrder, deliverFair, fulfilOrder, holdFestival, settleStrike, migrate, checkPlacement, demolish, terrainOf, move,
-  bidSale, leaveSale, nextOrnament, saleOpen, standRarity, nextDayIn, UNDER_TOWNHALL, breakThrough, digUnder, fitUnder, pickBeds, stockLarder, GAMES_TOWNHALL, gamesNow, holdGames, practise, arrangeHall, buyPiece, hallGuest, showRound, bringIn, guardField, plantField, FIELD_CROPS, LANTERN_TOWNHALL, holdLanterns, THANKS, dropWish, keepWish, promiseWish, wishPlace, wishesOf, LOST, dropWalk, finishWalk, walkAskOf, walkBlocker, walkPay, foundTown, giveUpTown, goToTown, seeLands, judge, freshPaper, openPaper, type Paper, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, JOURNEY_TOWNHALL, type MarvelId, buryCapsule, openCapsule, PLOT, plotXY, rideBalloon, rideBlocker, ridePay, balloonField, enterShow, tendShow, seeShow, takeApprentice, takeLesson, showMasterpiece, GIFTS, type Trade, cook, serveDish, DISHES, feedStray, adoptStray, takeFind, fightFire, chainBlocker, awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
+  bidSale, leaveSale, nextOrnament, saleOpen, standRarity, nextDayIn, setZone, dayLeft, type DayShow, UNDER_TOWNHALL, breakThrough, digUnder, fitUnder, pickBeds, stockLarder, GAMES_TOWNHALL, gamesNow, holdGames, practise, arrangeHall, buyPiece, hallGuest, showRound, bringIn, guardField, plantField, FIELD_CROPS, LANTERN_TOWNHALL, holdLanterns, THANKS, dropWish, keepWish, promiseWish, wishPlace, wishesOf, LOST, dropWalk, finishWalk, walkAskOf, walkBlocker, walkPay, foundTown, giveUpTown, goToTown, seeLands, judge, freshPaper, openPaper, type Paper, startJourney, chooseJourney, searchEnd, headHome, welcomeBoat, JOURNEY_TOWNHALL, type MarvelId, buryCapsule, openCapsule, PLOT, plotXY, rideBalloon, rideBlocker, ridePay, balloonField, enterShow, tendShow, seeShow, takeApprentice, takeLesson, showMasterpiece, GIFTS, type Trade, cook, serveDish, DISHES, feedStray, adoptStray, takeFind, fightFire, chainBlocker, awayNews, type AwayNews, searchRoom, askPerson, nameThief, standsFor, type MysteryStep, explorePlace, growOutpost, buildBoat, sendBoat, portById, type OutpostKind, netRates, newGame, seasonAt, setShift, claimJob, swapJob, JOBS_PER_KEYSTONE, setPace, answerDilemma, fulfilQuest, sellFine, FINE_VALUE, choosePath, PATHS, renameTown, foundDaughterTown, LEGACY_TOWNHALL, advise, type AdviceFix, helpFolk, FOLK, claimWeekly, notices, passLaw, LAWS, specialise, specOf, appoint, councillorName, scout, scoutBlocker, scoutCost, SCOUT_MS, attackCamp, signAlliance, declareRivalry, holdContest, makePeace, startExpedition, returnExpedition, EXPEDITIONS, neighbourTowns, DILEMMA_META, startCourse, cancelCourse, TRADES, ACHIEVEMENTS, TITLES, place, upgrade, upgradeCost, canAfford, startResearch, buildBridge, setRoute, cancelResearch, studiesOf, scholarsFree, TECHS, claimGoal, claimDaily, nextClaim, callMilitia, sendCaravan, pave, buyMaterials, weatherAt, MARKETS, buyLand, landCost, landOf, plotOf, RESOURCE_META, type Resource, type Place, currentGoal, acceptVisitor, answerVale, taxVale, guardVale, recallVale, answerAsk, askText, chapelOf, setHunt, HUNT_PLANS, dismissVisitor, VISITOR_META,
   type BuildingType, type GameState, type ResourceBag, type Result, TROOP_META, escortCaravan, marchOnPlace, lostPlace, type Force, type Tactic, bedsOf, dismissTroops, marchOnCamp, setTactic, soldiersOf, trainTroops, type Battle,
   LETTERS_TOWNHALL, answerLetter, type ArcId, clearLoan, putAway, takeLoan, takeOut, dig, frontOf, joinMap, mapClue, treasureOf, treasureOpen, type Dug, dropRaise, fillJobs, queueRaises, raiseFirst, raisesOf, RAISES_TOWNHALL, dayOf, ISLE_TOWNHALL, TOUR_TOWNHALL, PLANS_TOWNHALL, planAt, planBlocker, planFirst, pausePlans, plansOf, rubOut, dressUp, setForm, keepPrizes, delveBlocker, startDelve, delveGo, delveDo, delveHome, opened, type Feature, SEASON_META, householdOf, type Season, SCENARIOS, newScenarioTown, wake, type ScenarioId, layLane, medalOf, pastimeBlocker, playPastime, PASTIMES, PASTIME_IDS, type PastimeId,
   inbox, asking, todayShare,
@@ -49,6 +49,7 @@ import { HallCard, HallView } from "./hall";
 import { GamesCard, GamesView } from "./gamesday";
 import { UnderCard, UnderView } from "./under";
 import { SaleCard, SaleView } from "./saleroom";
+import { TodayCard, dayListOf } from "./today";
 import { FeastCard, YearSheet } from "./calendar";
 import { TourCard, TourResult, TourSheet, useTour, type TourNews } from "./tour";
 import { DelveView } from "./delve";
@@ -483,7 +484,13 @@ function Town() {
     const id = setInterval(() => {
       const t = Date.now();
       setNow(t);
-      setState((s) => (s ? advance(s, t) : s));
+      // The town's day turns at the player's own midnight, wherever they are playing from (game/day.ts).
+      const west = new Date(t).getTimezoneOffset();
+      setState((s) => {
+        if (!s) return s;
+        const next = advance(s, t), set = next.challenge || next.zone?.west === west ? null : setZone(next, west, t);
+        return set?.ok ? set.state : next;
+      });
     }, 1000);
     return () => clearInterval(id);
   }, []);
@@ -1491,6 +1498,7 @@ function Town() {
     { needs: "more", group: "game", tone: "sky", glyph: "star", icon: "⭐", label: "Scenarios", hint: "A new 15-minute town every day, and six towns in trouble", run: () => setScenarios(true) },
     ...(!state?.challenge && analysis && analysis.townhallLevel >= LEGACY_TOWNHALL ? [{ group: "game", tone: "emerald", glyph: "sprout", icon: "🌱", label: "Found a daughter town", hint: "Start again, with lasting gifts from this town", short: "Daughter town", run: () => setDaughter(true) } as MenuItem] : []),
     { group: "town", tone: "amber", glyph: "shield", icon: "🛡️", label: "Town crest", hint: "Design the town's banner", short: "Crest", run: () => setCrestOpen(true) },
+    { needs: "town", group: "town", tone: "amber", glyph: "week", icon: "📅", label: "Today", hint: "What is left to do today, and when a new day starts", run: () => toggleLeft("today") },
     { needs: "town", group: "town", tone: "amber", glyph: "quests", icon: "📖", label: "Quests", hint: "Everything you are asked to do", rail: true, run: () => toggleLeft("quests") },
     ...(state && analysis && !state.challenge && analysis.townhallLevel >= LETTERS_TOWNHALL ? [{ group: "town", tone: "amber", glyph: "letter", icon: "💌", label: "Letters home", hint: "Those who left, and what they write", short: "Letters", run: () => toggleLeft("letters") } as MenuItem] : []),
     ...(state && analysis && treasureOpen(state, analysis.townhallLevel) ? [{ group: "town", tone: "amber", glyph: "path", icon: "🧩", label: "Treasure maps", hint: "Torn pieces, and what is buried in your town", short: "Treasure", run: () => toggleLeft("treasure") } as MenuItem] : []),
@@ -1545,7 +1553,7 @@ function Town() {
   const rail: RailItem[] = !state || !analysis ? [] : [
     { id: "notices", icon: "📋", label: "Notices", tip: "Your goal, and whatever wants an answer. The number is how many are waiting for you", badge: asked, on: noticesOn,
       run: () => { setMenuOpen(false); setLeft(null); setPref({ cardsHidden: noticesOn }); } },
-    { needs: "town", id: "quests", icon: "📖", label: "Quests", tip: "Everything you are asked to do, with its steps and reward. The bounty board and your steward are here too", badge: quests, on: left === "quests" || left === "bounties" || left === "steward", run: () => toggleLeft("quests") },
+    { needs: "town", id: "quests", icon: "📖", label: "Quests", tip: "Everything you are asked to do, with its steps and reward. The bounty board and your steward are here too", badge: quests, on: left === "today" || left === "quests" || left === "bounties" || left === "steward", run: () => toggleLeft("quests") },
     { needs: "orders", id: "orders", icon: state.fair?.order ? "🍂" : "📜", label: state.fair?.order ? "Fair" : "Orders", tip: "Deliver goods for coins and reputation. The number is how many you can fill now. (O)", badge: ordersReady(state), tone: "bg-emerald-500", on: left === "orders", run: () => toggleLeft("orders") },
     { needs: "research", id: "research", icon: "📚", label: "Research", tip: studiesOf(state).length ? `Studying ${studiesOf(state).map((x) => `${TECHS[x.id].name}, ${fmtTime((x.endsAt - now) / 1000)} left`).join("; ")}${scholarsFree(state, analysis.townhallLevel) ? ". The university is free for another" : ""}` : "Nothing is being studied: pick something. (T)", badge: scholarsFree(state, analysis.townhallLevel) ? 1 : 0, tone: "bg-wine", on: left === "research", run: () => toggleLeft("research") },
     { needs: "council", id: "trade", icon: "🌉", label: "Trade", tip: "Neighbour towns, bridges and caravans", on: left === "bridges", run: () => toggleLeft("bridges") },
@@ -1615,12 +1623,23 @@ function Town() {
       setTale(r.tale);
     },
   };
+  const claimGift = () => { if (!state) return; const c = nextClaim(state, Date.now()); if (apply(claimDaily(state, Date.now()))) { sound.play("fanfare"); flash(c.index === 6 ? "👑 The crown's weekly gift! Seven days in a row." : `🎁 Day ${c.streak} gift collected`, true); } };
   const doQuest = (a: QuestAct) => {
     if (!state) return;
     if (a.do === "goal") did.goal(); else if (a.do === "stage") did.stage(); else if (a.do === "ending") did.ending(a.pick); else if (a.do === "folk") did.folk(a.id);
     else if (a.do === "favour") did.favour(a.slot); else if (a.do === "refuse") apply(refuseFavour(state, a.slot, Date.now())); else if (a.do === "town") did.town(a.id);
     else if (a.do === "job") did.job(a.slot); else if (a.do === "swap") apply(swapJob(state, a.slot, Date.now())); else if (a.do === "week") did.week(a.id);
     else if (a.do === "wish") did.wish(a.key); else if (a.do === "unwish") apply(dropWish(state, a.key, Date.now())); else did.wager(a.take);
+  };
+  /** Go to something on the list of the day. */
+  const doDay = (d: DayShow) => {
+    if (!("open" in d)) { showFix(d); return; }
+    if (d.open === "gift") { claimGift(); return; }
+    setSelectedId(null);
+    if (d.open === "midwinter") { if (phone) setLeft("notices"); else { setLeft(null); setPref({ cardsHidden: false }); } return; }
+    setLeft(null);
+    if (d.open === "feast") setYearOpen(true); else if (d.open === "lantern") setLantern(true); else if (d.open === "walk") goWalking(null);
+    else if (d.open === "contest") setContest(true); else setScenarios(true);
   };
   const talkTo = (i: number) => {
     const m = state?.mystery;
@@ -1671,6 +1690,7 @@ function Town() {
         <button onClick={() => setGame({ id: "snow" })} className="mt-2 min-h-9 w-full rounded-lg btn-main px-2 py-1 text-xs font-semibold">Go out and play</button>
       </div>
     ),
+    today: state && analysis && <TodayCard state={state} analysis={analysis} now={now} onOpen={() => { if (left !== "today") toggleLeft("today"); }} />,
     letter: state && <LetterCard state={state} now={now} onOpen={setLetter} />,
     sale: state && analysis && <SaleCard state={state} analysis={analysis} now={now} onOpen={() => { selectId(null); setSaleShown(true); }} />,
     under: state && analysis && <UnderCard state={state} analysis={analysis} now={now} onOpen={() => { selectId(null); setUnderOpen(true); }} />,
@@ -1758,7 +1778,7 @@ function Town() {
     ),
     daily: (
               <DailyCard state={state} analysis={analysis} now={now}
-                onClaim={() => { const c = nextClaim(state, Date.now()); if (apply(claimDaily(state, Date.now()))) { sound.play("fanfare"); flash(c.index === 6 ? "👑 The crown's weekly gift! Seven days in a row." : `🎁 Day ${c.streak} gift collected`, true); } }} />
+                onClaim={claimGift} />
     ),
     goal: (
               <GoalCard state={state} analysis={analysis} now={now}
@@ -1843,9 +1863,9 @@ function Town() {
                 onRefuse={(i) => apply(refuseFavour(state, i, Date.now()))}
                 onLook={(x, y, f) => { lookAt(x, y); flash(`Tap ${FINDS[f].one} to pick it up`, true); }} />
             )}
-            {(left === "quests" || left === "bounties" || left === "steward") && (
-              <QuestPanel state={state} analysis={analysis} now={now} apply={apply} tab={left} onTab={setLeft} onClose={() => setLeft(null)} onAct={doQuest} onShow={showFix}
-                badges={{ quests: log.filter((q) => q.ready || q.open).length, bounties: bountyBack(state, now) ? 1 : 0, steward: perksToPick(state) }}
+            {(left === "today" || left === "quests" || left === "bounties" || left === "steward") && (
+              <QuestPanel onDay={doDay} state={state} analysis={analysis} now={now} apply={apply} tab={left} onTab={setLeft} onClose={() => setLeft(null)} onAct={doQuest} onShow={showFix}
+                badges={{ today: dayLeft(dayListOf(state, analysis, now)), quests: log.filter((q) => q.ready || q.open).length, bounties: bountyBack(state, now) ? 1 : 0, steward: perksToPick(state) }}
                 onStep={(s) => { if (s.show) showFix(s.show, s.left); if (s.say) flash(s.say, true); }}
                 onTake={(g, kits) => { if (apply(takeBounty(state, g, kits, Date.now()))) { sound.play("horn"); flash("🎒 The party sets out", true); } }} onHear={did.bounty}
                 onPick={(p) => { if (apply(pickPerk(state, p, Date.now()))) { sound.play("fanfare"); flash(`👑 ${STEWARD_PERKS[p].name}: ${STEWARD_PERKS[p].text(perkRank(state, p) + 1).toLowerCase()}`, true); } }} />
@@ -2114,7 +2134,7 @@ function Town() {
             <div className="text-xs text-stone-400">{BOUNTY_GRADES[tale.grade]} bounty</div>
             <h2 className="font-display text-xl text-amber-100">{tale.def.title}</h2>
             <p className="mt-3 text-sm">{tale.won ? tale.def.won : tale.def.lost}</p>
-            {tale.won ? <p className="mt-3 text-sm font-semibold text-emerald-300">+{tale.coins.toLocaleString("en")} coins{tale.reputation ? `, +${tale.reputation} reputation` : ""}</p> : <p className="mt-3 text-sm text-stone-400">No purse this time. There are new jobs {nextDayIn(now)}.</p>}
+            {tale.won ? <p className="mt-3 text-sm font-semibold text-emerald-300">+{tale.coins.toLocaleString("en")} coins{tale.reputation ? `, +${tale.reputation} reputation` : ""}</p> : <p className="mt-3 text-sm text-stone-400">No purse this time. There are new jobs {nextDayIn(now, state ?? undefined)}.</p>}
             {tale.trophy && <div className="mt-3 flex flex-col items-center gap-1"><SpritePic name={`trophy_${tale.trophy}`} size={120} /><p className="text-sm text-amber-200">{TROPHIES[tale.trophy].name}{state && trophyHall(state) ? " hangs in the trophy hall now" : ", for a trophy hall"}</p></div>}
             <button onClick={() => setTale(null)} className="mt-4 rounded-xl btn-main px-6 py-2 text-sm font-semibold">{tale.won ? "Well done" : "Never mind"}</button>
           </div>

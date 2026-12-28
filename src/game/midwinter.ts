@@ -62,7 +62,7 @@ export function midwinterGift(s: GameState, now: number): { n: number; bag: Reso
   const y = midwinterYear(now);
   if (y === null) return null;
   const m = recordOf(s, y);
-  if (m.lastGift === dayOf(now)) return null;
+  if (m.lastGift === dayOf(now, s)) return null;
   const th = analyze(s).townhallLevel, n = m.gifts;
   const k = (1 + 0.25 * (th - 1)) * (1 + 0.2 * n);
   const good = GIFT_GOODS[n % GIFT_GOODS.length];
@@ -78,14 +78,14 @@ export function openMidwinterGift(state: GameState, now: number): Result {
     next.resources[r] = r === "coins" ? next.resources[r] + v : Math.max(next.resources[r], Math.min(cap, next.resources[r] + v));
   next.reputation = (next.reputation ?? 0) + g.reputation;
   const y = midwinterYear(now)!;
-  next.midwinter = { ...recordOf(next, y), gifts: g.n + 1, lastGift: dayOf(now) };
+  next.midwinter = { ...recordOf(next, y), gifts: g.n + 1, lastGift: dayOf(now, s) };
   return { ok: true, state: next };
 }
 
 /** Today's feast: food and firewood (and ale, once the town brews), scaled by Town Hall level. Null when none is due. */
 export function feastOrder(s: GameState, now: number): { wants: ResourceBag; coins: number } | null {
   const y = midwinterYear(now);
-  if (y === null || recordOf(s, y).lastFeast === dayOf(now)) return null;
+  if (y === null || recordOf(s, y).lastFeast === dayOf(now, s)) return null;
   const th = analyze(s).townhallLevel;
   const wants: ResourceBag = { bread: 30 * th, wood: 50 * th };
   if (s.buildings.some((b) => b.type === "fishery" && b.level >= 1)) wants.fish = 15 * th;
@@ -105,7 +105,7 @@ export function sendFeast(state: GameState, now: number): Result {
   next.reputation = (next.reputation ?? 0) + FEAST_REPUTATION;
   next.festivalUntil = Math.max(next.festivalUntil ?? 0, now) + FESTIVAL_MS / 2;
   const y = midwinterYear(now)!, m = recordOf(next, y);
-  next.midwinter = { ...m, feasts: m.feasts + 1, lastFeast: dayOf(now) };
+  next.midwinter = { ...m, feasts: m.feasts + 1, lastFeast: dayOf(now, s) };
   chronicle(next, now, `The town sent its share to the Midwinter feast, and the hall rang with songs (${f.coins.toLocaleString("en")} coins).`);
   return { ok: true, state: next };
 }
