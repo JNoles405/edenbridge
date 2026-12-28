@@ -28,5 +28,15 @@ export async function POST(request: Request) {
     await alerts.queue(c.recipient, { at: c.arriveAt, group: "friends", tag: `caravan-${c.id}`, title: "🐪 A caravan is at the gate", body: `${(await store.profile(owner))?.name ?? "A friend"} sent you ${c.amount.toLocaleString("en")} ${RESOURCE_META[c.good].label.toLowerCase()}.` });
     alertsChanged();
   });
+  // A turn at dice goes to the other player's phone; the page has no use for it.
+  if (r.ok && r.tell) {
+    const { to, title, body: text } = r.tell as { to: string; title: string; body: string };
+    delete r.tell;
+    if (alerts) after(async () => {
+      if (!(await alerts.devices(to)).some((d) => d.groups.includes("friends"))) return;
+      await alerts.queue(to, { at: Date.now(), group: "friends", tag: `dice-${owner}`, title, body: text });
+      alertsChanged();
+    });
+  }
   return Response.json(r, { status: r.ok ? 200 : 400 });
 }

@@ -80,6 +80,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "maze", name: "Not Lost At All", icon: "🌿", text: "Find your way out of twenty hedge mazes.", met: (s) => (s.maze?.walked ?? 0) >= 20 },
   { id: "band", name: "Encore", icon: "🎻", text: "Please all three listeners at ten concerts of the town band.", met: (s) => (s.band?.pleased ?? 0) >= 10 },
   { id: "stars", name: "By Heart", icon: "🌟", text: "Put all sixteen figures of the night sky in the star book.", met: (s) => Object.keys(s.stars?.found ?? {}).length >= 16 },
+  { id: "duel", name: "Best of Friends", icon: "🎲", text: "Win five games of dice against other players.", met: (s) => (s.dice?.friends?.won ?? 0) >= 5 },
   { id: "dice", name: "A Straight Face", icon: "🎲", text: "Win ten games of dice at the tavern.", met: (s) => (s.dice?.won ?? 0) >= 10 },
   { id: "collector", name: "The Collector", icon: "🏷️", text: "Win all twelve rarities in the saleroom.", met: (s) => (s.sale?.own.filter((id) => id !== "stargazer").length ?? 0) >= 12 },
   { id: "under", name: "Old Foundations", icon: "⛏️", text: "Find all five old rooms under the town.", met: (s) => foundRooms(s).length >= 5 },

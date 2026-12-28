@@ -250,17 +250,21 @@ const WATCH_MS = 120_000;
 export const markSeen = () => localStorage.setItem(SEEN_KEY, String(Date.now()));
 
 /** Asks the server now and then what waits, for the number on the menu, and brings the town's own fair up to date. */
-export function SocialWatch({ apply, flash, open, onCount }: { apply: Apply; flash: Flash; open: boolean; onCount: (n: number) => void }) {
+export function SocialWatch({ apply, flash, open, onCount, onDice }: { apply: Apply; flash: Flash; open: boolean; onCount: (n: number) => void; /** Dice tables that wait for us. */ onDice: (n: number) => void }) {
   useEffect(() => {
-    let last = 0, told = "", gone = false;
+    let last = 0, lastDice = 0, told = "", gone = false;
     const look = async () => {
       if (document.visibilityState !== "visible") return;
       const r = await call({ action: "waiting", since: Number(localStorage.getItem(SEEN_KEY)) || 0 });
       if (!r.ok || gone) return;
       const things = Number(r.parcels) + Number(r.sales), n = things + Number(r.asks) + Number(r.notes);
-      onCount(open ? 0 : n);
+      onCount(open ? 0 : n + (Number(r.dice) || 0));
       if (!open && things > last) flash(`📬 ${things === 1 ? "Something has" : `${things} things have`} come in from other towns: open Friends`, true);
       last = things;
+      const dice = Number(r.dice) || 0;
+      onDice(dice);
+      if (dice > lastDice) flash("🎲 Another player waits for you at the dice table: open Friends", true);
+      lastDice = dice;
       const f = r.fair as { fair: GuestFair; stalls: { from: string; kind: StallId }[] } | null;
       // Only news is applied: applying anything also ends the chance to undo.
       if (f && JSON.stringify(f) !== told) apply((s) => syncFair(s, f.fair, f.stalls, Date.now()));
@@ -268,6 +272,6 @@ export function SocialWatch({ apply, flash, open, onCount }: { apply: Apply; fla
     };
     const first = setTimeout(look, open ? 3000 : 4000), id = setInterval(look, WATCH_MS);
     return () => { gone = true; clearTimeout(first); clearInterval(id); };
-  }, [apply, flash, open, onCount]);
+  }, [apply, flash, open, onCount, onDice]);
   return null;
 }

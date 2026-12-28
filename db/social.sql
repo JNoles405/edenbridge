@@ -348,3 +348,21 @@ create table if not exists maze_runs (
   told     boolean not null default false,
   primary key (owner_id, runner)
 );
+
+-- Dice between players (src/server/duel.ts): a table, who sits at it, and the game, dice included.
+create table if not exists dice_duels (
+  id      serial primary key,
+  a       text not null,
+  b       text,
+  asked   text,
+  body    jsonb,
+  version integer not null default 1,
+  at      bigint not null,
+  day     integer not null,
+  over    boolean not null default false,
+  paid_a  boolean not null default false,
+  paid_b  boolean not null default false
+);
+create index if not exists dice_duels_a on dice_duels (a, day);
+create index if not exists dice_duels_b on dice_duels (b, day);
+create index if not exists dice_duels_asked on dice_duels (asked) where b is null;

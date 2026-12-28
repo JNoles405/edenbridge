@@ -141,6 +141,7 @@ export * from "./under";
 export * from "./saleroom";
 export * from "./court";
 export * from "./dice";
+export * from "./duel";
 export * from "./night";
 export * from "./band";
 export * from "./things";

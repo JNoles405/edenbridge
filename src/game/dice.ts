@@ -44,9 +44,9 @@ export interface DiceGame {
 }
 /** For each regular, by habit: how often they had none of the face they named, and how often they had some. */
 export type DiceNotes = Record<number, Record<number, [number, number]>>;
-export interface Dice { day: number; plays: number; played: number; won: number; live?: DiceGame; notes: DiceNotes }
-const NEW: Dice = { day: 0, plays: 0, played: 0, won: 0, notes: {} };
-export const diceOf = (s: Pick<GameState, "dice">): Dice => s.dice ?? NEW;
+export interface Dice { day: number; plays: number; played: number; won: number; live?: DiceGame; notes: DiceNotes; /** Games with other players (duel.ts). */ friends?: { played: number; won: number } }
+export const NEW_DICE: Dice = { day: 0, plays: 0, played: 0, won: 0, notes: {} };
+export const diceOf = (s: Pick<GameState, "dice">): Dice => s.dice ?? NEW_DICE;
 export const diceLeft = (s: GameState, now: number) => DICE_A_DAY - (s.dice?.day === dayOf(now, s) ? s.dice.plays : 0);
 export const dicePrize = (th: number, won: boolean) => (won ? DICE_WIN : DICE_LOSE) * th;
 
@@ -131,7 +131,7 @@ function others(s: GameState, g: DiceGame) {
   }
 }
 
-const begin = (state: GameState, now: number) => { const s = structuredClone(advance(state, now)); s.dice ??= structuredClone(NEW); return { s, k: s.dice }; };
+const begin = (state: GameState, now: number) => { const s = structuredClone(advance(state, now)); s.dice ??= structuredClone(NEW_DICE); return { s, k: s.dice }; };
 
 export function sitDice(state: GameState, now: number): Result {
   const { s, k } = begin(state, now), why = diceBlocker(s, now), day = dayOf(now, s);

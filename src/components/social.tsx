@@ -43,7 +43,7 @@ let opensOn: Tab = "towns";
 export const friendsPage = (tab: Tab) => { opensOn = tab; };
 type MyGuild = GuildInfo & { progress?: number; goal?: number };
 
-export function NeighboursPanel({ state, townhall, isle, onIsle, apply, flash, onVisit, onClose }: {
+export function NeighboursPanel({ dice, onDice, state, townhall, isle, onIsle, apply, flash, onVisit, onClose }: {
   state: GameState;
   townhall: number;
   isle: IsleHook;
@@ -52,6 +52,8 @@ export function NeighboursPanel({ state, townhall, isle, onIsle, apply, flash, o
   apply: (f: (s: GameState) => Result) => boolean;
   flash: (m: string, good?: boolean) => void;
   onVisit: (owner: string) => void;
+  /** Dice tables where somebody waits for us, and the way to them. */
+  dice: number; onDice: () => void;
   onClose: () => void;
 }) {
   const owner = useAccount().userId ?? "";
@@ -243,6 +245,7 @@ export function NeighboursPanel({ state, townhall, isle, onIsle, apply, flash, o
 
       {tab === "towns" && (
         <div className="mt-3 space-y-2">
+          <button onClick={onDice} className={`flex min-h-10 w-full items-center justify-center gap-2 rounded-lg px-3 text-sm ${dice ? "btn-main font-semibold" : "btn-plain"}`}><Glyph id="wager" fallback="" size={18} /> {dice ? `Dice: ${dice === 1 ? "somebody waits" : `${dice} wait`} for you` : "Dice with other players"}</button>
           <p className="text-[11px] text-stone-400">Visit other towns and lend a hand: up to {HELPS_PER_DAY} towns a day. Each help earns you a little, and them more.</p>
           {towns === null && <p className="text-xs text-stone-400">Loading…</p>}
           {towns?.length === 0 && <p className="text-xs text-stone-400">No other towns yet. Send a friend your invite link.</p>}
