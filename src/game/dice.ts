@@ -44,7 +44,7 @@ export interface DiceGame {
 }
 /** For each regular, by habit: how often they had none of the face they named, and how often they had some. */
 export type DiceNotes = Record<number, Record<number, [number, number]>>;
-export interface Dice { day: number; plays: number; played: number; won: number; live?: DiceGame; notes: DiceNotes; /** Games with other players (duel.ts). */ friends?: { played: number; won: number } }
+export interface Dice { day: number; plays: number; played: number; won: number; live?: DiceGame; notes: DiceNotes; /** Games with other players (duel.ts). */ friends?: { played: number; won: number; /** Prizes taken today. */ day?: number; today?: number } }
 export const NEW_DICE: Dice = { day: 0, plays: 0, played: 0, won: 0, notes: {} };
 export const diceOf = (s: Pick<GameState, "dice">): Dice => s.dice ?? NEW_DICE;
 export const diceLeft = (s: GameState, now: number) => DICE_A_DAY - (s.dice?.day === dayOf(now, s) ? s.dice.plays : 0);

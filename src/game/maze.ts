@@ -17,6 +17,8 @@ export const MAZE_PACE = 3.1, MAZE_MOST_S = 180;
 /** The shortest way out a maze must have before it is opened to others. */
 export const MAZE_LEAST = 16;
 export const FRIENDS_A_DAY = 3, MAZE_DAY = 45, MAZE_FRIEND = 30, MAZE_THANKS = 12, THANKED_AT_ONCE = 30;
+/** The box is emptied so often in a day at most: only a script comes back more. */
+export const THANKS_A_DAY = 30;
 
 export interface MazePlan { /** Which of the 52 places on the outside the way out is at. */ gate: number; hedge: boolean[] }
 export interface Maze {
@@ -30,6 +32,8 @@ export interface Maze {
   /** Mazes walked to the end, and visitors to our own, ever. */
   walked: number;
   visitors: number;
+  /** How often the box was emptied today. */
+  emptied?: number;
 }
 
 /** The outside tile of a gate, and the one just inside it. */
@@ -120,7 +124,7 @@ const open = (state: GameState, now: number, ours = true): { s: GameState; m: Ma
   const s = structuredClone(advance(state, now)), why = ours ? mazeBlocker(s) : null;
   if (why) return why;
   const day = dayOf(now, s), was = mazeOf(s);
-  s.maze = was.day === day ? { ...was } : { ...was, day, today: false, friends: 0 };
+  s.maze = was.day === day ? { ...was } : { ...was, day, today: false, friends: 0, emptied: 0 };
   return { s, m: s.maze };
 };
 const bad = (error: string): Result => ({ ok: false, error });
@@ -164,6 +168,8 @@ export function thankMaze(state: GameState, n: number, now: number): Result {
   const o = open(state, now, false);
   if (typeof o === "string") return bad(o);
   if (!(n >= 1 && n <= THANKED_AT_ONCE)) return bad("Nobody has been");
+  if ((o.m.emptied ?? 0) >= THANKS_A_DAY) return bad("The box is empty");
+  o.m.emptied = (o.m.emptied ?? 0) + 1;
   o.s.resources.coins += mazeThanks(n, analyze(o.s).townhallLevel);
   o.m.visitors += n;
   return { ok: true, state: o.s };

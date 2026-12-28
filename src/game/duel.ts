@@ -6,6 +6,7 @@
 
 import type { Result } from "./commands";
 import { DICE_EACH, HABITS, NEW_DICE, higher, thereAre, type DiceBid, type DiceEnd } from "./dice";
+import { dayOf } from "./daily";
 import { advance, analyze, type GameState } from "./sim";
 
 export type DuelSeat = 0 | 1;
@@ -17,6 +18,8 @@ export interface DuelView { mine: number[]; theirs: number; myTurn: boolean; rou
 
 /** Games one player may have going, and may sit down to in a day. */
 export const DUEL_TABLES = 3, DUELS_A_DAY = 6;
+/** More prizes in a day than anybody can have waiting: only a script asks for so many. */
+export const DUEL_PRIZES_A_DAY = 30;
 /** After this long without a word the other may take the game. */
 export const DUEL_REST_MS = 2 * 86_400_000;
 export const DUEL_WIN = 60, DUEL_LOSE = 20;
@@ -61,7 +64,9 @@ export function duelView(d: Duel, seat: DuelSeat): DuelView {
 /** What a finished game is worth, given out once by the server. */
 export function settleDuel(state: GameState, won: boolean, now: number): Result {
   const s = structuredClone(advance(state, now)), k = (s.dice ??= structuredClone(NEW_DICE));
-  k.friends = { played: (k.friends?.played ?? 0) + 1, won: (k.friends?.won ?? 0) + (won ? 1 : 0) };
+  const day = dayOf(now, s), today = k.friends?.day === day ? (k.friends.today ?? 0) : 0;
+  if (today >= DUEL_PRIZES_A_DAY) return { ok: false, error: "Nobody plays that many games in a day" };
+  k.friends = { played: (k.friends?.played ?? 0) + 1, won: (k.friends?.won ?? 0) + (won ? 1 : 0), day, today: today + 1 };
   s.resources.coins += duelPrize(analyze(s).townhallLevel, won);
   return { ok: true, state: s };
 }

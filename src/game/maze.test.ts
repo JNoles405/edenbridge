@@ -52,6 +52,11 @@ describe("the hedge maze", () => {
     expect(walkMaze(s, "own", plan, parOf(p), T0).ok).toBe(false);
     expect(ok(thankMaze(s, 3, T0)).maze!.visitors).toBe(3);
     expect(thankMaze(s, 0, T0).ok).toBe(false);
+    // A script that empties the box for ever is stopped; the next day it opens again.
+    let t = s, n = 0;
+    for (; n < 40; n++) { const r = thankMaze(t, 1, T0); if (!r.ok) break; t = r.state; }
+    expect(n).toBe(30);
+    expect(thankMaze(t, 1, T0 + 86_400_000).ok).toBe(true);
     expect(mazeBlocker(newGame(7, T0))).toBe("Needs a hedge maze");
   });
   it("can be walked from the middle to the gate, by thumb and by arrow keys, and never through a hedge", () => {

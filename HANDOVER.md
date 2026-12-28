@@ -1250,6 +1250,9 @@ Dice against other players, at the tavern or from Friends: ask a town or leave a
 
 A clock tower (Town Hall 4): fit its wheels together until the hand goes round. Three works set it going, it then shows the town's own time, strikes, and gives +3 mood, with one repair a day for coins. In the day's list and on the tower's own card; no new menu entry.
 
+
+A prize from a game of dice and the maze's box can be claimed 30 times a day at most, far above what an honest day brings.
+
 ## 7. Traps already paid for
 - **The live Blender connection (blender-mcp) hung partway through a long script.** One `execute_blender_code` call that built and exported all models stopped answering after two exports; Blender sat idle (0 CPU, "responding") but the add-on took no more commands, even `print`. Run the model script headless instead (`blender --background --factory-startup --python ...`, section 4): it does all 17 in ~7 s and never touches the owner's open Blender or its file. The owner asked for their .blend to be saved before big changes; it was saved first, to `.assets/blender/edenbridge_assets.blend`, and the headless runs never open it. If the add-on is needed again, press Connect in Blender's MCP sidebar tab.
 - **The dev server will not run the page from `127.0.0.1:3000`** (it stays on the title; only `localhost` is an allowed dev origin). To test with an empty save without touching the owner's town, build and serve a second origin instead: `npm run build` then `npx next start -p 3005` and use `http://localhost:3005` (its localStorage is separate). Next 16 keeps dev output in `.next/dev`, so this runs alongside `next dev`.
@@ -1682,6 +1685,9 @@ A sprite baked at k is drawn k times as big: the maze's first hedges, baked at 1
 The dice table's picture has a mug left and right of the middle: a lone opponent sits between them, not behind one. A name exported from `src/game` can clash with another module's (`Seat` was the council's): tsc says so only for `index.ts`, and strange errors elsewhere follow from it.
 
 The baker's frame has little room below the ground line: a flat picture that hangs below it is cut without a word. Build it lifted (and smaller, if over about 256 px) and draw it lower. A test that calls a command hundreds of times is slow because `advance` runs the town each time (90 ms a call), not because of the rule being tested.
+
+
+A command that only pays out (the server having settled what is owed) can be called for ever by a script: give each one a cap in the rules, well above honest play, since a refused prize is lost.
 
 ## 8. How things are verified
 
@@ -2284,6 +2290,9 @@ Speed-ups and neighbour carts in the balance runs (6 towns, 10 days, sums on the
 
 60 boards: each has a way of the length asked for, and taking away any one wheel stops the hand. Making a board takes under 2 ms. In the browser, at phone and desktop size with the sound off: all three works fitted by dragging, the clock started, a day's repair paid 320 once, and the tower's hands show the hour in the town.
 
+
+Balance over six towns after the maze, dice between players and the clock: 56 Town Hall levels and 1,524 people (55 and 1,556 before). The test mayor put up a clock in only one of the six, so this says little of the clock itself; its pay is about 40 coins for each Town Hall level a day against 1,100 to 5,000 an hour. Two runs of the test player: no faults, but neither town had a clock or a maze.
+
 ## 9. Outstanding
 
 - **Blender models, follow-ups:** The garden and flower bed no longer show more flowers per level (the sprite is the same at every level); a second, fuller sprite for higher levels would bring that back. Check the service worker registers on the live site (Application tab) with cache `edenbridge-v3`.
@@ -2415,6 +2424,9 @@ The maze has not been walked on a real phone, and its server side has not been t
 Dice between players has not been tried by two accounts on the live site, nor the alert for a turn on a real phone.
 
 How the clock's bell sounds has not been heard by anybody: the test copies are muted.
+
+
+The test player and the balance towns seldom build the maze or the clock tower: both are covered by their own tests and the browser only.
 
 ## 10. Code conventions
 

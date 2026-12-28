@@ -40,7 +40,7 @@ describe("dice between players", () => {
     expect(duelBid(a, 1, 2, 3)).toBe("Say more dice, or as many of a higher face");
     const s = newGame(1, 0), r = settleDuel(s, true, 0);
     expect(r.ok && r.state.resources.coins - s.resources.coins).toBe(duelPrize(analyze(s).townhallLevel, true));
-    expect(r.ok && r.state.dice?.friends).toEqual({ played: 1, won: 1 });
+    expect(r.ok && r.state.dice?.friends).toMatchObject({ played: 1, won: 1 });
   });
   it("is played table by table: asked, joined, told whose turn it is, paid once, and taken from whoever stays away", async () => {
     const { out, waits } = await duelStory(memorySocialStore());
@@ -60,4 +60,11 @@ describe("dice between players", () => {
     // No reply holds dice that are not the reader's own to see.
     for (const r of out) for (const t of r.tables ?? []) if (t.view) expect(Object.keys(t.view)).not.toContain("cups");
   });
+});
+
+it("stops a script that claims prizes for ever", () => {
+  let s = newGame(1_800_000_000_000, 7), n = 0;
+  for (; n < 40; n++) { const r = settleDuel(s, true, 1_800_000_000_000); if (!r.ok) break; s = r.state; }
+  expect(n).toBe(30);
+  expect(settleDuel(s, true, 1_800_000_000_000 + 86_400_000).ok).toBe(true);
 });
